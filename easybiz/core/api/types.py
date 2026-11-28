@@ -12,6 +12,14 @@ class TokenOut(Schema):
     expires_in: int
 
 
+class SessionOut(Schema):
+    family: str
+    user_agent: str
+    ip: str | None
+    created_at: str
+    current: bool
+
+
 class MenuItemOut(Schema):
     module: str
     label: str

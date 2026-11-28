@@ -47,3 +47,19 @@ class Membership(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "tenant"], name="uniq_membership")]
+
+
+class RefreshToken(models.Model):
+    """A rotating refresh token (stored hashed), grouped into a family for theft detection."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    tenant = models.ForeignKey("tenancy.Tenant", on_delete=models.CASCADE)
+    family = models.UUIDField(db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    replaced_by = models.UUIDField(null=True, blank=True)
+    user_agent = models.CharField(max_length=400, blank=True, default="")
+    ip = models.GenericIPAddressField(null=True, blank=True)

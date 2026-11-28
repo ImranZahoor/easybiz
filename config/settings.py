@@ -95,7 +95,10 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-CORS_ALLOW_CREDENTIALS = False
+# Needed so the httpOnly refresh cookie rides cross-origin XHR. django-cors-headers echoes the
+# matched origin (never "*") when credentials are on; in production only explicit
+# CORS_ALLOWED_ORIGINS match — the localhost regex below is DEBUG-only.
+CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["X-Request-ID"]  # let cross-origin JS read the request id for tracing
 CORS_ALLOWED_ORIGINS = [o for o in os.environ.get("EASYBIZ_CORS_ORIGINS", "").split(",") if o]
 if DEBUG:
@@ -104,7 +107,13 @@ if DEBUG:
         r"^http://127\.0\.0\.1(:\d+)?$",
     ]
 
-EASYBIZ_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_JWT_TTL_SECONDS", "3600"))
+EASYBIZ_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_JWT_TTL_SECONDS", "900"))
+EASYBIZ_REFRESH_TTL_SECONDS = int(os.environ.get("EASYBIZ_REFRESH_TTL_SECONDS", "1209600"))  # 14d
+# absolute cap on a refresh family regardless of rotation — forces periodic re-authentication
+EASYBIZ_REFRESH_ABSOLUTE_TTL_SECONDS = int(
+    os.environ.get("EASYBIZ_REFRESH_ABSOLUTE_TTL_SECONDS", "2592000")  # 30d
+)
+EASYBIZ_MAX_SESSIONS = int(os.environ.get("EASYBIZ_MAX_SESSIONS", "10"))  # live families per user
 EASYBIZ_PLATFORM_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_PLATFORM_JWT_TTL_SECONDS", "1800"))
 EASYBIZ_PLATFORM_LOGIN_RATE = os.environ.get("EASYBIZ_PLATFORM_LOGIN_RATE", "10/m")
 EASYBIZ_EVENT_MAX_ATTEMPTS = 5
