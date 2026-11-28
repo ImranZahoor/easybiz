@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import uuid
+from urllib.parse import urlparse
+
 from django.conf import settings
 from django.http import HttpResponse
 from ninja import Router
@@ -37,6 +40,22 @@ def _client_meta(request) -> tuple[str, str | None]:
     return request.META.get("HTTP_USER_AGENT", "")[:400], request.META.get("REMOTE_ADDR")
 
 
+def _require_same_origin(request) -> None:
+    """CSRF guard for cookie-authed POSTs: a tenant subdomain is same-*site* to its siblings, so
+    SameSite=Strict alone does not stop a sibling-subdomain attacker — verify the Origin too."""
+    origin = request.headers.get("Origin")
+    if not origin:  # non-browser client: no auto-sent cookie, so no CSRF to guard against
+        return
+    own = f"{request.scheme}://{request.get_host()}"
+    if origin == own or origin in settings.CORS_ALLOWED_ORIGINS:
+        return
+    if settings.DEBUG:
+        host = urlparse(origin).hostname or ""
+        if host in ("localhost", "127.0.0.1") or host.endswith(".localhost"):
+            return
+    raise HttpError(403, "cross-origin request refused")
+
+
 @router.post("/login", auth=None, response=TokenOut)
 def login(request, data: LoginIn, response: HttpResponse):
     """Exchange tenant credentials for an access token; set the rotating refresh cookie."""
@@ -55,6 +74,7 @@ def login(request, data: LoginIn, response: HttpResponse):
 @router.post("/refresh", auth=None, response=TokenOut)
 def refresh_token(request, response: HttpResponse):
     """Rotate the refresh cookie and return a fresh access token."""
+    _require_same_origin(request)
     raw = request.COOKIES.get(COOKIE_NAME)
     if not raw:
         raise refresh.RefreshError("no refresh token")
@@ -70,6 +90,7 @@ def refresh_token(request, response: HttpResponse):
 @router.post("/logout", auth=None)
 def logout(request, response: HttpResponse):
     """Revoke the current refresh family and clear the cookie (idempotent)."""
+    _require_same_origin(request)
     raw = request.COOKIES.get(COOKIE_NAME)
     if raw:
         family = refresh.family_of(raw)
@@ -107,7 +128,11 @@ def sessions(request):
 @router.delete("/sessions/{family}", auth=authenticated)
 def delete_session(request, family: str):
     """Revoke one of the caller's refresh families."""
-    if not refresh.revoke_family_for_user(request.auth, family):
+    try:
+        fam = uuid.UUID(family)
+    except ValueError as exc:
+        raise HttpError(404, "session not found") from exc  # a non-UUID id simply isn't a session
+    if not refresh.revoke_family_for_user(request.auth, fam):
         raise HttpError(404, "session not found")
     return HttpResponse(status=204)
 

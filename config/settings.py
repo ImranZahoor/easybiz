@@ -109,6 +109,11 @@ if DEBUG:
 
 EASYBIZ_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_JWT_TTL_SECONDS", "900"))
 EASYBIZ_REFRESH_TTL_SECONDS = int(os.environ.get("EASYBIZ_REFRESH_TTL_SECONDS", "1209600"))  # 14d
+# absolute cap on a refresh family regardless of rotation — forces periodic re-authentication
+EASYBIZ_REFRESH_ABSOLUTE_TTL_SECONDS = int(
+    os.environ.get("EASYBIZ_REFRESH_ABSOLUTE_TTL_SECONDS", "2592000")  # 30d
+)
+EASYBIZ_MAX_SESSIONS = int(os.environ.get("EASYBIZ_MAX_SESSIONS", "10"))  # live families per user
 EASYBIZ_PLATFORM_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_PLATFORM_JWT_TTL_SECONDS", "1800"))
 EASYBIZ_PLATFORM_LOGIN_RATE = os.environ.get("EASYBIZ_PLATFORM_LOGIN_RATE", "10/m")
 EASYBIZ_EVENT_MAX_ATTEMPTS = 5

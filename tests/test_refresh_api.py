@@ -87,3 +87,32 @@ def test_delete_other_users_family_is_404(synced, provision):
     hdr = {"HTTP_HOST": "a6.localhost", "HTTP_AUTHORIZATION": f"Bearer {token}"}
     r = Client().delete(f"/api/auth/sessions/{uuid.uuid4()}", **hdr)
     assert r.status_code == 404
+
+
+def test_delete_malformed_family_is_404_not_500(synced, provision):
+    provision(slug="a7", modules=())
+    token = _login("a7").json()["access_token"]
+    hdr = {"HTTP_HOST": "a7.localhost", "HTTP_AUTHORIZATION": f"Bearer {token}"}
+    r = Client().delete("/api/auth/sessions/not-a-uuid", **hdr)
+    assert r.status_code == 404  # a non-UUID id is handled, not a 500
+
+
+def test_cross_origin_refresh_is_refused(synced, provision):
+    provision(slug="a8", modules=())
+    client = Client()
+    client.post(
+        "/api/auth/login",
+        data={"email": "owner@a8.test", "password": "change-me-now"},
+        content_type="application/json",
+        HTTP_HOST="a8.localhost",
+    )
+    # a sibling-subdomain / foreign origin firing the cookie-authed POST is rejected (CSRF guard)
+    bad = client.post(
+        "/api/auth/refresh", HTTP_HOST="a8.localhost", HTTP_ORIGIN="https://evil.example.com"
+    )
+    assert bad.status_code == 403
+    # the app's own origin is accepted
+    ok = client.post(
+        "/api/auth/refresh", HTTP_HOST="a8.localhost", HTTP_ORIGIN="http://a8.localhost"
+    )
+    assert ok.status_code == 200

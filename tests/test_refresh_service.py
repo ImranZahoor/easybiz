@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.test import override_settings
 from django.utils import timezone
 
 from easybiz.core.tenancy.models import Tenant
@@ -72,3 +73,25 @@ def test_active_sessions_and_revoke(synced, provision):
     assert len(refresh.active_sessions(u)) == 2
     assert refresh.revoke_family_for_user(u, row2.family) is True
     assert len(refresh.active_sessions(u)) == 1
+
+
+def test_family_past_absolute_cap_is_rejected(synced, provision):
+    u, t = _user_and_tenant(provision, "rt6")
+    raw, row = refresh.issue(u, t)
+    # age the whole family past the 30-day absolute cap (bypasses auto_now_add via .update)
+    RefreshToken.objects.filter(family=row.family).update(
+        created_at=timezone.now() - timedelta(days=31)
+    )
+    try:
+        refresh.rotate(raw, t)  # token itself not expired, but the family is too old
+        raise AssertionError("expected RefreshError")
+    except refresh.RefreshError:
+        pass
+
+
+@override_settings(EASYBIZ_MAX_SESSIONS=3)
+def test_per_user_session_cap_evicts_oldest(synced, provision):
+    u, t = _user_and_tenant(provision, "rt7")
+    for _ in range(5):  # five logins, cap of three
+        refresh.issue(u, t)
+    assert len(refresh.active_sessions(u)) == 3
