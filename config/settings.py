@@ -95,7 +95,10 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-CORS_ALLOW_CREDENTIALS = False
+# Needed so the httpOnly refresh cookie rides cross-origin XHR. django-cors-headers echoes the
+# matched origin (never "*") when credentials are on; in production only explicit
+# CORS_ALLOWED_ORIGINS match — the localhost regex below is DEBUG-only.
+CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["X-Request-ID"]  # let cross-origin JS read the request id for tracing
 CORS_ALLOWED_ORIGINS = [o for o in os.environ.get("EASYBIZ_CORS_ORIGINS", "").split(",") if o]
 if DEBUG:

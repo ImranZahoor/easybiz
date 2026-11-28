@@ -1,27 +1,115 @@
 from __future__ import annotations
 
 from django.conf import settings
+from django.http import HttpResponse
 from ninja import Router
 from ninja.errors import HttpError
 
 from easybiz.core.api.security import authenticated, encode_tenant_token
-from easybiz.core.api.types import LoginIn, MeOut, TokenOut
+from easybiz.core.api.types import LoginIn, MeOut, SessionOut, TokenOut
 from easybiz.core.iam import service as iam
+from easybiz.core.users import refresh
 from easybiz.core.users import service as users
 
 router = Router()
 
+COOKIE_NAME = "refresh_token"
+COOKIE_PATH = "/api/auth"
+
+
+def _set_refresh_cookie(response: HttpResponse, raw: str) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        raw,
+        max_age=settings.EASYBIZ_REFRESH_TTL_SECONDS,
+        path=COOKIE_PATH,
+        secure=not settings.DEBUG,
+        httponly=True,
+        samesite="Strict",
+    )
+
+
+def _clear_refresh_cookie(response: HttpResponse) -> None:
+    response.delete_cookie(COOKIE_NAME, path=COOKIE_PATH)
+
+
+def _client_meta(request) -> tuple[str, str | None]:
+    return request.META.get("HTTP_USER_AGENT", "")[:400], request.META.get("REMOTE_ADDR")
+
 
 @router.post("/login", auth=None, response=TokenOut)
-def login(request, data: LoginIn):
-    """Exchange tenant credentials for a tenant access token."""
+def login(request, data: LoginIn, response: HttpResponse):
+    """Exchange tenant credentials for an access token; set the rotating refresh cookie."""
     user = users.authenticate(data.email, data.password, request.tenant)
     if user is None:
         raise HttpError(401, "Invalid credentials")
+    agent, ip = _client_meta(request)
+    raw, _ = refresh.issue(user, request.tenant, user_agent=agent, ip=ip)
+    _set_refresh_cookie(response, raw)
     return TokenOut(
         access_token=encode_tenant_token(user.id, request.tenant.schema_name),
         expires_in=settings.EASYBIZ_JWT_TTL_SECONDS,
     )
+
+
+@router.post("/refresh", auth=None, response=TokenOut)
+def refresh_token(request, response: HttpResponse):
+    """Rotate the refresh cookie and return a fresh access token."""
+    raw = request.COOKIES.get(COOKIE_NAME)
+    if not raw:
+        raise refresh.RefreshError("no refresh token")
+    agent, ip = _client_meta(request)
+    new_raw, row = refresh.rotate(raw, request.tenant, user_agent=agent, ip=ip)
+    _set_refresh_cookie(response, new_raw)
+    return TokenOut(
+        access_token=encode_tenant_token(row.user_id, request.tenant.schema_name),
+        expires_in=settings.EASYBIZ_JWT_TTL_SECONDS,
+    )
+
+
+@router.post("/logout", auth=None)
+def logout(request, response: HttpResponse):
+    """Revoke the current refresh family and clear the cookie (idempotent)."""
+    raw = request.COOKIES.get(COOKIE_NAME)
+    if raw:
+        family = refresh.family_of(raw)
+        if family is not None:
+            refresh.revoke_family(family)
+    _clear_refresh_cookie(response)
+    return HttpResponse(status=204)
+
+
+@router.post("/logout-all", auth=authenticated)
+def logout_all(request, response: HttpResponse):
+    """Revoke every refresh family for the caller and clear the cookie."""
+    refresh.revoke_all(request.auth)
+    _clear_refresh_cookie(response)
+    return HttpResponse(status=204)
+
+
+@router.get("/sessions", auth=authenticated, response=list[SessionOut])
+def sessions(request):
+    """The caller's active sessions (one per refresh family), newest first."""
+    raw = request.COOKIES.get(COOKIE_NAME)
+    current = refresh.family_of(raw) if raw else None
+    return [
+        SessionOut(
+            family=str(row.family),
+            user_agent=row.user_agent,
+            ip=row.ip,
+            created_at=row.created_at.isoformat(),
+            current=(row.family == current),
+        )
+        for row in refresh.active_sessions(request.auth)
+    ]
+
+
+@router.delete("/sessions/{family}", auth=authenticated)
+def delete_session(request, family: str):
+    """Revoke one of the caller's refresh families."""
+    if not refresh.revoke_family_for_user(request.auth, family):
+        raise HttpError(404, "session not found")
+    return HttpResponse(status=204)
 
 
 @router.get("/me", auth=authenticated, response=MeOut)
