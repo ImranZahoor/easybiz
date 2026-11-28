@@ -70,6 +70,12 @@ def test_logout_clears_cookie_and_revokes(synced, provision):
     assert _refresh(client, "a4").status_code == 401  # family revoked
 
 
+def test_logout_without_cookie_is_idempotent(synced, provision):
+    provision(slug="a9", modules=())
+    r = Client().post("/api/auth/logout", HTTP_HOST="a9.localhost")  # no cookie at all
+    assert r.status_code in (200, 204)  # idempotent, no error
+
+
 def test_sessions_list_and_delete(synced, provision):
     provision(slug="a5", modules=())
     token = _login("a5").json()["access_token"]

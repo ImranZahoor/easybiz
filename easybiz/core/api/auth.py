@@ -46,13 +46,13 @@ def _require_same_origin(request) -> None:
     origin = request.headers.get("Origin")
     if not origin:  # non-browser client: no auto-sent cookie, so no CSRF to guard against
         return
-    own = f"{request.scheme}://{request.get_host()}"
-    if origin == own or origin in settings.CORS_ALLOWED_ORIGINS:
+    host = urlparse(origin).hostname or ""
+    # compare host, not the full origin: the CSRF threat is a different host (a sibling subdomain),
+    # and ignoring scheme/port keeps this correct behind a TLS-terminating proxy (scheme == http)
+    if host == request.get_host().split(":")[0] or origin in settings.CORS_ALLOWED_ORIGINS:
         return
-    if settings.DEBUG:
-        host = urlparse(origin).hostname or ""
-        if host in ("localhost", "127.0.0.1") or host.endswith(".localhost"):
-            return
+    if settings.DEBUG and (host in ("localhost", "127.0.0.1") or host.endswith(".localhost")):
+        return
     raise HttpError(403, "cross-origin request refused")
 
 
