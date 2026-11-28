@@ -14,8 +14,13 @@ rotates it (new token, old revoked) and returns a fresh access token, and presen
 token revokes the **whole family** (theft detection). `logout` / `logout-all` / `GET sessions` /
 `DELETE sessions/{family}` manage sessions. Access-token TTL drops to **15 min** (refresh 14 days,
 env-configurable); `CORS_ALLOW_CREDENTIALS` is on (origin echoed, never `*`). The service
-(`easybiz/core/users/refresh.py`) serializes rotation with `select_for_update`. MFA, SSO, RS256/JWKS
-signing keys, password reset, and brute-force throttling remain later F13 slices.
+(`easybiz/core/users/refresh.py`) serializes rotation with `select_for_update`. Because tenants are
+subdomains (same-site), the cookie-authed `refresh`/`logout` POSTs also enforce an **Origin allowlist**
+(SameSite alone can't stop a sibling subdomain); a family has an **absolute 30-day cap** regardless of
+rotation, and each user is held to a **bounded number of live sessions** (oldest evicted on login).
+Note: a logged-out access token stays valid until its ≤15-min expiry (stateless JWT); expired-row
+cleanup, MFA, SSO, RS256/JWKS signing keys, password reset, and brute-force throttling remain later
+F13/F11 slices.
 
 **F21c (API conventions — Idempotency-Key) — complete.** A client can now make a tenant-plane `POST`
 safely retryable by sending an `Idempotency-Key` header. A per-tenant `idem_key` table
