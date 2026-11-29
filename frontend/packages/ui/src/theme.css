@@ -1,0 +1,213 @@
+@import 'tailwindcss';
+
+/* Fonts (bundled, no external requests) — Inter for UI, IBM Plex Mono for data/codes */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/*
+ * Design tokens — values transcribed verbatim from design-notes/design-system.md.
+ *
+ * OS preference is the default signal:
+ *   - The base @theme / :root block holds the LIGHT palette.
+ *   - @media (prefers-color-scheme: dark) swaps in the DARK palette.
+ * A data-theme attribute override wins in BOTH directions (higher specificity
+ * than the media query), so the ThemeProvider toggle always beats the OS:
+ *   - no attribute            -> follows the OS preference
+ *   - data-theme="light"      -> forced light, even on a dark OS
+ *   - data-theme="dark"       -> forced dark,  even on a light OS
+ */
+@theme {
+  /* Palette */
+  --color-canvas: #f5f6f8;
+  --color-muted: #5a6472;
+  --color-scrim: rgba(20, 24, 31, 0.45);
+
+  /* Surface */
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafbfc;
+
+  /* Ink (text) */
+  --color-ink: #14181f;
+  --color-ink-soft: #3b4452;
+
+  /* Line (borders) */
+  --color-line: #e3e6eb;
+  --color-line-strong: #c9ced6;
+
+  /* Accent (brand blue) */
+  --color-accent: #1f4fd8;
+  --color-accent-ink: #1a3fa8;
+  --color-accent-tint: #e6edff;
+  --color-accent-wash: #f0f4ff;
+  --color-accent-line: #c9d6fb;
+
+  /* On (text on colored fills) */
+  --color-on-accent: #ffffff;
+  --color-on-ink: #ffffff;
+
+  /* Warn (amber/orange) */
+  --color-warn: #b4380b;
+  --color-warn-ink: #8a3a0b;
+  --color-warn-deep: #6e2e08;
+  --color-warn-tint: #ffe9dc;
+
+  /* Fonts */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Typography — Inter (UI) */
+  --text-page-title: 22px;
+  --text-panel-title: 17px;
+  --text-section-title: 14.5px;
+  --text-body: 13.5px;
+  --text-body-strong: 13.5px;
+  --text-small: 12px;
+  --text-label: 11px;
+  --text-figure: 40px;
+
+  /* Typography — IBM Plex Mono (data/codes) */
+  --text-data: 12.5px;
+  --text-data-number: 13.5px;
+  --text-key: 11px;
+
+  /* Spacing (4px base) */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-7: 28px;
+
+  /* Corner radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  /* Shadows (minimal — only two) */
+  --shadow-toast: 0 6px 20px rgba(0, 0, 0, 0.25);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.14);
+
+  /* Size (layout skeleton) */
+  --size-control-sm: 28px;
+  --size-control-md: 32px;
+  --size-control-lg: 36px;
+  --size-row-min: 32px;
+  --size-sidebar: 232px;
+  --size-rail: 56px;
+  --size-panel: 340px;
+}
+
+/* OS prefers dark, no explicit override -> swap the base (light) palette for dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0e1116;
+    --color-muted: #9aa5b4;
+    --color-scrim: rgba(0, 0, 0, 0.6);
+
+    --color-surface: #151a21;
+    --color-surface-subtle: #1a2029;
+
+    --color-ink: #e8ecf1;
+    --color-ink-soft: #c3cbd6;
+
+    --color-line: #262d38;
+    --color-line-strong: #3a4352;
+
+    --color-accent: #7aa2ff;
+    --color-accent-ink: #a9c3ff;
+    --color-accent-tint: #1c2a4d;
+    --color-accent-wash: #172038;
+    --color-accent-line: #2c3f70;
+
+    --color-on-accent: #151a21;
+    --color-on-ink: #151a21;
+
+    --color-warn: #f08a52;
+    --color-warn-ink: #f5a678;
+    --color-warn-deep: #f8c4a4;
+    --color-warn-tint: #40240f;
+  }
+}
+
+/*
+ * Explicit overrides — higher specificity than the media query above, so they
+ * win in both directions regardless of OS preference.
+ */
+:root[data-theme='light'] {
+  --color-canvas: #f5f6f8;
+  --color-muted: #5a6472;
+  --color-scrim: rgba(20, 24, 31, 0.45);
+
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafbfc;
+
+  --color-ink: #14181f;
+  --color-ink-soft: #3b4452;
+
+  --color-line: #e3e6eb;
+  --color-line-strong: #c9ced6;
+
+  --color-accent: #1f4fd8;
+  --color-accent-ink: #1a3fa8;
+  --color-accent-tint: #e6edff;
+  --color-accent-wash: #f0f4ff;
+  --color-accent-line: #c9d6fb;
+
+  --color-on-accent: #ffffff;
+  --color-on-ink: #ffffff;
+
+  --color-warn: #b4380b;
+  --color-warn-ink: #8a3a0b;
+  --color-warn-deep: #6e2e08;
+  --color-warn-tint: #ffe9dc;
+}
+
+:root[data-theme='dark'] {
+  --color-canvas: #0e1116;
+  --color-muted: #9aa5b4;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+
+  --color-surface: #151a21;
+  --color-surface-subtle: #1a2029;
+
+  --color-ink: #e8ecf1;
+  --color-ink-soft: #c3cbd6;
+
+  --color-line: #262d38;
+  --color-line-strong: #3a4352;
+
+  --color-accent: #7aa2ff;
+  --color-accent-ink: #a9c3ff;
+  --color-accent-tint: #1c2a4d;
+  --color-accent-wash: #172038;
+  --color-accent-line: #2c3f70;
+
+  --color-on-accent: #151a21;
+  --color-on-ink: #151a21;
+
+  --color-warn: #f08a52;
+  --color-warn-ink: #f5a678;
+  --color-warn-deep: #f8c4a4;
+  --color-warn-tint: #40240f;
+}
+
+/* Minimal base reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+}

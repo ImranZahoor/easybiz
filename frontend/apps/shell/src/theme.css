@@ -1,0 +1,12 @@
+/*
+ * App-level Tailwind entry. Tailwind v4's automatic source detection bases
+ * itself on the location of the `@import "tailwindcss"` statement — which
+ * lives inside @easybiz/ui's theme.css, under packages/ui/src — so without
+ * help it would only ever see that package's own component files, never
+ * this app's. The explicit @source below adds this app's templates so every
+ * utility class used in apps/shell/src actually gets generated.
+ */
+@import '@easybiz/ui/theme.css';
+
+@source './**/*.{ts,tsx}';
+@source '../../../packages/ui/src/**/*.{ts,tsx}';

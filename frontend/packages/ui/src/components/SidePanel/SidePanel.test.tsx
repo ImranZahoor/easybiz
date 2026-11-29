@@ -1,0 +1,42 @@
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { SidePanel } from './SidePanel'
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('SidePanel', () => {
+  it('traps focus and closes on Escape', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <SidePanel open onOpenChange={onOpenChange} title="Tenant details">
+        <input aria-label="slug" />
+      </SidePanel>,
+    )
+    const panel = screen.getByRole('dialog')
+    expect(panel).toContainElement(document.activeElement as HTMLElement)
+    await userEvent.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('renders at the panel-width size token', () => {
+    render(
+      <SidePanel open onOpenChange={vi.fn()} title="Tenant details">
+        <p>Body</p>
+      </SidePanel>,
+    )
+    expect(screen.getByRole('dialog')).toHaveClass('w-[var(--size-panel)]')
+  })
+
+  it('does not render content when closed', () => {
+    render(
+      <SidePanel open={false} onOpenChange={vi.fn()} title="Tenant details">
+        <p>Body</p>
+      </SidePanel>,
+    )
+    expect(screen.queryByText('Tenant details')).not.toBeInTheDocument()
+  })
+})

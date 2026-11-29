@@ -1,0 +1,77 @@
+import { cn } from '../../cn'
+import { Avatar } from '../Avatar/Avatar'
+import { Badge } from '../Badge/Badge'
+import { Kbd } from '../Kbd/Kbd'
+
+export interface TopBarUser {
+  name: string
+}
+
+export interface TopBarProps {
+  onSearchOpen?: () => void
+  onShortcutsOpen?: () => void
+  onNotificationsOpen?: () => void
+  notificationCount?: number
+  user: TopBarUser
+  className?: string
+}
+
+/** Global search (Ctrl K) + Shortcuts (?) + notification bell (badge) + user avatar. */
+export function TopBar({
+  onSearchOpen,
+  onShortcutsOpen,
+  onNotificationsOpen,
+  notificationCount = 0,
+  user,
+  className,
+}: TopBarProps) {
+  return (
+    <div
+      className={cn(
+        'flex h-[var(--size-control-lg)] items-center justify-between gap-3 border-b border-line bg-surface px-4',
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSearchOpen}
+        className="flex max-w-sm flex-1 items-center justify-between gap-2 rounded-md border border-line bg-surface-subtle px-3 py-1.5 text-small text-muted hover:border-line-strong"
+      >
+        <span>Search or jump to…</span>
+        <Kbd>Ctrl K</Kbd>
+      </button>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onShortcutsOpen}
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-small text-muted hover:bg-surface-subtle hover:text-ink"
+        >
+          <span>Shortcuts</span>
+          <Kbd>?</Kbd>
+        </button>
+        <button
+          type="button"
+          onClick={onNotificationsOpen}
+          aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} unread` : 'Notifications'}
+          className="relative flex h-[var(--size-control-sm)] w-[var(--size-control-sm)] items-center justify-center rounded-full text-ink-soft hover:bg-surface-subtle"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+            <path
+              d="M4 7a4 4 0 1 1 8 0v2.5l1 2H3l1-2.5Z"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+            <path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          {notificationCount > 0 && (
+            <span className="absolute -right-1 -top-1">
+              <Badge>{notificationCount}</Badge>
+            </span>
+          )}
+        </button>
+        <Avatar name={user.name} size="sm" />
+      </div>
+    </div>
+  )
+}

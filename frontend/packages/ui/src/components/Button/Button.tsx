@@ -1,0 +1,64 @@
+import type { ButtonHTMLAttributes } from 'react'
+import { cn } from '../../cn'
+import { Kbd } from '../Kbd/Kbd'
+import { Spinner } from '../Spinner/Spinner'
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonSize = 'sm' | 'md' | 'lg'
+
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  /** Shows a Spinner in place of a leading icon and disables the button. */
+  loading?: boolean
+  /** Rendered as a trailing Kbd chip, e.g. "N" for "Add user". Hidden while loading. */
+  shortcut?: string
+  className?: string
+}
+
+const variantClasses: Record<ButtonVariant, string> = {
+  primary: 'bg-accent text-on-accent hover:bg-accent-ink',
+  secondary: 'border border-line bg-surface text-ink hover:bg-surface-subtle',
+  ghost: 'bg-transparent text-ink hover:bg-surface-subtle',
+  danger: 'bg-warn text-on-ink hover:bg-warn-ink',
+}
+
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: 'h-[var(--size-control-sm)] px-3 text-small',
+  md: 'h-[var(--size-control-md)] px-4 text-body',
+  lg: 'h-[var(--size-control-lg)] px-5 text-body',
+}
+
+/**
+ * Variants: primary (accent fill), secondary (neutral bordered), ghost (transparent), danger (warn fill).
+ * Sizes read the control-sm/md/lg height tokens. Optional trailing Kbd shortcut; optional loading spinner.
+ */
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  shortcut,
+  disabled,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      className={cn(
+        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        variantClasses[variant],
+        sizeClasses[size],
+        className,
+      )}
+      {...props}
+    >
+      {loading && <Spinner size="sm" label="Loading" />}
+      <span>{children}</span>
+      {shortcut && !loading && <Kbd>{shortcut}</Kbd>}
+    </button>
+  )
+}
