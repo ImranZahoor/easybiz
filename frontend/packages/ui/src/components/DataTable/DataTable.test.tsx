@@ -88,6 +88,72 @@ describe('DataTable', () => {
     expect(sortButton).toHaveTextContent('▲')
   })
 
+  it('warns when selectable + sortable columns are used without a stable rowKey', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<DataTable columns={columns} rows={rows} selectable />)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('rowKey'))
+    warn.mockRestore()
+  })
+
+  it('does not warn when a stable rowKey is supplied', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<DataTable columns={columns} rows={rows} selectable rowKey={(row) => row.id} />)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('keeps selection tied to row identity across a reorder when given a stable rowKey', async () => {
+    const onSelectionChange = vi.fn()
+    const rowKey = (row: Row) => row.id
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        rows={rows}
+        selectable
+        rowKey={rowKey}
+        onSelectionChange={onSelectionChange}
+      />,
+    )
+    // Select the first row (Hira Qureshi, id "1").
+    const checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes[1]).toBeDefined()
+    await userEvent.click(checkboxes[1]!)
+    expect(onSelectionChange).toHaveBeenLastCalledWith([{ id: '1', employee: 'Hira Qureshi', hours: 7.5 }])
+
+    // Simulate a sort that reverses row order; the same object (id "1") must stay selected.
+    const reordered = [...rows].reverse()
+    rerender(
+      <DataTable
+        columns={columns}
+        rows={reordered}
+        selectable
+        rowKey={rowKey}
+        onSelectionChange={onSelectionChange}
+      />,
+    )
+    // Hira is now the second data row; its checkbox must still be checked, Sam's must not.
+    const afterCheckboxes = screen.getAllByRole('checkbox')
+    // afterCheckboxes[0] = select-all, [1] = Sam (id 2), [2] = Hira (id 1)
+    expect(afterCheckboxes[1]).toBeDefined()
+    expect(afterCheckboxes[2]).toBeDefined()
+    expect(afterCheckboxes[1]!).not.toBeChecked()
+    expect(afterCheckboxes[2]!).toBeChecked()
+  })
+
+  it('renders controlled selection from selectedKeys and clears when the prop becomes empty', () => {
+    const { rerender } = render(
+      <DataTable columns={columns} rows={rows} selectable rowKey={(row) => row.id} selectedKeys={['1']} />,
+    )
+    let checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes[1]!).toBeChecked() // Hira (id 1)
+    expect(checkboxes[2]!).not.toBeChecked() // Sam (id 2)
+
+    rerender(<DataTable columns={columns} rows={rows} selectable rowKey={(row) => row.id} selectedKeys={[]} />)
+    checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes[1]!).not.toBeChecked()
+    expect(checkboxes[2]!).not.toBeChecked()
+  })
+
   it('renders per-row actions', () => {
     render(<DataTable columns={columns} rows={rows} rowActions={(row) => <button>Approve {row.employee}</button>} />)
     expect(screen.getByRole('button', { name: 'Approve Hira Qureshi' })).toBeInTheDocument()

@@ -48,13 +48,11 @@ export function PermissionMatrix({ groups, actions, onChange, className }: Permi
         {groups.map((group) => (
           <tbody key={group.label}>
             <tr className="border-b border-line bg-surface-subtle">
-              <th
-                scope="colgroup"
-                colSpan={actions.length + 1}
-                className="px-2 py-1.5 text-left text-label font-bold uppercase text-muted"
-              >
+              {/* Grouping row — labels the resource ROWS beneath it, so it is intentionally
+                  scope-less (scope="colgroup"/"col" would both be semantically wrong here). */}
+              <td colSpan={actions.length + 1} className="px-2 py-1.5 text-left text-label font-bold uppercase text-muted">
                 {group.label}
-              </th>
+              </td>
             </tr>
             {group.resources.map((resource) => (
               <tr key={resource.code} className="h-[var(--size-row-min)] border-b border-line">

@@ -25,6 +25,22 @@ describe('PermissionMatrix', () => {
     expect(screen.getByRole('columnheader', { name: 'VIEW' })).toBeInTheDocument()
   })
 
+  it('uses correct table header scopes: action headers are th scope="col", resource names are th scope="row"', () => {
+    render(<PermissionMatrix groups={groups} actions={['VIEW', 'APPROVE']} onChange={() => {}} />)
+    // Action column headers
+    const viewHeader = screen.getByRole('columnheader', { name: 'VIEW' })
+    expect(viewHeader.tagName).toBe('TH')
+    expect(viewHeader).toHaveAttribute('scope', 'col')
+    // Resource name cell is a row header
+    const resourceHeader = screen.getByText('Entries').closest('th')
+    expect(resourceHeader).not.toBeNull()
+    expect(resourceHeader).toHaveAttribute('scope', 'row')
+    // The group label row is NOT a th (it is a scope-less grouping cell, not a colgroup header)
+    const groupCell = screen.getByText('TIMESHEETS').closest('td,th')
+    expect(groupCell?.tagName).toBe('TD')
+    expect(groupCell).not.toHaveAttribute('scope')
+  })
+
   it('fires onChange with (code, action, checked) when toggling a cell on', async () => {
     const onChange = vi.fn()
     render(<PermissionMatrix groups={groups} actions={['VIEW', 'APPROVE']} onChange={onChange} />)

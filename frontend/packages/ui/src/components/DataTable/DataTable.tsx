@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -26,6 +26,11 @@ export interface DataTableProps<Row> {
   /** Stable identity per row — defaults to row index. */
   rowKey?: (row: Row, index: number) => string
   selectable?: boolean
+  /**
+   * Controlled selection: when provided, these row keys (see `rowKey`) are the source of truth
+   * and internal selection state is ignored. Pass `[]` to clear. Omit for uncontrolled behavior.
+   */
+  selectedKeys?: string[] | Set<string>
   /** Fires with the full set of currently-selected rows; caller derives any "n selected" summary. */
   onSelectionChange?: (selectedRows: Row[]) => void
   sort?: DataTableSort | null
@@ -48,8 +53,9 @@ const SKELETON_ROW_COUNT = 4
 export function DataTable<Row>({
   columns,
   rows,
-  rowKey = (_row, index) => String(index),
+  rowKey,
   selectable = false,
+  selectedKeys: controlledKeys,
   onSelectionChange,
   sort = null,
   onSortChange,
@@ -58,12 +64,42 @@ export function DataTable<Row>({
   rowActions,
   className,
 }: DataTableProps<Row>) {
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+  const resolveKey = rowKey ?? ((_row: Row, index: number) => String(index))
 
-  const keyedRows = useMemo(() => rows.map((row, index) => ({ row, key: rowKey(row, index) })), [rows, rowKey])
+  // One-time dev warning: index-positional keys silently mis-track selection once rows reorder.
+  const warnedRef = useRef(false)
+  useEffect(() => {
+    const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV
+    if (
+      env !== 'production' &&
+      !warnedRef.current &&
+      selectable &&
+      !rowKey &&
+      columns.some((column) => column.sortable)
+    ) {
+      warnedRef.current = true
+      // eslint-disable-next-line no-console
+      console.warn(
+        'DataTable: selectable + sortable columns without a `rowKey` fall back to positional keys; ' +
+          'selection will follow row position, not identity, after a sort. Pass a stable `rowKey`.',
+      )
+    }
+  }, [selectable, rowKey, columns])
+
+  const [internalKeys, setInternalKeys] = useState<Set<string>>(new Set())
+  const isControlled = controlledKeys !== undefined
+  const selectedKeys = useMemo(
+    () => (isControlled ? new Set(controlledKeys) : internalKeys),
+    [isControlled, controlledKeys, internalKeys],
+  )
+
+  const keyedRows = useMemo(
+    () => rows.map((row, index) => ({ row, key: resolveKey(row, index) })),
+    [rows, resolveKey],
+  )
 
   function emitSelection(nextKeys: Set<string>) {
-    setSelectedKeys(nextKeys)
+    if (!isControlled) setInternalKeys(nextKeys)
     const selectedRows = keyedRows.filter(({ key }) => nextKeys.has(key)).map(({ row }) => row)
     onSelectionChange?.(selectedRows)
   }
