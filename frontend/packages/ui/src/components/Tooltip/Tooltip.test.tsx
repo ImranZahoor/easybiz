@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Tooltip } from './Tooltip'
+import { Tooltip, TooltipProvider } from './Tooltip'
 
 afterEach(() => {
   cleanup()
@@ -12,9 +12,11 @@ describe('Tooltip', () => {
   it('shows its content on hover/focus and dismisses on Escape', async () => {
     const user = userEvent.setup()
     render(
-      <Tooltip content="Create an API key">
-        <button>New key</button>
-      </Tooltip>,
+      <TooltipProvider delayDuration={0}>
+        <Tooltip content="Create an API key">
+          <button>New key</button>
+        </Tooltip>
+      </TooltipProvider>,
     )
     expect(screen.queryByText('Create an API key')).not.toBeInTheDocument()
 

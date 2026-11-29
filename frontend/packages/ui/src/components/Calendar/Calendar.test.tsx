@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Calendar } from './Calendar'
 
@@ -39,5 +39,27 @@ describe('Calendar', () => {
     render(<Calendar mode="range" value={null} onChange={onChange} month={TODAY} today={TODAY} />)
     await userEvent.click(screen.getByRole('button', { name: 'Last week' }))
     expect(onChange).toHaveBeenCalledWith({ start: new Date(2026, 10, 9), end: new Date(2026, 10, 15) })
+  })
+
+  it('moves roving focus by one day with ArrowRight', () => {
+    const onChange = vi.fn()
+    render(<Calendar mode="date" value={null} onChange={onChange} month={TODAY} today={TODAY} />)
+    // Today (19) is the default tab stop. Nov 2026 shows adjacent-month filler days too, so
+    // some day numbers repeat — assert via document.activeElement rather than a name query.
+    const day19 = screen.getByRole('button', { name: '19' })
+    day19.focus()
+    fireEvent.keyDown(day19, { key: 'ArrowRight' })
+    expect(document.activeElement).toHaveTextContent('20')
+    expect(document.activeElement).toHaveAttribute('tabindex', '0')
+  })
+
+  it('moves roving focus by one week with ArrowDown', () => {
+    const onChange = vi.fn()
+    render(<Calendar mode="date" value={null} onChange={onChange} month={TODAY} today={TODAY} />)
+    const day19 = screen.getByRole('button', { name: '19' })
+    day19.focus()
+    fireEvent.keyDown(day19, { key: 'ArrowDown' })
+    expect(document.activeElement).toHaveTextContent('26')
+    expect(document.activeElement).toHaveAttribute('tabindex', '0')
   })
 })

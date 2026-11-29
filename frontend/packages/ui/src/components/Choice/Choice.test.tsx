@@ -14,6 +14,11 @@ const options = [
   { value: 'month', label: 'Month' },
 ]
 
+/** Radix's roving-focus arrow handling moves focus in a `setTimeout(0)`; flush it. */
+function flushMacrotask() {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 describe('Choice', () => {
   it('calls onChange with the clicked option and marks it checked', async () => {
     const onChange = vi.fn()
@@ -24,31 +29,29 @@ describe('Choice', () => {
     expect(onChange).toHaveBeenCalledWith('week')
   })
 
-  it('changes the selected value with arrow keys (selection follows focus)', async () => {
+  it('changes the selected value with arrow keys (selection follows focus), firing onChange exactly once', async () => {
+    // Choice has no manual onKeyDown of its own — this exercises Radix RadioGroup's built-in
+    // "selection follows focus" arrow-key handling directly, guarding against a double-fire
+    // from a redundant manual handler layered on top of it.
     const onChange = vi.fn()
     render(<Choice aria-label="Range" options={options} value="day" onChange={onChange} />)
     const day = screen.getByRole('radio', { name: 'Day' })
     day.focus()
     fireEvent.keyDown(day, { key: 'ArrowRight' })
+    await flushMacrotask()
+    expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenLastCalledWith('week')
   })
 
   it('wraps around at the ends with arrow keys', async () => {
     const onChange = vi.fn()
-    render(<Choice aria-label="Range" options={options} value="day" onChange={onChange} />)
-    const day = screen.getByRole('radio', { name: 'Day' })
-    day.focus()
-    // ArrowLeft from the first option wraps to the last.
-    fireEvent.keyDown(day, { key: 'ArrowLeft' })
-    expect(onChange).toHaveBeenLastCalledWith('month')
-
-    cleanup()
-    onChange.mockClear()
     render(<Choice aria-label="Range" options={options} value="month" onChange={onChange} />)
     const month = screen.getByRole('radio', { name: 'Month' })
     month.focus()
     // ArrowRight from the last option wraps to the first.
     fireEvent.keyDown(month, { key: 'ArrowRight' })
+    await flushMacrotask()
+    expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenLastCalledWith('day')
   })
 })

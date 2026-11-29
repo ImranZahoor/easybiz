@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react'
+import { Children, cloneElement, isValidElement, useId, type ReactElement } from 'react'
 import { cn } from '../../cn'
 
 export interface FieldProps {
@@ -9,7 +9,7 @@ export interface FieldProps {
   help?: string
   /** Warn-colored, actionable error text — takes priority over `help`. */
   error?: string
-  children: ReactNode
+  children: ReactElement
   className?: string
 }
 

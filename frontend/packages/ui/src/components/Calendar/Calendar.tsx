@@ -1,3 +1,4 @@
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '../../cn'
 
 export interface DateRange {
@@ -60,7 +61,64 @@ function isInRange(date: Date, range: DateRange): boolean {
 export function Calendar({ mode = 'date', value, onChange, month, today: todayOverride, className }: CalendarProps) {
   const today = startOfDay(todayOverride ?? new Date())
   const displayMonth = month ?? today
-  const days = buildMonthGrid(displayMonth)
+  const days = useMemo(() => buildMonthGrid(displayMonth), [displayMonth])
+  const dayRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  // Roving tabindex (ARIA grid date-picker pattern): exactly one day cell is in the tab
+  // order at a time. Default it to the selected day if visible, else today, else the first
+  // cell of the grid.
+  const defaultActiveIndex = useMemo(() => {
+    const selectedDate = value && 'start' in value ? value.start : value instanceof Date ? value : null
+    if (selectedDate) {
+      const index = days.findIndex((d) => isSameDay(d, selectedDate))
+      if (index !== -1) return index
+    }
+    const todayIndex = days.findIndex((d) => isSameDay(d, today))
+    return todayIndex !== -1 ? todayIndex : 0
+    // Recomputed only when the grid itself changes — the active cell then moves with the
+    // keyboard independently of further selection changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days])
+  const [activeIndex, setActiveIndex] = useState(defaultActiveIndex)
+  const resolvedActiveIndex = activeIndex >= 0 && activeIndex < days.length ? activeIndex : defaultActiveIndex
+
+  function moveActiveTo(nextIndex: number) {
+    const clamped = Math.max(0, Math.min(days.length - 1, nextIndex))
+    setActiveIndex(clamped)
+    dayRefs.current[clamped]?.focus()
+  }
+
+  function handleGridKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const weekStart = index - (index % 7)
+    switch (event.key) {
+      case 'ArrowRight':
+        event.preventDefault()
+        moveActiveTo(index + 1)
+        break
+      case 'ArrowLeft':
+        event.preventDefault()
+        moveActiveTo(index - 1)
+        break
+      case 'ArrowDown':
+        event.preventDefault()
+        moveActiveTo(index + 7)
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        moveActiveTo(index - 7)
+        break
+      case 'Home':
+        event.preventDefault()
+        moveActiveTo(weekStart)
+        break
+      case 'End':
+        event.preventDefault()
+        moveActiveTo(weekStart + 6)
+        break
+      default:
+        break
+    }
+  }
 
   function selectDate(date: Date) {
     if (mode === 'date') {
@@ -108,34 +166,55 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
         </div>
       )}
       <p className="text-section-title font-semibold text-ink">{monthLabel}</p>
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {WEEKDAY_LABELS.map((label) => (
-          <span key={label} className="text-label uppercase text-muted">
-            {label}
-          </span>
+      <div role="grid" aria-label={monthLabel} className="grid grid-cols-7 gap-1 text-center">
+        <div role="row" className="contents">
+          {WEEKDAY_LABELS.map((label) => (
+            <span key={label} role="columnheader" className="text-label uppercase text-muted">
+              {label}
+            </span>
+          ))}
+        </div>
+        {Array.from({ length: days.length / 7 }, (_, week) => (
+          <div key={week} role="row" className="contents">
+            {days.slice(week * 7, week * 7 + 7).map((date, column) => {
+              const index = week * 7 + column
+              const inMonth = date.getMonth() === displayMonth.getMonth()
+              const selected =
+                value && 'start' in value
+                  ? isInRange(date, value)
+                  : value instanceof Date
+                    ? isSameDay(date, value)
+                    : false
+              const isToday = isSameDay(date, today)
+              const isActive = index === resolvedActiveIndex
+              return (
+                <div key={date.toISOString()} role="gridcell" className="contents">
+                  <button
+                    ref={(el) => {
+                      dayRefs.current[index] = el
+                    }}
+                    type="button"
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => {
+                      setActiveIndex(index)
+                      selectDate(date)
+                    }}
+                    onKeyDown={(event) => handleGridKeyDown(event, index)}
+                    aria-pressed={selected}
+                    className={cn(
+                      'flex h-7 w-7 items-center justify-center rounded-sm text-small outline-none focus-visible:ring-2 focus-visible:ring-accent-line',
+                      inMonth ? 'text-ink' : 'text-muted',
+                      selected ? 'bg-accent text-on-accent' : 'hover:bg-surface-subtle',
+                      isToday && !selected && 'border border-accent-line',
+                    )}
+                  >
+                    {date.getDate()}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
         ))}
-        {days.map((date) => {
-          const inMonth = date.getMonth() === displayMonth.getMonth()
-          const selected =
-            value && 'start' in value ? isInRange(date, value) : value instanceof Date ? isSameDay(date, value) : false
-          const isToday = isSameDay(date, today)
-          return (
-            <button
-              key={date.toISOString()}
-              type="button"
-              onClick={() => selectDate(date)}
-              aria-pressed={selected}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-sm text-small',
-                inMonth ? 'text-ink' : 'text-muted',
-                selected ? 'bg-accent text-on-accent' : 'hover:bg-surface-subtle',
-                isToday && !selected && 'border border-accent-line',
-              )}
-            >
-              {date.getDate()}
-            </button>
-          )
-        })}
       </div>
     </div>
   )

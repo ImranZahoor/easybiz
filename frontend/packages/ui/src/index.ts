@@ -32,7 +32,12 @@ export { Pagination, type PaginationProps } from './components/Pagination/Pagina
 
 export { Dialog, DialogFooter, type DialogProps, type DialogFooterProps } from './components/Dialog/Dialog'
 export { SidePanel, type SidePanelProps } from './components/SidePanel/SidePanel'
-export { Tooltip, type TooltipProps } from './components/Tooltip/Tooltip'
+export {
+  Tooltip,
+  type TooltipProps,
+  TooltipProvider,
+  type TooltipProviderProps,
+} from './components/Tooltip/Tooltip'
 export { Select, type SelectProps, type SelectOption } from './components/Select/Select'
 export { MultiSelect, type MultiSelectProps, type MultiSelectOption } from './components/MultiSelect/MultiSelect'
 export { TagInput, type TagInputProps } from './components/TagInput/TagInput'

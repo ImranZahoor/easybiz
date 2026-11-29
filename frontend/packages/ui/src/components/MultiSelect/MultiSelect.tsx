@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import * as RadixPopover from '@radix-ui/react-popover'
 import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
@@ -30,12 +30,38 @@ export function MultiSelect({
 }: MultiSelectProps) {
   const generatedId = useId()
   const resolvedId = id ?? generatedId
+  const checkboxRefs = useRef<Array<HTMLButtonElement | null>>([])
+  // Roving tabindex through the option list: one checkbox is tabbable at a time; ArrowUp/Down
+  // move it. Enter/Space toggle the focused option natively — each option is a real
+  // `<button role="checkbox">`, which already activates on both keys.
+  const [activeIndex, setActiveIndex] = useState(0)
 
   function toggle(optionValue: string) {
     if (value.includes(optionValue)) {
       onChange(value.filter((v) => v !== optionValue))
     } else {
       onChange([...value, optionValue])
+    }
+  }
+
+  function focusOption(index: number) {
+    const clamped = Math.max(0, Math.min(options.length - 1, index))
+    setActiveIndex(clamped)
+    checkboxRefs.current[clamped]?.focus()
+  }
+
+  function handleOptionKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number, optionValue: string) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      focusOption(index + 1)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      focusOption(index - 1)
+    } else if (event.key === 'Enter') {
+      // The checkbox (a real button) already toggles on Space; Radix's checkbox suppresses
+      // Enter's default (form-submit) behavior without toggling, so wire it up here too.
+      event.preventDefault()
+      toggle(optionValue)
     }
   }
 
@@ -63,8 +89,8 @@ export function MultiSelect({
           align="start"
           className="z-50 w-[var(--radix-popover-trigger-width)] min-w-[12rem] rounded-md border border-line bg-surface p-1 shadow-overlay"
         >
-          <div className="flex flex-col">
-            {options.map((option) => {
+          <div role="group" aria-label={aria['aria-label']} className="flex flex-col">
+            {options.map((option, index) => {
               const optionId = `${resolvedId}-${option.value}`
               return (
                 <label
@@ -73,9 +99,14 @@ export function MultiSelect({
                   className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-body text-ink hover:bg-surface-subtle"
                 >
                   <Checkbox
+                    ref={(el) => {
+                      checkboxRefs.current[index] = el
+                    }}
                     id={optionId}
                     checked={value.includes(option.value)}
                     onCheckedChange={() => toggle(option.value)}
+                    tabIndex={index === activeIndex ? 0 : -1}
+                    onKeyDown={(event) => handleOptionKeyDown(event, index, option.value)}
                   />
                   {option.label}
                 </label>
