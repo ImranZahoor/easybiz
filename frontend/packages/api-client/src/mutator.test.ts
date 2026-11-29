@@ -65,4 +65,62 @@ describe('customFetch', () => {
     const headers = new Headers(init.headers)
     expect(headers.get('Authorization')).toBe('Bearer stored-token')
   })
+
+  it('deduplicates refresh: two concurrent 401s refresh the token only once', async () => {
+    // Do NOT mock refreshAccessToken here — we exercise the real dedupe in
+    // auth.ts and count the underlying POST /api/auth/refresh.
+    let refreshCalls = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === '/api/auth/refresh') {
+        refreshCalls += 1
+        return new Response(JSON.stringify({ access_token: 'fresh' }), { status: 200 })
+      }
+      // The data endpoint 401s until a refreshed bearer token arrives.
+      const headers = new Headers(init?.headers)
+      if (headers.get('Authorization') === 'Bearer fresh') {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 })
+      }
+      return new Response('', { status: 401 })
+    })
+
+    const [a, b] = await Promise.all([
+      customFetch({ url: '/a', method: 'GET' }, { fetch: fetchMock }),
+      customFetch({ url: '/b', method: 'GET' }, { fetch: fetchMock }),
+    ])
+
+    expect(a).toEqual({ ok: true })
+    expect(b).toEqual({ ok: true })
+    expect(refreshCalls).toBe(1)
+  })
+
+  it('does not force Content-Type on a FormData body (browser sets the boundary)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    const form = new FormData()
+    form.append('file', 'contents')
+
+    await customFetch({ url: '/x', method: 'POST', data: form }, { fetch: fetchMock })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const headers = new Headers(init.headers)
+    expect(headers.get('Content-Type')).toBeNull()
+  })
+
+  it('sets Content-Type application/json on a plain object body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+
+    await customFetch({ url: '/x', method: 'POST', data: { a: 1 } }, { fetch: fetchMock })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const headers = new Headers(init.headers)
+    expect(headers.get('Content-Type')).toBe('application/json')
+  })
+
+  it('rejects with an ApiError on an empty-string non-2xx body (no unhandled throw)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 500 }))
+
+    await expect(
+      customFetch({ url: '/x', method: 'GET' }, { fetch: fetchMock }),
+    ).rejects.toMatchObject({ status: 500, detail: '' })
+  })
 })

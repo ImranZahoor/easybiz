@@ -46,7 +46,6 @@ export interface CustomFetchConfig {
   data?: unknown
   headers?: Record<string, string>
   signal?: AbortSignal
-  responseType?: string
 }
 
 export interface CustomFetchOptions {
@@ -73,14 +72,18 @@ function buildUrl(config: CustomFetchConfig): string {
 function buildInit(config: CustomFetchConfig, token: string | null): RequestInit {
   const headers = new Headers(config.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (config.data !== undefined && !headers.has('Content-Type')) {
+  // Never force Content-Type for a multipart body: the browser must set it
+  // itself so it can append the generated boundary. Only default to JSON for
+  // other (non-FormData) bodies.
+  const isFormData = config.data instanceof FormData
+  if (config.data !== undefined && !isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
   const body =
     config.data === undefined
       ? undefined
-      : config.data instanceof FormData || typeof config.data === 'string'
+      : isFormData || typeof config.data === 'string'
         ? (config.data as BodyInit)
         : JSON.stringify(config.data)
 
