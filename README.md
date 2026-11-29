@@ -6,6 +6,8 @@ to the spec in [`ERP-CORE-SPEC.md`](ERP-CORE-SPEC.md).
 
 ## Status
 
+**F18a (frontend foundation + design system) — complete.** The first frontend code: a Bun + Vite + React (TS strict, SPA) monorepo under `frontend/`. `@easybiz/ui` is a 37-component design-system library — Tailwind v4 CSS-first tokens (light + dark, OS-preference default + toggle), Radix-backed accessible widgets, all WCAG-AA (axe-clean showcase). `@easybiz/api-client` wraps the backend OpenAPI via orval (typed TanStack Query hooks) behind a fetch mutator that handles Bearer auth, a deduplicated 401→refresh-retry (so concurrent requests don't trip the F13a refresh theft-detection), and the `{detail,code,errors,request_id}` envelope. `apps/shell` hosts a browsable `/design-system` showcase. 133 tests (unit + e2e). The Direction-A app screens (login, shell, Review queue, …) are the next plan.
+
 **F13a (auth hardening — rotating refresh tokens) — complete.** Tenant sessions are now revocable and
 rotating. A public `users_refreshtoken` table (`easybiz.core.users`) records each refresh token as a
 SHA-256 hash grouped into a `family`; `POST /api/auth/login` issues a family and sets an **httpOnly,
