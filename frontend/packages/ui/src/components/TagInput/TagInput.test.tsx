@@ -51,6 +51,27 @@ describe('TagInput', () => {
     expect(onChange).toHaveBeenCalledWith(['ops'])
   })
 
+  it('points aria-activedescendant at the highlighted suggestion after ArrowDown', async () => {
+    const onChange = vi.fn()
+    render(
+      <TagInput
+        aria-label="Tags"
+        value={[]}
+        onChange={onChange}
+        suggestions={['billing', 'ops', 'security']}
+      />,
+    )
+    const input = screen.getByRole('combobox', { name: 'Tags' })
+    await userEvent.type(input, 'i') // matches "billing" and "security"
+    const first = screen.getByRole('option', { name: 'billing' })
+    expect(input).toHaveAttribute('aria-activedescendant', first.id)
+
+    await userEvent.keyboard('{ArrowDown}')
+    const second = screen.getByRole('option', { name: 'security' })
+    expect(input).toHaveAttribute('aria-activedescendant', second.id)
+    expect(second).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('removes a chip via its own remove button', async () => {
     const onChange = vi.fn()
     render(<TagInput aria-label="Tags" value={['billing', 'ops']} onChange={onChange} />)

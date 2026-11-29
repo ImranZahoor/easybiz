@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden'
 import { cn } from '../../cn'
@@ -31,6 +31,7 @@ export interface CommandPaletteProps {
 export function CommandPalette({ open, onOpenChange, sections, placeholder = 'Type a command or search…' }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
+  const listboxId = useId()
 
   const filteredSections = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -96,9 +97,11 @@ export function CommandPalette({ open, onOpenChange, sections, placeholder = 'Ty
           <div className="border-b border-line p-3">
             <input
               autoFocus
-              role="textbox"
+              role="combobox"
               aria-label="Search commands"
-              aria-activedescendant={flatItems[index]?.id}
+              aria-expanded={flatItems.length > 0}
+              aria-controls={listboxId}
+              aria-activedescendant={flatItems[index] ? `${listboxId}-${index}` : undefined}
               placeholder={placeholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -106,7 +109,7 @@ export function CommandPalette({ open, onOpenChange, sections, placeholder = 'Ty
               className="w-full bg-transparent text-body text-ink outline-none placeholder:text-muted"
             />
           </div>
-          <div role="listbox" aria-label="Commands" className="max-h-80 overflow-y-auto p-2">
+          <div id={listboxId} role="listbox" aria-label="Commands" className="max-h-80 overflow-y-auto p-2">
             {filteredSections.map((section) => (
               <div key={section.heading} className="mb-2">
                 <p className="px-2 py-1 text-label font-bold uppercase text-muted">{section.heading}</p>
@@ -116,7 +119,7 @@ export function CommandPalette({ open, onOpenChange, sections, placeholder = 'Ty
                   return (
                     <div
                       key={item.id}
-                      id={item.id}
+                      id={`${listboxId}-${flatIndex}`}
                       role="option"
                       aria-selected={selected}
                       onMouseEnter={() => setIndex(flatIndex)}

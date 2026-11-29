@@ -104,6 +104,7 @@ export function TagInput({
           aria-label={aria['aria-label']}
           aria-expanded={open}
           aria-controls={listboxId}
+          aria-activedescendant={open && filtered[highlighted] ? `${listboxId}-${highlighted}` : undefined}
           aria-autocomplete="list"
           value={query}
           placeholder={value.length === 0 ? placeholder : undefined}
@@ -124,6 +125,7 @@ export function TagInput({
           {filtered.map((item, index) => (
             <li
               key={item}
+              id={`${listboxId}-${index}`}
               role="option"
               aria-selected={index === highlighted}
               onMouseEnter={() => setHighlighted(index)}
