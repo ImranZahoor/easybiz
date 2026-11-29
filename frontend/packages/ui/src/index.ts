@@ -52,3 +52,34 @@ export {
   type Notification,
 } from './components/NotificationPanel/NotificationPanel'
 export { Choice, type ChoiceProps, type ChoiceOption } from './components/Choice/Choice'
+
+export {
+  DataTable,
+  type DataTableProps,
+  type DataTableColumn,
+  type DataTableSort,
+} from './components/DataTable/DataTable'
+export {
+  DetailList,
+  type DetailListProps,
+  type DetailListFigure,
+  type DetailListItem,
+  type DetailListDiffItem,
+  type DetailListDiffChange,
+} from './components/DetailList/DetailList'
+export {
+  PermissionMatrix,
+  type PermissionMatrixProps,
+  type PermissionMatrixGroup,
+  type PermissionMatrixResource,
+} from './components/PermissionMatrix/PermissionMatrix'
+export { Sidebar, type SidebarProps, type SidebarGroup, type SidebarItem } from './components/Sidebar/Sidebar'
+export { TopBar, type TopBarProps, type TopBarUser } from './components/TopBar/TopBar'
+export { FilterBar, type FilterBarProps, type FilterChipItem } from './components/FilterBar/FilterBar'
+export {
+  Stepper,
+  type StepperProps,
+  type StepperStep,
+  type StepperStepStatus,
+} from './components/Stepper/Stepper'
+export { TimeGrid, type TimeGridProps, type TimeGridDay } from './components/TimeGrid/TimeGrid'
