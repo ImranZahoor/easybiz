@@ -62,6 +62,7 @@ export function Stepper({ steps, activeKey, className }: StepperProps) {
       </ol>
       <div
         role="progressbar"
+        aria-label={`Step ${Math.max(activeIndex, 0) + 1} of ${steps.length}`}
         aria-valuenow={Math.round(progress)}
         aria-valuemin={0}
         aria-valuemax={100}
