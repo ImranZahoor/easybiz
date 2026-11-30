@@ -49,7 +49,9 @@ export function Login() {
     try {
       await login(values.email, values.password)
       const state = location.state as LoginLocationState | null
-      const redirectTo = state?.from ? `${state.from.pathname}${state.from.search}` : '/'
+      const redirectTo = state?.from
+        ? `${state.from.pathname}${state.from.search ?? ''}`
+        : '/'
       navigate(redirectTo, { replace: true })
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -74,7 +76,12 @@ export function Login() {
         )}
 
         <Field label="Email" error={errors.email?.message}>
-          <Input type="email" autoComplete="email" {...register('email')} />
+          <Input
+            type="email"
+            autoComplete="email"
+            invalid={Boolean(errors.email)}
+            {...register('email')}
+          />
         </Field>
 
         <Controller

@@ -82,4 +82,25 @@ describe('Login', () => {
     await waitFor(() => expect(login).toHaveBeenCalledWith('sam@acme.test', 'correct-password'))
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/', { replace: true }))
   })
+
+  it('navigates to the intended path from router state on success', async () => {
+    const login = vi.fn().mockResolvedValue(undefined)
+    mockLogin(login)
+
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: '/login', state: { from: { pathname: '/timesheets/review' } } }]}
+      >
+        <Login />
+      </MemoryRouter>,
+    )
+
+    await userEvent.type(screen.getByLabelText('Email'), 'sam@acme.test')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct-password')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith('/timesheets/review', { replace: true }),
+    )
+  })
 })
