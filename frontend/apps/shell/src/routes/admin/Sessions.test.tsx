@@ -93,6 +93,23 @@ describe('Sessions', () => {
     expect(screen.getByText('This device')).toBeInTheDocument()
   })
 
+  it('renders the ip and the formatted "Started" date for a session', () => {
+    mockAuth()
+    mockSessions([otherSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    render(<Sessions />)
+
+    expect(screen.getByText('198.51.100.9')).toBeInTheDocument()
+    // created_at '2026-11-20T18:30:00Z' -> local date, formatted "<Wkd> <D> <Mon>".
+    const started = new Date(otherSession.created_at)
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const expected = `${weekdays[started.getDay()]} ${started.getDate()} ${months[started.getMonth()]}`
+    expect(screen.getByText(expected)).toBeInTheDocument()
+  })
+
   it('renders user_agent as plain escaped text, not markup', () => {
     mockAuth()
     const maliciousSession: SessionOut = {

@@ -184,6 +184,19 @@ describe('Modules', () => {
     expect(screen.getByRole('button', { name: 'Disable' })).toBeDisabled()
   })
 
+  it('renders a plural "X, Y depend on this" reason when blocked by multiple dependents', () => {
+    mockAuth()
+    mockModules([{ ...expenses, blocked_by: ['payroll', 'hr'] }])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    expect(screen.getByText('payroll, hr depend on this')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Disable' })).toBeDisabled()
+  })
+
   it('requires confirming the Remove data dialog before calling RemoveData', async () => {
     mockAuth()
     mockModules([hr])

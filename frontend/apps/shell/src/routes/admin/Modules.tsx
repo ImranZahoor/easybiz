@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DataTable, Dialog, DialogFooter, PageHeader, type DataTableColumn } from '@easybiz/ui'
+import { Badge, Button, DataTable, Dialog, DialogFooter, PageHeader, type DataTableColumn } from '@easybiz/ui'
 import type { ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import {
@@ -11,26 +11,15 @@ import {
   useRemoveModuleData,
 } from './moduleCatalog'
 
-// Mirrors `StatusChip`'s visual language (pill + the same semantic tokens) for the
-// three module statuses (`enabled`/`disabled`/`available`) that `StatusChip` itself
-// doesn't model — that component's `Status` union is specifically the timesheet
-// entry lifecycle, not module lifecycle.
-const STATUS_CHIP_STYLES: Record<string, string> = {
+// `Badge` (the neutral count pill) is reused as the status indicator — its default
+// surface-subtle/ink-soft look already matches "available"; a per-status className
+// recolors the other two (accent for enabled, dashed/muted for disabled). The three
+// module statuses aren't modelled by `StatusChip`, whose `Status` union is the
+// timesheet entry lifecycle, so this stays a Badge override rather than a bespoke chip.
+const STATUS_BADGE_CLASS: Record<string, string> = {
   enabled: 'border border-accent-line bg-accent-tint text-accent-ink',
-  disabled: 'border border-dashed border-line-strong text-muted',
-  available: 'border border-line bg-surface-subtle text-ink-soft',
-}
-
-function ModuleStatusChip({ status }: { status: string }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-small font-medium ${
-        STATUS_CHIP_STYLES[status] ?? STATUS_CHIP_STYLES.available
-      }`}
-    >
-      {moduleStatusLabel(status)}
-    </span>
-  )
+  disabled: 'border border-dashed border-line-strong bg-transparent text-muted',
+  available: '',
 }
 
 /**
@@ -92,7 +81,9 @@ export function Modules() {
     {
       key: 'status',
       header: 'Status',
-      render: (module) => <ModuleStatusChip status={module.status} />,
+      render: (module) => (
+        <Badge className={STATUS_BADGE_CLASS[module.status] ?? ''}>{moduleStatusLabel(module.status)}</Badge>
+      ),
     },
     {
       key: 'actions',
