@@ -95,11 +95,17 @@ export function DialogFooter({
   primaryLoading = false,
 }: DialogFooterProps) {
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-      <Button variant="secondary" shortcut="Esc" onClick={onCancel}>
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+      <Button variant="secondary" shortcut="Esc" onClick={onCancel} className="shrink-0">
         {cancelLabel}
       </Button>
-      <Button variant={primaryVariant} shortcut="Ctrl Enter" loading={primaryLoading} onClick={onPrimary}>
+      <Button
+        variant={primaryVariant}
+        shortcut="Ctrl Enter"
+        loading={primaryLoading}
+        onClick={onPrimary}
+        className="shrink-0"
+      >
         {primaryLabel}
       </Button>
     </div>
