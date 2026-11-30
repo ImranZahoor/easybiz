@@ -78,6 +78,36 @@ uv run manage.py runserver 0.0.0.0:8000
 `/etc/hosts` line to add if `acme.localhost` doesn't already resolve for you (most
 systems resolve `*.localhost` to `127.0.0.1` out of the box).
 
+## Running the platform console
+
+`apps/shell` also hosts the platform console — the operator-facing app for managing tenants,
+modules, and operator access across the whole install. It's the same build as the tenant
+app; which one renders is decided purely by hostname (`src/platform/hostMode.ts`).
+
+Visit the dev server on the **bare host**, not a tenant subdomain:
+
+```
+http://localhost:5173
+```
+
+`apps/shell/vite.config.ts` proxies `/api/platform` to `http://localhost:8000` (the public
+schema — no tenant `Host` header involved), so the backend just needs to be running:
+
+```bash
+uv run manage.py runserver 0.0.0.0:8000
+```
+
+The platform API has no bootstrap/signup flow, so create a dev operator first, from the
+repo root:
+
+```bash
+uv run manage.py create_platform_admin --email you@easybiz.com --password <10+ chars>
+```
+
+Then log in at `http://localhost:5173/login` with those credentials. Unlike the tenant app,
+the platform session has no refresh route and no server-driven menu — the nav
+(`src/platform/platformNav.ts`) is fixed and frontend-owned.
+
 ### Running the e2e
 
 `apps/shell/e2e/app-flow.spec.ts` drives the full flow (login → shell → Review queue)

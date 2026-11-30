@@ -1,0 +1,100 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import { MemoryRouter, Outlet, useRoutes, type RouteObject } from 'react-router-dom'
+import { platformChildRoutes, platformRoutes } from './routes'
+import { usePlatformAuth, type PlatformAuthContextValue } from './PlatformAuthContext'
+
+vi.mock('./PlatformAuthContext', async () => {
+  const actual = await vi.importActual<typeof import('./PlatformAuthContext')>('./PlatformAuthContext')
+  return { ...actual, usePlatformAuth: vi.fn() }
+})
+
+vi.mock('./PlatformLogin', () => ({ PlatformLogin: () => <div>LOGIN</div> }))
+
+function mockAuth(overrides: Partial<PlatformAuthContextValue>) {
+  vi.mocked(usePlatformAuth).mockReturnValue({
+    status: 'anon',
+    me: null,
+    login: vi.fn(),
+    logout: vi.fn(),
+    ...overrides,
+  })
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+// `useRoutes` renders a RouteObject[] inside the ambient router context without
+// spinning up a data router — `createMemoryRouter`/`RouterProvider` chokes on the
+// <Navigate> inside RequirePlatformAuth in this test environment (same reason the
+// tenant RequireAuth/ErrorBoundary tests use plain MemoryRouter rather than a data router).
+function RouteTree({ routes }: { routes: RouteObject[] }) {
+  return useRoutes(routes)
+}
+
+function renderAt(routes: RouteObject[], path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <RouteTree routes={routes} />
+    </MemoryRouter>,
+  )
+}
+
+describe('platformChildRoutes', () => {
+  const wrapped: RouteObject[] = [{ path: '/', element: <Outlet />, children: platformChildRoutes }]
+
+  it('resolves /tenants to the Tenants placeholder', () => {
+    renderAt(wrapped, '/tenants')
+    expect(screen.getByText('Tenants — coming soon')).toBeInTheDocument()
+  })
+
+  it('resolves /module-catalog to the Module catalog placeholder', () => {
+    renderAt(wrapped, '/module-catalog')
+    expect(screen.getByText('Module catalog — coming soon')).toBeInTheDocument()
+  })
+
+  it('resolves /operators to the Operators placeholder', () => {
+    renderAt(wrapped, '/operators')
+    expect(screen.getByText('Operators — coming soon')).toBeInTheDocument()
+  })
+
+  it('resolves /audit-log to the Audit log placeholder', () => {
+    renderAt(wrapped, '/audit-log')
+    expect(screen.getByText('Audit log — coming soon')).toBeInTheDocument()
+  })
+
+  it('renders NotFound for an unmatched path instead of white-screening', () => {
+    renderAt(wrapped, '/does-not-exist')
+    expect(screen.getByText('Page not found')).toBeInTheDocument()
+  })
+})
+
+describe('platformRoutes', () => {
+  it('renders the login page at /login', () => {
+    mockAuth({ status: 'anon' })
+
+    renderAt(platformRoutes, '/login')
+
+    expect(screen.getByText('LOGIN')).toBeInTheDocument()
+  })
+
+  it('redirects to /login for a guarded path while anon', () => {
+    mockAuth({ status: 'anon' })
+
+    renderAt(platformRoutes, '/tenants')
+
+    expect(screen.getByText('LOGIN')).toBeInTheDocument()
+  })
+
+  it('renders NotFound inside the shell for an unknown path while authed', () => {
+    mockAuth({ status: 'authed', me: { id: 'p1', email: 'sam@acme.test' } })
+
+    renderAt(platformRoutes, '/does-not-exist')
+
+    expect(screen.getByText('Page not found')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+  })
+})
