@@ -185,4 +185,36 @@ describe('DataTable', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Approve Hira Qureshi' }))
     expect(onRowClick).toHaveBeenCalledTimes(1)
   })
+
+  it('makes clickable rows keyboard-operable and activates on Enter and Space', async () => {
+    const onRowClick = vi.fn()
+    render(<DataTable columns={columns} rows={rows} rowKey={(row) => row.id} onRowClick={onRowClick} />)
+
+    // The clickable row is focusable and exposed with an activation role.
+    const firstRow = screen.getByText('Hira Qureshi').closest('tr') as HTMLElement
+    expect(firstRow).toHaveAttribute('role', 'button')
+    expect(firstRow).toHaveAttribute('tabindex', '0')
+
+    firstRow.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+    expect(onRowClick).toHaveBeenLastCalledWith({ id: '1', employee: 'Hira Qureshi', hours: 7.5 })
+
+    await userEvent.keyboard(' ')
+    expect(onRowClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not fire onRowClick for a keydown originating in the checkbox cell', async () => {
+    const onRowClick = vi.fn()
+    render(
+      <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} selectable onRowClick={onRowClick} />,
+    )
+
+    const checkbox = screen.getAllByRole('checkbox')[1]!
+    checkbox.focus()
+    // Enter/Space on the checkbox must not bubble up into a row activation.
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(' ')
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
 })

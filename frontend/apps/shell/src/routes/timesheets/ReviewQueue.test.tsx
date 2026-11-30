@@ -197,6 +197,21 @@ describe('ReviewQueue', () => {
     await waitFor(() => expect(screen.getAllByText('Worked on the release').length).toBeGreaterThan(1))
   })
 
+  it('opens the entry panel when a row is activated via the keyboard', async () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    row.focus()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(screen.getAllByText('Worked on the release').length).toBeGreaterThan(1))
+  })
+
   it('does NOT open the panel when the row checkbox is clicked', async () => {
     mockAuth()
     mockEntries([entryA])

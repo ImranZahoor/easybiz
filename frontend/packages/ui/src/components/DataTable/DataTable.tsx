@@ -202,6 +202,24 @@ export function DataTable<Row>({
                   key={key}
                   data-selected={selected || undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  // Keyboard operability (WCAG 2.1.1): a clickable row is reachable via Tab and
+                  // activates on Enter/Space, like a button. Space is preventDefault'd so it
+                  // activates instead of scrolling the page.
+                  role={onRowClick ? 'button' : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            // Ignore keys bubbling up from an inner control (checkbox, action
+                            // button) — only a keypress on the row itself opens the panel.
+                            if (event.currentTarget !== event.target) return
+                            event.preventDefault()
+                            onRowClick(row)
+                          }
+                        }
+                      : undefined
+                  }
                   className={cn(
                     'h-[var(--size-row-min)] border-b border-line',
                     selected && 'bg-accent-wash',
