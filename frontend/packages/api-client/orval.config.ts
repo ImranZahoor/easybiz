@@ -23,4 +23,23 @@ export default defineConfig({
       },
     },
   },
+  // Same idea, but for the platform operator console's backend (no tenant
+  // context, no refresh route). A separate output dir because both targets
+  // use clean:true, which would otherwise delete each other's output.
+  platformApi: {
+    input: './openapi-platform.json',
+    output: {
+      target: './src/generated-platform',
+      client: 'react-query',
+      mode: 'tags-split',
+      clean: true,
+      httpClient: 'axios',
+      override: {
+        mutator: {
+          path: './src/platformMutator.ts',
+          name: 'platformFetch',
+        },
+      },
+    },
+  },
 })

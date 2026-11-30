@@ -1,0 +1,1416 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Easybiz Platform API",
+    "version": "1.0.0",
+    "description": ""
+  },
+  "paths": {
+    "/api/platform/auth/login": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_auth_login",
+        "summary": "Login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTokenOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Exchange platform-admin credentials for a platform token (throttled per IP).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformLoginIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/platform/me": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_auth_me",
+        "summary": "Me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformMeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The platform admin's identity.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/overview": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_tenants_overview",
+        "summary": "Overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Headline counts for the operator dashboard.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_tenants_list_tenants",
+        "summary": "List Tenants",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "is_active",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantListOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Tenants (the platform tenant excluded), optionally searched/filtered, paginated.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_core_platform_api_tenants_create_tenant",
+        "summary": "Create Tenant",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Provision a tenant (all-or-nothing); validation/conflict errors map to 422/409.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_tenants_get_tenant",
+        "summary": "Get Tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "One tenant by slug.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "easybiz_core_platform_api_tenants_rename_tenant",
+        "summary": "Rename Tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rename a tenant.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantRenameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_core_platform_api_tenants_delete_tenant",
+        "summary": "Delete Tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "confirm_slug",
+            "schema": {
+              "default": "",
+              "title": "Confirm Slug",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Delete a suspended tenant (requires confirm_slug == slug); keeps the people.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/suspend": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_tenants_suspend_tenant",
+        "summary": "Suspend Tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Suspend a tenant (blocks its login, API and docs).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/resume": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_tenants_resume_tenant",
+        "summary": "Resume Tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Resume a suspended tenant.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/domains": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_tenants_add_tenant_domain",
+        "summary": "Add Tenant Domain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Attach a domain to a tenant (409 duplicate, 422 invalid).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/domains/{domain}": {
+      "delete": {
+        "operationId": "easybiz_core_platform_api_tenants_remove_tenant_domain",
+        "summary": "Remove Tenant Domain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "domain",
+            "schema": {
+              "title": "Domain",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Detach a domain (409 if it is the last, 422 if not a domain of the tenant).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/modules": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_modules_list_modules",
+        "summary": "List Modules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModuleCatalogOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every module known to the code or the catalog, with per-tenant counts and state.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/modules/sync": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_modules_sync_modules",
+        "summary": "Sync Modules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModulesOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Refresh the catalog from on-disk manifests (no tenant migrations).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/modules/upgrade": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_modules_upgrade_modules",
+        "summary": "Upgrade Modules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModulesOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Refresh the catalog and migrate every tenant schema (synchronous).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/modules/{module_id}": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_modules_get_module",
+        "summary": "Get Module",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module_id",
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleCatalogOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "One catalog entry.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/modules/{module_id}/enable": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_modules_enable_tenant_module",
+        "summary": "Enable Tenant Module",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "module_id",
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Enable a module for a tenant.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/modules/{module_id}/disable": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_modules_disable_tenant_module",
+        "summary": "Disable Tenant Module",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "module_id",
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Disable a module for a tenant.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/tenants/{slug}/modules/{module_id}/data": {
+      "delete": {
+        "operationId": "easybiz_core_platform_api_modules_remove_tenant_module_data",
+        "summary": "Remove Tenant Module Data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "module_id",
+            "schema": {
+              "title": "Module Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "confirm",
+            "schema": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Drop a disabled module's tables for a tenant (requires confirm=true).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/admins": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_admins_list_admins",
+        "summary": "List Admins",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Active platform admins.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_core_platform_api_admins_add_admin",
+        "summary": "Add Admin",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a platform admin (password required) or promote an existing user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/admins/{admin_id}": {
+      "delete": {
+        "operationId": "easybiz_core_platform_api_admins_remove_admin",
+        "summary": "Remove Admin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "admin_id",
+            "schema": {
+              "title": "Admin Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Demote a platform admin; cannot remove yourself or the last admin.",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/platform/audit": {
+      "get": {
+        "operationId": "easybiz_core_platform_api_admins_list_audit",
+        "summary": "List Audit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformAuditOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The platform audit log, newest first (limit capped at 200).",
+        "security": [
+          {
+            "PlatformJWTAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlatformTokenOut": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "PlatformTokenOut",
+        "type": "object"
+      },
+      "PlatformLoginIn": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PlatformLoginIn",
+        "type": "object"
+      },
+      "PlatformMeOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "PlatformMeOut",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "properties": {
+          "tenants_total": {
+            "title": "Tenants Total",
+            "type": "integer"
+          },
+          "tenants_active": {
+            "title": "Tenants Active",
+            "type": "integer"
+          },
+          "tenants_suspended": {
+            "title": "Tenants Suspended",
+            "type": "integer"
+          },
+          "platform_admins": {
+            "title": "Platform Admins",
+            "type": "integer"
+          },
+          "modules_installed": {
+            "title": "Modules Installed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tenants_total",
+          "tenants_active",
+          "tenants_suspended",
+          "platform_admins",
+          "modules_installed"
+        ],
+        "title": "OverviewOut",
+        "type": "object"
+      },
+      "DomainOut": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domain",
+          "is_primary"
+        ],
+        "title": "DomainOut",
+        "type": "object"
+      },
+      "TenantListOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "title": "TenantListOut",
+        "type": "object"
+      },
+      "TenantModuleOut": {
+        "properties": {
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "installed_version": {
+            "default": "",
+            "title": "Installed Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "status"
+        ],
+        "title": "TenantModuleOut",
+        "type": "object"
+      },
+      "TenantOut": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "schema_name": {
+            "title": "Schema Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/TenantModuleOut"
+            },
+            "title": "Modules",
+            "type": "array"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "schema_name",
+          "is_active",
+          "created_at",
+          "domains",
+          "modules",
+          "member_count"
+        ],
+        "title": "TenantOut",
+        "type": "object"
+      },
+      "TenantCreateIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "owner_email": {
+            "title": "Owner Email",
+            "type": "string"
+          },
+          "owner_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Password"
+          },
+          "modules": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Modules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "domain",
+          "owner_email"
+        ],
+        "title": "TenantCreateIn",
+        "type": "object"
+      },
+      "TenantRenameIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TenantRenameIn",
+        "type": "object"
+      },
+      "DomainIn": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "is_primary": {
+            "default": false,
+            "title": "Is Primary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "DomainIn",
+        "type": "object"
+      },
+      "ModuleCatalogOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "code_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Version"
+          },
+          "catalog_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Version"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requires",
+            "type": "array"
+          },
+          "optional": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Optional",
+            "type": "array"
+          },
+          "provides": {
+            "items": {},
+            "title": "Provides",
+            "type": "array"
+          },
+          "publishes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Publishes",
+            "type": "array"
+          },
+          "subscribes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subscribes",
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/ModulePermOut"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "tenants_enabled": {
+            "title": "Tenants Enabled",
+            "type": "integer"
+          },
+          "tenants_disabled": {
+            "title": "Tenants Disabled",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "requires",
+          "optional",
+          "provides",
+          "publishes",
+          "subscribes",
+          "permissions",
+          "tenants_enabled",
+          "tenants_disabled"
+        ],
+        "title": "ModuleCatalogOut",
+        "type": "object"
+      },
+      "ModulePermOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ModulePermOut",
+        "type": "object"
+      },
+      "ModulesOut": {
+        "properties": {
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "modules"
+        ],
+        "title": "ModulesOut",
+        "type": "object"
+      },
+      "AdminOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "AdminOut",
+        "type": "object"
+      },
+      "AdminIn": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "AdminIn",
+        "type": "object"
+      },
+      "PlatformAuditOut": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "actor_email": {
+            "title": "Actor Email",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          }
+        },
+        "required": [
+          "at",
+          "actor_email",
+          "action",
+          "target",
+          "detail"
+        ],
+        "title": "PlatformAuditOut",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "PlatformJWTAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "servers": []
+}
