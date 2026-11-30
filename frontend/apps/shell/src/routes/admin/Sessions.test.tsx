@@ -1,0 +1,140 @@
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { SessionOut } from '@easybiz/api-client'
+import { Sessions } from './Sessions'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
+import { useDeleteSession, useLogoutAll, useSessions } from './authSessions'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('./authSessions', async () => {
+  const actual = await vi.importActual<typeof import('./authSessions')>('./authSessions')
+  return {
+    ...actual,
+    useSessions: vi.fn(),
+    useDeleteSession: vi.fn(),
+    useLogoutAll: vi.fn(),
+  }
+})
+
+const currentSession: SessionOut = {
+  family: 'family-current',
+  user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/120',
+  ip: '203.0.113.5',
+  created_at: '2026-11-23T09:15:00Z',
+  current: true,
+}
+
+const otherSession: SessionOut = {
+  family: 'family-other',
+  user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604',
+  ip: '198.51.100.9',
+  created_at: '2026-11-20T18:30:00Z',
+  current: false,
+}
+
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me: { id: 'viewer-1', email: 'sam@acme.test', permissions: [], menu: [] },
+    permissions: new Set(),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: vi.fn().mockReturnValue(true),
+    ...overrides,
+  })
+}
+
+function mockSessions(sessions: SessionOut[]) {
+  vi.mocked(useSessions).mockReturnValue({
+    data: sessions,
+    isLoading: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useSessions>)
+}
+
+function mockDeleteSession(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useDeleteSession).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useDeleteSession>)
+  return mutateAsync
+}
+
+function mockLogoutAll(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useLogoutAll).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useLogoutAll>)
+  return mutateAsync
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Sessions', () => {
+  it('renders a row per session with the current one marked', () => {
+    mockAuth()
+    mockSessions([currentSession, otherSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    render(<Sessions />)
+
+    expect(screen.getByText(currentSession.user_agent)).toBeInTheDocument()
+    expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
+    expect(screen.getByText('This device')).toBeInTheDocument()
+  })
+
+  it('renders user_agent as plain escaped text, not markup', () => {
+    mockAuth()
+    const maliciousSession: SessionOut = {
+      ...otherSession,
+      family: 'family-evil',
+      user_agent: '<img src=x onerror=alert(1)>',
+    }
+    mockSessions([maliciousSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    render(<Sessions />)
+
+    expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+    expect(document.querySelector('img[src="x"]')).not.toBeInTheDocument()
+  })
+
+  it('calls DeleteSession with the family when Revoke is clicked', async () => {
+    mockAuth()
+    mockSessions([otherSession])
+    const deleteMutateAsync = mockDeleteSession()
+    mockLogoutAll()
+
+    render(<Sessions />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    await waitFor(() =>
+      expect(deleteMutateAsync).toHaveBeenCalledWith({ family: 'family-other' }),
+    )
+  })
+
+  it('calls LogoutAll when "Log out everywhere" is clicked', async () => {
+    mockAuth()
+    mockSessions([currentSession, otherSession])
+    mockDeleteSession()
+    const logoutAllMutateAsync = mockLogoutAll()
+
+    render(<Sessions />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }))
+
+    await waitFor(() => expect(logoutAllMutateAsync).toHaveBeenCalled())
+  })
+})

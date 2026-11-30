@@ -13,7 +13,8 @@ import { AppLayout } from './app/AppLayout'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireAuth } from './auth/RequireAuth'
-import { ComingSoon } from './routes/ComingSoon'
+import { Modules } from './routes/admin/Modules'
+import { Sessions } from './routes/admin/Sessions'
 import { DesignSystem } from './routes/DesignSystem'
 import { Home } from './routes/Home'
 import { Login } from './routes/Login'
@@ -52,8 +53,8 @@ const router = createBrowserRouter([
         element: <Projects />,
         errorElement: <ErrorBoundary />,
       },
-      { path: 'modules', element: <ComingSoon title="Modules" />, errorElement: <ErrorBoundary /> },
-      { path: 'sessions', element: <ComingSoon title="Sessions" />, errorElement: <ErrorBoundary /> },
+      { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
+      { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
     ],
   },
 ])

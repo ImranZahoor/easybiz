@@ -1,0 +1,228 @@
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ModuleOut } from '@easybiz/api-client'
+import { Modules } from './Modules'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
+import { useDisableModule, useEnableModule, useModules, useRemoveModuleData } from './moduleCatalog'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('./moduleCatalog', async () => {
+  const actual = await vi.importActual<typeof import('./moduleCatalog')>('./moduleCatalog')
+  return {
+    ...actual,
+    useModules: vi.fn(),
+    useEnableModule: vi.fn(),
+    useDisableModule: vi.fn(),
+    useRemoveModuleData: vi.fn(),
+  }
+})
+
+const timesheets: ModuleOut = {
+  id: 'timesheets',
+  name: 'Timesheets',
+  version: '1.2.0',
+  status: 'enabled',
+  requires: [],
+  optional: [],
+  blocked_by: [],
+}
+
+const hr: ModuleOut = {
+  id: 'hr',
+  name: 'HR',
+  version: '0.4.0',
+  status: 'disabled',
+  requires: [],
+  optional: [],
+  blocked_by: [],
+}
+
+const payroll: ModuleOut = {
+  id: 'payroll',
+  name: 'Payroll',
+  version: '0.1.0',
+  status: 'available',
+  requires: ['hr'],
+  optional: [],
+  blocked_by: ['hr'],
+}
+
+const expenses: ModuleOut = {
+  id: 'expenses',
+  name: 'Expenses',
+  version: '2.0.0',
+  status: 'enabled',
+  requires: [],
+  optional: [],
+  blocked_by: ['payroll'],
+}
+
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me: { id: 'viewer-1', email: 'sam@acme.test', permissions: [], menu: [] },
+    permissions: new Set(),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: vi.fn().mockReturnValue(true),
+    ...overrides,
+  })
+}
+
+function mockModules(modules: ModuleOut[]) {
+  vi.mocked(useModules).mockReturnValue({
+    data: modules,
+    isLoading: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useModules>)
+}
+
+function mockEnable(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useEnableModule).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useEnableModule>)
+  return mutateAsync
+}
+
+function mockDisable(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useDisableModule).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useDisableModule>)
+  return mutateAsync
+}
+
+function mockRemoveData(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useRemoveModuleData).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useRemoveModuleData>)
+  return mutateAsync
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Modules', () => {
+  it('renders each module with its status', () => {
+    mockAuth()
+    mockModules([timesheets, hr, payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    expect(screen.getByText('Timesheets')).toBeInTheDocument()
+    expect(screen.getByText('Enabled')).toBeInTheDocument()
+    expect(screen.getByText('HR')).toBeInTheDocument()
+    expect(screen.getByText('Disabled')).toBeInTheDocument()
+    expect(screen.getByText('Payroll')).toBeInTheDocument()
+    expect(screen.getByText('Available')).toBeInTheDocument()
+  })
+
+  it('calls the enable mutation for a disabled module', async () => {
+    mockAuth()
+    mockModules([hr])
+    const enableMutateAsync = mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+    await waitFor(() => expect(enableMutateAsync).toHaveBeenCalledWith({ moduleId: 'hr' }))
+  })
+
+  it('calls the disable mutation for an enabled, unblocked module', async () => {
+    mockAuth()
+    mockModules([timesheets])
+    mockEnable()
+    const disableMutateAsync = mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Disable' }))
+
+    await waitFor(() => expect(disableMutateAsync).toHaveBeenCalledWith({ moduleId: 'timesheets' }))
+  })
+
+  it('shows the blocked_by reason and disables Enable when a module needs a dependency', () => {
+    mockAuth()
+    mockModules([payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    expect(screen.getByText('needs hr')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enable' })).toBeDisabled()
+  })
+
+  it('shows the blocked_by reason and disables Disable when a dependent is enabled', () => {
+    mockAuth()
+    mockModules([expenses])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    expect(screen.getByText('payroll depends on this')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Disable' })).toBeDisabled()
+  })
+
+  it('requires confirming the Remove data dialog before calling RemoveData', async () => {
+    mockAuth()
+    mockModules([hr])
+    mockEnable()
+    mockDisable()
+    const removeDataMutateAsync = mockRemoveData()
+
+    render(<Modules />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove data' }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(removeDataMutateAsync).not.toHaveBeenCalled()
+
+    // The opener is aria-hidden while the modal dialog is open, so this unambiguously
+    // targets the dialog's own confirm button — its accessible name also includes the
+    // "Ctrl Enter" Kbd hint DialogFooter appends, hence the prefix match (see Projects.test.tsx).
+    await userEvent.click(screen.getByRole('button', { name: /^Remove data/ }))
+
+    await waitFor(() =>
+      expect(removeDataMutateAsync).toHaveBeenCalledWith({
+        moduleId: 'hr',
+        params: { confirm: true },
+      }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('hides Enable/Disable/Remove data controls for a user without core.module.manage', () => {
+    mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+    mockModules([timesheets, hr])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    render(<Modules />)
+
+    expect(screen.queryByRole('button', { name: 'Enable' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove data' })).not.toBeInTheDocument()
+  })
+})
