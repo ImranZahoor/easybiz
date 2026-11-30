@@ -57,4 +57,49 @@ describe('Sidebar', () => {
     )
     expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('href', '/users')
   })
+
+  it('renders no brand/tenant header when neither prop is passed', () => {
+    render(<Sidebar groups={groups} />)
+    expect(screen.queryByText('easybiz')).not.toBeInTheDocument()
+  })
+
+  it('renders the wordmark + tenant header when expanded', () => {
+    render(<Sidebar groups={groups} brand="easybiz" tenant={{ name: 'Acme Corp', domain: 'acme.easybiz.com' }} />)
+    expect(screen.getByText('easybiz')).toBeInTheDocument()
+    expect(screen.getByText('Acme Corp')).toBeInTheDocument()
+    expect(screen.getByText('acme.easybiz.com')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Acme Corp' })).toBeInTheDocument()
+  })
+
+  it('collapses the tenant header to just the avatar, omitting the wordmark and domain text', () => {
+    render(
+      <Sidebar
+        groups={groups}
+        collapsed
+        brand="easybiz"
+        tenant={{ name: 'Acme Corp', domain: 'acme.easybiz.com' }}
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'Acme Corp' })).toBeInTheDocument()
+    expect(screen.queryByText('easybiz')).not.toBeInTheDocument()
+    expect(screen.queryByText('acme.easybiz.com')).not.toBeInTheDocument()
+  })
+
+  it('renders the collapse toggle when onToggleCollapse is passed and fires on click', async () => {
+    const onToggleCollapse = vi.fn()
+    render(<Sidebar groups={groups} onToggleCollapse={onToggleCollapse} />)
+    const toggle = screen.getByRole('button', { name: 'Collapse' })
+    await userEvent.click(toggle)
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1)
+  })
+
+  it('labels the collapse toggle "Expand" when collapsed', () => {
+    render(<Sidebar groups={groups} collapsed onToggleCollapse={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument()
+  })
+
+  it('omits the collapse toggle when onToggleCollapse is absent', () => {
+    render(<Sidebar groups={groups} />)
+    expect(screen.queryByRole('button', { name: /^(Collapse|Expand)$/ })).not.toBeInTheDocument()
+  })
 })

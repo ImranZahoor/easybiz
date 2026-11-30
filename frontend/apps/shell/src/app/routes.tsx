@@ -1,0 +1,46 @@
+import { type RouteObject } from 'react-router-dom'
+import { AppLayout } from './AppLayout'
+import { ErrorBoundary } from './ErrorBoundary'
+import { NotFound } from './errorPages/NotFound'
+import { RequireAuth } from '../auth/RequireAuth'
+import { Modules } from '../routes/admin/Modules'
+import { Sessions } from '../routes/admin/Sessions'
+import { DesignSystem } from '../routes/DesignSystem'
+import { Home } from '../routes/Home'
+import { Login } from '../routes/Login'
+import { MyTime } from '../routes/timesheets/MyTime'
+import { Projects } from '../routes/timesheets/Projects'
+import { ReviewQueue } from '../routes/timesheets/ReviewQueue'
+
+// Child routes under the authed AppLayout shell. Exported for route-level tests.
+// errorElement lives on each child (not the parent `/`) so a thrown ApiError
+// renders the matching error page inside AppLayout's content area — the sidebar
+// + topbar stay. The 401 case inside ErrorBoundary still redirects to /login.
+export const appChildRoutes: RouteObject[] = [
+  { index: true, element: <Home />, errorElement: <ErrorBoundary /> },
+  // `/timesheets` is the server menu's canonical timesheets route (the module home =
+  // My time); `/timesheets/my-time` renders the same screen so older links still resolve.
+  { path: 'timesheets', element: <MyTime />, errorElement: <ErrorBoundary /> },
+  { path: 'timesheets/my-time', element: <MyTime />, errorElement: <ErrorBoundary /> },
+  { path: 'timesheets/review', element: <ReviewQueue />, errorElement: <ErrorBoundary /> },
+  { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
+  { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
+  { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
+  // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
+  // inside the shell rather than white-screening via the router's default error element.
+  { path: '*', element: <NotFound />, errorElement: <ErrorBoundary /> },
+]
+
+export const appRoutes: RouteObject[] = [
+  { path: '/login', element: <Login /> },
+  { path: '/design-system', element: <DesignSystem /> },
+  {
+    path: '/',
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
+    children: appChildRoutes,
+  },
+]

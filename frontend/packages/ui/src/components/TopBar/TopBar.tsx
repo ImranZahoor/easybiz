@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
 import { Badge } from '../Badge/Badge'
@@ -13,16 +14,23 @@ export interface TopBarProps {
   onNotificationsOpen?: () => void
   notificationCount?: number
   user: TopBarUser
+  /** When provided, the avatar becomes the account-menu trigger. */
+  onUserMenuOpen?: () => void
+  userMenuOpen?: boolean
+  userMenuTriggerRef?: Ref<HTMLButtonElement>
   className?: string
 }
 
-/** Global search (Ctrl K) + Shortcuts (?) + notification bell (badge) + user avatar. */
+/** Global search (Ctrl K) + Shortcuts (?) + notification bell (badge) + user avatar (account-menu trigger). */
 export function TopBar({
   onSearchOpen,
   onShortcutsOpen,
   onNotificationsOpen,
   notificationCount = 0,
   user,
+  onUserMenuOpen,
+  userMenuOpen,
+  userMenuTriggerRef,
   className,
 }: TopBarProps) {
   return (
@@ -70,7 +78,21 @@ export function TopBar({
             </span>
           )}
         </button>
-        <Avatar name={user.name} size="sm" />
+        {onUserMenuOpen ? (
+          <button
+            type="button"
+            ref={userMenuTriggerRef}
+            aria-haspopup="menu"
+            aria-expanded={userMenuOpen}
+            aria-label="Account menu"
+            onClick={onUserMenuOpen}
+            className="rounded-full"
+          >
+            <Avatar name={user.name} size="sm" />
+          </button>
+        ) : (
+          <Avatar name={user.name} size="sm" />
+        )}
       </div>
     </div>
   )

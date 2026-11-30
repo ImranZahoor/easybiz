@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@easybiz/api-client'
 import { ThemeProvider, ToastProvider } from '@easybiz/ui'
@@ -9,12 +9,10 @@ import { ThemeProvider, ToastProvider } from '@easybiz/ui'
 // theme.css re-imports the same file and adds an explicit Tailwind @source
 // for this app's own templates — see src/theme.css for why that's needed.
 import './theme.css'
-import { DesignSystem } from './routes/DesignSystem'
+import { AuthProvider } from './auth/AuthContext'
+import { appRoutes } from './app/routes'
 
-const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/design-system" replace /> },
-  { path: '/design-system', element: <DesignSystem /> },
-])
+const router = createBrowserRouter(appRoutes)
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element not found')
@@ -24,7 +22,9 @@ createRoot(rootElement).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>

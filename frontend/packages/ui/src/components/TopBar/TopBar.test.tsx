@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 describe('TopBar', () => {
-  it('renders the search affordance with the Ctrl K shortcut and fires onSearchOpen', async () => {
+  it('renders the search affordance with the Ctrl K hint and fires onSearchOpen', async () => {
     const onSearchOpen = vi.fn()
     render(<TopBar user={{ name: 'Sam Malik' }} onSearchOpen={onSearchOpen} />)
     expect(screen.getByText('Search or jump to…')).toBeInTheDocument()
@@ -18,7 +18,7 @@ describe('TopBar', () => {
     expect(onSearchOpen).toHaveBeenCalled()
   })
 
-  it('renders the Shortcuts affordance and fires onShortcutsOpen', async () => {
+  it('renders the Shortcuts affordance with the ? hint and fires onShortcutsOpen', async () => {
     const onShortcutsOpen = vi.fn()
     render(<TopBar user={{ name: 'Sam Malik' }} onShortcutsOpen={onShortcutsOpen} />)
     expect(screen.getByText('?')).toBeInTheDocument()
@@ -42,5 +42,15 @@ describe('TopBar', () => {
   it('renders the user avatar initials', () => {
     render(<TopBar user={{ name: 'Sam Malik' }} />)
     expect(screen.getByRole('img', { name: 'Sam Malik' })).toHaveTextContent('SM')
+  })
+
+  it('makes the avatar the account-menu trigger when onUserMenuOpen is passed', async () => {
+    const onUserMenuOpen = vi.fn()
+    render(<TopBar user={{ name: 'Sam Malik' }} userMenuOpen={false} onUserMenuOpen={onUserMenuOpen} />)
+    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(trigger)
+    expect(onUserMenuOpen).toHaveBeenCalled()
   })
 })

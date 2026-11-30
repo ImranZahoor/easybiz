@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { cn } from '../../cn'
 
@@ -10,19 +10,38 @@ export interface SidePanelProps {
   children?: ReactNode
   /** Rendered below the body, typically a `DialogFooter`. */
   footer?: ReactNode
+  /** Fired on Ctrl/Cmd+Enter anywhere in the panel — wire to the footer's primary action. */
+  onConfirm?: () => void
   className?: string
 }
 
 /**
  * Right slide-over at the `--size-panel` (340px) width — a Radix Dialog variant. Same focus
  * trap / Esc / scrim / `shadow-overlay` guarantees as `Dialog`, anchored to the right edge.
+ * Ctrl/Cmd+Enter fires `onConfirm`.
  */
-export function SidePanel({ open, onOpenChange, title, description, children, footer, className }: SidePanelProps) {
+export function SidePanel({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  onConfirm,
+  className,
+}: SidePanelProps) {
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      onConfirm?.()
+    }
+  }
+
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <RadixDialog.Content
+          onKeyDown={handleKeyDown}
           className={cn(
             'fixed inset-y-0 right-0 z-50 flex w-[var(--size-panel)] flex-col gap-4 border-l border-line bg-surface p-5 shadow-overlay focus:outline-none',
             className,

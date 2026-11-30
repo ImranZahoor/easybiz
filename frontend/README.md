@@ -27,8 +27,9 @@ Easybiz frontend — a Bun + Vite + React (TypeScript, SPA) monorepo; the `@easy
   - Handles Bearer auth, deduplicated 401→refresh-retry, and `{detail,code,errors,request_id}` envelope
   
 - **`apps/shell`** — the tenant app
-  - Currently hosts the `/design-system` showcase
-  - Framework for Direction-A app screens (login, shell, Review queue, …)
+  - The Direction-A screens: login, menu-driven shell, Review queue, My time, Projects,
+    Modules, Sessions — wired to the live API
+  - Also hosts the `/design-system` showcase (dev aid)
 
 ## Commands
 
@@ -48,6 +49,46 @@ bun run --filter @easybiz/shell build          # production build
 cd apps/shell && bunx playwright test          # e2e tests
 ```
 
+## Running the tenant app
+
+`apps/shell` is the real Direction-A tenant app (login, shell, Review queue, My time,
+Projects, Modules, Sessions) — not just the `/design-system` showcase.
+
+```bash
+bun run dev   # starts the Vite dev server (apps/shell), serving both the app and /design-system
+```
+
+The app needs a running backend tenant to do anything useful (log in, load data). In dev,
+`apps/shell/vite.config.ts` proxies `/api` to `http://acme.localhost:8000`, preserving the
+`Host` header so the backend resolves the `acme` tenant — so visit the dev server via
+`http://acme.localhost:5173` (not `http://localhost:5173`), and point the backend at that
+same host.
+
+To provision `acme` on the backend, from the repo root:
+
+```bash
+uv run manage.py migrate_schemas --shared   # once, if not already applied
+uv run manage.py init_platform              # once, if not already applied
+./scripts/tenant.sh acme timesheets         # provisions acme.localhost + an owner + the timesheets module
+uv run manage.py runserver 0.0.0.0:8000
+```
+
+`scripts/tenant.sh` prints the provisioned owner credentials (`owner@acme.test` /
+`change-me-now` by default; override via `OWNER_EMAIL`/`OWNER_PASSWORD`) and the
+`/etc/hosts` line to add if `acme.localhost` doesn't already resolve for you (most
+systems resolve `*.localhost` to `127.0.0.1` out of the box).
+
+### Running the e2e
+
+`apps/shell/e2e/app-flow.spec.ts` drives the full flow (login → shell → Review queue)
+against that live backend + `acme` tenant. It's best-effort: a reachability probe
+`test.skip`s the whole file (rather than failing) when the backend isn't up. With the
+backend provisioned and running as above:
+
+```bash
+cd apps/shell && bunx playwright test
+```
+
 ## Refresh API Types
 
 The backend OpenAPI is exported to `packages/api-client/openapi.json` via `packages/api-client/scripts/refresh-schema.sh`. Orval automatically regenerates the typed hooks:
@@ -61,6 +102,7 @@ bun run --filter @easybiz/api-client refresh-schema
 Design direction and component specifications are captured in `frontend/design-notes/`:
 
 - `design-system.md` — component inventory and tokens
-- `direction-a-screens.md` — planned app screens (login, shell, Review queue, etc.)
+- `direction-a-screens.md` — the Direction-A app screens (login, shell, Review queue, etc.),
+  now implemented in `apps/shell`
 
-The real Direction-A screens are a later plan.
+Users/Roles/Policies admin and the platform-admin app are later slices.
