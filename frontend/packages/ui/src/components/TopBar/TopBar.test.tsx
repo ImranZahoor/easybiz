@@ -43,4 +43,14 @@ describe('TopBar', () => {
     render(<TopBar user={{ name: 'Sam Malik' }} />)
     expect(screen.getByRole('img', { name: 'Sam Malik' })).toHaveTextContent('SM')
   })
+
+  it('makes the avatar the account-menu trigger when onUserMenuOpen is passed', async () => {
+    const onUserMenuOpen = vi.fn()
+    render(<TopBar user={{ name: 'Sam Malik' }} userMenuOpen={false} onUserMenuOpen={onUserMenuOpen} />)
+    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(trigger)
+    expect(onUserMenuOpen).toHaveBeenCalled()
+  })
 })

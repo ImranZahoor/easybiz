@@ -78,7 +78,13 @@ export {
   type PermissionMatrixGroup,
   type PermissionMatrixResource,
 } from './components/PermissionMatrix/PermissionMatrix'
-export { Sidebar, type SidebarProps, type SidebarGroup, type SidebarItem } from './components/Sidebar/Sidebar'
+export {
+  Sidebar,
+  type SidebarProps,
+  type SidebarGroup,
+  type SidebarItem,
+  type SidebarTenant,
+} from './components/Sidebar/Sidebar'
 export { TopBar, type TopBarProps, type TopBarUser } from './components/TopBar/TopBar'
 export { FilterBar, type FilterBarProps, type FilterChipItem } from './components/FilterBar/FilterBar'
 export {

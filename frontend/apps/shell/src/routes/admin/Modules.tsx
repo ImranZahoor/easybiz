@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, DataTable, Dialog, DialogFooter, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
+import { Badge, Button, DataTable, DialogFooter, PageHeader, SidePanel, Toast, type DataTableColumn } from '@easybiz/ui'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import {
@@ -156,7 +156,7 @@ export function Modules() {
         emptyLabel="No modules installed"
       />
 
-      <Dialog
+      <SidePanel
         open={removeTarget !== null}
         onOpenChange={(open) => !open && setRemoveTarget(null)}
         title={removeTarget ? `Remove ${removeTarget.name} data` : 'Remove data'}

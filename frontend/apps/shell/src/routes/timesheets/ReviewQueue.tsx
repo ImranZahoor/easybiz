@@ -155,7 +155,9 @@ export function ReviewQueue() {
             className="flex items-center justify-end gap-2"
             onClick={(event) => event.stopPropagation()}
           >
-            {reason && <span className="text-small text-muted">{reason}</span>}
+            {reason && (
+              <span className={`text-small ${deniedIds.has(entry.id) ? 'text-warn' : 'text-muted'}`}>{reason}</span>
+            )}
             <Button
               variant="secondary"
               size="sm"

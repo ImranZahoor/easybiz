@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Sidebar, TopBar } from '@easybiz/ui'
+import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
@@ -37,7 +38,12 @@ export function AppLayout() {
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
-  const menu = me?.menu ?? []
+  // Non-essential chrome (the tenant header line) — `throwOnError: false` keeps a failed
+  // fetch from crashing the shell via the shared queryClient's initial-load throw.
+  const { data: context } = useEasybizCoreApiCoreRoutesContext({ query: { throwOnError: false } })
+  const tenant = context ? { name: context.tenant.name, domain: `${context.tenant.slug}.easybiz.com` } : undefined
+
+  const menu = useMemo(() => me?.menu ?? [], [me])
   const groups = useMemo(() => menuToNav(menu), [menu])
   const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
@@ -90,6 +96,9 @@ export function AppLayout() {
         activeKey={activeKey}
         collapsed={collapsed}
         onSelect={(key) => navigate(key)}
+        brand="easybiz"
+        tenant={tenant}
+        onToggleCollapse={() => setCollapsed((c) => !c)}
       />
       <div className="flex flex-1 flex-col">
         <div className="relative">
@@ -97,18 +106,10 @@ export function AppLayout() {
             user={{ name: me?.email ?? '' }}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}
+            onUserMenuOpen={() => setUserMenuOpen((open) => !open)}
+            userMenuOpen={userMenuOpen}
+            userMenuTriggerRef={triggerRef}
           />
-          <div className="absolute inset-y-0 right-4 flex items-center">
-            <button
-              ref={triggerRef}
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={userMenuOpen}
-              aria-label="Account menu"
-              onClick={() => setUserMenuOpen((open) => !open)}
-              className="h-[var(--size-control-sm)] w-[var(--size-control-sm)] rounded-full"
-            />
-          </div>
           {userMenuOpen && (
             <div
               ref={menuRef}
@@ -123,13 +124,6 @@ export function AppLayout() {
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="self-start px-3 py-1 text-small text-muted hover:text-ink"
-        >
-          {collapsed ? 'Expand' : 'Collapse'}
-        </button>
         <main className="flex-1 overflow-y-auto">
           <Outlet />
         </main>

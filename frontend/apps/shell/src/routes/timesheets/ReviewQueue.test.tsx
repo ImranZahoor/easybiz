@@ -186,7 +186,21 @@ describe('ReviewQueue', () => {
 
     await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
     await waitFor(() => expect(within(row).getByText('Over your approval limit')).toBeInTheDocument())
+    expect(within(row).getByText('Over your approval limit')).toHaveClass('text-warn')
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled()
+  })
+
+  it('warn-styles the over-limit reason but keeps the own-entry reason muted', () => {
+    mockAuth()
+    mockEntries([ownEntry, entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const ownRow = screen.getByText('My own entry').closest('tr') as HTMLElement
+    expect(within(ownRow).getByText('Your own entry')).toHaveClass('text-muted')
+    expect(within(ownRow).getByText('Your own entry')).not.toHaveClass('text-warn')
   })
 
   it('shows a failure toast (and does not disable the row) when approve rejects with a non-403 ApiError', async () => {

@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { ApiError } from '@easybiz/api-client'
+import { ApiError, useEasybizCoreApiCoreRoutesContext, type ContextOut } from '@easybiz/api-client'
 import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
@@ -11,6 +11,11 @@ import { useAuth, type AuthContextValue } from '../auth/AuthContext'
 vi.mock('../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../auth/AuthContext')>('../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('@easybiz/api-client', async () => {
+  const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
+  return { ...actual, useEasybizCoreApiCoreRoutesContext: vi.fn() }
 })
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
@@ -32,6 +37,17 @@ function mockAuth(overrides: Partial<AuthContextValue>) {
     ...overrides,
   })
 }
+
+/** Defaults to a loading/no-data context — the tenant header line is absent unless a test overrides it. */
+function mockContext(data?: ContextOut) {
+  vi.mocked(useEasybizCoreApiCoreRoutesContext).mockReturnValue({
+    data,
+  } as unknown as ReturnType<typeof useEasybizCoreApiCoreRoutesContext>)
+}
+
+beforeEach(() => {
+  mockContext()
+})
 
 afterEach(() => {
   cleanup()
@@ -122,6 +138,35 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('main'))
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('always renders the "easybiz" wordmark, even before the tenant context resolves', () => {
+    mockAuth({})
+    mockContext(undefined)
+
+    renderLayout()
+
+    expect(screen.getByText('easybiz')).toBeInTheDocument()
+  })
+
+  it('renders the tenant name + domain once the context query resolves, without crashing on a bare context fetch', () => {
+    mockAuth({})
+    mockContext({ tenant: { slug: 'acme', name: 'Acme Corp' }, enabled_modules: [] })
+
+    renderLayout()
+
+    expect(screen.getByText('Acme Corp')).toBeInTheDocument()
+    expect(screen.getByText('acme.easybiz.com')).toBeInTheDocument()
+  })
+
+  it('passes throwOnError: false to the context hook so a fetch failure degrades to no tenant line', () => {
+    mockAuth({})
+    mockContext(undefined)
+
+    renderLayout()
+
+    expect(useEasybizCoreApiCoreRoutesContext).toHaveBeenCalledWith({ query: { throwOnError: false } })
+    expect(screen.getByText('easybiz')).toBeInTheDocument()
   })
 
   it('keeps the shell (sidebar) and renders the error page in the content area on a thrown error', () => {
