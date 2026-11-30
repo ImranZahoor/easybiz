@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { ReviewQueue } from './ReviewQueue'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useApproveEntry, useRejectEntry, useReviewableEntries } from './entries'
@@ -91,6 +92,15 @@ function mockReject(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
+// ReviewQueue renders a Radix Toast (for reject failures), which needs a ToastProvider ancestor.
+function renderQueue() {
+  return render(
+    <ToastProvider>
+      <ReviewQueue />
+    </ToastProvider>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -103,7 +113,7 @@ describe('ReviewQueue', () => {
     mockApprove()
     mockReject()
 
-    render(<ReviewQueue />)
+    renderQueue()
 
     expect(screen.getByText('Worked on the release')).toBeInTheDocument()
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
@@ -115,7 +125,7 @@ describe('ReviewQueue', () => {
     mockApprove()
     mockReject()
 
-    render(<ReviewQueue />)
+    renderQueue()
 
     const ownRow = screen.getByText('My own entry').closest('tr')
     expect(ownRow).not.toBeNull()
@@ -133,7 +143,7 @@ describe('ReviewQueue', () => {
     const approveMutateAsync = mockApprove()
     mockReject()
 
-    render(<ReviewQueue />)
+    renderQueue()
 
     const rowA = screen.getByText('Worked on the release').closest('tr') as HTMLElement
     const rowB = screen.getByText('Fixed the pipeline').closest('tr') as HTMLElement
@@ -161,7 +171,7 @@ describe('ReviewQueue', () => {
     )
     mockReject()
 
-    render(<ReviewQueue />)
+    renderQueue()
 
     const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
     const approveButton = within(row).getByRole('button', { name: 'Approve' })
@@ -172,16 +182,89 @@ describe('ReviewQueue', () => {
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled()
   })
 
-  it('shows the selected row note in the entry panel', async () => {
+  it('opens the entry panel for its note when a row is clicked', async () => {
     mockAuth()
     mockEntries([entryA, entryB])
     mockApprove()
     mockReject()
 
-    render(<ReviewQueue />)
+    renderQueue()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Worked on the release' }))
+    // Click anywhere on the row (its note cell) — not the checkbox or action buttons.
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByText('Worked on the release'))
 
     await waitFor(() => expect(screen.getAllByText('Worked on the release').length).toBeGreaterThan(1))
+  })
+
+  it('does NOT open the panel when the row checkbox is clicked', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('checkbox', { name: /select row/i }))
+
+    // Still exactly one occurrence (the table cell) — no panel copy appeared.
+    expect(screen.getAllByText('Worked on the release')).toHaveLength(1)
+    // ...but the selection toolbar did appear.
+    expect(screen.getByRole('button', { name: 'Approve selected' })).toBeInTheDocument()
+  })
+
+  it('renders the work-date range in the header meta', () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    expect(
+      screen.getByText(
+        (content) => content.includes('Tue 24 Nov') && content.includes('Wed 25 Nov'),
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('does not fire a second approve while the first is still pending (in-flight guard)', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    // A deferred approve that never settles during the test — keeps the row in flight.
+    const approveMutateAsync = vi.fn().mockReturnValue(new Promise<void>(() => {}))
+    mockApprove(approveMutateAsync)
+    mockReject()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    // Hold the button reference — React reuses the same DOM node across re-render, and once
+    // loading the button's accessible name picks up the spinner label so a by-name re-query
+    // would miss it.
+    const approveButton = within(row).getByRole('button', { name: 'Approve' })
+    await userEvent.click(approveButton)
+    // Button is now in its loading/disabled state; a second click must be a no-op.
+    await waitFor(() => expect(approveButton).toBeDisabled())
+    await userEvent.click(approveButton)
+
+    expect(approveMutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('surfaces a toast when a reject fails', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject(
+      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
+    )
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Reject' }))
+
+    await waitFor(() => expect(screen.getByText("Couldn't reject entry")).toBeInTheDocument())
   })
 })

@@ -158,4 +158,31 @@ describe('DataTable', () => {
     render(<DataTable columns={columns} rows={rows} rowActions={(row) => <button>Approve {row.employee}</button>} />)
     expect(screen.getByRole('button', { name: 'Approve Hira Qureshi' })).toBeInTheDocument()
   })
+
+  it('fires onRowClick for a cell click but not for the checkbox or a row action', async () => {
+    const onRowClick = vi.fn()
+    render(
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        selectable
+        onRowClick={onRowClick}
+        rowActions={(row) => <button>Approve {row.employee}</button>}
+      />,
+    )
+
+    // A click on a data cell fires onRowClick with that row.
+    await userEvent.click(screen.getByText('Hira Qureshi'))
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+    expect(onRowClick).toHaveBeenCalledWith({ id: '1', employee: 'Hira Qureshi', hours: 7.5 })
+
+    // The selection checkbox is excluded.
+    await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+
+    // A row action is excluded.
+    await userEvent.click(screen.getByRole('button', { name: 'Approve Hira Qureshi' }))
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+  })
 })

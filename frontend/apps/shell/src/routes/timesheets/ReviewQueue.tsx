@@ -1,9 +1,18 @@
 import { useState } from 'react'
-import { Alert, Button, DataTable, PageHeader, type DataTableColumn } from '@easybiz/ui'
+import { Alert, Button, DataTable, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
-import { canApprove, formatHours, formatWorkDate, sumHours, useApproveEntry, useRejectEntry, useReviewableEntries } from './entries'
+import {
+  canApprove,
+  formatHours,
+  formatWorkDate,
+  formatWorkDateRange,
+  sumHours,
+  useApproveEntry,
+  useRejectEntry,
+  useReviewableEntries,
+} from './entries'
 
 /**
  * The flagship approver screen: every submitted entry, bulk + per-row
@@ -11,12 +20,12 @@ import { canApprove, formatHours, formatWorkDate, sumHours, useApproveEntry, use
  * client-side) plus a reactive per-row denial when the server's ABAC rejects
  * an approve (over the approver's `approval_limit` — not readable client-side).
  *
- * Clicking a row's note opens `EntryPanel` with that entry's detail — kept
- * independent of the bulk-selection checkboxes, since the (modal) SidePanel
- * aria-hides the rest of the page while open and would otherwise make a
- * second row's checkbox unreachable mid multi-select. "Approve selected"
- * approves every selected *approvable* entry, then clears the selection and
- * refetches the list.
+ * Clicking anywhere on a row (except its checkbox and action buttons) opens
+ * `EntryPanel` with that entry's detail — kept independent of the
+ * bulk-selection checkboxes, since the (modal) SidePanel aria-hides the rest
+ * of the page while open and would otherwise make a second row's checkbox
+ * unreachable mid multi-select. "Approve selected" approves every selected
+ * *approvable* entry, then clears the selection and refetches the list.
  */
 export function ReviewQueue() {
   const { me } = useAuth()
@@ -26,8 +35,10 @@ export function ReviewQueue() {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [deniedIds, setDeniedIds] = useState<Set<string>>(new Set())
+  const [approvingIds, setApprovingIds] = useState<Set<string>>(new Set())
   const [bulkApproving, setBulkApproving] = useState(false)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
+  const [rejectFailed, setRejectFailed] = useState(false)
   const [panelEntryId, setPanelEntryId] = useState<string | null>(null)
   const [panelOpen, setPanelOpen] = useState(false)
 
@@ -54,8 +65,20 @@ export function ReviewQueue() {
   }
 
   async function handleRowApprove(entryId: string) {
-    await approveEntry(entryId)
-    await refetch()
+    // Guard against a fast double-click firing two concurrent approves for the same row
+    // (the button is also disabled while in flight, below — belt and suspenders).
+    if (approvingIds.has(entryId)) return
+    setApprovingIds((prev) => new Set(prev).add(entryId))
+    try {
+      await approveEntry(entryId)
+      await refetch()
+    } finally {
+      setApprovingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(entryId)
+        return next
+      })
+    }
   }
 
   async function handleApproveSelected() {
@@ -80,6 +103,10 @@ export function ReviewQueue() {
       await rejectMutation.mutateAsync({ entryId, data: { reason: reason || undefined } })
       if (panelEntryId === entryId) setPanelOpen(false)
       await refetch()
+    } catch {
+      // Surface the failure instead of letting it propagate unhandled — the entry
+      // stays put so the approver can retry.
+      setRejectFailed(true)
     } finally {
       setRejectingId(null)
     }
@@ -108,22 +135,19 @@ export function ReviewQueue() {
     { key: 'project', header: 'Project', mono: true, render: (entry) => entry.project_id },
     { key: 'date', header: 'Date', render: (entry) => formatWorkDate(entry.work_date) },
     { key: 'hours', header: 'Hours', mono: true, align: 'right', render: (entry) => formatHours(entry.hours) },
-    {
-      key: 'note',
-      header: 'Note',
-      render: (entry) => (
-        <button type="button" className="text-left hover:underline" onClick={() => openPanel(entry.id)}>
-          {entry.note || '—'}
-        </button>
-      ),
-    },
+    { key: 'note', header: 'Note', render: (entry) => entry.note || '—' },
     {
       key: 'decision',
       header: 'Decision',
       render: (entry) => {
         const reason = blockedReasonFor(entry)
+        const approving = approvingIds.has(entry.id)
         return (
-          <div className="flex items-center justify-end gap-2">
+          // Stop the action buttons from bubbling to the row click (which opens the panel).
+          <div
+            className="flex items-center justify-end gap-2"
+            onClick={(event) => event.stopPropagation()}
+          >
             {reason && <span className="text-small text-muted">{reason}</span>}
             <Button
               variant="secondary"
@@ -133,7 +157,12 @@ export function ReviewQueue() {
             >
               Reject
             </Button>
-            <Button size="sm" disabled={Boolean(reason)} onClick={() => handleRowApprove(entry.id)}>
+            <Button
+              size="sm"
+              loading={approving}
+              disabled={Boolean(reason)}
+              onClick={() => handleRowApprove(entry.id)}
+            >
               Approve
             </Button>
           </div>
@@ -142,11 +171,14 @@ export function ReviewQueue() {
     },
   ]
 
+  const dateRange = formatWorkDateRange(entries)
+
   return (
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         <PageHeader breadcrumb={['Timesheets', 'Review queue']} title="Review queue" />
         <p className="text-small text-muted">
+          {dateRange ? `${dateRange} · ` : ''}
           {entries.length} waiting · {sumHours(entries).toFixed(1)} h
         </p>
       </div>
@@ -179,6 +211,7 @@ export function ReviewQueue() {
         selectable
         selectedKeys={selectedIds}
         onSelectionChange={handleSelectionChange}
+        onRowClick={(entry) => openPanel(entry.id)}
         loading={isLoading}
         emptyLabel="Nothing is waiting for your review"
       />
@@ -190,6 +223,14 @@ export function ReviewQueue() {
         blockedReason={panelEntry ? blockedReasonFor(panelEntry) : undefined}
         onReject={handleReject}
         rejecting={panelEntry !== null && rejectingId === panelEntry.id}
+      />
+
+      <Toast
+        open={rejectFailed}
+        onOpenChange={setRejectFailed}
+        variant="warn"
+        title="Couldn't reject entry"
+        description="Something went wrong — the entry is unchanged. Please try again."
       />
     </div>
   )

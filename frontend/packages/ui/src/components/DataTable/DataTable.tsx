@@ -39,6 +39,11 @@ export interface DataTableProps<Row> {
   loading?: boolean
   /** Per-row actions slot, e.g. "Reject…" / "Approve" buttons. */
   rowActions?: (row: Row) => ReactNode
+  /**
+   * Makes each row clickable (e.g. to open a detail panel). Clicks on the selection
+   * checkbox cell and the `rowActions` cell are excluded — those keep their own behavior.
+   */
+  onRowClick?: (row: Row) => void
   className?: string
 }
 
@@ -62,6 +67,7 @@ export function DataTable<Row>({
   emptyLabel = 'No records',
   loading = false,
   rowActions,
+  onRowClick,
   className,
 }: DataTableProps<Row>) {
   const resolveKey = rowKey ?? ((_row: Row, index: number) => String(index))
@@ -195,10 +201,17 @@ export function DataTable<Row>({
                 <tr
                   key={key}
                   data-selected={selected || undefined}
-                  className={cn('h-[var(--size-row-min)] border-b border-line', selected && 'bg-accent-wash')}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn(
+                    'h-[var(--size-row-min)] border-b border-line',
+                    selected && 'bg-accent-wash',
+                    onRowClick && 'cursor-pointer',
+                  )}
                 >
                   {selectable && (
-                    <td className="px-2">
+                    // Stop the checkbox cell from also triggering the row click — selecting
+                    // a row must not open a detail panel.
+                    <td className="px-2" onClick={(event) => event.stopPropagation()}>
                       <Checkbox aria-label="Select row" checked={selected} onCheckedChange={() => toggleRow(key)} />
                     </td>
                   )}
@@ -217,7 +230,11 @@ export function DataTable<Row>({
                         : String((row as unknown as Record<string, unknown>)[column.key] ?? '')}
                     </td>
                   ))}
-                  {rowActions && <td className="px-2 py-1.5 text-right">{rowActions(row)}</td>}
+                  {rowActions && (
+                    <td className="px-2 py-1.5 text-right" onClick={(event) => event.stopPropagation()}>
+                      {rowActions(row)}
+                    </td>
+                  )}
                 </tr>
               )
             })

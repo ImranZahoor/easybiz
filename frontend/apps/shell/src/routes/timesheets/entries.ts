@@ -48,6 +48,19 @@ export function sumHours(entries: EntryOut[]): number {
   return entries.reduce((total, entry) => total + (Number.parseFloat(entry.hours) || 0), 0)
 }
 
+/**
+ * The `work_date` span of a set of entries, formatted per `formatWorkDate`, e.g.
+ * `"Mon 23 Nov – Sun 29 Nov"` (single date when min === max). `null` when empty, so
+ * the caller can omit the range segment entirely.
+ */
+export function formatWorkDateRange(entries: EntryOut[]): string | null {
+  if (entries.length === 0) return null
+  const dates = entries.map((entry) => entry.work_date).sort()
+  const min = dates[0]!
+  const max = dates[dates.length - 1]!
+  return min === max ? formatWorkDate(min) : `${formatWorkDate(min)} – ${formatWorkDate(max)}`
+}
+
 /** Submitted entries awaiting this approver's decision — an approver sees all submitted entries. */
 export function useReviewableEntries() {
   return useEasybizModulesTimesheetsApiListEntries({ status: 'submitted' })

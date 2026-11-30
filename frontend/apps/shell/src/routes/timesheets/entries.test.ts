@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canApprove, formatHours, formatWorkDate, sumHours } from './entries'
+import { canApprove, formatHours, formatWorkDate, formatWorkDateRange, sumHours } from './entries'
 import type { EntryOut } from '@easybiz/api-client'
 
 function makeEntry(overrides: Partial<EntryOut> = {}): EntryOut {
@@ -44,5 +44,23 @@ describe('sumHours', () => {
   it('sums the hours of a list of entries', () => {
     const entries = [makeEntry({ hours: '7.5' }), makeEntry({ hours: '2.0' })]
     expect(sumHours(entries)).toBe(9.5)
+  })
+})
+
+describe('formatWorkDateRange', () => {
+  it('returns null for an empty list', () => {
+    expect(formatWorkDateRange([])).toBeNull()
+  })
+
+  it('returns a single date when min and max are equal', () => {
+    expect(formatWorkDateRange([makeEntry({ work_date: '2026-11-24' })])).toBe('Tue 24 Nov')
+  })
+
+  it('returns min – max across the entries work dates', () => {
+    const entries = [
+      makeEntry({ id: 'a', work_date: '2026-11-25' }),
+      makeEntry({ id: 'b', work_date: '2026-11-23' }),
+    ]
+    expect(formatWorkDateRange(entries)).toBe('Mon 23 Nov – Wed 25 Nov')
   })
 })

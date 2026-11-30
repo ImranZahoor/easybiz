@@ -23,9 +23,9 @@ export interface EntryPanelProps {
  * approve is blocked, and a Reject action with an optional reason.
  *
  * `EntryOut` carries no submitted-at timestamp or audit history, so the
- * "Submitted" detail item and the design's HISTORY list can't be populated
- * from real data — this intentionally shows only fields the API returns
- * rather than inventing timestamps (see task-3-report.md for the limitation).
+ * design's "Submitted <time>" detail row and HISTORY list are omitted rather
+ * than invented — this shows only fields the API returns (see
+ * task-3-report.md for the limitation).
  */
 export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject, rejecting }: EntryPanelProps) {
   const [reason, setReason] = useState('')
@@ -52,7 +52,6 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject,
               value: <span className="font-mono text-data-number">{entry.project_id}</span>,
             },
             { key: 'note', label: 'Note', value: entry.note || 'No note' },
-            { key: 'submitted', label: 'Submitted', value: 'Submitted' },
           ]}
         />
         {blockedReason && (
