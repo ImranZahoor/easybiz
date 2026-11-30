@@ -90,7 +90,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-canvas">
+    <div className="flex h-screen overflow-hidden bg-canvas">
       <Sidebar
         groups={groups}
         activeKey={activeKey}
@@ -100,7 +100,7 @@ export function AppLayout() {
         tenant={tenant}
         onToggleCollapse={() => setCollapsed((c) => !c)}
       />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative">
           <TopBar
             user={{ name: me?.email ?? '' }}
@@ -124,7 +124,7 @@ export function AppLayout() {
             </div>
           )}
         </div>
-        <main className="flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>
