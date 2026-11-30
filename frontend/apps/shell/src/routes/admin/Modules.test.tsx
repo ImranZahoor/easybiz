@@ -229,8 +229,7 @@ describe('Modules', () => {
     expect(removeDataMutateAsync).not.toHaveBeenCalled()
 
     // The opener is aria-hidden while the modal dialog is open, so this unambiguously
-    // targets the dialog's own confirm button — its accessible name also includes the
-    // "Ctrl Enter" Kbd hint DialogFooter appends, hence the prefix match (see Projects.test.tsx).
+    // targets the dialog's own confirm button.
     await userEvent.click(screen.getByRole('button', { name: /^Remove data/ }))
 
     await waitFor(() =>

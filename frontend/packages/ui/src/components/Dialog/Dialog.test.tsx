@@ -61,7 +61,7 @@ describe('Dialog', () => {
 })
 
 describe('DialogFooter', () => {
-  it('renders Cancel (Esc) and a primary action (Ctrl Enter) and wires their handlers', async () => {
+  it('renders Cancel and a primary action and wires their handlers', async () => {
     const onCancel = vi.fn()
     const onPrimary = vi.fn()
     render(<DialogFooter primaryLabel="Add user" onCancel={onCancel} onPrimary={onPrimary} />)

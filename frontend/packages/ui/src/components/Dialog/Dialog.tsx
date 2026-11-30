@@ -85,7 +85,11 @@ export interface DialogFooterProps {
   primaryLoading?: boolean
 }
 
-/** Standard Dialog/SidePanel footer: Cancel (`Esc`) + a primary action (`Ctrl Enter`). */
+/**
+ * Standard Dialog/SidePanel footer: Cancel + a primary action. Esc still cancels and
+ * Ctrl/Cmd+Enter still confirms (wired by Dialog/SidePanel) — the hints aren't painted on
+ * the buttons; shortcuts are surfaced via the command palette instead.
+ */
 export function DialogFooter({
   cancelLabel = 'Cancel',
   primaryLabel,
@@ -95,17 +99,11 @@ export function DialogFooter({
   primaryLoading = false,
 }: DialogFooterProps) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
-      <Button variant="secondary" shortcut="Esc" onClick={onCancel} className="shrink-0">
+    <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+      <Button variant="secondary" onClick={onCancel}>
         {cancelLabel}
       </Button>
-      <Button
-        variant={primaryVariant}
-        shortcut="Ctrl Enter"
-        loading={primaryLoading}
-        onClick={onPrimary}
-        className="shrink-0"
-      >
+      <Button variant={primaryVariant} loading={primaryLoading} onClick={onPrimary}>
         {primaryLabel}
       </Button>
     </div>
