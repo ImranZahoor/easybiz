@@ -9,10 +9,13 @@ import { ThemeProvider, ToastProvider } from '@easybiz/ui'
 // theme.css re-imports the same file and adds an explicit Tailwind @source
 // for this app's own templates — see src/theme.css for why that's needed.
 import './theme.css'
+import { AuthProvider } from './auth/AuthContext'
 import { DesignSystem } from './routes/DesignSystem'
+import { Login } from './routes/Login'
 
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/design-system" replace /> },
+  { path: '/login', element: <Login /> },
   { path: '/design-system', element: <DesignSystem /> },
 ])
 
@@ -24,7 +27,9 @@ createRoot(rootElement).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>
