@@ -1,13 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { EmptyState } from '@easybiz/ui'
-import { Can } from '../auth/Can'
 import { useAuth } from '../auth/AuthContext'
 
 /**
  * The index route (`/`) — a permission-aware landing page. Quick links are
- * built from `me.menu` (already permission-filtered server-side); each is
- * additionally wrapped in `Can` as the UX-only belt-and-suspenders the
- * component documents, not a second authority.
+ * the first few entries of `me.menu`, which the server has ALREADY filtered by
+ * permission and enabled modules — so there's no client-side gate here: every
+ * menu item is, by construction, a destination this user can reach.
  */
 export function Home() {
   const { me } = useAuth()
@@ -30,16 +29,15 @@ export function Home() {
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {quickLinks.map((item) => (
-            <Can key={item.route} permission={`${item.module}.*`}>
-              <button
-                type="button"
-                onClick={() => navigate(item.route)}
-                className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-4 text-left hover:border-line-strong hover:bg-surface-subtle"
-              >
-                <span className="text-body-strong font-semibold text-ink">{item.label}</span>
-                <span className="text-small text-muted">Go to {item.label}</span>
-              </button>
-            </Can>
+            <button
+              key={item.route}
+              type="button"
+              onClick={() => navigate(item.route)}
+              className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-4 text-left hover:border-line-strong hover:bg-surface-subtle"
+            >
+              <span className="text-body-strong font-semibold text-ink">{item.label}</span>
+              <span className="text-small text-muted">Go to {item.label}</span>
+            </button>
           ))}
         </div>
       )}

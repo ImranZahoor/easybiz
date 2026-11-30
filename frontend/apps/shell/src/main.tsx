@@ -28,14 +28,29 @@ const router = createBrowserRouter([
         <AppLayout />
       </RequireAuth>
     ),
-    errorElement: <ErrorBoundary />,
+    // errorElement lives on the CHILD routes (not here) so a thrown ApiError
+    // renders the matching error page inside AppLayout's content area — the
+    // sidebar + topbar stay. The 401 case inside ErrorBoundary still does a
+    // full redirect to /login (a top-level route), which replaces everything.
     children: [
-      { index: true, element: <Home /> },
-      { path: 'timesheets/review', element: <ComingSoon title="Review queue" /> },
-      { path: 'timesheets/my-time', element: <ComingSoon title="My time" /> },
-      { path: 'timesheets/projects', element: <ComingSoon title="Projects" /> },
-      { path: 'modules', element: <ComingSoon title="Modules" /> },
-      { path: 'sessions', element: <ComingSoon title="Sessions" /> },
+      { index: true, element: <Home />, errorElement: <ErrorBoundary /> },
+      {
+        path: 'timesheets/review',
+        element: <ComingSoon title="Review queue" />,
+        errorElement: <ErrorBoundary />,
+      },
+      {
+        path: 'timesheets/my-time',
+        element: <ComingSoon title="My time" />,
+        errorElement: <ErrorBoundary />,
+      },
+      {
+        path: 'timesheets/projects',
+        element: <ComingSoon title="Projects" />,
+        errorElement: <ErrorBoundary />,
+      },
+      { path: 'modules', element: <ComingSoon title="Modules" />, errorElement: <ErrorBoundary /> },
+      { path: 'sessions', element: <ComingSoon title="Sessions" />, errorElement: <ErrorBoundary /> },
     ],
   },
 ])

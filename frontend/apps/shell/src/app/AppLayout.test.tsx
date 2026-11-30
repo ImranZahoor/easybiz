@@ -2,8 +2,10 @@ import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { ApiError } from '@easybiz/api-client'
 import { AppLayout } from './AppLayout'
+import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
 
 vi.mock('../auth/AuthContext', async () => {
@@ -91,5 +93,60 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
 
     expect(logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the account menu on Escape and returns focus to the trigger', async () => {
+    mockAuth({})
+
+    renderLayout()
+
+    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    await userEvent.click(trigger)
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes the account menu on an outside click', async () => {
+    mockAuth({})
+
+    renderLayout()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    // A mousedown anywhere outside the menu + trigger dismisses it.
+    await userEvent.click(screen.getByRole('main'))
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('keeps the shell (sidebar) and renders the error page in the content area on a thrown error', () => {
+    mockAuth({})
+
+    function Throws(): never {
+      throw new ApiError({ status: 404, code: 'module.not_enabled', detail: "Expenses isn't turned on" })
+    }
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <AppLayout />,
+          children: [{ path: 'boom', element: <Throws />, errorElement: <ErrorBoundary /> }],
+        },
+      ],
+      { initialEntries: ['/boom'] },
+    )
+
+    render(<RouterProvider router={router} />)
+
+    // The error page renders...
+    expect(screen.getByText("This isn't here anymore")).toBeInTheDocument()
+    // ...while the shell's sidebar nav is still mounted.
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
   })
 })

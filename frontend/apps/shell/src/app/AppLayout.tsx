@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Sidebar, TopBar } from '@easybiz/ui'
 import { useAuth } from '../auth/AuthContext'
@@ -29,11 +29,40 @@ export function AppLayout() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const menu = me?.menu ?? []
   const groups = useMemo(() => menuToNav(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
+
+  // While the account menu is open, dismiss it on Escape (returning focus to
+  // the trigger) or on a mousedown anywhere outside the menu and its trigger.
+  // Listeners are attached only while open and torn down on close/unmount.
+  useEffect(() => {
+    if (!userMenuOpen) return
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setUserMenuOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+
+    function onMouseDown(event: MouseEvent) {
+      const target = event.target as Node
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return
+      setUserMenuOpen(false)
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onMouseDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onMouseDown)
+    }
+  }, [userMenuOpen])
 
   async function handleLogout() {
     setUserMenuOpen(false)
@@ -53,6 +82,7 @@ export function AppLayout() {
           <TopBar user={{ name: me?.email ?? '' }} />
           <div className="absolute inset-y-0 right-4 flex items-center">
             <button
+              ref={triggerRef}
               type="button"
               aria-haspopup="menu"
               aria-expanded={userMenuOpen}
@@ -63,6 +93,7 @@ export function AppLayout() {
           </div>
           {userMenuOpen && (
             <div
+              ref={menuRef}
               role="menu"
               className="absolute right-4 top-[var(--size-control-lg)] z-20 mt-1 w-56 rounded-md border border-line bg-surface p-3 shadow-lg"
             >
