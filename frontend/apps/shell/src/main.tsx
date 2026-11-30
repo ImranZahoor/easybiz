@@ -17,6 +17,8 @@ import { ComingSoon } from './routes/ComingSoon'
 import { DesignSystem } from './routes/DesignSystem'
 import { Home } from './routes/Home'
 import { Login } from './routes/Login'
+import { MyTime } from './routes/timesheets/MyTime'
+import { Projects } from './routes/timesheets/Projects'
 import { ReviewQueue } from './routes/timesheets/ReviewQueue'
 
 const router = createBrowserRouter([
@@ -42,12 +44,12 @@ const router = createBrowserRouter([
       },
       {
         path: 'timesheets/my-time',
-        element: <ComingSoon title="My time" />,
+        element: <MyTime />,
         errorElement: <ErrorBoundary />,
       },
       {
         path: 'timesheets/projects',
-        element: <ComingSoon title="Projects" />,
+        element: <Projects />,
         errorElement: <ErrorBoundary />,
       },
       { path: 'modules', element: <ComingSoon title="Modules" />, errorElement: <ErrorBoundary /> },

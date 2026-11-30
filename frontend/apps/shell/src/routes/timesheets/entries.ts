@@ -1,8 +1,13 @@
 import {
   useEasybizModulesTimesheetsApiApproveEntry,
+  useEasybizModulesTimesheetsApiCreateEntry,
+  useEasybizModulesTimesheetsApiCreateProject,
   useEasybizModulesTimesheetsApiListEntries,
+  useEasybizModulesTimesheetsApiListProjects,
   useEasybizModulesTimesheetsApiRejectEntry,
+  useEasybizModulesTimesheetsApiSubmitEntry,
   type EntryOut,
+  type ProjectOut,
 } from '@easybiz/api-client'
 
 /** The subset of `MeOut` the policy gate needs. */
@@ -72,4 +77,48 @@ export function useApproveEntry() {
 
 export function useRejectEntry() {
   return useEasybizModulesTimesheetsApiRejectEntry()
+}
+
+/**
+ * The viewer's own entries, across every status — `GET /api/timesheets/entries`
+ * scopes by permission server-side: a user without `timesheets.entry.approve`
+ * sees only entries where `user_id` is their own. No `status` filter here
+ * (unlike `useReviewableEntries`) since My time shows drafts too, so the
+ * viewer can submit them.
+ */
+export function useMyEntries() {
+  return useEasybizModulesTimesheetsApiListEntries()
+}
+
+export function useCreateEntry() {
+  return useEasybizModulesTimesheetsApiCreateEntry()
+}
+
+/** Submits the viewer's own draft or rejected entry for review. */
+export function useSubmitEntry() {
+  return useEasybizModulesTimesheetsApiSubmitEntry()
+}
+
+// --- Projects ----------------------------------------------------------------
+// Co-located here (rather than in a same-named `projects.ts`) because this
+// codebase's build runs on a case-insensitive filesystem, where `projects.ts`
+// and the `Projects.tsx` route component collide as the same module path.
+
+/** All projects — `GET /api/timesheets/projects` is not filtered by status or ownership. */
+export function useProjects() {
+  return useEasybizModulesTimesheetsApiListProjects()
+}
+
+export function useCreateProject() {
+  return useEasybizModulesTimesheetsApiCreateProject()
+}
+
+/**
+ * Looks up a project's human code by id (`EntryOut.project_id` is the
+ * project's UUID, not its code — see `easybiz/modules/timesheets/types.py`'s
+ * `EntryFields.project_id: UUID`). Falls back to the raw id when the
+ * projects list hasn't loaded yet or no longer contains it.
+ */
+export function projectCodeFor(projectId: string, projects: ProjectOut[]): string {
+  return projects.find((project) => project.id === projectId)?.code ?? projectId
 }
