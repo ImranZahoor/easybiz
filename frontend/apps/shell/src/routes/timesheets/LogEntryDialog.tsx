@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Dialog, DialogFooter, Field, Input, Select, TextArea, type SelectOption } from '@easybiz/ui'
+import { DialogFooter, Field, Input, Select, SidePanel, TextArea, type SelectOption } from '@easybiz/ui'
 import type { ProjectOut } from '@easybiz/api-client'
 import { useCreateEntry } from './entries'
 
@@ -24,7 +24,7 @@ export interface LogEntryDialogProps {
   onOpenChange: (open: boolean) => void
   /** Only active projects are offered — logging time against a retired project isn't useful. */
   projects: ProjectOut[]
-  /** Awaited after a successful create, before the dialog resets and closes — typically a refetch. */
+  /** Awaited after a successful create, before the panel resets and closes — typically a refetch. */
   onCreated: () => unknown
 }
 
@@ -55,7 +55,7 @@ export function LogEntryDialog({ open, onOpenChange, projects, onCreated }: LogE
     defaultValues: defaultValues(),
   })
 
-  // Clear any stale values each time the dialog opens, so a previous
+  // Clear any stale values each time the panel opens, so a previous
   // submission's state never leaks into the next "Log time" click.
   useEffect(() => {
     if (open) reset(defaultValues())
@@ -81,7 +81,7 @@ export function LogEntryDialog({ open, onOpenChange, projects, onCreated }: LogE
   const submit = handleSubmit(onSubmit)
 
   return (
-    <Dialog
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title="Log time"
@@ -132,6 +132,6 @@ export function LogEntryDialog({ open, onOpenChange, projects, onCreated }: LogE
           <TextArea placeholder="What did you work on?" {...register('note')} />
         </Field>
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }

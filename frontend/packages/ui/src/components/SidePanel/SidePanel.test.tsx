@@ -39,4 +39,15 @@ describe('SidePanel', () => {
     )
     expect(screen.queryByText('Tenant details')).not.toBeInTheDocument()
   })
+
+  it('fires onConfirm on Ctrl/Cmd+Enter', async () => {
+    const onConfirm = vi.fn()
+    render(
+      <SidePanel open onOpenChange={vi.fn()} title="Add project" onConfirm={onConfirm}>
+        <input aria-label="code" />
+      </SidePanel>,
+    )
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
 })

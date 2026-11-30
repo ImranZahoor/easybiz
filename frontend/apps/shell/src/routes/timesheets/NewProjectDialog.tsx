@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Dialog, DialogFooter, Field, Input } from '@easybiz/ui'
+import { DialogFooter, Field, Input, SidePanel } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useCreateProject } from './entries'
 
@@ -16,7 +16,7 @@ type NewProjectFormValues = z.infer<typeof newProjectSchema>
 export interface NewProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Awaited after a successful create, before the dialog resets and closes — typically a refetch. */
+  /** Awaited after a successful create, before the panel resets and closes — typically a refetch. */
   onCreated: () => unknown
 }
 
@@ -77,7 +77,7 @@ export function NewProjectDialog({ open, onOpenChange, onCreated }: NewProjectDi
   const submit = handleSubmit(onSubmit)
 
   return (
-    <Dialog
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title="Add project"
@@ -108,6 +108,6 @@ export function NewProjectDialog({ open, onOpenChange, onCreated }: NewProjectDi
           <Input placeholder="Operations 2026" {...register('name')} />
         </Field>
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
