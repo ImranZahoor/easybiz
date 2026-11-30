@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Sidebar, TopBar } from '@easybiz/ui'
 import { useAuth } from '../auth/AuthContext'
-import { menuToNav } from './menuToNav'
+import { menuShortcuts, menuToNav } from './menuToNav'
+import { ShortcutsOverlay } from './ShortcutsOverlay'
+import { useShellShortcuts } from './useShellShortcuts'
 
 /**
  * The longest menu route that is a prefix of `pathname` — so a (future)
@@ -29,13 +31,18 @@ export function AppLayout() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   const menu = me?.menu ?? []
   const groups = useMemo(() => menuToNav(menu), [menu])
+  const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
+
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
+  useShellShortcuts(shortcuts, navigate, openShortcuts)
 
   // While the account menu is open, dismiss it on Escape (returning focus to
   // the trigger) or on a mousedown anywhere outside the menu and its trigger.
@@ -79,7 +86,7 @@ export function AppLayout() {
       />
       <div className="flex flex-1 flex-col">
         <div className="relative">
-          <TopBar user={{ name: me?.email ?? '' }} />
+          <TopBar user={{ name: me?.email ?? '' }} onShortcutsOpen={openShortcuts} />
           <div className="absolute inset-y-0 right-4 flex items-center">
             <button
               ref={triggerRef}
@@ -116,6 +123,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <ShortcutsOverlay open={shortcutsOpen} onOpenChange={setShortcutsOpen} navShortcuts={shortcuts} />
     </div>
   )
 }

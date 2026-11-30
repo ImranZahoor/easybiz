@@ -72,12 +72,13 @@ function groupLabelFor(item: MenuItemOut): string {
   return item.module.startsWith('timesheets') ? TIMESHEETS_GROUP_LABEL : COMPANY_GROUP_LABEL
 }
 
+// The sidebar no longer paints shortcut chips on items — the `shortcut` lives only in the
+// Shortcuts overlay + the global key handler now (see `menuShortcuts`).
 function toSidebarItem(item: MenuItemOut, meta: NavMeta): SidebarItem {
   return {
     key: item.route,
     label: item.label,
     icon: meta.icon(),
-    shortcut: meta.shortcut,
   }
 }
 
@@ -120,4 +121,24 @@ export function menuToNav(menu: MenuItemOut[]): SidebarGroup[] {
       items: entries.map(({ item, meta }) => toSidebarItem(item, meta)),
     }
   })
+}
+
+export interface NavShortcut {
+  label: string
+  route: string
+  /** The frontend-owned key sequence, e.g. "G P". */
+  keys: string
+}
+
+/**
+ * The navigation shortcuts (frontend-owned via `ROUTE_META`/`MODULE_META`) for the menu
+ * items that have one, ordered per the design. Feeds the Shortcuts overlay and the global
+ * "G <key>" handler — these keys are no longer painted on the sidebar items.
+ */
+export function menuShortcuts(menu: MenuItemOut[]): NavShortcut[] {
+  const withKeys = menu
+    .map((item) => ({ label: item.label, route: item.route, meta: metaFor(item) }))
+    .filter((entry) => entry.meta.shortcut !== undefined)
+  withKeys.sort((a, b) => a.meta.order - b.meta.order)
+  return withKeys.map((entry) => ({ label: entry.label, route: entry.route, keys: entry.meta.shortcut! }))
 }

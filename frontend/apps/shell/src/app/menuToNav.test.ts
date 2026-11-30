@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { MenuItemOut } from '@easybiz/api-client'
-import { menuToNav, TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL } from './menuToNav'
+import { menuShortcuts, menuToNav, TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL } from './menuToNav'
 
 describe('menuToNav', () => {
   it('groups timesheets.* items under TIMESHEETS and core/other items under COMPANY', () => {
@@ -40,12 +40,13 @@ describe('menuToNav', () => {
     ])
   })
 
-  it('attaches the mapped icon + shortcut for a known route', () => {
+  it('attaches the mapped icon for a known route, without painting a shortcut chip', () => {
     const menu: MenuItemOut[] = [{ module: 'timesheets', label: 'Projects', route: '/timesheets/projects' }]
 
     const [group] = menuToNav(menu)
-    expect(group!.items[0]!.shortcut).toBe('G P')
     expect(group!.items[0]!.icon).toBeTruthy()
+    // Shortcuts live in the overlay/handler now, not on the sidebar item.
+    expect(group!.items[0]!.shortcut).toBeUndefined()
   })
 
   it('still renders an unknown module/route with a default icon, never dropping it', () => {
@@ -63,5 +64,24 @@ describe('menuToNav', () => {
 
   it('returns an empty array for an empty menu', () => {
     expect(menuToNav([])).toEqual([])
+  })
+})
+
+describe('menuShortcuts', () => {
+  it('returns the mapped key sequence for menu items that have one, ordered per the design', () => {
+    const menu: MenuItemOut[] = [
+      { module: 'timesheets', label: 'Projects', route: '/timesheets/projects' },
+      { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },
+    ]
+
+    expect(menuShortcuts(menu)).toEqual([
+      { label: 'Timesheets', route: '/timesheets', keys: 'G T' },
+      { label: 'Projects', route: '/timesheets/projects', keys: 'G P' },
+    ])
+  })
+
+  it('omits menu items with no mapped shortcut', () => {
+    const menu: MenuItemOut[] = [{ module: 'expenses', label: 'Expenses', route: '/expenses' }]
+    expect(menuShortcuts(menu)).toEqual([])
   })
 })
