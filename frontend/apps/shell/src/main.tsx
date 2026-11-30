@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -11,22 +11,39 @@ import { ThemeProvider, ToastProvider } from '@easybiz/ui'
 import './theme.css'
 import { AuthProvider } from './auth/AuthContext'
 import { appRoutes } from './app/routes'
+import { resolvePlatformMode } from './platform/hostMode'
 
-const router = createBrowserRouter(appRoutes)
+const PlatformApp = React.lazy(() => import('./platform/PlatformApp'))
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element not found')
 
-createRoot(rootElement).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <RouterProvider router={router} />
-          </AuthProvider>
-        </ToastProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
-  </React.StrictMode>,
-)
+if (resolvePlatformMode(window.location.hostname) === 'platform') {
+  createRoot(rootElement).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <Suspense fallback={null}>
+            <PlatformApp />
+          </Suspense>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </React.StrictMode>,
+  )
+} else {
+  const router = createBrowserRouter(appRoutes)
+
+  createRoot(rootElement).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <RouterProvider router={router} />
+            </AuthProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </React.StrictMode>,
+  )
+}

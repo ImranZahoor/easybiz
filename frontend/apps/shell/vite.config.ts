@@ -11,7 +11,10 @@ export default defineConfig({
     // Proxy `/api` to the tenant backend in dev, preserving the `acme.localhost` Host header
     // (changeOrigin: false) — the backend resolves the tenant from Host, and the refresh
     // cookie + same-origin Origin check both depend on it matching what issued them.
+    // `/api/platform` is declared first since object key insertion order is Vite's proxy
+    // match order, and the platform host must win over the broader `/api` rule below.
     proxy: {
+      '/api/platform': { target: 'http://localhost:8000', changeOrigin: false },
       '/api': { target: 'http://acme.localhost:8000', changeOrigin: false },
     },
     host: true,
