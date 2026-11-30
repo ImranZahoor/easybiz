@@ -1,0 +1,90 @@
+import { useMemo, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Button, Sidebar, TopBar } from '@easybiz/ui'
+import { useAuth } from '../auth/AuthContext'
+import { menuToNav } from './menuToNav'
+
+/**
+ * The longest menu route that is a prefix of `pathname` — so a (future)
+ * nested detail route like `/timesheets/projects/123` still highlights the
+ * `/timesheets/projects` sidebar item.
+ */
+function activeKeyFor(pathname: string, routes: string[]): string | undefined {
+  return routes
+    .filter((route) => pathname === route || pathname.startsWith(`${route}/`))
+    .sort((a, b) => b.length - a.length)[0]
+}
+
+/**
+ * The shell every authenticated tenant screen renders inside: a `Sidebar`
+ * built from `me.menu` (collapsible to a 56px rail), a `TopBar` with a user
+ * menu (identity + Logout), and the routed page via `Outlet`.
+ *
+ * Mounted under `RequireAuth`, so `me` is always set here — `RequireAuth`
+ * only renders its children once `status === 'authed'`.
+ */
+export function AppLayout() {
+  const { me, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [collapsed, setCollapsed] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+
+  const menu = me?.menu ?? []
+  const groups = useMemo(() => menuToNav(menu), [menu])
+  const routes = useMemo(() => menu.map((item) => item.route), [menu])
+  const activeKey = activeKeyFor(location.pathname, routes)
+
+  async function handleLogout() {
+    setUserMenuOpen(false)
+    await logout()
+  }
+
+  return (
+    <div className="flex min-h-screen bg-canvas">
+      <Sidebar
+        groups={groups}
+        activeKey={activeKey}
+        collapsed={collapsed}
+        onSelect={(key) => navigate(key)}
+      />
+      <div className="flex flex-1 flex-col">
+        <div className="relative">
+          <TopBar user={{ name: me?.email ?? '' }} />
+          <div className="absolute inset-y-0 right-4 flex items-center">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={userMenuOpen}
+              aria-label="Account menu"
+              onClick={() => setUserMenuOpen((open) => !open)}
+              className="h-[var(--size-control-sm)] w-[var(--size-control-sm)] rounded-full"
+            />
+          </div>
+          {userMenuOpen && (
+            <div
+              role="menu"
+              className="absolute right-4 top-[var(--size-control-lg)] z-20 mt-1 w-56 rounded-md border border-line bg-surface p-3 shadow-lg"
+            >
+              <p className="truncate text-small text-muted">Signed in as</p>
+              <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
+              <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={handleLogout}>
+                Logout
+              </Button>
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          className="self-start px-3 py-1 text-small text-muted hover:text-ink"
+        >
+          {collapsed ? 'Expand' : 'Collapse'}
+        </button>
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

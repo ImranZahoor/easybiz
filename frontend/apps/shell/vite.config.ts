@@ -7,4 +7,13 @@ export default defineConfig({
   // app's own src/theme.css, which re-sources it) pulls in — without it the `bg-accent`,
   // `text-ink`, etc. utility classes used throughout the showcase would be inert class names.
   plugins: [react(), tailwindcss()],
+  server: {
+    // Proxy `/api` to the tenant backend in dev, preserving the `acme.localhost` Host header
+    // (changeOrigin: false) — the backend resolves the tenant from Host, and the refresh
+    // cookie + same-origin Origin check both depend on it matching what issued them.
+    proxy: {
+      '/api': { target: 'http://acme.localhost:8000', changeOrigin: false },
+    },
+    host: true,
+  },
 })
