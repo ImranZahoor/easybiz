@@ -43,11 +43,16 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const token = await loginMutation.mutateAsync({ data: { email, password } })
       setPlatformToken(token.access_token)
-      const identity = await easybizCorePlatformApiAuthMe()
-      setMe(identity)
-      setStatus('authed')
+      try {
+        const identity = await easybizCorePlatformApiAuthMe()
+        setMe(identity)
+        setStatus('authed')
+      } catch (error) {
+        setPlatformToken(null)
+        throw error
+      }
     },
-    [loginMutation],
+    [loginMutation.mutateAsync],
   )
 
   const logout = useCallback(() => {

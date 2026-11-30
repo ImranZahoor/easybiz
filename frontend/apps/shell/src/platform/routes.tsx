@@ -1,4 +1,4 @@
-import { type RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlatformLayout } from './PlatformLayout'
 import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 import { PlatformLogin } from './PlatformLogin'
@@ -10,6 +10,7 @@ import { NotFound } from '../app/errorPages/NotFound'
 // errorElement lives on each child (not the parent `/`) so a thrown error renders the
 // matching error page inside PlatformLayout's content area — the sidebar + topbar stay.
 export const platformChildRoutes: RouteObject[] = [
+  { index: true, element: <Navigate to="/tenants" replace /> },
   { path: 'tenants', element: <ComingSoon label="Tenants" />, errorElement: <PlatformErrorBoundary /> },
   {
     path: 'module-catalog',

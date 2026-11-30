@@ -59,7 +59,7 @@ export function PlatformLayout() {
     }
   }, [userMenuOpen])
 
-  async function handleLogout() {
+  function handleLogout() {
     setUserMenuOpen(false)
     logout()
   }

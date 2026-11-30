@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@easybiz/api-client'
-import { ThemeProvider, ToastProvider } from '@easybiz/ui'
+import { Spinner, ThemeProvider, ToastProvider } from '@easybiz/ui'
 // Importing from '@easybiz/ui' above already pulls in its theme.css (see
 // packages/ui/src/index.ts's own `import './theme.css'`). This local
 // theme.css re-imports the same file and adds an explicit Tailwind @source
@@ -23,7 +23,13 @@ if (resolvePlatformMode(window.location.hostname) === 'platform') {
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <div className="flex h-screen items-center justify-center">
+                <Spinner size="lg" />
+              </div>
+            }
+          >
             <PlatformApp />
           </Suspense>
         </ThemeProvider>

@@ -92,6 +92,39 @@ describe('PlatformAuthProvider', () => {
     expect(easybizCorePlatformApiAuthMe).not.toHaveBeenCalled()
   })
 
+  it('clears the token and rethrows when /me fails after login', async () => {
+    loginMutateAsync.mockResolvedValue({ access_token: 'tok-123', expires_in: 3600 })
+    easybizCorePlatformApiAuthMe.mockRejectedValue(new Error('me failed'))
+
+    function FailingMeProbe() {
+      const { status, login } = usePlatformAuth()
+      return (
+        <div>
+          <span data-testid="status">{status}</span>
+          <button
+            onClick={() => {
+              login('sam@acme.test', 'secret').catch(() => {})
+            }}
+          >
+            login
+          </button>
+        </div>
+      )
+    }
+
+    render(
+      <PlatformAuthProvider>
+        <FailingMeProbe />
+      </PlatformAuthProvider>,
+    )
+
+    fireEvent.click(screen.getByText('login'))
+
+    await waitFor(() => expect(easybizCorePlatformApiAuthMe).toHaveBeenCalled())
+    await waitFor(() => expect(setPlatformToken).toHaveBeenCalledWith(null))
+    expect(screen.getByTestId('status')).toHaveTextContent('anon')
+  })
+
   it('logout() clears the token and returns to anon', async () => {
     loginMutateAsync.mockResolvedValue({ access_token: 'tok-123', expires_in: 3600 })
     easybizCorePlatformApiAuthMe.mockResolvedValue({ id: 'p1', email: 'sam@acme.test' })

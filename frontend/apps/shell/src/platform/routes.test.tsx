@@ -70,6 +70,11 @@ describe('platformChildRoutes', () => {
     renderAt(wrapped, '/does-not-exist')
     expect(screen.getByText('Page not found')).toBeInTheDocument()
   })
+
+  it('redirects the index route to /tenants', () => {
+    renderAt(wrapped, '/')
+    expect(screen.getByText('Tenants — coming soon')).toBeInTheDocument()
+  })
 })
 
 describe('platformRoutes', () => {
