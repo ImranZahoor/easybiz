@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Badge, Button, DataTable, Dialog, DialogFooter, PageHeader, type DataTableColumn } from '@easybiz/ui'
-import type { ModuleOut } from '@easybiz/api-client'
+import { useNavigate } from 'react-router-dom'
+import { Badge, Button, DataTable, Dialog, DialogFooter, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
+import { ApiError, type ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import {
   blockedReasonFor,
@@ -30,6 +31,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
  * `blockedReasonFor`. All mutating actions are gated behind `core.module.manage`.
  */
 export function Modules() {
+  const navigate = useNavigate()
   const { data, isLoading, refetch } = useModules()
   const enableModule = useEnableModule()
   const disableModule = useDisableModule()
@@ -37,14 +39,26 @@ export function Modules() {
 
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<ModuleOut | null>(null)
+  const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
 
   const modules = data ?? []
+
+  /** 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
+  function handleMutationError(error: unknown, title: string) {
+    if (error instanceof ApiError && error.status === 401) {
+      navigate('/login')
+      return
+    }
+    setErrorToastTitle(title)
+  }
 
   async function handleEnable(moduleId: string) {
     setPendingId(moduleId)
     try {
       await enableModule.mutateAsync({ moduleId })
       await refetch()
+    } catch (error) {
+      handleMutationError(error, "Couldn't enable module")
     } finally {
       setPendingId(null)
     }
@@ -55,6 +69,8 @@ export function Modules() {
     try {
       await disableModule.mutateAsync({ moduleId })
       await refetch()
+    } catch (error) {
+      handleMutationError(error, "Couldn't disable module")
     } finally {
       setPendingId(null)
     }
@@ -62,9 +78,14 @@ export function Modules() {
 
   async function handleConfirmRemoveData() {
     if (!removeTarget) return
-    await removeModuleData.mutateAsync({ moduleId: removeTarget.id, params: { confirm: true } })
-    setRemoveTarget(null)
-    await refetch()
+    try {
+      await removeModuleData.mutateAsync({ moduleId: removeTarget.id, params: { confirm: true } })
+      setRemoveTarget(null)
+      await refetch()
+    } catch (error) {
+      // Keep the confirm dialog open on failure so the user can retry.
+      handleMutationError(error, "Couldn't remove module data")
+    }
   }
 
   const columns: DataTableColumn<ModuleOut>[] = [
@@ -150,6 +171,14 @@ export function Modules() {
             primaryLoading={removeModuleData.isPending}
           />
         }
+      />
+
+      <Toast
+        open={errorToastTitle !== null}
+        onOpenChange={(open) => !open && setErrorToastTitle(null)}
+        variant="warn"
+        title={errorToastTitle ?? ''}
+        description="Something went wrong. Please try again."
       />
     </div>
   )

@@ -2,14 +2,22 @@ import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { SessionOut } from '@easybiz/api-client'
+import { ApiError, type SessionOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { Sessions } from './Sessions'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
+const navigateMock = vi.fn()
+
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => navigateMock }
 })
 
 vi.mock('./authSessions', async () => {
@@ -74,6 +82,15 @@ function mockLogoutAll(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
+// Sessions renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
+function renderSessions() {
+  return render(
+    <ToastProvider>
+      <Sessions />
+    </ToastProvider>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -86,7 +103,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    render(<Sessions />)
+    renderSessions()
 
     expect(screen.getByText(currentSession.user_agent)).toBeInTheDocument()
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
@@ -99,7 +116,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    render(<Sessions />)
+    renderSessions()
 
     expect(screen.getByText('198.51.100.9')).toBeInTheDocument()
     // created_at '2026-11-20T18:30:00Z' -> local date, formatted "<Wkd> <D> <Mon>".
@@ -121,7 +138,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    render(<Sessions />)
+    renderSessions()
 
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
     expect(document.querySelector('img[src="x"]')).not.toBeInTheDocument()
@@ -133,7 +150,7 @@ describe('Sessions', () => {
     const deleteMutateAsync = mockDeleteSession()
     mockLogoutAll()
 
-    render(<Sessions />)
+    renderSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
 
@@ -148,10 +165,42 @@ describe('Sessions', () => {
     mockDeleteSession()
     const logoutAllMutateAsync = mockLogoutAll()
 
-    render(<Sessions />)
+    renderSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }))
 
     await waitFor(() => expect(logoutAllMutateAsync).toHaveBeenCalled())
+  })
+
+  it('shows a failure toast (and does not crash) when revoke rejects with a 500', async () => {
+    mockAuth()
+    mockSessions([otherSession])
+    const deleteMutateAsync = mockDeleteSession(
+      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
+    )
+    mockLogoutAll()
+
+    renderSessions()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    await waitFor(() => expect(deleteMutateAsync).toHaveBeenCalledWith({ family: 'family-other' }))
+    await waitFor(() => expect(screen.getByText("Couldn't revoke session")).toBeInTheDocument())
+  })
+
+  it('navigates to /login when revoke rejects with a 401', async () => {
+    mockAuth()
+    mockSessions([otherSession])
+    const deleteMutateAsync = mockDeleteSession(
+      vi.fn().mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' })),
+    )
+    mockLogoutAll()
+
+    renderSessions()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+
+    await waitFor(() => expect(deleteMutateAsync).toHaveBeenCalledWith({ family: 'family-other' }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
   })
 })

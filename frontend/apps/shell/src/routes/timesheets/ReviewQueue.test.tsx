@@ -8,9 +8,16 @@ import { ReviewQueue } from './ReviewQueue'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useApproveEntry, useRejectEntry, useReviewableEntries } from './entries'
 
+const navigateMock = vi.fn()
+
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => navigateMock }
 })
 
 vi.mock('./entries', async () => {
@@ -180,6 +187,42 @@ describe('ReviewQueue', () => {
     await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
     await waitFor(() => expect(within(row).getByText('Over your approval limit')).toBeInTheDocument())
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled()
+  })
+
+  it('shows a failure toast (and does not disable the row) when approve rejects with a non-403 ApiError', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    const approveMutateAsync = mockApprove(
+      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
+    )
+    mockReject()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
+    await waitFor(() => expect(screen.getByText("Couldn't approve entry")).toBeInTheDocument())
+    expect(within(row).queryByText('Over your approval limit')).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Approve' })).toBeEnabled()
+  })
+
+  it('navigates to /login when approve rejects with a 401', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    const approveMutateAsync = mockApprove(
+      vi.fn().mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' })),
+    )
+    mockReject()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
   })
 
   it('opens the entry panel for its note when a row is clicked', async () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Alert, Button, DataTable, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
@@ -29,6 +30,7 @@ import {
  */
 export function ReviewQueue() {
   const { me } = useAuth()
+  const navigate = useNavigate()
   const { data, isLoading, refetch } = useReviewableEntries()
   const approveMutation = useApproveEntry()
   const rejectMutation = useRejectEntry()
@@ -39,6 +41,7 @@ export function ReviewQueue() {
   const [bulkApproving, setBulkApproving] = useState(false)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [rejectFailed, setRejectFailed] = useState(false)
+  const [approveFailed, setApproveFailed] = useState(false)
   const [panelEntryId, setPanelEntryId] = useState<string | null>(null)
   const [panelOpen, setPanelOpen] = useState(false)
 
@@ -51,16 +54,20 @@ export function ReviewQueue() {
     return undefined
   }
 
-  /** Approves one entry; on an ApiError (403/policy) denial, marks it denied and swallows the error. */
+  /** Approves one entry; a 403 denial is marked denied, a 401 redirects to login, anything else surfaces a toast. */
   async function approveEntry(entryId: string) {
     try {
       await approveMutation.mutateAsync({ entryId })
     } catch (error) {
-      if (error instanceof ApiError) {
+      if (error instanceof ApiError && error.status === 403) {
         setDeniedIds((prev) => new Set(prev).add(entryId))
         return
       }
-      throw error
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login')
+        return
+      }
+      setApproveFailed(true)
     }
   }
 
@@ -230,6 +237,14 @@ export function ReviewQueue() {
         onOpenChange={setRejectFailed}
         variant="warn"
         title="Couldn't reject entry"
+        description="Something went wrong — the entry is unchanged. Please try again."
+      />
+
+      <Toast
+        open={approveFailed}
+        onOpenChange={setApproveFailed}
+        variant="warn"
+        title="Couldn't approve entry"
         description="Something went wrong — the entry is unchanged. Please try again."
       />
     </div>

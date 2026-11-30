@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Button, DataTable, PageHeader, type DataTableColumn } from '@easybiz/ui'
-import type { SessionOut } from '@easybiz/api-client'
+import { useNavigate } from 'react-router-dom'
+import { Button, DataTable, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
+import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
 /**
@@ -10,20 +11,33 @@ import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '
  * never be passed through `dangerouslySetInnerHTML`.
  */
 export function Sessions() {
+  const navigate = useNavigate()
   const { data, isLoading, refetch } = useSessions()
   const deleteSession = useDeleteSession()
   const logoutAll = useLogoutAll()
 
   const [revokingFamily, setRevokingFamily] = useState<string | null>(null)
   const [loggingOutAll, setLoggingOutAll] = useState(false)
+  const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
 
   const sessions = data ?? []
+
+  /** 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
+  function handleMutationError(error: unknown, title: string) {
+    if (error instanceof ApiError && error.status === 401) {
+      navigate('/login')
+      return
+    }
+    setErrorToastTitle(title)
+  }
 
   async function handleRevoke(family: string) {
     setRevokingFamily(family)
     try {
       await deleteSession.mutateAsync({ family })
       await refetch()
+    } catch (error) {
+      handleMutationError(error, "Couldn't revoke session")
     } finally {
       setRevokingFamily(null)
     }
@@ -34,6 +48,8 @@ export function Sessions() {
     try {
       await logoutAll.mutateAsync()
       await refetch()
+    } catch (error) {
+      handleMutationError(error, "Couldn't log out everywhere")
     } finally {
       setLoggingOutAll(false)
     }
@@ -89,6 +105,14 @@ export function Sessions() {
         rowKey={(session) => session.family}
         loading={isLoading}
         emptyLabel="No active sessions"
+      />
+
+      <Toast
+        open={errorToastTitle !== null}
+        onOpenChange={(open) => !open && setErrorToastTitle(null)}
+        variant="warn"
+        title={errorToastTitle ?? ''}
+        description="Something went wrong. Please try again."
       />
     </div>
   )

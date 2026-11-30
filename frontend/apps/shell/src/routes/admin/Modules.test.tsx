@@ -2,14 +2,22 @@ import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ModuleOut } from '@easybiz/api-client'
+import { ApiError, type ModuleOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { Modules } from './Modules'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useDisableModule, useEnableModule, useModules, useRemoveModuleData } from './moduleCatalog'
 
+const navigateMock = vi.fn()
+
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => navigateMock }
 })
 
 vi.mock('./moduleCatalog', async () => {
@@ -107,6 +115,15 @@ function mockRemoveData(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
+// Modules renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
+function renderModules() {
+  return render(
+    <ToastProvider>
+      <Modules />
+    </ToastProvider>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -120,7 +137,7 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     expect(screen.getByText('Timesheets')).toBeInTheDocument()
     expect(screen.getByText('Enabled')).toBeInTheDocument()
@@ -137,7 +154,7 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
 
@@ -151,7 +168,7 @@ describe('Modules', () => {
     const disableMutateAsync = mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     await userEvent.click(screen.getByRole('button', { name: 'Disable' }))
 
@@ -165,7 +182,7 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     expect(screen.getByText('needs hr')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enable' })).toBeDisabled()
@@ -178,7 +195,7 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     expect(screen.getByText('payroll depends on this')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Disable' })).toBeDisabled()
@@ -191,7 +208,7 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     expect(screen.getByText('payroll, hr depend on this')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Disable' })).toBeDisabled()
@@ -204,7 +221,7 @@ describe('Modules', () => {
     mockDisable()
     const removeDataMutateAsync = mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove data' }))
 
@@ -232,10 +249,44 @@ describe('Modules', () => {
     mockDisable()
     mockRemoveData()
 
-    render(<Modules />)
+    renderModules()
 
     expect(screen.queryByRole('button', { name: 'Enable' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove data' })).not.toBeInTheDocument()
+  })
+
+  it('shows a failure toast (and does not crash) when enable rejects with a 500', async () => {
+    mockAuth()
+    mockModules([hr])
+    const enableMutateAsync = mockEnable(
+      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
+    )
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+    await waitFor(() => expect(enableMutateAsync).toHaveBeenCalledWith({ moduleId: 'hr' }))
+    await waitFor(() => expect(screen.getByText("Couldn't enable module")).toBeInTheDocument())
+  })
+
+  it('navigates to /login when enable rejects with a 401', async () => {
+    mockAuth()
+    mockModules([hr])
+    const enableMutateAsync = mockEnable(
+      vi.fn().mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' })),
+    )
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+    await waitFor(() => expect(enableMutateAsync).toHaveBeenCalledWith({ moduleId: 'hr' }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
   })
 })

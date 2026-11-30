@@ -9,6 +9,11 @@ function isRetryableStatus(status: number): boolean {
   return status >= 500
 }
 
+/** True only on an initial-load failure (no cached data yet) — a background-refetch error must not throw and wipe an already-populated page. */
+export function shouldThrowOnQueryError(_error: unknown, query: { state: { data: unknown } }): boolean {
+  return query.state.data === undefined
+}
+
 /**
  * Shared TanStack QueryClient. Defaults avoid refetch storms (no refetch on
  * window focus) and avoid retrying requests that can't succeed by retrying
@@ -25,6 +30,7 @@ export const queryClient = new QueryClient({
         if (error instanceof ApiError) return isRetryableStatus(error.status)
         return true
       },
+      throwOnError: shouldThrowOnQueryError,
     },
     mutations: {
       retry: false,
