@@ -17,6 +17,7 @@ import { ComingSoon } from './routes/ComingSoon'
 import { DesignSystem } from './routes/DesignSystem'
 import { Home } from './routes/Home'
 import { Login } from './routes/Login'
+import { ReviewQueue } from './routes/timesheets/ReviewQueue'
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -36,7 +37,7 @@ const router = createBrowserRouter([
       { index: true, element: <Home />, errorElement: <ErrorBoundary /> },
       {
         path: 'timesheets/review',
-        element: <ComingSoon title="Review queue" />,
+        element: <ReviewQueue />,
         errorElement: <ErrorBoundary />,
       },
       {
