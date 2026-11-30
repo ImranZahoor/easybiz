@@ -74,11 +74,12 @@ function groupLabelFor(item: MenuItemOut): string {
 
 // The sidebar no longer paints shortcut chips on items — the `shortcut` lives only in the
 // Shortcuts overlay + the global key handler now (see `menuShortcuts`).
-function toSidebarItem(item: MenuItemOut, meta: NavMeta): SidebarItem {
+function toSidebarItem(item: MenuItemOut, meta: NavMeta, badge?: number | string): SidebarItem {
   return {
     key: item.route,
     label: item.label,
     icon: meta.icon(),
+    badge,
   }
 }
 
@@ -91,8 +92,14 @@ function toSidebarItem(item: MenuItemOut, meta: NavMeta): SidebarItem {
  *
  * Only server-provided items appear here: this performs no permission
  * filtering of its own (the server already filtered `menu` by permission).
+ *
+ * `badges` maps a route to a count rendered as the item's trailing Badge (e.g. the
+ * Review-queue waiting count).
  */
-export function menuToNav(menu: MenuItemOut[]): SidebarGroup[] {
+export function menuToNav(
+  menu: MenuItemOut[],
+  badges: Record<string, number | string> = {},
+): SidebarGroup[] {
   const buckets = new Map<string, Array<{ item: MenuItemOut; meta: NavMeta; index: number }>>()
 
   menu.forEach((item, index) => {
@@ -118,7 +125,7 @@ export function menuToNav(menu: MenuItemOut[]): SidebarGroup[] {
     entries.sort((a, b) => a.meta.order - b.meta.order || a.index - b.index)
     return {
       label,
-      items: entries.map(({ item, meta }) => toSidebarItem(item, meta)),
+      items: entries.map(({ item, meta }) => toSidebarItem(item, meta, badges[item.route])),
     }
   })
 }

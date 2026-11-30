@@ -37,7 +37,8 @@
     "subscribes": ["core.membership.removed"]
   },
   "menu": [
-    {"label": "Timesheets", "route": "/timesheets", "permission": "timesheets.entry.read"},
+    {"label": "My time", "route": "/timesheets", "permission": "timesheets.entry.read"},
+    {"label": "Review queue", "route": "/timesheets/review", "permission": "timesheets.entry.approve"},
     {"label": "Projects", "route": "/timesheets/projects", "permission": "timesheets.project.manage"}
   ]
 }

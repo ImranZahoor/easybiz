@@ -71,6 +71,19 @@ export function useReviewableEntries() {
   return useEasybizModulesTimesheetsApiListEntries({ status: 'submitted' })
 }
 
+/**
+ * The count of entries awaiting review, for the Review-queue nav badge. Fetched only when
+ * `enabled` (the caller can approve); `throwOnError: false` keeps this background chrome
+ * fetch from ever crashing the shell. Returns `undefined` when disabled or not yet loaded.
+ */
+export function useWaitingCount(enabled: boolean): number | undefined {
+  const query = useEasybizModulesTimesheetsApiListEntries(
+    { status: 'submitted' },
+    { query: { enabled, throwOnError: false } },
+  )
+  return enabled ? query.data?.length : undefined
+}
+
 export function useApproveEntry() {
   return useEasybizModulesTimesheetsApiApproveEntry()
 }
