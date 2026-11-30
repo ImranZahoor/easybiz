@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Sidebar, TopBar } from '@easybiz/ui'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
+import { CommandMenu } from './CommandMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
 
@@ -32,6 +33,7 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -42,7 +44,12 @@ export function AppLayout() {
   const activeKey = activeKeyFor(location.pathname, routes)
 
   const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
-  useShellShortcuts(shortcuts, navigate, openShortcuts)
+  const openPalette = useCallback(() => setPaletteOpen(true), [])
+  const navigateTo = useCallback((route: string) => navigate(route), [navigate])
+  const logoutNow = useCallback(() => {
+    void logout()
+  }, [logout])
+  useShellShortcuts(shortcuts, navigateTo, openShortcuts, openPalette)
 
   // While the account menu is open, dismiss it on Escape (returning focus to
   // the trigger) or on a mousedown anywhere outside the menu and its trigger.
@@ -86,7 +93,11 @@ export function AppLayout() {
       />
       <div className="flex flex-1 flex-col">
         <div className="relative">
-          <TopBar user={{ name: me?.email ?? '' }} onShortcutsOpen={openShortcuts} />
+          <TopBar
+            user={{ name: me?.email ?? '' }}
+            onSearchOpen={openPalette}
+            onShortcutsOpen={openShortcuts}
+          />
           <div className="absolute inset-y-0 right-4 flex items-center">
             <button
               ref={triggerRef}
@@ -124,6 +135,14 @@ export function AppLayout() {
         </main>
       </div>
       <ShortcutsOverlay open={shortcutsOpen} onOpenChange={setShortcutsOpen} navShortcuts={shortcuts} />
+      <CommandMenu
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        menu={menu}
+        onNavigate={navigateTo}
+        onShowShortcuts={openShortcuts}
+        onLogout={logoutNow}
+      />
     </div>
   )
 }

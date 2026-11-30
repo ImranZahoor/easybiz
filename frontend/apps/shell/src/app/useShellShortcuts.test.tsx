@@ -9,8 +9,16 @@ const navShortcuts = [
   { label: 'Projects', route: '/timesheets/projects', keys: 'G P' },
 ]
 
-function Harness({ onNavigate, onShortcuts }: { onNavigate: (r: string) => void; onShortcuts: () => void }) {
-  useShellShortcuts(navShortcuts, onNavigate, onShortcuts)
+function Harness({
+  onNavigate = vi.fn(),
+  onShortcuts = vi.fn(),
+  onPalette = vi.fn(),
+}: {
+  onNavigate?: (r: string) => void
+  onShortcuts?: () => void
+  onPalette?: () => void
+}) {
+  useShellShortcuts(navShortcuts, onNavigate, onShortcuts, onPalette)
   return <input aria-label="field" />
 }
 
@@ -62,5 +70,25 @@ describe('useShellShortcuts', () => {
     await userEvent.keyboard('gt?')
     expect(onNavigate).not.toHaveBeenCalled()
     expect(onShortcuts).not.toHaveBeenCalled()
+  })
+
+  it('opens the command palette on Ctrl/Cmd+K, even from a text field', async () => {
+    const onPalette = vi.fn()
+    const { getByLabelText } = render(<Harness onPalette={onPalette} />)
+    getByLabelText('field').focus()
+    await userEvent.keyboard('{Control>}k{/Control}')
+    expect(onPalette).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open the command palette on Ctrl+K while a modal is open', async () => {
+    const onPalette = vi.fn()
+    render(
+      <>
+        <Harness onPalette={onPalette} />
+        <div role="dialog">A palette is already open</div>
+      </>,
+    )
+    await userEvent.keyboard('{Control>}k{/Control}')
+    expect(onPalette).not.toHaveBeenCalled()
   })
 })

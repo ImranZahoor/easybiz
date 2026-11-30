@@ -9,17 +9,19 @@ afterEach(() => {
 })
 
 describe('TopBar', () => {
-  it('renders the search affordance and fires onSearchOpen', async () => {
+  it('renders the search affordance with the Ctrl K hint and fires onSearchOpen', async () => {
     const onSearchOpen = vi.fn()
     render(<TopBar user={{ name: 'Sam Malik' }} onSearchOpen={onSearchOpen} />)
     expect(screen.getByText('Search or jump to…')).toBeInTheDocument()
+    expect(screen.getByText('Ctrl K')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Search or jump to…'))
     expect(onSearchOpen).toHaveBeenCalled()
   })
 
-  it('renders the Shortcuts affordance and fires onShortcutsOpen', async () => {
+  it('renders the Shortcuts affordance with the ? hint and fires onShortcutsOpen', async () => {
     const onShortcutsOpen = vi.fn()
     render(<TopBar user={{ name: 'Sam Malik' }} onShortcutsOpen={onShortcutsOpen} />)
+    expect(screen.getByText('?')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Shortcuts'))
     expect(onShortcutsOpen).toHaveBeenCalled()
   })

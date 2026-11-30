@@ -13,20 +13,30 @@ function isModalOpen(): boolean {
 }
 
 /**
- * The shell's global keyboard shortcuts: `?` opens the shortcuts overlay, and a "G" then a
- * letter within 1.2s navigates to the menu item whose shortcut is "G <letter>". Ignored while
- * a text field is focused or a modifier is held, so it never hijacks typing or browser keys.
+ * The shell's global keyboard shortcuts: Ctrl/Cmd+K opens the command palette; `?` opens the
+ * shortcuts overlay; and a "G" then a letter within 1.2s navigates to the menu item whose
+ * shortcut is "G <letter>". The G/`?` shortcuts are ignored while a text field is focused, a
+ * modifier is held, or a modal is open, so they never hijack typing or browser keys; Ctrl/Cmd+K
+ * works from anywhere except inside an open modal.
  */
 export function useShellShortcuts(
   navShortcuts: NavShortcut[],
   onNavigate: (route: string) => void,
   onShortcuts: () => void,
+  onPalette: () => void,
 ) {
   const awaitingSecondKey = useRef(false)
   const resetTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && (event.key === 'k' || event.key === 'K')) {
+        if (isModalOpen()) return
+        event.preventDefault()
+        onPalette()
+        return
+      }
+
       if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target) || isModalOpen()) return
 
       if (event.key === '?') {
@@ -60,5 +70,5 @@ export function useShellShortcuts(
       document.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(resetTimer.current)
     }
-  }, [navShortcuts, onNavigate, onShortcuts])
+  }, [navShortcuts, onNavigate, onShortcuts, onPalette])
 }

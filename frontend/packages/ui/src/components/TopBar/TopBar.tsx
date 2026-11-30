@@ -1,6 +1,7 @@
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
 import { Badge } from '../Badge/Badge'
+import { Kbd } from '../Kbd/Kbd'
 
 export interface TopBarUser {
   name: string
@@ -37,6 +38,7 @@ export function TopBar({
         className="flex max-w-sm flex-1 items-center justify-between gap-2 rounded-md border border-line bg-surface-subtle px-3 py-1.5 text-small text-muted hover:border-line-strong"
       >
         <span>Search or jump to…</span>
+        <Kbd>Ctrl K</Kbd>
       </button>
       <div className="flex items-center gap-3">
         <button
@@ -45,6 +47,7 @@ export function TopBar({
           className="flex items-center gap-1.5 rounded-md px-2 py-1 text-small text-muted hover:bg-surface-subtle hover:text-ink"
         >
           <span>Shortcuts</span>
+          <Kbd>?</Kbd>
         </button>
         <button
           type="button"
