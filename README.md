@@ -6,6 +6,14 @@ to the spec in [`ERP-CORE-SPEC.md`](ERP-CORE-SPEC.md).
 
 ## Status
 
+**F18b (Direction-A tenant app) — complete.** The real tenant screens on `@easybiz/ui` +
+`@easybiz/api-client`: login + silent-refresh session restore, a menu-driven shell (nav
+from `/auth/me`), permission/policy-aware screens — Review queue (bulk approve,
+own-entry/over-limit gating), My time (log/submit), Projects (create, inline 409/422),
+Modules admin (enable/disable + `blocked_by`), Sessions (revoke/logout-all) — with
+envelope-mapped error UX (401→login, 403, 404 module-not-enabled, 422 inline).
+Users/Roles/Policies admin and the platform-admin app are later slices.
+
 **F18a (frontend foundation + design system) — complete.** The first frontend code: a Bun + Vite + React (TS strict, SPA) monorepo under `frontend/`. `@easybiz/ui` is a 37-component design-system library — Tailwind v4 CSS-first tokens (light + dark, OS-preference default + toggle), Radix-backed accessible widgets, all WCAG-AA (axe-clean showcase). `@easybiz/api-client` wraps the backend OpenAPI via orval (typed TanStack Query hooks) behind a fetch mutator that handles Bearer auth, a deduplicated 401→refresh-retry (so concurrent requests don't trip the F13a refresh theft-detection), and the `{detail,code,errors,request_id}` envelope. `apps/shell` hosts a browsable `/design-system` showcase. 133 tests (unit + e2e). The Direction-A app screens (login, shell, Review queue, …) are the next plan.
 
 **F13a (auth hardening — rotating refresh tokens) — complete.** Tenant sessions are now revocable and
