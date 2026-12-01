@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
@@ -108,7 +108,20 @@ function renderQueue() {
   )
 }
 
+// jsdom has no layout, so DataGrid's virtualizer measures everything as 0 height. Stub the
+// getters it reads so the virtualizer converges and renders rows (see DataGrid.test.tsx).
+let heightSpies: ReturnType<typeof vi.spyOn>[]
+
+beforeEach(() => {
+  heightSpies = [
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400),
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32),
+  ]
+})
+
 afterEach(() => {
+  for (const spy of heightSpies) spy.mockRestore()
   cleanup()
   vi.clearAllMocks()
 })
@@ -168,6 +181,52 @@ describe('ReviewQueue', () => {
       expect(within(rowA).getByRole('checkbox', { name: /select row/i })).not.toBeChecked(),
     )
     expect(within(rowB).getByRole('checkbox', { name: /select row/i })).not.toBeChecked()
+  })
+
+  it('renders exactly one selection toolbar (DataGrid own) with count + hours + Clear + Approve selected', async () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const rowA = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(rowA).getByRole('checkbox', { name: /select row/i }))
+
+    // DataGrid renders the ONE toolbar: a single "N selected" count + the bulkActions node.
+    // (getByText throws on >1 match, so this also asserts there is exactly one toolbar.)
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    expect(screen.getByText('· 7.5 h')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve selected' })).toBeInTheDocument()
+
+    // Clear empties the selection and dismisses the toolbar.
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve selected' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the same entry selected (id-keyed) after re-sorting the grid', async () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const rowA = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(rowA).getByRole('checkbox', { name: /select row/i }))
+
+    // Re-sort by Hours (asc then desc) so entry-a moves below entry-b.
+    const hoursHeader = screen.getByRole('button', { name: /hours/i })
+    await userEvent.click(hoursHeader)
+    await userEvent.click(hoursHeader)
+
+    // The same entry stays checked after the reorder.
+    const rowAfter = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    expect(within(rowAfter).getByRole('checkbox', { name: /select row/i })).toBeChecked()
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
   })
 
   it('marks a row "Over your approval limit" and disables it when approve rejects with an ApiError', async () => {
@@ -312,14 +371,17 @@ describe('ReviewQueue', () => {
     renderQueue()
 
     const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
-    // Hold the button reference — React reuses the same DOM node across re-render, and once
-    // loading the button's accessible name picks up the spinner label so a by-name re-query
-    // would miss it.
-    const approveButton = within(row).getByRole('button', { name: 'Approve' })
-    await userEvent.click(approveButton)
-    // Button is now in its loading/disabled state; a second click must be a no-op.
-    await waitFor(() => expect(approveButton).toBeDisabled())
-    await userEvent.click(approveButton)
+    await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
+
+    // Once loading, the button's accessible name picks up the spinner label ("Loading Approve"),
+    // so re-query by a substring regex. DataGrid rebuilds cells on the state change, so always
+    // re-query the current node rather than holding a (possibly detached) reference.
+    const freshRow = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await waitFor(() =>
+      expect(within(freshRow).getByRole('button', { name: /approve/i })).toBeDisabled(),
+    )
+    // A second click on the disabled/in-flight button must be a no-op.
+    await userEvent.click(within(freshRow).getByRole('button', { name: /approve/i }))
 
     expect(approveMutateAsync).toHaveBeenCalledTimes(1)
   })
