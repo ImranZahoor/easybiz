@@ -10,7 +10,8 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "generate": "orval --config orval.config.ts",
-    "refresh-schema": "bash scripts/refresh-schema.sh"
+    "refresh-schema": "bash scripts/refresh-schema.sh",
+    "refresh-platform-schema": "bash scripts/refresh-platform-schema.sh"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4"

@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 
-import { ApiError } from './mutator'
+import { ApiError } from './envelope'
 
 function isRetryableStatus(status: number): boolean {
   // Retry network hiccups and server errors; never retry 4xx (client errors

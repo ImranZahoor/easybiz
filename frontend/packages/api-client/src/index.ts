@@ -4,6 +4,10 @@ export * from './generated'
 // schemas file that nothing re-exports. Do it here, in the hand-written barrel,
 // so it survives `bun run generate` regenerating src/generated/index.ts.
 export * from './generated/easybizTenantAPI.schemas'
+export * from './generated-platform'
+export * from './generated-platform/easybizPlatformAPI.schemas'
 export * from './mutator'
 export * from './queryClient'
 export * from './auth'
+export { setPlatformToken } from './platformAuth'
+export * from './envelope'
