@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, DataTable, DialogFooter, PageHeader, SidePanel, Toast, type DataTableColumn } from '@easybiz/ui'
+import { Badge, Button, DataGrid, DialogFooter, PageHeader, SidePanel, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import {
@@ -88,67 +88,70 @@ export function Modules() {
     }
   }
 
-  const columns: DataTableColumn<ModuleOut>[] = [
-    {
-      key: 'name',
-      header: 'Module',
-      render: (module) => (
-        <div className="flex flex-col">
-          <span className="text-ink">{module.name}</span>
-          <span className="text-small text-muted">v{module.version}</span>
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (module) => (
-        <Badge className={STATUS_BADGE_CLASS[module.status] ?? ''}>{moduleStatusLabel(module.status)}</Badge>
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (module) => {
-        const reason = blockedReasonFor(module)
-        const busy = pendingId === module.id
-        return (
-          <Can permission="core.module.manage">
-            <div className="flex items-center justify-end gap-2">
-              {reason && <span className="text-small text-muted">{reason}</span>}
-              {module.status === 'disabled' && (
-                <Button variant="secondary" size="sm" onClick={() => setRemoveTarget(module)}>
-                  Remove data
-                </Button>
-              )}
-              {module.status === 'enabled' ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={busy}
-                  disabled={Boolean(reason)}
-                  onClick={() => handleDisable(module.id)}
-                >
-                  Disable
-                </Button>
-              ) : (
-                <Button size="sm" loading={busy} disabled={Boolean(reason)} onClick={() => handleEnable(module.id)}>
-                  Enable
-                </Button>
-              )}
-            </div>
-          </Can>
-        )
+  const columns = useMemo<DataGridColumn<ModuleOut>[]>(
+    () => [
+      {
+        id: 'name',
+        header: 'Module',
+        cell: (module) => (
+          <div className="flex flex-col">
+            <span className="text-ink">{module.name}</span>
+            <span className="text-small text-muted">v{module.version}</span>
+          </div>
+        ),
       },
-    },
-  ]
+      {
+        id: 'status',
+        header: 'Status',
+        cell: (module) => (
+          <Badge className={STATUS_BADGE_CLASS[module.status] ?? ''}>{moduleStatusLabel(module.status)}</Badge>
+        ),
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (module) => {
+          const reason = blockedReasonFor(module)
+          const busy = pendingId === module.id
+          return (
+            <Can permission="core.module.manage">
+              <div className="flex items-center justify-end gap-2">
+                {reason && <span className="text-small text-muted">{reason}</span>}
+                {module.status === 'disabled' && (
+                  <Button variant="secondary" size="sm" onClick={() => setRemoveTarget(module)}>
+                    Remove data
+                  </Button>
+                )}
+                {module.status === 'enabled' ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={busy}
+                    disabled={Boolean(reason)}
+                    onClick={() => handleDisable(module.id)}
+                  >
+                    Disable
+                  </Button>
+                ) : (
+                  <Button size="sm" loading={busy} disabled={Boolean(reason)} onClick={() => handleEnable(module.id)}>
+                    Enable
+                  </Button>
+                )}
+              </div>
+            </Can>
+          )
+        },
+      },
+    ],
+    [pendingId],
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
       <PageHeader breadcrumb={['Company', 'Modules']} title="Modules" />
 
-      <DataTable
+      <DataGrid
         columns={columns}
         rows={modules}
         rowKey={(module) => module.id}

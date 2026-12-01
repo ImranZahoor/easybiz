@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
@@ -124,7 +124,20 @@ function renderModules() {
   )
 }
 
+// jsdom has no layout, so DataGrid's virtualizer measures everything as 0 height. Stub the
+// getters it reads so the virtualizer converges and renders rows (see DataGrid.test.tsx).
+let heightSpies: ReturnType<typeof vi.spyOn>[]
+
+beforeEach(() => {
+  heightSpies = [
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400),
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32),
+  ]
+})
+
 afterEach(() => {
+  for (const spy of heightSpies) spy.mockRestore()
   cleanup()
   vi.clearAllMocks()
 })

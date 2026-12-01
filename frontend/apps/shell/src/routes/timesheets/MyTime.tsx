@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, DataTable, PageHeader, StatusChip, type DataTableColumn } from '@easybiz/ui'
+import { useMemo, useState } from 'react'
+import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { formatHours, formatWorkDate, projectCodeFor, useMyEntries, useProjects, useSubmitEntry } from './entries'
@@ -34,34 +34,37 @@ export function MyTime() {
     }
   }
 
-  const columns: DataTableColumn<EntryOut>[] = [
-    {
-      key: 'project',
-      header: 'Project',
-      mono: true,
-      render: (entry) => projectCodeFor(entry.project_id, projects),
-    },
-    { key: 'date', header: 'Date', render: (entry) => formatWorkDate(entry.work_date) },
-    { key: 'hours', header: 'Hours', mono: true, align: 'right', render: (entry) => formatHours(entry.hours) },
-    { key: 'note', header: 'Note', render: (entry) => entry.note || '—' },
-    { key: 'status', header: 'Status', render: (entry) => <StatusChip status={entry.status} /> },
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (entry) =>
-        entry.status === 'draft' ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={submittingId === entry.id}
-            onClick={() => handleSubmit(entry.id)}
-          >
-            Submit
-          </Button>
-        ) : null,
-    },
-  ]
+  const columns = useMemo<DataGridColumn<EntryOut>[]>(
+    () => [
+      {
+        id: 'project',
+        header: 'Project',
+        mono: true,
+        cell: (entry) => projectCodeFor(entry.project_id, projects),
+      },
+      { id: 'date', header: 'Date', cell: (entry) => formatWorkDate(entry.work_date) },
+      { id: 'hours', header: 'Hours', mono: true, align: 'right', cell: (entry) => formatHours(entry.hours) },
+      { id: 'note', header: 'Note', cell: (entry) => entry.note || '—' },
+      { id: 'status', header: 'Status', cell: (entry) => <StatusChip status={entry.status} /> },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (entry) =>
+          entry.status === 'draft' ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={submittingId === entry.id}
+              onClick={() => handleSubmit(entry.id)}
+            >
+              Submit
+            </Button>
+          ) : null,
+      },
+    ],
+    [projects, submittingId],
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -75,7 +78,7 @@ export function MyTime() {
         }
       />
 
-      <DataTable
+      <DataGrid
         columns={columns}
         rows={entries}
         rowKey={(entry) => entry.id}

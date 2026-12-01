@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataTable, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
@@ -55,37 +55,40 @@ export function Sessions() {
     }
   }
 
-  const columns: DataTableColumn<SessionOut>[] = [
-    {
-      key: 'device',
-      header: 'Device',
-      render: (session) => (
-        <div className="flex flex-col">
-          <span className="text-ink">{session.user_agent || 'Unknown device'}</span>
-          {session.current && (
-            <span className="text-small font-medium text-accent-ink">This device</span>
-          )}
-        </div>
-      ),
-    },
-    { key: 'ip', header: 'IP', mono: true, render: (session) => session.ip ?? '—' },
-    { key: 'started', header: 'Started', render: (session) => formatSessionDate(session.created_at) },
-    {
-      key: 'actions',
-      header: '',
-      align: 'right',
-      render: (session) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={revokingFamily === session.family}
-          onClick={() => handleRevoke(session.family)}
-        >
-          Revoke
-        </Button>
-      ),
-    },
-  ]
+  const columns = useMemo<DataGridColumn<SessionOut>[]>(
+    () => [
+      {
+        id: 'device',
+        header: 'Device',
+        cell: (session) => (
+          <div className="flex flex-col">
+            <span className="text-ink">{session.user_agent || 'Unknown device'}</span>
+            {session.current && (
+              <span className="text-small font-medium text-accent-ink">This device</span>
+            )}
+          </div>
+        ),
+      },
+      { id: 'ip', header: 'IP', mono: true, cell: (session) => session.ip ?? '—' },
+      { id: 'started', header: 'Started', cell: (session) => formatSessionDate(session.created_at) },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (session) => (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={revokingFamily === session.family}
+            onClick={() => handleRevoke(session.family)}
+          >
+            Revoke
+          </Button>
+        ),
+      },
+    ],
+    [revokingFamily],
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -99,7 +102,7 @@ export function Sessions() {
         }
       />
 
-      <DataTable
+      <DataGrid
         columns={columns}
         rows={sessions}
         rowKey={(session) => session.family}
