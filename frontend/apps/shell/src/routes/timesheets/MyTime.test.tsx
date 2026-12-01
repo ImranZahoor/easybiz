@@ -32,6 +32,8 @@ const draftEntry: EntryOut = {
   id: 'entry-draft',
   user_id: VIEWER_ID,
   project_id: 'proj-1',
+  user: { id: VIEWER_ID, label: 'Sam Viewer' },
+  project: { id: 'proj-1', label: 'OPS-2026 — Operations 2026' },
   work_date: '2026-11-23',
   hours: '3.0',
   note: 'Draft note',
@@ -42,6 +44,8 @@ const submittedEntry: EntryOut = {
   id: 'entry-sub',
   user_id: VIEWER_ID,
   project_id: 'proj-1',
+  user: { id: VIEWER_ID, label: 'Sam Viewer' },
+  project: { id: 'proj-1', label: 'OPS-2026 — Operations 2026' },
   work_date: '2026-11-24',
   hours: '7.5',
   note: 'Submitted note',
@@ -112,6 +116,9 @@ describe('MyTime', () => {
 
     expect(screen.getByText('Draft note')).toBeInTheDocument()
     expect(screen.getByText('Submitted note')).toBeInTheDocument()
+    // The Project column shows the server-provided label, not the UUID.
+    expect(screen.getAllByText('OPS-2026 — Operations 2026')).toHaveLength(2)
+    expect(screen.queryByText('proj-1')).not.toBeInTheDocument()
   })
 
   it('exposes sortable headers and reorders rows by Hours (numeric) on click', async () => {

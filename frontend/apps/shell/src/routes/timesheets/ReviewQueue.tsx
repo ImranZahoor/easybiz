@@ -137,23 +137,20 @@ export function ReviewQueue() {
 
   const columns = useMemo<DataGridColumn<EntryOut>[]>(
     () => [
-      // No employee-name lookup is available from `/api/timesheets/entries` — EntryOut only
-      // carries `user_id`. Showing the raw id (mono) rather than inventing a names endpoint.
       {
         id: 'employee',
         header: 'Employee',
-        cell: (entry) => <span className="font-mono">{entry.user_id}</span>,
+        cell: (entry) => entry.user.label,
         sortable: true,
-        sortValue: (entry) => entry.user_id,
-        filterValue: (entry) => entry.user_id,
+        sortValue: (entry) => entry.user.label,
+        filterValue: (entry) => entry.user.label,
         filter: 'text',
       },
       {
         id: 'project',
         header: 'Project',
-        mono: true,
-        cell: (entry) => entry.project_id,
-        filterValue: (entry) => entry.project_id,
+        cell: (entry) => entry.project.label,
+        filterValue: (entry) => entry.project.label,
         filter: 'text',
       },
       {

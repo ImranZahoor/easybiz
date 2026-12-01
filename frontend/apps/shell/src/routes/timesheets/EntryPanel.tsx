@@ -39,7 +39,7 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject,
       open={open}
       onOpenChange={onOpenChange}
       title={`Entry · ${formatWorkDate(entry.work_date)}`}
-      description={entry.user_id}
+      description={entry.user.label}
     >
       <div className="flex flex-col gap-4">
         <StatusChip status={entry.status} />
@@ -49,7 +49,7 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject,
             {
               key: 'project',
               label: 'Project',
-              value: <span className="font-mono text-data-number">{entry.project_id}</span>,
+              value: <span className="font-mono text-data-number">{entry.project.label}</span>,
             },
             { key: 'note', label: 'Note', value: entry.note || 'No note' },
           ]}
