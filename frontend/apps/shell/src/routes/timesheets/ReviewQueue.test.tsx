@@ -138,13 +138,13 @@ describe('ReviewQueue', () => {
     renderQueue()
 
     // Matches entryB's note; entryA drops out.
-    await userEvent.type(screen.getByLabelText('Filter entries'), 'pipeline')
+    await userEvent.type(screen.getByPlaceholderText('Filter by employee, project, note'), 'pipeline')
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
     expect(screen.queryByText('Worked on the release')).not.toBeInTheDocument()
 
     // Also matches on the employee (user_id) column.
-    await userEvent.clear(screen.getByLabelText('Filter entries'))
-    await userEvent.type(screen.getByLabelText('Filter entries'), 'user-a')
+    await userEvent.clear(screen.getByPlaceholderText('Filter by employee, project, note'))
+    await userEvent.type(screen.getByPlaceholderText('Filter by employee, project, note'), 'user-a')
     expect(screen.getByText('Worked on the release')).toBeInTheDocument()
     expect(screen.queryByText('Fixed the pipeline')).not.toBeInTheDocument()
   })

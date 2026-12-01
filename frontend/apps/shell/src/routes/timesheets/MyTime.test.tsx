@@ -146,7 +146,7 @@ describe('MyTime', () => {
 
     render(<MyTime />)
 
-    await userEvent.type(screen.getByLabelText('Filter time entries'), 'Submitted note')
+    await userEvent.type(screen.getByPlaceholderText('Filter by project or note'), 'Submitted note')
 
     expect(screen.getByText('Submitted note')).toBeInTheDocument()
     expect(screen.queryByText('Draft note')).not.toBeInTheDocument()

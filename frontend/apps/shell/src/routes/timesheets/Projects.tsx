@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, DataGrid, Input, PageHeader, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, type DataGridColumn } from '@easybiz/ui'
 import type { ProjectOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { NewProjectDialog } from './NewProjectDialog'
@@ -9,7 +9,6 @@ import { useProjects } from './entries'
 export function Projects() {
   const { data, isLoading, refetch } = useProjects()
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [filter, setFilter] = useState('')
 
   const projects = data ?? []
 
@@ -49,32 +48,19 @@ export function Projects() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Timesheets', 'Projects']}
-        title="Projects"
-        actions={
-          <Can permission="timesheets.project.manage">
-            <Button onClick={() => setDialogOpen(true)}>Add project</Button>
-          </Can>
-        }
-      />
-
-      <div className="flex justify-end">
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by code or name"
-          aria-label="Filter projects"
-          className="max-w-xs"
-        />
-      </div>
+      <PageHeader breadcrumb={['Timesheets', 'Projects']} title="Projects" />
 
       <DataGrid
         columns={columns}
         rows={projects}
         rowKey={(project) => project.id}
         loading={isLoading}
-        globalFilter={filter}
+        searchPlaceholder="Filter by code or name"
+        actions={
+          <Can permission="timesheets.project.manage">
+            <Button onClick={() => setDialogOpen(true)}>Add project</Button>
+          </Can>
+        }
         emptyLabel="No projects yet"
       />
 

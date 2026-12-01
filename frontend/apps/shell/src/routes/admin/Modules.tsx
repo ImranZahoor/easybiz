@@ -5,7 +5,6 @@ import {
   Button,
   DataGrid,
   DialogFooter,
-  Input,
   PageHeader,
   SidePanel,
   Toast,
@@ -50,7 +49,6 @@ export function Modules() {
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<ModuleOut | null>(null)
   const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
-  const [filter, setFilter] = useState('')
 
   const modules = data ?? []
 
@@ -167,22 +165,12 @@ export function Modules() {
     <div className="flex flex-col gap-6 p-6">
       <PageHeader breadcrumb={['Company', 'Modules']} title="Modules" />
 
-      <div className="flex justify-end">
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by module"
-          aria-label="Filter modules"
-          className="max-w-xs"
-        />
-      </div>
-
       <DataGrid
         columns={columns}
         rows={modules}
         rowKey={(module) => module.id}
         loading={isLoading}
-        globalFilter={filter}
+        searchPlaceholder="Filter by module"
         emptyLabel="No modules installed"
       />
 

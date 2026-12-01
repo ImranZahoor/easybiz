@@ -102,7 +102,7 @@ describe('Projects', () => {
 
     render(<Projects />)
 
-    await userEvent.type(screen.getByLabelText('Filter projects'), 'alpha')
+    await userEvent.type(screen.getByPlaceholderText('Filter by code or name'), 'alpha')
 
     expect(screen.getByText('Alpha Initiative')).toBeInTheDocument()
     expect(screen.queryByText('Operations 2026')).not.toBeInTheDocument()

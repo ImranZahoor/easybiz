@@ -180,7 +180,7 @@ describe('Modules', () => {
 
     renderModules()
 
-    await userEvent.type(screen.getByLabelText('Filter modules'), 'payroll')
+    await userEvent.type(screen.getByPlaceholderText('Filter by module'), 'payroll')
 
     expect(screen.getByText('Payroll')).toBeInTheDocument()
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import {
   Button,
   DataGrid,
-  Input,
   PageHeader,
   StatusChip,
   Tabs,
@@ -18,7 +17,7 @@ type TenantTab = 'all' | 'active' | 'suspended'
 
 /**
  * The platform console home: tabs (All/Active/Suspended, counts from `/overview`) narrow the
- * rows, a compact filter beside the tabs feeds the `DataGrid`'s own global filter, and a row
+ * rows in the DataGrid toolbar, its search input feeds the grid's own global filter, and a row
  * click opens the tenant's detail screen.
  */
 export function TenantsList() {
@@ -27,7 +26,6 @@ export function TenantsList() {
   const { data: overview } = useTenantOverview()
 
   const [tab, setTab] = useState<TenantTab>('all')
-  const [filter, setFilter] = useState('')
 
   const tenants = data?.items ?? []
   const rows = useMemo(() => {
@@ -83,42 +81,30 @@ export function TenantsList() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        title="Tenants"
-        count={overview?.tenants_total}
-        actions={<Button onClick={() => navigate('/tenants/new')}>Create tenant</Button>}
-      />
-
-      <div className="flex items-center justify-between gap-4">
-        <Tabs value={tab} onValueChange={(value) => setTab(value as TenantTab)}>
-          <TabsList aria-label="Tenants">
-            <TabsTrigger value="all" count={overview?.tenants_total}>
-              All
-            </TabsTrigger>
-            <TabsTrigger value="active" count={overview?.tenants_active}>
-              Active
-            </TabsTrigger>
-            <TabsTrigger value="suspended" count={overview?.tenants_suspended}>
-              Suspended
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by name, slug, domain"
-          aria-label="Filter tenants"
-          className="max-w-xs"
-        />
-      </div>
+      <PageHeader title="Tenants" count={overview?.tenants_total} />
 
       <DataGrid
         columns={columns}
         rows={rows}
         rowKey={(tenant) => tenant.slug}
         loading={isLoading}
-        globalFilter={filter}
+        searchPlaceholder="Filter by name, slug, domain"
+        filters={
+          <Tabs value={tab} onValueChange={(value) => setTab(value as TenantTab)}>
+            <TabsList aria-label="Tenants">
+              <TabsTrigger value="all" count={overview?.tenants_total}>
+                All
+              </TabsTrigger>
+              <TabsTrigger value="active" count={overview?.tenants_active}>
+                Active
+              </TabsTrigger>
+              <TabsTrigger value="suspended" count={overview?.tenants_suspended}>
+                Suspended
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        }
+        actions={<Button onClick={() => navigate('/tenants/new')}>Create tenant</Button>}
         onRowClick={(tenant) => navigate(`/tenants/${tenant.slug}`)}
         emptyLabel="No tenants yet"
       />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, Input, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
@@ -19,7 +19,6 @@ export function Sessions() {
   const [revokingFamily, setRevokingFamily] = useState<string | null>(null)
   const [loggingOutAll, setLoggingOutAll] = useState(false)
   const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
-  const [filter, setFilter] = useState('')
 
   const sessions = data ?? []
 
@@ -108,32 +107,19 @@ export function Sessions() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Account', 'Sessions']}
-        title="Sessions"
-        actions={
-          <Button variant="danger" loading={loggingOutAll} onClick={() => void handleLogoutAll()}>
-            Log out everywhere
-          </Button>
-        }
-      />
-
-      <div className="flex justify-end">
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by device or IP"
-          aria-label="Filter sessions"
-          className="max-w-xs"
-        />
-      </div>
+      <PageHeader breadcrumb={['Account', 'Sessions']} title="Sessions" />
 
       <DataGrid
         columns={columns}
         rows={sessions}
         rowKey={(session) => session.family}
         loading={isLoading}
-        globalFilter={filter}
+        searchPlaceholder="Filter by device or IP"
+        actions={
+          <Button variant="danger" loading={loggingOutAll} onClick={() => void handleLogoutAll()}>
+            Log out everywhere
+          </Button>
+        }
         emptyLabel="No active sessions"
       />
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, DataGrid, Input, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { formatHours, formatWorkDate, projectCodeFor, useMyEntries, useProjects, useSubmitEntry } from './entries'
@@ -18,7 +18,6 @@ export function MyTime() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [submittingId, setSubmittingId] = useState<string | null>(null)
-  const [filter, setFilter] = useState('')
 
   const entries = data ?? []
   const projects = projectsData ?? []
@@ -97,32 +96,19 @@ export function MyTime() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Timesheets', 'My time']}
-        title="My time"
-        actions={
-          <Can permission="timesheets.entry.create">
-            <Button onClick={() => setDialogOpen(true)}>Log time</Button>
-          </Can>
-        }
-      />
-
-      <div className="flex justify-end">
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by project or note"
-          aria-label="Filter time entries"
-          className="max-w-xs"
-        />
-      </div>
+      <PageHeader breadcrumb={['Timesheets', 'My time']} title="My time" />
 
       <DataGrid
         columns={columns}
         rows={entries}
         rowKey={(entry) => entry.id}
         loading={isLoading}
-        globalFilter={filter}
+        searchPlaceholder="Filter by project or note"
+        actions={
+          <Can permission="timesheets.entry.create">
+            <Button onClick={() => setDialogOpen(true)}>Log time</Button>
+          </Can>
+        }
         emptyLabel="No time logged yet"
       />
 

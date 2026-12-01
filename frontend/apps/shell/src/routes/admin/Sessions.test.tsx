@@ -140,7 +140,7 @@ describe('Sessions', () => {
 
     renderSessions()
 
-    await userEvent.type(screen.getByLabelText('Filter sessions'), '198.51.100.9')
+    await userEvent.type(screen.getByPlaceholderText('Filter by device or IP'), '198.51.100.9')
 
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
     expect(screen.queryByText(currentSession.user_agent)).not.toBeInTheDocument()

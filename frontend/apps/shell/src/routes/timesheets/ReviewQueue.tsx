@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, DataGrid, Input, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
+import { Alert, Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
@@ -44,7 +44,6 @@ export function ReviewQueue() {
   const [approveFailed, setApproveFailed] = useState(false)
   const [panelEntryId, setPanelEntryId] = useState<string | null>(null)
   const [panelOpen, setPanelOpen] = useState(false)
-  const [filter, setFilter] = useState('')
 
   const entries = data ?? []
   const viewer = useMemo(() => (me ? { id: me.id } : null), [me])
@@ -220,22 +219,12 @@ export function ReviewQueue() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <PageHeader breadcrumb={['Timesheets', 'Review queue']} title="Review queue" />
-          <p className="text-small text-muted">
-            {dateRange ? `${dateRange} · ` : ''}
-            {entries.length} waiting · {sumHours(entries).toFixed(1)} h
-          </p>
-        </div>
-
-        <Input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter by employee, project, note"
-          aria-label="Filter entries"
-          className="max-w-xs"
-        />
+      <div className="flex flex-col gap-1">
+        <PageHeader breadcrumb={['Timesheets', 'Review queue']} title="Review queue" />
+        <p className="text-small text-muted">
+          {dateRange ? `${dateRange} · ` : ''}
+          {entries.length} waiting · {sumHours(entries).toFixed(1)} h
+        </p>
       </div>
 
       <Alert variant="info">
@@ -251,7 +240,7 @@ export function ReviewQueue() {
         selectedKeys={selectedIds}
         onSelectionChange={handleSelectionChange}
         onRowClick={(entry) => openPanel(entry.id)}
-        globalFilter={filter}
+        searchPlaceholder="Filter by employee, project, note"
         loading={isLoading}
         emptyLabel="Nothing is waiting for your review"
         bulkActions={
