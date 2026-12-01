@@ -28,7 +28,6 @@ export const COMPONENT_SECTIONS = [
   'Tabs',
   'Pagination',
   'FilterBar',
-  'DataTable',
   'DataGrid',
   'DetailList',
   'PermissionMatrix',
