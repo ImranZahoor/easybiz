@@ -7,8 +7,14 @@ import {
   useEasybizModulesTimesheetsApiRejectEntry,
   useEasybizModulesTimesheetsApiSubmitEntry,
   type EntryOut,
+  type EntryStatus,
   type ProjectOut,
 } from '@easybiz/api-client'
+
+/** The `StatusChip` label for an entry's status, e.g. `"submitted"` -> `"Submitted"`. */
+export function statusLabel(status: EntryStatus): string {
+  return status.charAt(0).toUpperCase() + status.slice(1)
+}
 
 /** The subset of `MeOut` the policy gate needs. */
 export interface Viewer {

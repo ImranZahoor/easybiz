@@ -124,9 +124,9 @@ describe('MyTime', () => {
 
     render(<MyTime />)
 
-    expect(screen.getByRole('button', { name: /Project/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Project' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Date/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Status' })).toBeInTheDocument()
     const hoursHeader = screen.getByRole('button', { name: /Hours/ })
 
     // Descending by hours → 7.5 (submitted) surfaces above 3.0 (draft): asc then desc.
@@ -147,6 +147,23 @@ describe('MyTime', () => {
     render(<MyTime />)
 
     await userEvent.type(screen.getByPlaceholderText('Filter by project or note'), 'Submitted note')
+
+    expect(screen.getByText('Submitted note')).toBeInTheDocument()
+    expect(screen.queryByText('Draft note')).not.toBeInTheDocument()
+  })
+
+  it('narrows rows via the Status column filter', async () => {
+    mockAuth()
+    mockEntries([draftEntry, submittedEntry])
+    mockProjects([project])
+    mockCreateEntry()
+    mockSubmitEntry()
+
+    render(<MyTime />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Submitted' }))
 
     expect(screen.getByText('Submitted note')).toBeInTheDocument()
     expect(screen.queryByText('Draft note')).not.toBeInTheDocument()

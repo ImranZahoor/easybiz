@@ -122,7 +122,7 @@ describe('Sessions', () => {
 
     renderSessions()
 
-    expect(screen.getByRole('button', { name: /Device/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Device' })).toBeInTheDocument()
     const startedHeader = screen.getByRole('button', { name: /Started/ })
 
     // Ascending by Started → the older session (other, 2026-11-20) surfaces first.
@@ -141,6 +141,21 @@ describe('Sessions', () => {
     renderSessions()
 
     await userEvent.type(screen.getByPlaceholderText('Filter by device or IP'), '198.51.100.9')
+
+    expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
+    expect(screen.queryByText(currentSession.user_agent)).not.toBeInTheDocument()
+  })
+
+  it('narrows rows via the Device column filter', async () => {
+    mockAuth()
+    mockSessions([currentSession, otherSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    renderSessions()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Device' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Device' }), 'iPhone')
 
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
     expect(screen.queryByText(currentSession.user_agent)).not.toBeInTheDocument()

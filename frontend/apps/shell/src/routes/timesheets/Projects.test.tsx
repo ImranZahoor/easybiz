@@ -85,9 +85,9 @@ describe('Projects', () => {
 
     render(<Projects />)
 
-    const codeHeader = screen.getByRole('button', { name: /Code/ })
-    expect(screen.getByRole('button', { name: /Name/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
+    const codeHeader = screen.getByRole('button', { name: 'Code' })
+    expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Status' })).toBeInTheDocument()
 
     await userEvent.click(codeHeader)
     const rows = dataRows()
@@ -103,6 +103,21 @@ describe('Projects', () => {
     render(<Projects />)
 
     await userEvent.type(screen.getByPlaceholderText('Filter by code or name'), 'alpha')
+
+    expect(screen.getByText('Alpha Initiative')).toBeInTheDocument()
+    expect(screen.queryByText('Operations 2026')).not.toBeInTheDocument()
+  })
+
+  it('narrows rows via the Status column filter', async () => {
+    mockAuth()
+    mockProjects([project, projectAlpha])
+    mockCreateProject()
+
+    render(<Projects />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Inactive' }))
 
     expect(screen.getByText('Alpha Initiative')).toBeInTheDocument()
     expect(screen.queryByText('Operations 2026')).not.toBeInTheDocument()

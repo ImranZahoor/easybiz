@@ -149,6 +149,21 @@ describe('ReviewQueue', () => {
     expect(screen.queryByText('Fixed the pipeline')).not.toBeInTheDocument()
   })
 
+  it('narrows rows via the Project column filter', async () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Project' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Project' }), 'OPS-2027')
+
+    expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
+    expect(screen.queryByText('Worked on the release')).not.toBeInTheDocument()
+  })
+
   it('disables Approve on the viewer own row', () => {
     mockAuth()
     mockEntries([ownEntry, entryA])

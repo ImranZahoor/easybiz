@@ -105,6 +105,7 @@ export function Modules() {
         sortable: true,
         sortValue: (module) => module.name,
         filterValue: (module) => module.name,
+        filter: 'text',
         cell: (module) => (
           <div className="flex flex-col">
             <span className="text-ink">{module.name}</span>
@@ -117,6 +118,8 @@ export function Modules() {
         header: 'Status',
         sortable: true,
         sortValue: (module) => module.status,
+        filterValue: (module) => moduleStatusLabel(module.status),
+        filter: 'select',
         cell: (module) => (
           <Badge className={STATUS_BADGE_CLASS[module.status] ?? ''}>{moduleStatusLabel(module.status)}</Badge>
         ),

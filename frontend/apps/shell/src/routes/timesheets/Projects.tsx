@@ -21,6 +21,7 @@ export function Projects() {
         sortable: true,
         sortValue: (project) => project.code,
         filterValue: (project) => project.code,
+        filter: 'text',
         cell: (project) => project.code,
       },
       {
@@ -29,6 +30,7 @@ export function Projects() {
         sortable: true,
         sortValue: (project) => project.name,
         filterValue: (project) => project.name,
+        filter: 'text',
         cell: (project) => project.name,
       },
       {
@@ -36,6 +38,8 @@ export function Projects() {
         header: 'Status',
         sortable: true,
         sortValue: (project) => (project.is_active ? 'Active' : 'Inactive'),
+        filterValue: (project) => (project.is_active ? 'Active' : 'Inactive'),
+        filter: 'select',
         cell: (project) => (
           <span className={project.is_active ? 'text-ink' : 'text-muted'}>
             {project.is_active ? 'Active' : 'Inactive'}

@@ -63,6 +63,7 @@ export function Sessions() {
         sortable: true,
         sortValue: (session) => session.user_agent || 'Unknown device',
         filterValue: (session) => session.user_agent || '',
+        filter: 'text',
         cell: (session) => (
           <div className="flex flex-col">
             <span className="text-ink">{session.user_agent || 'Unknown device'}</span>
@@ -77,6 +78,7 @@ export function Sessions() {
         header: 'IP',
         mono: true,
         filterValue: (session) => session.ip ?? '',
+        filter: 'text',
         cell: (session) => session.ip ?? '—',
       },
       {
