@@ -9,7 +9,16 @@ afterEach(() => {
 
 describe('StatusChip', () => {
   it('renders each status with its label', () => {
-    for (const status of ['draft', 'submitted', 'approved', 'rejected', 'primary'] as const) {
+    for (const status of [
+      'draft',
+      'submitted',
+      'approved',
+      'rejected',
+      'primary',
+      'active',
+      'suspended',
+      'provisioning',
+    ] as const) {
       render(<StatusChip status={status} />)
     }
     expect(screen.getByText('Draft')).toBeInTheDocument()
@@ -17,5 +26,19 @@ describe('StatusChip', () => {
     expect(screen.getByText('Approved')).toBeInTheDocument()
     expect(screen.getByText('Rejected')).toBeInTheDocument()
     expect(screen.getByText('Primary')).toBeInTheDocument()
+    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(screen.getByText('Suspended')).toBeInTheDocument()
+    expect(screen.getByText('Provisioning')).toBeInTheDocument()
+  })
+
+  it('styles active as an ink fill, suspended as warn, provisioning as accent', () => {
+    render(<StatusChip status="active" />)
+    expect(screen.getByText('Active')).toHaveClass('border-ink', 'bg-ink', 'text-on-ink')
+
+    render(<StatusChip status="suspended" />)
+    expect(screen.getByText('Suspended')).toHaveClass('border-warn', 'bg-warn-tint', 'text-warn-ink')
+
+    render(<StatusChip status="provisioning" />)
+    expect(screen.getByText('Provisioning')).toHaveClass('border-accent-line', 'bg-accent-tint', 'text-accent-ink')
   })
 })

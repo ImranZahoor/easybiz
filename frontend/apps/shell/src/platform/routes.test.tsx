@@ -12,6 +12,10 @@ vi.mock('./PlatformAuthContext', async () => {
 
 vi.mock('./PlatformLogin', () => ({ PlatformLogin: () => <div>LOGIN</div> }))
 
+// TenantsList has its own dedicated test suite (TenantsList.test.tsx) and needs a react-query
+// client it doesn't get here — route-level tests only care about which element a path resolves to.
+vi.mock('./TenantsList', () => ({ TenantsList: () => <div>TENANTS LIST</div> }))
+
 function mockAuth(overrides: Partial<PlatformAuthContextValue>) {
   vi.mocked(usePlatformAuth).mockReturnValue({
     status: 'anon',
@@ -46,9 +50,19 @@ function renderAt(routes: RouteObject[], path: string) {
 describe('platformChildRoutes', () => {
   const wrapped: RouteObject[] = [{ path: '/', element: <Outlet />, children: platformChildRoutes }]
 
-  it('resolves /tenants to the Tenants placeholder', () => {
+  it('resolves /tenants to the TenantsList screen', () => {
     renderAt(wrapped, '/tenants')
-    expect(screen.getByText('Tenants — coming soon')).toBeInTheDocument()
+    expect(screen.getByText('TENANTS LIST')).toBeInTheDocument()
+  })
+
+  it('resolves /tenants/new to the Create tenant placeholder', () => {
+    renderAt(wrapped, '/tenants/new')
+    expect(screen.getByText('Create tenant — coming soon')).toBeInTheDocument()
+  })
+
+  it('resolves /tenants/:slug to the Tenant placeholder', () => {
+    renderAt(wrapped, '/tenants/acme')
+    expect(screen.getByText('Tenant — coming soon')).toBeInTheDocument()
   })
 
   it('resolves /module-catalog to the Module catalog placeholder', () => {
@@ -73,7 +87,7 @@ describe('platformChildRoutes', () => {
 
   it('redirects the index route to /tenants', () => {
     renderAt(wrapped, '/')
-    expect(screen.getByText('Tenants — coming soon')).toBeInTheDocument()
+    expect(screen.getByText('TENANTS LIST')).toBeInTheDocument()
   })
 })
 
