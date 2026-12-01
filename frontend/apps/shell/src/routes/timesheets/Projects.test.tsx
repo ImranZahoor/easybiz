@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type ProjectOut } from '@easybiz/api-client'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Projects } from './Projects'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useCreateProject, useProjects } from './entries'
@@ -51,20 +52,9 @@ function mockCreateProject(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
-// jsdom has no layout, so DataGrid's virtualizer measures everything as 0 height. Stub the
-// getters it reads so the virtualizer converges and renders rows (see DataGrid.test.tsx).
-let heightSpies: ReturnType<typeof vi.spyOn>[]
-
-beforeEach(() => {
-  heightSpies = [
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400),
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32),
-  ]
-})
+setupVirtualizerStub()
 
 afterEach(() => {
-  for (const spy of heightSpies) spy.mockRestore()
   cleanup()
   vi.clearAllMocks()
 })

@@ -1,27 +1,16 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataGrid, type DataGridColumn } from './DataGrid'
+import { setupVirtualizerStub } from '../../testing/virtualizerStub'
 
-// jsdom has no layout, so the virtualizer measures everything as 0 and (with dynamic row
-// measurement) loops forever. Stub the getters it reads: clientHeight/clientWidth give the
-// scroll element a deterministic 400px viewport; offsetHeight makes each measured row report
-// the 32px estimate, so measurement converges immediately and the window stays small + fixed.
 const ROW_PX = 32
 const VIEWPORT_PX = 400
-let spies: ReturnType<typeof vi.spyOn>[]
 
-beforeEach(() => {
-  spies = [
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(VIEWPORT_PX),
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW_PX),
-  ]
-})
+setupVirtualizerStub(VIEWPORT_PX, 800, ROW_PX)
 
 afterEach(() => {
-  for (const spy of spies) spy.mockRestore()
   cleanup()
 })
 
