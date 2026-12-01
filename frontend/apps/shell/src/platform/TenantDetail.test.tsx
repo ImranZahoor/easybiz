@@ -1,11 +1,28 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import type { TenantOut } from '@easybiz/api-client'
+import { ApiError, type TenantOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { TenantDetail } from './TenantDetail'
-import { useRenameTenant, useResumeTenant, useSuspendTenant, useTenant } from './tenants'
+import {
+  useAddDomain,
+  useDisableModule,
+  useEnableModule,
+  useRemoveDomain,
+  useRenameTenant,
+  useResumeTenant,
+  useSuspendTenant,
+  useTenant,
+} from './tenants'
+
+const navigateMock = vi.fn()
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => navigateMock }
+})
 
 vi.mock('./tenants', async () => {
   const actual = await vi.importActual<typeof import('./tenants')>('./tenants')
@@ -15,6 +32,10 @@ vi.mock('./tenants', async () => {
     useRenameTenant: vi.fn(),
     useSuspendTenant: vi.fn(),
     useResumeTenant: vi.fn(),
+    useAddDomain: vi.fn(),
+    useRemoveDomain: vi.fn(),
+    useEnableModule: vi.fn(),
+    useDisableModule: vi.fn(),
   }
 })
 
@@ -24,8 +45,14 @@ const acme: TenantOut = {
   schema_name: 'tenant_acme',
   is_active: true,
   created_at: '2026-09-02T00:00:00Z',
-  domains: [{ domain: 'acme.easybiz.com', is_primary: true }],
-  modules: [{ module: 'timesheets', status: 'enabled' }],
+  domains: [
+    { domain: 'acme.easybiz.com', is_primary: true },
+    { domain: 'extra.easybiz.com', is_primary: false },
+  ],
+  modules: [
+    { module: 'timesheets', status: 'enabled', installed_version: '1.2.0' },
+    { module: 'payroll', status: 'available' },
+  ],
   member_count: 10,
 }
 
@@ -39,28 +66,55 @@ function mockTenant(tenant: TenantOut, isLoading = false) {
   } as unknown as ReturnType<typeof useTenant>)
 }
 
-function mockMutations(overrides: { rename?: ReturnType<typeof vi.fn>; suspend?: ReturnType<typeof vi.fn>; resume?: ReturnType<typeof vi.fn> } = {}) {
+function mockMutations(overrides: {
+  rename?: ReturnType<typeof vi.fn>
+  suspend?: ReturnType<typeof vi.fn>
+  resume?: ReturnType<typeof vi.fn>
+  addDomain?: ReturnType<typeof vi.fn>
+  removeDomain?: ReturnType<typeof vi.fn>
+  enableModule?: ReturnType<typeof vi.fn>
+  disableModule?: ReturnType<typeof vi.fn>
+} = {}) {
   vi.mocked(useRenameTenant).mockReturnValue({
-    mutateAsync: overrides.rename ?? vi.fn(),
+    mutateAsync: overrides.rename ?? vi.fn().mockResolvedValue(undefined),
     isPending: false,
   } as unknown as ReturnType<typeof useRenameTenant>)
   vi.mocked(useSuspendTenant).mockReturnValue({
-    mutateAsync: overrides.suspend ?? vi.fn(),
+    mutateAsync: overrides.suspend ?? vi.fn().mockResolvedValue(undefined),
     isPending: false,
   } as unknown as ReturnType<typeof useSuspendTenant>)
   vi.mocked(useResumeTenant).mockReturnValue({
-    mutateAsync: overrides.resume ?? vi.fn(),
+    mutateAsync: overrides.resume ?? vi.fn().mockResolvedValue(undefined),
     isPending: false,
   } as unknown as ReturnType<typeof useResumeTenant>)
+  vi.mocked(useAddDomain).mockReturnValue({
+    mutateAsync: overrides.addDomain ?? vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  } as unknown as ReturnType<typeof useAddDomain>)
+  vi.mocked(useRemoveDomain).mockReturnValue({
+    mutateAsync: overrides.removeDomain ?? vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  } as unknown as ReturnType<typeof useRemoveDomain>)
+  vi.mocked(useEnableModule).mockReturnValue({
+    mutateAsync: overrides.enableModule ?? vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  } as unknown as ReturnType<typeof useEnableModule>)
+  vi.mocked(useDisableModule).mockReturnValue({
+    mutateAsync: overrides.disableModule ?? vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  } as unknown as ReturnType<typeof useDisableModule>)
 }
 
+// TenantDetail renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
 function renderAtAcme() {
   return render(
-    <MemoryRouter initialEntries={['/tenants/acme']}>
-      <Routes>
-        <Route path="/tenants/:slug" element={<TenantDetail />} />
-      </Routes>
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/tenants/acme']}>
+        <Routes>
+          <Route path="/tenants/:slug" element={<TenantDetail />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
   )
 }
 
@@ -137,5 +191,160 @@ describe('TenantDetail', () => {
 
     expect(resumeMock).toHaveBeenCalledWith({ slug: 'acme' })
     expect(refetchMock).toHaveBeenCalled()
+  })
+
+  it('shows a failure toast when Suspend rejects with a 500', async () => {
+    const suspendMock = vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' }))
+    mockTenant(acme)
+    mockMutations({ suspend: suspendMock })
+
+    renderAtAcme()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Suspend' }))
+
+    await waitFor(() => expect(screen.getByText("Couldn't suspend tenant")).toBeInTheDocument())
+    expect(screen.getByText('boom')).toBeInTheDocument()
+  })
+
+  it('navigates to /login when Rename rejects with a 401', async () => {
+    const renameMock = vi
+      .fn()
+      .mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' }))
+    mockTenant(acme)
+    mockMutations({ rename: renameMock })
+
+    renderAtAcme()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
+  })
+
+  describe('Domains', () => {
+    it('lists each domain, showing a Primary chip and no Remove for the primary domain', () => {
+      mockTenant(acme)
+      mockMutations()
+
+      renderAtAcme()
+
+      expect(screen.getByText('acme.easybiz.com')).toBeInTheDocument()
+      expect(screen.getByText('extra.easybiz.com')).toBeInTheDocument()
+      expect(screen.getByText('Primary')).toBeInTheDocument()
+      expect(screen.getByText("Can't be removed")).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove…' })).toBeInTheDocument()
+    })
+
+    it('removing a non-primary domain calls RemoveTenantDomain and refetches', async () => {
+      const removeDomainMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acme)
+      mockMutations({ removeDomain: removeDomainMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Remove…' }))
+
+      expect(removeDomainMock).toHaveBeenCalledWith({ slug: 'acme', domain: 'extra.easybiz.com' })
+      await waitFor(() => expect(refetchMock).toHaveBeenCalled())
+    })
+
+    it('Add domain opens a form, submits, and calls AddTenantDomain', async () => {
+      const addDomainMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acme)
+      mockMutations({ addDomain: addDomainMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add domain' }))
+      const domainInput = screen.getByLabelText('Domain')
+      await userEvent.type(domainInput, 'new.easybiz.com')
+      await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(addDomainMock).toHaveBeenCalledWith({
+        slug: 'acme',
+        data: { domain: 'new.easybiz.com', is_primary: undefined },
+      })
+      await waitFor(() => expect(refetchMock).toHaveBeenCalled())
+    })
+
+    it('Add domain with "Set as primary" checked sends is_primary: true', async () => {
+      const addDomainMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acme)
+      mockMutations({ addDomain: addDomainMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add domain' }))
+      await userEvent.type(screen.getByLabelText('Domain'), 'new.easybiz.com')
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Set as primary' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(addDomainMock).toHaveBeenCalledWith({
+        slug: 'acme',
+        data: { domain: 'new.easybiz.com', is_primary: true },
+      })
+    })
+  })
+
+  describe('Modules', () => {
+    it('lists each module with name, version, status chip, and Enable/Disable', () => {
+      mockTenant(acme)
+      mockMutations()
+
+      renderAtAcme()
+
+      expect(screen.getByText('timesheets')).toBeInTheDocument()
+      expect(screen.getByText('v1.2.0')).toBeInTheDocument()
+      expect(screen.getByText('Enabled')).toBeInTheDocument()
+      expect(screen.getByText('payroll')).toBeInTheDocument()
+      expect(screen.getByText('Available')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Enable' })).toBeInTheDocument()
+    })
+
+    it('Enable calls EnableTenantModule and refetches', async () => {
+      const enableMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acme)
+      mockMutations({ enableModule: enableMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+      expect(enableMock).toHaveBeenCalledWith({ slug: 'acme', moduleId: 'payroll' })
+      await waitFor(() => expect(refetchMock).toHaveBeenCalled())
+    })
+
+    it('a Disable that 409s on a dependency surfaces the envelope detail and keeps the row', async () => {
+      const disableMock = vi.fn().mockRejectedValue(
+        new ApiError({ status: 409, code: 'module.dependency', detail: 'Payroll depends on it' }),
+      )
+      mockTenant(acme)
+      mockMutations({ disableModule: disableMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Disable' }))
+
+      await waitFor(() => expect(screen.getByText("Couldn't disable module")).toBeInTheDocument())
+      expect(screen.getByText('Payroll depends on it')).toBeInTheDocument()
+      // The row stays — "timesheets" (and its Disable control) are still rendered.
+      expect(screen.getByText('timesheets')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument()
+    })
+
+    it('navigates to /login when Enable rejects with a 401', async () => {
+      const enableMock = vi
+        .fn()
+        .mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' }))
+      mockTenant(acme)
+      mockMutations({ enableModule: enableMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
+    })
   })
 })

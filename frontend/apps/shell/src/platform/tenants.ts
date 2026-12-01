@@ -1,7 +1,11 @@
 import {
+  useEasybizCorePlatformApiModulesDisableTenantModule,
+  useEasybizCorePlatformApiModulesEnableTenantModule,
+  useEasybizCorePlatformApiTenantsAddTenantDomain,
   useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
   useEasybizCorePlatformApiTenantsOverview,
+  useEasybizCorePlatformApiTenantsRemoveTenantDomain,
   useEasybizCorePlatformApiTenantsRenameTenant,
   useEasybizCorePlatformApiTenantsResumeTenant,
   useEasybizCorePlatformApiTenantsSuspendTenant,
@@ -36,6 +40,37 @@ export function useSuspendTenant() {
 /** Resumes a suspended tenant — `POST /api/platform/tenants/{slug}/resume`. */
 export function useResumeTenant() {
   return useEasybizCorePlatformApiTenantsResumeTenant()
+}
+
+/** Attaches a domain to a tenant — `POST /api/platform/tenants/{slug}/domains`. 409 on a duplicate. */
+export function useAddDomain() {
+  return useEasybizCorePlatformApiTenantsAddTenantDomain()
+}
+
+/** Detaches a domain — `DELETE /api/platform/tenants/{slug}/domains/{domain}`. 409 if it's the last. */
+export function useRemoveDomain() {
+  return useEasybizCorePlatformApiTenantsRemoveTenantDomain()
+}
+
+/** Enables a module for a tenant — `POST /api/platform/tenants/{slug}/modules/{moduleId}/enable`. */
+export function useEnableModule() {
+  return useEasybizCorePlatformApiModulesEnableTenantModule()
+}
+
+/** Disables a module for a tenant — `POST /api/platform/tenants/{slug}/modules/{moduleId}/disable`. 409 if another enabled module depends on it. */
+export function useDisableModule() {
+  return useEasybizCorePlatformApiModulesDisableTenantModule()
+}
+
+const MODULE_STATUS_LABELS: Record<string, string> = {
+  enabled: 'Enabled',
+  disabled: 'Disabled',
+  available: 'Available',
+}
+
+/** Falls back to the raw status string for any value the backend might add later. */
+export function moduleStatusLabel(status: string): string {
+  return MODULE_STATUS_LABELS[status] ?? status
 }
 
 /** The tenant's primary domain, falling back to its first domain, then `'—'`. */
