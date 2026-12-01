@@ -130,6 +130,61 @@ describe('DataGrid', () => {
     expect(screen.queryByText('Amy')).not.toBeInTheDocument()
   })
 
+  it('renders a toolbar search (when searchPlaceholder is set) that DataGrid owns and uses to narrow rows', async () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} searchPlaceholder="Search…" />)
+    const search = screen.getByRole('searchbox', { name: 'Search…' })
+    expect(bodyRows()).toHaveLength(2)
+
+    await userEvent.type(search, 'amy')
+    expect(search).toHaveValue('amy') // DataGrid owns the value.
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+  })
+
+  it('renders the filters and actions slots in the toolbar', () => {
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        filters={<button>All</button>}
+        actions={<button>New entry</button>}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New entry' })).toBeInTheDocument()
+  })
+
+  it('renders no toolbar row when none of searchPlaceholder/filters/actions is set', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('swaps the toolbar for the ink selection bar while rows are selected', async () => {
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        selectable
+        searchPlaceholder="Search…"
+        actions={<button>New entry</button>}
+        bulkActions={<button>Archive</button>}
+      />,
+    )
+    // Nothing selected → the normal toolbar (search + actions) is shown.
+    expect(screen.getByRole('searchbox', { name: 'Search…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New entry' })).toBeInTheDocument()
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument()
+
+    // Select a row → the ink bar replaces the toolbar; search + actions are hidden.
+    await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New entry' })).not.toBeInTheDocument()
+  })
+
   it('reports the selected rows and shows the bulk-action toolbar', async () => {
     const onSelectionChange = vi.fn()
     render(
