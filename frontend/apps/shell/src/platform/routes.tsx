@@ -4,6 +4,7 @@ import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 import { PlatformLogin } from './PlatformLogin'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
 import { ComingSoon } from './ComingSoon'
+import { TenantsList } from './TenantsList'
 import { NotFound } from '../app/errorPages/NotFound'
 
 // Child routes under the guarded PlatformLayout shell. Exported for route-level tests.
@@ -11,7 +12,10 @@ import { NotFound } from '../app/errorPages/NotFound'
 // matching error page inside PlatformLayout's content area — the sidebar + topbar stay.
 export const platformChildRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/tenants" replace /> },
-  { path: 'tenants', element: <ComingSoon label="Tenants" />, errorElement: <PlatformErrorBoundary /> },
+  { path: 'tenants', element: <TenantsList />, errorElement: <PlatformErrorBoundary /> },
+  // Detail (A2) and create wizard (A3) land later; placeholders keep the routes real now.
+  { path: 'tenants/:slug', element: <ComingSoon label="Tenant detail" />, errorElement: <PlatformErrorBoundary /> },
+  { path: 'tenants/new', element: <ComingSoon label="Create tenant" />, errorElement: <PlatformErrorBoundary /> },
   {
     path: 'module-catalog',
     element: <ComingSoon label="Module catalog" />,
