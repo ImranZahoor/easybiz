@@ -64,6 +64,7 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from './components/DataTable/DataTable'
+export { DataGrid, type DataGridProps, type DataGridColumn } from './components/DataGrid/DataGrid'
 export {
   DetailList,
   type DetailListProps,
