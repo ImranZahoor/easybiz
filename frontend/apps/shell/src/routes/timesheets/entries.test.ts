@@ -6,7 +6,9 @@ function makeEntry(overrides: Partial<EntryOut> = {}): EntryOut {
   return {
     id: 'entry-1',
     user_id: 'user-other',
-    project_id: 'OPS-2026',
+    project_id: 'proj-ops',
+    user: { id: 'user-other', label: 'Bilal Ahmed' },
+    project: { id: 'proj-ops', label: 'OPS-2026 — Operations' },
     work_date: '2026-11-24',
     hours: '7.5',
     note: 'Worked on the release',
@@ -17,12 +19,12 @@ function makeEntry(overrides: Partial<EntryOut> = {}): EntryOut {
 
 describe('canApprove', () => {
   it('blocks approving your own entry', () => {
-    const entry = makeEntry({ user_id: 'viewer-1' })
+    const entry = makeEntry({ user: { id: 'viewer-1', label: 'Sam Viewer' } })
     expect(canApprove(entry, { id: 'viewer-1' })).toEqual({ ok: false, reason: 'own' })
   })
 
   it('allows approving someone else entry', () => {
-    const entry = makeEntry({ user_id: 'user-other' })
+    const entry = makeEntry({ user: { id: 'user-other', label: 'Bilal Ahmed' } })
     expect(canApprove(entry, { id: 'viewer-1' })).toEqual({ ok: true })
   })
 })

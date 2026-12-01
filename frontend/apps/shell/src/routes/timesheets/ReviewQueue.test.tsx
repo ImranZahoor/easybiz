@@ -36,7 +36,9 @@ const VIEWER_ID = 'viewer-1'
 const ownEntry: EntryOut = {
   id: 'entry-own',
   user_id: VIEWER_ID,
-  project_id: 'OPS-2026',
+  project_id: 'proj-ops',
+  user: { id: VIEWER_ID, label: 'Sam Viewer' },
+  project: { id: 'proj-ops', label: 'ACME-WEB — Acme website' },
   work_date: '2026-11-23',
   hours: '6.0',
   note: 'My own entry',
@@ -46,7 +48,9 @@ const ownEntry: EntryOut = {
 const entryA: EntryOut = {
   id: 'entry-a',
   user_id: 'user-a',
-  project_id: 'OPS-2026',
+  project_id: 'proj-ops',
+  user: { id: 'user-a', label: 'Bilal Ahmed' },
+  project: { id: 'proj-ops', label: 'ACME-WEB — Acme website' },
   work_date: '2026-11-24',
   hours: '7.5',
   note: 'Worked on the release',
@@ -56,7 +60,9 @@ const entryA: EntryOut = {
 const entryB: EntryOut = {
   id: 'entry-b',
   user_id: 'user-b',
-  project_id: 'OPS-2027',
+  project_id: 'proj-ops2',
+  user: { id: 'user-b', label: 'Carol Diaz' },
+  project: { id: 'proj-ops2', label: 'OPS-2027 — Ops platform' },
   work_date: '2026-11-25',
   hours: '8.0',
   note: 'Fixed the pipeline',
@@ -129,6 +135,43 @@ describe('ReviewQueue', () => {
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
   })
 
+  it('shows the employee and project labels, not the raw ids', () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    expect(screen.getByText('Bilal Ahmed')).toBeInTheDocument()
+    expect(screen.getByText('Carol Diaz')).toBeInTheDocument()
+    expect(screen.getByText('ACME-WEB — Acme website')).toBeInTheDocument()
+    expect(screen.getByText('OPS-2027 — Ops platform')).toBeInTheDocument()
+    // The underlying UUIDs are never rendered.
+    expect(screen.queryByText('user-a')).not.toBeInTheDocument()
+    expect(screen.queryByText('proj-ops')).not.toBeInTheDocument()
+  })
+
+  it('sorts the Employee column by label (name)', async () => {
+    mockAuth()
+    mockEntries([entryB, entryA]) // insertion order Carol then Bilal
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    // `compareDocumentPosition` returns FOLLOWING when the first node precedes the second.
+    const precedes = (first: HTMLElement, second: HTMLElement) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const employeeHeader = screen.getByRole('button', { name: 'Employee' })
+    await userEvent.click(employeeHeader) // asc by name: Bilal before Carol
+    expect(precedes(screen.getByText('Bilal Ahmed'), screen.getByText('Carol Diaz'))).toBe(true)
+
+    await userEvent.click(employeeHeader) // desc: Carol before Bilal
+    expect(precedes(screen.getByText('Carol Diaz'), screen.getByText('Bilal Ahmed'))).toBe(true)
+  })
+
   it('narrows rows via the filter input (globalFilter over employee/project/note)', async () => {
     mockAuth()
     mockEntries([entryA, entryB])
@@ -142,9 +185,9 @@ describe('ReviewQueue', () => {
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
     expect(screen.queryByText('Worked on the release')).not.toBeInTheDocument()
 
-    // Also matches on the employee (user_id) column.
+    // Also matches on the employee (label) column.
     await userEvent.clear(screen.getByPlaceholderText('Filter by employee, project, note'))
-    await userEvent.type(screen.getByPlaceholderText('Filter by employee, project, note'), 'user-a')
+    await userEvent.type(screen.getByPlaceholderText('Filter by employee, project, note'), 'Bilal')
     expect(screen.getByText('Worked on the release')).toBeInTheDocument()
     expect(screen.queryByText('Fixed the pipeline')).not.toBeInTheDocument()
   })

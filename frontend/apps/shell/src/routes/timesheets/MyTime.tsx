@@ -5,7 +5,6 @@ import { Can } from '../../auth/Can'
 import {
   formatHours,
   formatWorkDate,
-  projectCodeFor,
   statusLabel,
   useMyEntries,
   useProjects,
@@ -15,9 +14,9 @@ import { LogEntryDialog } from './LogEntryDialog'
 
 /**
  * The viewer's own time entries: log a new one (always created as a DRAFT),
- * and submit a draft for review. `EntryOut.project_id` is the project's
- * UUID, not its human code — the projects list is fetched here too so the
- * table (and the Log-time dialog's project Select) can show the code.
+ * and submit a draft for review. The table shows `entry.project.label`
+ * directly; the projects list is fetched only for the Log-time dialog's
+ * project Select.
  */
 export function MyTime() {
   const { data, isLoading, refetch } = useMyEntries()
@@ -47,12 +46,11 @@ export function MyTime() {
       {
         id: 'project',
         header: 'Project',
-        mono: true,
         sortable: true,
-        sortValue: (entry) => projectCodeFor(entry.project_id, projects),
-        filterValue: (entry) => projectCodeFor(entry.project_id, projects),
+        sortValue: (entry) => entry.project.label,
+        filterValue: (entry) => entry.project.label,
         filter: 'text',
-        cell: (entry) => projectCodeFor(entry.project_id, projects),
+        cell: (entry) => entry.project.label,
       },
       {
         id: 'date',
@@ -102,7 +100,7 @@ export function MyTime() {
           ) : null,
       },
     ],
-    [projects, submittingId],
+    [submittingId],
   )
 
   return (

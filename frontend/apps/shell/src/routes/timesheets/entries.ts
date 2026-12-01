@@ -8,7 +8,6 @@ import {
   useEasybizModulesTimesheetsApiSubmitEntry,
   type EntryOut,
   type EntryStatus,
-  type ProjectOut,
 } from '@easybiz/api-client'
 
 /** The `StatusChip` label for an entry's status, e.g. `"submitted"` -> `"Submitted"`. */
@@ -25,7 +24,7 @@ export type CanApproveResult = { ok: true } | { ok: false; reason: 'own' }
 
 /**
  * The only **client-knowable** approval gate: an approver can't approve their
- * own entry (`entry.user_id === viewer.id`). The per-approver `approval_limit`
+ * own entry (`entry.user.id === viewer.id`). The per-approver `approval_limit`
  * (ABAC) is NOT checked here — the frontend can't read its own limit off
  * `/auth/me`, so an over-limit entry looks approvable client-side and is only
  * caught when the server's ABAC rejects the approve mutation (see
@@ -33,7 +32,7 @@ export type CanApproveResult = { ok: true } | { ok: false; reason: 'own' }
  * throughout; this is purely a UX pre-disable for the one case we *can* know.
  */
 export function canApprove(entry: EntryOut, viewer: Viewer): CanApproveResult {
-  if (entry.user_id === viewer.id) return { ok: false, reason: 'own' }
+  if (entry.user.id === viewer.id) return { ok: false, reason: 'own' }
   return { ok: true }
 }
 
@@ -130,14 +129,4 @@ export function useProjects() {
 
 export function useCreateProject() {
   return useEasybizModulesTimesheetsApiCreateProject()
-}
-
-/**
- * Looks up a project's human code by id (`EntryOut.project_id` is the
- * project's UUID, not its code — see `easybiz/modules/timesheets/types.py`'s
- * `EntryFields.project_id: UUID`). Falls back to the raw id when the
- * projects list hasn't loaded yet or no longer contains it.
- */
-export function projectCodeFor(projectId: string, projects: ProjectOut[]): string {
-  return projects.find((project) => project.id === projectId)?.code ?? projectId
 }
