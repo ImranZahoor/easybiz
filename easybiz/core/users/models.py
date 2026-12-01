@@ -34,6 +34,11 @@ class User(AbstractBaseUser):
 
     objects = UserManager()
 
+    @property
+    def display_label(self) -> str:
+        """Human label for references; falls back to email when unnamed."""
+        return self.name or self.email
+
 
 class Membership(models.Model):
     """A user's active access to one tenant."""

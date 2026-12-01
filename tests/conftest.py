@@ -111,6 +111,24 @@ def admin():
 
 
 @pytest.fixture
+def django_assert_num_queries():
+    """Context manager asserting an exact query count (pytest-django is disabled here)."""
+    from contextlib import contextmanager
+
+    from django.test.utils import CaptureQueriesContext
+
+    @contextmanager
+    def _assert(num: int):
+        with CaptureQueriesContext(connection) as ctx:
+            yield ctx
+        # Ignore django-tenants' lazy `SET search_path` connection plumbing.
+        data = [q for q in ctx.captured_queries if not q["sql"].startswith("SET ")]
+        assert len(data) == num, f"expected {num} queries, got {len(data)}: {data}"
+
+    return _assert
+
+
+@pytest.fixture
 def tables_in():
     def _tables_in(schema: str) -> set[str]:
         with connection.cursor() as cur:

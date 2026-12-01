@@ -1,6 +1,11 @@
 from ninja import Schema
 
 
+class Ref(Schema):
+    id: str
+    label: str
+
+
 class LoginIn(Schema):
     email: str
     password: str

@@ -1,10 +1,24 @@
+import uuid
+
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django_tenants.utils import tenant_context
 
 from easybiz.core.audit.models import AuditLog
 from easybiz.core.events.models import OutboxEvent
+from easybiz.modules.timesheets.models import Entry, Project
 from tests.test_timesheets_entries_api import _add_user, _project, _setup
-from tests.test_timesheets_projects_api import _post
+from tests.test_timesheets_projects_api import _get, _post
+
+
+def _entry(tok, slug, pid, hours="8.0", day="2026-11-03"):
+    return _post(
+        "/api/timesheets/entries",
+        tok,
+        {"project_id": pid, "work_date": day, "hours": hours},
+        slug=slug,
+    ).json()["id"]
 
 # The generic event-engine properties the spec lists under this file — undeclared-publish
 # rejection, inbox idempotency, parked-then-replayed, retry-then-dead — are proven against the
@@ -43,6 +57,70 @@ def test_full_submit_approve_flow(synced, provision):
         assert AuditLog.objects.filter(action="timesheets.entry.approved", entity_id=eid).exists()
         ev = OutboxEvent.objects.filter(name="timesheets.entry.approved").first()
         assert ev is not None and ev.payload["entry_id"] == eid and ev.payload["hours"] == "7.50"
+
+
+def test_entries_embed_user_and_project_refs(synced, provision):
+    tenant, owner = _setup(provision, "tsrefs")
+    p_alpha = _project(owner, "tsrefs", code="ALPHA")
+    p_beta = _project(owner, "tsrefs", code="BETA")
+    ua, tok_a = _add_user(tenant, "ann@tsrefs.test", ["timesheet_user"])
+    ub, tok_b = _add_user(tenant, "bob@tsrefs.test", ["timesheet_user"])
+    _, tok_app = _add_user(tenant, "appr@tsrefs.test", ["timesheet_approver"])
+    _entry(tok_a, "tsrefs", p_alpha)
+    _entry(tok_a, "tsrefs", p_beta)
+    _entry(tok_b, "tsrefs", p_alpha)
+
+    entries = _get("/api/timesheets/entries", tok_app, slug="tsrefs").json()
+    assert len(entries) == 3
+    user_label = {str(ua.id): "ann@tsrefs.test", str(ub.id): "bob@tsrefs.test"}
+    project_label = {p_alpha: "ALPHA — ALPHA", p_beta: "BETA — BETA"}
+    for e in entries:
+        assert e["user"] == {"id": e["user_id"], "label": user_label[e["user_id"]]}
+        assert e["project"] == {"id": e["project_id"], "label": project_label[e["project_id"]]}
+        # back-compat: legacy scalar ids remain
+        assert e["user_id"] and e["project_id"]
+
+
+def test_entries_list_has_no_n_plus_one(synced, provision):
+    tenant, owner = _setup(provision, "tsrefn")
+    p_alpha = _project(owner, "tsrefn", code="ALPHA")
+    p_beta = _project(owner, "tsrefn", code="BETA")
+    _, tok_a = _add_user(tenant, "ann@tsrefn.test", ["timesheet_user"])
+    _, tok_b = _add_user(tenant, "bob@tsrefn.test", ["timesheet_user"])
+    _, tok_app = _add_user(tenant, "appr@tsrefn.test", ["timesheet_approver"])
+    for tok, pid in ((tok_a, p_alpha), (tok_a, p_beta), (tok_b, p_alpha)):
+        _entry(tok, "tsrefn", pid)
+
+    def _count():
+        with CaptureQueriesContext(connection) as ctx:
+            r = _get("/api/timesheets/entries", tok_app, slug="tsrefn")
+        rows = len(r.json())
+        n = len([q for q in ctx.captured_queries if not q["sql"].startswith("SET ")])
+        return rows, n
+
+    _count()  # warm per-request caches (tenant/permission lookups) so we isolate row cost
+    rows_3, n_3 = _count()
+    assert rows_3 == 3
+    # grow the list, then re-measure: the query count must not scale with rows
+    for tok, pid in ((tok_b, p_beta), (tok_a, p_alpha), (tok_b, p_beta)):
+        _entry(tok, "tsrefn", pid)
+    rows_6, n_6 = _count()
+    assert rows_6 == 6
+    assert n_3 == n_6, f"N+1: {n_3} queries for 3 rows vs {n_6} for 6 rows"
+
+
+def test_entry_with_unknown_user_degrades_to_id(synced, provision):
+    tenant, owner = _setup(provision, "tsrefu")
+    p_alpha = _project(owner, "tsrefu", code="ALPHA")
+    _, tok_app = _add_user(tenant, "appr@tsrefu.test", ["timesheet_approver"])
+    ghost = uuid.uuid4()
+    with tenant_context(tenant):
+        project = Project.objects.get(id=p_alpha)
+        Entry.objects.create(user_id=ghost, project=project, work_date="2026-11-03", hours="4.0")
+
+    entries = _get("/api/timesheets/entries", tok_app, slug="tsrefu").json()
+    assert len(entries) == 1
+    assert entries[0]["user"] == {"id": str(ghost), "label": str(ghost)}
 
 
 def test_menu_follows_permissions(synced, provision):

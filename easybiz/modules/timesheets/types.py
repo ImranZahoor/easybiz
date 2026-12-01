@@ -6,6 +6,8 @@ from uuid import UUID
 
 from ninja import Schema
 
+from easybiz.core.api.refs import ref
+from easybiz.core.api.types import Ref
 from easybiz.modules.timesheets.enums import EntryStatus
 
 # --- Projects ----------------------------------------------------------------
@@ -86,17 +88,22 @@ class EntryOut(Schema):
     id: str
     user_id: str
     project_id: str
+    user: Ref
+    project: Ref
     work_date: str
     hours: str
     note: str
     status: EntryStatus
 
     @classmethod
-    def of(cls, entry) -> EntryOut:
+    def of(cls, entry, user_labels: dict[str, str]) -> EntryOut:
+        uid = str(entry.user_id)
         return cls(
             id=str(entry.id),
-            user_id=str(entry.user_id),
+            user_id=uid,
             project_id=str(entry.project_id),
+            user=Ref(id=uid, label=user_labels.get(uid) or uid),
+            project=ref(entry.project),
             work_date=entry.work_date.isoformat(),
             hours=str(entry.hours),
             note=entry.note,

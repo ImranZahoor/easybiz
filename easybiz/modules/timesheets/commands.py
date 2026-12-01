@@ -3,6 +3,7 @@ from uuid import UUID
 
 from django.db import transaction
 
+from easybiz.core.api.refs import label_users
 from easybiz.core.audit import service as audit
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
@@ -52,7 +53,7 @@ def create_entry(params: CreateEntryParams) -> EntryOut:
         hours=params.hours,
         note=params.note,
     )
-    return EntryOut.of(entry)
+    return EntryOut.of(entry, label_users([entry.user_id]))
 
 
 def submit_entry(params: SubmitEntryParams) -> EntryOut:
@@ -64,7 +65,7 @@ def submit_entry(params: SubmitEntryParams) -> EntryOut:
         raise TimesheetError(f"cannot submit a {entry.status} entry", 409)
     entry.status = EntryStatus.SUBMITTED
     entry.save(update_fields=["status"])
-    return EntryOut.of(entry)
+    return EntryOut.of(entry, label_users([entry.user_id]))
 
 
 def approve_entry(params: ReviewEntryParams) -> EntryOut:
@@ -116,4 +117,4 @@ def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> Entr
             },
             producer="timesheets",
         )
-    return EntryOut.of(entry)
+    return EntryOut.of(entry, label_users([entry.user_id]))

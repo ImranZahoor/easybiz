@@ -14,6 +14,11 @@ class Project(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def display_label(self) -> str:
+        """Human label for references, e.g. ``ACME-WEB — Acme website``."""
+        return f"{self.code} — {self.name}"
+
 
 class Entry(models.Model):
     """A user's time entry against a project, moving draft → submitted → approved/rejected."""
