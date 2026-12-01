@@ -1,6 +1,10 @@
 import {
+  useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
   useEasybizCorePlatformApiTenantsOverview,
+  useEasybizCorePlatformApiTenantsRenameTenant,
+  useEasybizCorePlatformApiTenantsResumeTenant,
+  useEasybizCorePlatformApiTenantsSuspendTenant,
   type TenantOut,
 } from '@easybiz/api-client'
 
@@ -12,6 +16,26 @@ export function useTenants() {
 /** Headline tenant counts for the Tenants tabs — `GET /api/platform/overview`. */
 export function useTenantOverview() {
   return useEasybizCorePlatformApiTenantsOverview()
+}
+
+/** A single tenant by slug — `GET /api/platform/tenants/{slug}`. */
+export function useTenant(slug: string) {
+  return useEasybizCorePlatformApiTenantsGetTenant(slug)
+}
+
+/** Renames a tenant — `PATCH /api/platform/tenants/{slug}`. */
+export function useRenameTenant() {
+  return useEasybizCorePlatformApiTenantsRenameTenant()
+}
+
+/** Suspends a tenant — `POST /api/platform/tenants/{slug}/suspend`. */
+export function useSuspendTenant() {
+  return useEasybizCorePlatformApiTenantsSuspendTenant()
+}
+
+/** Resumes a suspended tenant — `POST /api/platform/tenants/{slug}/resume`. */
+export function useResumeTenant() {
+  return useEasybizCorePlatformApiTenantsResumeTenant()
 }
 
 /** The tenant's primary domain, falling back to its first domain, then `'—'`. */
