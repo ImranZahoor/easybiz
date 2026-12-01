@@ -2791,6 +2791,12 @@
             "title": "Project Id",
             "type": "string"
           },
+          "user": {
+            "$ref": "#/components/schemas/Ref"
+          },
+          "project": {
+            "$ref": "#/components/schemas/Ref"
+          },
           "work_date": {
             "title": "Work Date",
             "type": "string"
@@ -2811,6 +2817,8 @@
           "id",
           "user_id",
           "project_id",
+          "user",
+          "project",
           "work_date",
           "hours",
           "note",
@@ -2829,6 +2837,24 @@
         ],
         "title": "EntryStatus",
         "type": "string"
+      },
+      "Ref": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Ref",
+        "type": "object"
       },
       "EntryIn": {
         "description": "Create-entry request body.",

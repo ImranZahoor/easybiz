@@ -260,6 +260,11 @@ export interface ProjectIn {
   name: string;
 }
 
+export interface Ref {
+  id: string;
+  label: string;
+}
+
 /**
  * Lifecycle states of a time entry (domain vocabulary; feeds the model field and DTOs).
  */
@@ -277,6 +282,8 @@ export interface EntryOut {
   id: string;
   user_id: string;
   project_id: string;
+  user: Ref;
+  project: Ref;
   work_date: string;
   hours: string;
   note: string;
