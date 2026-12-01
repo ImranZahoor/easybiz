@@ -2,10 +2,14 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   flexRender,
   getCoreRowModel,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
   getFilteredRowModel,
   getSortedRowModel,
   useReactTable,
+  type Column,
   type ColumnDef,
+  type ColumnFiltersState,
   type FilterFn,
   type RowData,
   type RowSelectionState,
@@ -17,6 +21,8 @@ import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { Input } from '../Input/Input'
+import { Popover } from '../Popover/Popover'
+import { Select, type SelectOption } from '../Select/Select'
 import { Skeleton } from '../Skeleton/Skeleton'
 
 declare module '@tanstack/react-table' {
@@ -38,8 +44,10 @@ export interface DataGridColumn<T> {
   sortable?: boolean
   /** Required when `sortable`; drives the sort comparison (numbers sort numerically). */
   sortValue?: (row: T) => string | number
-  /** Contributes this column's text to the global filter match. */
+  /** Contributes this column's text to the global filter match; also powers per-column filtering. */
   filterValue?: (row: T) => string
+  /** Opt-in per-column filter rendered as a header funnel → popover. Reuses `filterValue`. */
+  filter?: 'text' | 'select'
   width?: number | string
 }
 
@@ -105,6 +113,7 @@ export function DataGrid<T>({
   )
   const [internalSelection, setInternalSelection] = useState<RowSelectionState>({})
   const [internalFilter, setInternalFilter] = useState('')
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
   // Controlled `globalFilter` wins; otherwise DataGrid owns the filter for its toolbar search.
   const resolvedFilter = globalFilter ?? internalFilter
@@ -185,27 +194,40 @@ export function DataGrid<T>({
         enableSorting: column.sortable ?? false,
         sortDescFirst: false,
         sortingFn,
+        enableColumnFilter: column.filter !== undefined,
+        filterFn: column.filter === 'select' ? 'equals' : 'includesString',
         meta: { align: column.align, mono: column.mono, width: column.width },
-        header: ({ column: tsColumn }) =>
-          column.sortable ? (
-            <button
-              type="button"
-              onClick={tsColumn.getToggleSortingHandler()}
-              className={cn(
-                'inline-flex items-center gap-1 text-label font-bold uppercase text-muted hover:text-ink',
-                column.align === 'right' && 'flex-row-reverse',
-              )}
-            >
-              <span>{column.header}</span>
-              {/* Active ink arrow when sorted; otherwise a dim neutral ⇅ so the column reads as
-                  sortable. Decorative — the <button> already conveys sortability to AT. */}
-              <span aria-hidden="true" className={tsColumn.getIsSorted() ? undefined : 'opacity-40'}>
-                {tsColumn.getIsSorted() === 'asc' ? '▲' : tsColumn.getIsSorted() === 'desc' ? '▼' : '⇅'}
-              </span>
-            </button>
-          ) : (
-            <span className="text-label font-bold uppercase text-muted">{column.header}</span>
-          ),
+        header: ({ column: tsColumn }) => (
+          <div
+            className={cn(
+              'inline-flex items-center gap-1',
+              column.align === 'right' && 'flex-row-reverse',
+            )}
+          >
+            {column.sortable ? (
+              <button
+                type="button"
+                onClick={tsColumn.getToggleSortingHandler()}
+                className={cn(
+                  'inline-flex items-center gap-1 text-label font-bold uppercase text-muted hover:text-ink',
+                  column.align === 'right' && 'flex-row-reverse',
+                )}
+              >
+                <span>{column.header}</span>
+                {/* Active ink arrow when sorted; otherwise a dim neutral ⇅ so the column reads as
+                    sortable. Decorative — the <button> already conveys sortability to AT. */}
+                <span aria-hidden="true" className={tsColumn.getIsSorted() ? undefined : 'opacity-40'}>
+                  {tsColumn.getIsSorted() === 'asc' ? '▲' : tsColumn.getIsSorted() === 'desc' ? '▼' : '⇅'}
+                </span>
+              </button>
+            ) : (
+              <span className="text-label font-bold uppercase text-muted">{column.header}</span>
+            )}
+            {column.filter !== undefined && (
+              <ColumnFilterControl kind={column.filter} label={column.header} column={tsColumn} />
+            )}
+          </div>
+        ),
         cell: ({ row }) => column.cell(row.original),
       })
     }
@@ -221,11 +243,12 @@ export function DataGrid<T>({
   const table = useReactTable<T>({
     data: rows,
     columns: columnDefs,
-    state: { sorting, rowSelection, globalFilter: resolvedFilter },
+    state: { sorting, rowSelection, globalFilter: resolvedFilter, columnFilters },
     getRowId: (row) => rowKey(row),
     enableRowSelection: selectable,
     enableSortingRemoval: false,
     globalFilterFn,
+    onColumnFiltersChange: setColumnFilters,
     onSortingChange: setSorting,
     onRowSelectionChange: (updater) => {
       const next = typeof updater === 'function' ? updater(rowSelection) : updater
@@ -235,6 +258,8 @@ export function DataGrid<T>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
   })
 
   const modelRows = table.getRowModel().rows
@@ -400,5 +425,84 @@ export function DataGrid<T>({
         </table>
       </div>
     </div>
+  )
+}
+
+// Empty string can never be a faceted option (empties are filtered out), so it is a
+// collision-proof sentinel for the "All"/clear choice in a select column filter.
+const SELECT_ALL_VALUE = ''
+
+interface ColumnFilterControlProps<T> {
+  kind: 'text' | 'select'
+  label: string
+  column: Column<T, unknown>
+}
+
+/** Header funnel → Popover filter control for a single column; active (accent) when a filter is set. */
+function ColumnFilterControl<T>({ kind, label, column }: ColumnFilterControlProps<T>) {
+  const raw = column.getFilterValue()
+  const current = typeof raw === 'string' ? raw : ''
+  const isActive = current !== ''
+
+  const options = useMemo<SelectOption[]>(() => {
+    if (kind !== 'select') return []
+    const values = Array.from(column.getFacetedUniqueValues().keys())
+      .map((value) => String(value))
+      .filter((value) => value !== '')
+      .sort((a, b) => a.localeCompare(b))
+    return [{ value: SELECT_ALL_VALUE, label: 'All' }, ...values.map((value) => ({ value, label: value }))]
+  }, [kind, column])
+
+  return (
+    <Popover
+      trigger={
+        <button
+          type="button"
+          aria-label={`Filter ${label}`}
+          aria-pressed={isActive}
+          className={cn(
+            'inline-flex h-5 w-5 items-center justify-center rounded-sm hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent-line',
+            isActive ? 'text-accent-ink' : 'text-muted hover:text-ink',
+          )}
+        >
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+            <path
+              d="M2 3h12l-4.5 5.5V13L6.5 11.5V8.5L2 3Z"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+              fill={isActive ? 'currentColor' : 'none'}
+            />
+          </svg>
+        </button>
+      }
+    >
+      <div className="flex w-52 flex-col gap-2">
+        {kind === 'text' ? (
+          <Input
+            aria-label={`Filter ${label}`}
+            placeholder={`Filter ${label}…`}
+            value={current}
+            onChange={(event) => column.setFilterValue(event.target.value || undefined)}
+            className="h-[var(--size-control-sm)]"
+          />
+        ) : (
+          <Select
+            aria-label={`Filter ${label}`}
+            options={options}
+            value={current === '' ? SELECT_ALL_VALUE : current}
+            onValueChange={(value) => column.setFilterValue(value === SELECT_ALL_VALUE ? undefined : value)}
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => column.setFilterValue(undefined)}
+          disabled={!isActive}
+          className="self-start text-small text-muted hover:text-ink disabled:opacity-40"
+        >
+          Clear filter
+        </button>
+      </div>
+    </Popover>
   )
 }

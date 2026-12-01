@@ -38,6 +38,7 @@ export {
   TooltipProvider,
   type TooltipProviderProps,
 } from './components/Tooltip/Tooltip'
+export { Popover, type PopoverProps } from './components/Popover/Popover'
 export { Select, type SelectProps, type SelectOption } from './components/Select/Select'
 export { MultiSelect, type MultiSelectProps, type MultiSelectOption } from './components/MultiSelect/MultiSelect'
 export { TagInput, type TagInputProps } from './components/TagInput/TagInput'

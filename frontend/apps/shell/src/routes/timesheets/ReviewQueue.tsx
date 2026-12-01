@@ -146,6 +146,7 @@ export function ReviewQueue() {
         sortable: true,
         sortValue: (entry) => entry.user_id,
         filterValue: (entry) => entry.user_id,
+        filter: 'text',
       },
       {
         id: 'project',
@@ -153,6 +154,7 @@ export function ReviewQueue() {
         mono: true,
         cell: (entry) => entry.project_id,
         filterValue: (entry) => entry.project_id,
+        filter: 'text',
       },
       {
         id: 'date',

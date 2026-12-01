@@ -160,8 +160,8 @@ describe('Modules', () => {
 
     renderModules()
 
-    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
-    const nameHeader = screen.getByRole('button', { name: /Module/ })
+    expect(screen.getByRole('button', { name: 'Status' })).toBeInTheDocument()
+    const nameHeader = screen.getByRole('button', { name: 'Module' })
 
     // Ascending by name → "HR" < "Payroll" < "Timesheets".
     await userEvent.click(nameHeader)
@@ -181,6 +181,24 @@ describe('Modules', () => {
     renderModules()
 
     await userEvent.type(screen.getByPlaceholderText('Filter by module'), 'payroll')
+
+    expect(screen.getByText('Payroll')).toBeInTheDocument()
+    expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
+    expect(screen.queryByText('HR')).not.toBeInTheDocument()
+  })
+
+  it('narrows rows via the Status column filter', async () => {
+    mockAuth()
+    mockModules([timesheets, hr, payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Available' }))
 
     expect(screen.getByText('Payroll')).toBeInTheDocument()
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()

@@ -2,7 +2,15 @@ import { useMemo, useState } from 'react'
 import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
-import { formatHours, formatWorkDate, projectCodeFor, useMyEntries, useProjects, useSubmitEntry } from './entries'
+import {
+  formatHours,
+  formatWorkDate,
+  projectCodeFor,
+  statusLabel,
+  useMyEntries,
+  useProjects,
+  useSubmitEntry,
+} from './entries'
 import { LogEntryDialog } from './LogEntryDialog'
 
 /**
@@ -43,6 +51,7 @@ export function MyTime() {
         sortable: true,
         sortValue: (entry) => projectCodeFor(entry.project_id, projects),
         filterValue: (entry) => projectCodeFor(entry.project_id, projects),
+        filter: 'text',
         cell: (entry) => projectCodeFor(entry.project_id, projects),
       },
       {
@@ -72,6 +81,8 @@ export function MyTime() {
         header: 'Status',
         sortable: true,
         sortValue: (entry) => entry.status,
+        filterValue: (entry) => statusLabel(entry.status),
+        filter: 'select',
         cell: (entry) => <StatusChip status={entry.status} />,
       },
       {
