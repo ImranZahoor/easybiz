@@ -9,13 +9,21 @@ afterEach(() => {
 
 describe('StatusChip', () => {
   it('renders each status with its label', () => {
-    for (const status of ['draft', 'submitted', 'approved', 'rejected', 'primary'] as const) {
+    const cases = {
+      draft: 'Draft',
+      submitted: 'Submitted',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      primary: 'Primary',
+      active: 'Active',
+      suspended: 'Suspended',
+      provisioning: 'Provisioning',
+    } as const
+    for (const status of Object.keys(cases) as (keyof typeof cases)[]) {
       render(<StatusChip status={status} />)
     }
-    expect(screen.getByText('Draft')).toBeInTheDocument()
-    expect(screen.getByText('Submitted')).toBeInTheDocument()
-    expect(screen.getByText('Approved')).toBeInTheDocument()
-    expect(screen.getByText('Rejected')).toBeInTheDocument()
-    expect(screen.getByText('Primary')).toBeInTheDocument()
+    for (const label of Object.values(cases)) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
   })
 })

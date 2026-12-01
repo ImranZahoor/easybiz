@@ -57,7 +57,7 @@ const columns: DataTableColumn<TenantOut>[] = [
     header: 'Status',
     // StatusChip's Status union is the timesheet entry lifecycle; there's no "active"/"suspended"
     // entry. "approved" (neutral ink) and "rejected" (warn) are the closest styles, reused as-is.
-    render: (tenant) => <StatusChip status={tenantIsActive(tenant) ? 'approved' : 'rejected'} />,
+    render: (tenant) => <StatusChip status={tenantIsActive(tenant) ? 'active' : 'suspended'} />,
   },
   {
     key: 'created',

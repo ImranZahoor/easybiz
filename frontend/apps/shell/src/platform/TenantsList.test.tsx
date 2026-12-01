@@ -87,6 +87,19 @@ describe('TenantsList', () => {
     expect(screen.getByText('3')).toBeInTheDocument() // globex module count
     expect(screen.getByText('02 Sep 2026')).toBeInTheDocument()
     expect(screen.getByText('15 Oct 2026')).toBeInTheDocument()
+    // Status chips read the tenant lifecycle — never the timesheet "Approved"/"Rejected" labels.
+    expect(screen.queryByText('Approved')).not.toBeInTheDocument()
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument()
+  })
+
+  it('shows "—" as the primary domain for a tenant with no domains', () => {
+    mockTenants([makeTenant({ slug: 'nodomains', name: 'No Domains Inc', domains: [] })])
+    mockOverview({ tenants_total: 1, tenants_active: 1, tenants_suspended: 0 })
+
+    render(<TenantsList />)
+
+    expect(screen.getByText('No Domains Inc')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
   })
 
   it('shows tab counts from the overview', () => {
