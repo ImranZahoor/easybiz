@@ -96,26 +96,6 @@ describe('TenantsList', () => {
     expect(navigateMock).toHaveBeenCalledWith('/tenants/new')
   })
 
-  it('renders All/Active/Suspended tabs with counts from /overview, on the same row as the filter input', () => {
-    mockTenants([acme, globex, initech])
-    mockOverview(overview)
-
-    render(<TenantsList />)
-
-    const tablist = screen.getByRole('tablist', { name: 'Tenants' })
-    expect(tablist).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /All/ })).toHaveTextContent('3')
-    expect(screen.getByRole('tab', { name: /Active/ })).toHaveTextContent('2')
-    expect(screen.getByRole('tab', { name: /Suspended/ })).toHaveTextContent('1')
-
-    const input = screen.getByPlaceholderText('Filter by name, slug, domain')
-    // The filter sits beside the tabs (same flex row), not on a separate full-width row below:
-    // the Tabs root (tablist's parent) and the input share the same parent container.
-    const tabsRoot = tablist.parentElement
-    expect(tabsRoot?.parentElement).toContainElement(input)
-    expect(tabsRoot?.parentElement).toBe(input.parentElement)
-  })
-
   it('shows the 5 design columns', () => {
     mockTenants([acme])
     mockOverview(overview)
@@ -147,7 +127,6 @@ describe('TenantsList', () => {
 
     render(<TenantsList />)
 
-    // Scoped to the table — the tab triggers also contain the literal word "Active"/"Suspended".
     const table = within(screen.getByRole('table'))
     expect(table.getByText('Active')).toBeInTheDocument()
     expect(table.getByText('Suspended')).toBeInTheDocument()
@@ -155,31 +134,34 @@ describe('TenantsList', () => {
     expect(table.queryByText('Rejected')).not.toBeInTheDocument()
   })
 
-  it('the Suspended tab shows only inactive tenants', async () => {
+  it('the Status column filter narrows to Suspended, then All restores every row', async () => {
     mockTenants([acme, globex, initech])
     mockOverview(overview)
 
     render(<TenantsList />)
 
-    await userEvent.click(screen.getByRole('tab', { name: /Suspended/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Suspended' }))
 
     expect(screen.getByText('Initech')).toBeInTheDocument()
     expect(screen.queryByText('Acme Corp')).not.toBeInTheDocument()
     expect(screen.queryByText('Globex Inc')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'All' }))
+
+    expect(screen.getByText('Acme Corp')).toBeInTheDocument()
+    expect(screen.getByText('Globex Inc')).toBeInTheDocument()
+    expect(screen.getByText('Initech')).toBeInTheDocument()
   })
 
-  it('typing in the filter narrows rows and combines with the active tab', async () => {
+  it('typing in the global search narrows rows by name, slug, or domain', async () => {
     mockTenants([acme, globex, initech])
     mockOverview(overview)
 
     render(<TenantsList />)
 
-    // Narrow to the Active tab first (excludes the suspended Initech).
-    await userEvent.click(screen.getByRole('tab', { name: /Active/ }))
-    expect(screen.getByText('Acme Corp')).toBeInTheDocument()
-    expect(screen.getByText('Globex Inc')).toBeInTheDocument()
-
-    // Then filter by name — combines with the tab rather than replacing it.
     await userEvent.type(screen.getByPlaceholderText('Filter by name, slug, domain'), 'globex')
 
     expect(screen.getByText('Globex Inc')).toBeInTheDocument()

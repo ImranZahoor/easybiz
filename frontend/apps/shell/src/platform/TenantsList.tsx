@@ -1,38 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Button,
-  DataGrid,
-  PageHeader,
-  StatusChip,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  type DataGridColumn,
-} from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { TenantOut } from '@easybiz/api-client'
 import { formatPlatformDate, primaryDomain, tenantIsActive, useTenantOverview, useTenants } from './tenants'
 
-type TenantTab = 'all' | 'active' | 'suspended'
-
 /**
- * The platform console home: tabs (All/Active/Suspended, counts from `/overview`) narrow the
- * rows in the DataGrid toolbar, its search input feeds the grid's own global filter, and a row
- * click opens the tenant's detail screen.
+ * The platform console home: a DataGrid with a global search plus a Status column-filter
+ * (faceted Active/Suspended select), and a row click opens the tenant's detail screen.
  */
 export function TenantsList() {
   const navigate = useNavigate()
   const { data, isLoading } = useTenants()
   const { data: overview } = useTenantOverview()
 
-  const [tab, setTab] = useState<TenantTab>('all')
-
-  const tenants = data?.items ?? []
-  const rows = useMemo(() => {
-    if (tab === 'active') return tenants.filter(tenantIsActive)
-    if (tab === 'suspended') return tenants.filter((tenant) => !tenantIsActive(tenant))
-    return tenants
-  }, [tenants, tab])
+  const rows = data?.items ?? []
 
   // Stable identity (helpers only, no captured state) — DataGrid keeps its column model warm.
   const columns = useMemo<DataGridColumn<TenantOut>[]>(
@@ -43,6 +24,7 @@ export function TenantsList() {
         sortable: true,
         sortValue: (tenant) => tenant.name,
         filterValue: (tenant) => `${tenant.name} ${tenant.slug}`,
+        filter: 'text',
         cell: (tenant) => (
           <div className="flex flex-col">
             <span className="text-ink">{tenant.name}</span>
@@ -55,6 +37,7 @@ export function TenantsList() {
         header: 'Primary domain',
         mono: true,
         filterValue: (tenant) => primaryDomain(tenant),
+        filter: 'text',
         cell: (tenant) => primaryDomain(tenant),
       },
       {
@@ -66,6 +49,8 @@ export function TenantsList() {
       {
         id: 'status',
         header: 'Status',
+        filterValue: (tenant) => (tenantIsActive(tenant) ? 'Active' : 'Suspended'),
+        filter: 'select',
         cell: (tenant) => <StatusChip status={tenantIsActive(tenant) ? 'active' : 'suspended'} />,
       },
       {
@@ -89,21 +74,6 @@ export function TenantsList() {
         rowKey={(tenant) => tenant.slug}
         loading={isLoading}
         searchPlaceholder="Filter by name, slug, domain"
-        filters={
-          <Tabs value={tab} onValueChange={(value) => setTab(value as TenantTab)}>
-            <TabsList aria-label="Tenants">
-              <TabsTrigger value="all" count={overview?.tenants_total}>
-                All
-              </TabsTrigger>
-              <TabsTrigger value="active" count={overview?.tenants_active}>
-                Active
-              </TabsTrigger>
-              <TabsTrigger value="suspended" count={overview?.tenants_suspended}>
-                Suspended
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        }
         actions={<Button onClick={() => navigate('/tenants/new')}>Create tenant</Button>}
         onRowClick={(tenant) => navigate(`/tenants/${tenant.slug}`)}
         emptyLabel="No tenants yet"
