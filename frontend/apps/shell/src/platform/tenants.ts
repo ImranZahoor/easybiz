@@ -1,7 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
+  getEasybizCorePlatformApiTenantsListTenantsQueryKey,
   useEasybizCorePlatformApiModulesDisableTenantModule,
   useEasybizCorePlatformApiModulesEnableTenantModule,
+  useEasybizCorePlatformApiModulesRemoveTenantModuleData,
   useEasybizCorePlatformApiTenantsAddTenantDomain,
+  useEasybizCorePlatformApiTenantsDeleteTenant,
   useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
   useEasybizCorePlatformApiTenantsOverview,
@@ -60,6 +64,22 @@ export function useEnableModule() {
 /** Disables a module for a tenant — `POST /api/platform/tenants/{slug}/modules/{moduleId}/disable`. 409 if another enabled module depends on it. */
 export function useDisableModule() {
   return useEasybizCorePlatformApiModulesDisableTenantModule()
+}
+
+/** Drops a disabled module's data for a tenant — `DELETE .../modules/{moduleId}/data`. Requires `confirm: true`. */
+export function useRemoveModuleData() {
+  return useEasybizCorePlatformApiModulesRemoveTenantModuleData()
+}
+
+/** Deletes a suspended tenant — `DELETE /api/platform/tenants/{slug}`. Requires `confirm_slug === slug`; 409 if still active. */
+export function useDeleteTenant() {
+  return useEasybizCorePlatformApiTenantsDeleteTenant()
+}
+
+/** Invalidates the tenants list query — call after a mutation (e.g. delete) that changes it. */
+export function useInvalidateTenantsList() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey() })
 }
 
 const MODULE_STATUS_LABELS: Record<string, string> = {

@@ -8,9 +8,12 @@ import { ToastProvider } from '@easybiz/ui'
 import { TenantDetail } from './TenantDetail'
 import {
   useAddDomain,
+  useDeleteTenant,
   useDisableModule,
   useEnableModule,
+  useInvalidateTenantsList,
   useRemoveDomain,
+  useRemoveModuleData,
   useRenameTenant,
   useResumeTenant,
   useSuspendTenant,
@@ -36,6 +39,9 @@ vi.mock('./tenants', async () => {
     useRemoveDomain: vi.fn(),
     useEnableModule: vi.fn(),
     useDisableModule: vi.fn(),
+    useDeleteTenant: vi.fn(),
+    useRemoveModuleData: vi.fn(),
+    useInvalidateTenantsList: vi.fn(),
   }
 })
 
@@ -56,6 +62,11 @@ const acme: TenantOut = {
   member_count: 10,
 }
 
+const acmeWithDisabledModule: TenantOut = {
+  ...acme,
+  modules: [...acme.modules, { module: 'inventory', status: 'disabled', installed_version: '2.0.0' }],
+}
+
 const refetchMock = vi.fn()
 
 function mockTenant(tenant: TenantOut, isLoading = false) {
@@ -74,6 +85,10 @@ function mockMutations(overrides: {
   removeDomain?: ReturnType<typeof vi.fn>
   enableModule?: ReturnType<typeof vi.fn>
   disableModule?: ReturnType<typeof vi.fn>
+  deleteTenant?: ReturnType<typeof vi.fn>
+  removeModuleData?: ReturnType<typeof vi.fn>
+  invalidateTenantsList?: ReturnType<typeof vi.fn>
+  deleteTenantPending?: boolean
 } = {}) {
   vi.mocked(useRenameTenant).mockReturnValue({
     mutateAsync: overrides.rename ?? vi.fn().mockResolvedValue(undefined),
@@ -103,6 +118,15 @@ function mockMutations(overrides: {
     mutateAsync: overrides.disableModule ?? vi.fn().mockResolvedValue(undefined),
     isPending: false,
   } as unknown as ReturnType<typeof useDisableModule>)
+  vi.mocked(useDeleteTenant).mockReturnValue({
+    mutateAsync: overrides.deleteTenant ?? vi.fn().mockResolvedValue(undefined),
+    isPending: overrides.deleteTenantPending ?? false,
+  } as unknown as ReturnType<typeof useDeleteTenant>)
+  vi.mocked(useRemoveModuleData).mockReturnValue({
+    mutateAsync: overrides.removeModuleData ?? vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  } as unknown as ReturnType<typeof useRemoveModuleData>)
+  vi.mocked(useInvalidateTenantsList).mockReturnValue(overrides.invalidateTenantsList ?? vi.fn().mockResolvedValue(undefined))
 }
 
 // TenantDetail renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
@@ -345,6 +369,111 @@ describe('TenantDetail', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
 
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
+    })
+
+    it('a disabled module offers "Remove data…", gated on typing the module name', async () => {
+      const removeModuleDataMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acmeWithDisabledModule)
+      mockMutations({ removeModuleData: removeModuleDataMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Remove data…' }))
+
+      const confirmButton = screen.getByRole('button', { name: 'Remove data' })
+      expect(confirmButton).toBeDisabled()
+
+      const input = screen.getByLabelText('Type inventory to confirm')
+      await userEvent.type(input, 'inventory')
+      expect(confirmButton).toBeEnabled()
+
+      await userEvent.click(confirmButton)
+
+      expect(removeModuleDataMock).toHaveBeenCalledWith({
+        slug: 'acme',
+        moduleId: 'inventory',
+        params: { confirm: true },
+      })
+      await waitFor(() => expect(refetchMock).toHaveBeenCalled())
+    })
+  })
+
+  describe('Delete tenant', () => {
+    it('shows a warn panel and disables Delete tenant… while the tenant is Active, with a suspend-first hint', () => {
+      mockTenant(acme)
+      mockMutations()
+
+      renderAtAcme()
+
+      expect(screen.getByText('Removes the tenant, its users and all data.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete tenant…' })).toBeDisabled()
+      expect(screen.getByText('Suspend the tenant first')).toBeInTheDocument()
+    })
+
+    it('enables Delete tenant… once the tenant is Suspended', () => {
+      mockTenant({ ...acme, is_active: false })
+      mockMutations()
+
+      renderAtAcme()
+
+      expect(screen.getByRole('button', { name: 'Delete tenant…' })).toBeEnabled()
+      expect(screen.queryByText('Suspend the tenant first')).not.toBeInTheDocument()
+    })
+
+    it('opens a typed-confirm panel showing the users/modules/domains that are deleted', async () => {
+      mockTenant({ ...acme, is_active: false })
+      mockMutations()
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+
+      expect(screen.getByText('10 users, 2 modules and 2 domains are deleted.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete tenant' })).toBeDisabled()
+    })
+
+    it('enables Delete tenant only once the typed value matches the slug, then calls DeleteTenant and navigates to /tenants', async () => {
+      const deleteTenantMock = vi.fn().mockResolvedValue(undefined)
+      const invalidateTenantsListMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant({ ...acme, is_active: false })
+      mockMutations({ deleteTenant: deleteTenantMock, invalidateTenantsList: invalidateTenantsListMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      const confirmButton = screen.getByRole('button', { name: 'Delete tenant' })
+      const input = screen.getByLabelText('Type acme to confirm')
+
+      await userEvent.type(input, 'wrong')
+      expect(confirmButton).toBeDisabled()
+
+      await userEvent.clear(input)
+      await userEvent.type(input, 'acme')
+      expect(confirmButton).toBeEnabled()
+
+      await userEvent.click(confirmButton)
+
+      expect(deleteTenantMock).toHaveBeenCalledWith({ slug: 'acme', params: { confirm_slug: 'acme' } })
+      await waitFor(() => expect(invalidateTenantsListMock).toHaveBeenCalled())
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/tenants'))
+    })
+
+    it('a Delete that 409s (still active server-side) surfaces the envelope detail and keeps the panel open', async () => {
+      const deleteTenantMock = vi
+        .fn()
+        .mockRejectedValue(new ApiError({ status: 409, code: 'tenant.active', detail: 'Tenant is still active' }))
+      mockTenant({ ...acme, is_active: false })
+      mockMutations({ deleteTenant: deleteTenantMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      await userEvent.type(screen.getByLabelText('Type acme to confirm'), 'acme')
+      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant' }))
+
+      await waitFor(() => expect(screen.getByText("Couldn't delete tenant")).toBeInTheDocument())
+      expect(screen.getByText('Tenant is still active')).toBeInTheDocument()
+      expect(navigateMock).not.toHaveBeenCalledWith('/tenants')
     })
   })
 })

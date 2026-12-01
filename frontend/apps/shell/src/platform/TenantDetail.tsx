@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
+  Alert,
   Badge,
   Button,
   Checkbox,
@@ -9,6 +10,7 @@ import {
   Field,
   Input,
   PageHeader,
+  SidePanel,
   Spinner,
   StatusChip,
   Toast,
@@ -19,9 +21,12 @@ import {
   moduleStatusLabel,
   tenantIsActive,
   useAddDomain,
+  useDeleteTenant,
   useDisableModule,
   useEnableModule,
+  useInvalidateTenantsList,
   useRemoveDomain,
+  useRemoveModuleData,
   useRenameTenant,
   useResumeTenant,
   useSuspendTenant,
@@ -42,9 +47,11 @@ interface ErrorToastState {
 
 /**
  * Tenant detail: breadcrumb, name + status chip, "{slug} · created {date}" subline,
- * Rename / Suspend-Resume actions, plus Domains and Modules sections. An unknown
- * slug makes `useTenant` throw (the shared queryClient's `throwOnError`), which the
- * route's `PlatformErrorBoundary` renders. Delete lands in a later task.
+ * Rename / Suspend-Resume actions, Domains and Modules sections, a per-module typed-confirm
+ * "Remove data" (disabled modules only), and a typed-confirm Delete tenant (enabled only once
+ * suspended — mirrors the server's 409 precondition, which still applies if the client gate is
+ * bypassed). An unknown slug makes `useTenant` throw (the shared queryClient's `throwOnError`),
+ * which the route's `PlatformErrorBoundary` renders.
  *
  * Every mutation on this screen funnels through `handleMutationError`: a 401 routes
  * to login (the platform `ErrorBoundary` only catches *thrown* 401s, not ones caught
@@ -64,6 +71,9 @@ export function TenantDetail() {
   const removeDomain = useRemoveDomain()
   const enableModule = useEnableModule()
   const disableModule = useDisableModule()
+  const deleteTenant = useDeleteTenant()
+  const removeModuleData = useRemoveModuleData()
+  const invalidateTenantsList = useInvalidateTenantsList()
 
   const [renameOpen, setRenameOpen] = useState(false)
   const [name, setName] = useState('')
@@ -74,6 +84,12 @@ export function TenantDetail() {
   const [removingDomain, setRemovingDomain] = useState<string | null>(null)
 
   const [pendingModuleId, setPendingModuleId] = useState<string | null>(null)
+
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirmValue, setDeleteConfirmValue] = useState('')
+
+  const [removeDataTarget, setRemoveDataTarget] = useState<string | null>(null)
+  const [removeDataConfirmValue, setRemoveDataConfirmValue] = useState('')
 
   const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
 
@@ -182,6 +198,39 @@ export function TenantDetail() {
     }
   }
 
+  function openDelete() {
+    setDeleteConfirmValue('')
+    setDeleteOpen(true)
+  }
+
+  async function confirmDelete() {
+    try {
+      await deleteTenant.mutateAsync({ slug, params: { confirm_slug: slug } })
+      await invalidateTenantsList()
+      navigate('/tenants')
+    } catch (error) {
+      // Panel stays open — a 409 (still active) means the server disagreed with the client's gate.
+      handleMutationError(error, "Couldn't delete tenant")
+    }
+  }
+
+  function openRemoveData(moduleId: string) {
+    setRemoveDataConfirmValue('')
+    setRemoveDataTarget(moduleId)
+  }
+
+  async function confirmRemoveData() {
+    if (!removeDataTarget) return
+    try {
+      await removeModuleData.mutateAsync({ slug, moduleId: removeDataTarget, params: { confirm: true } })
+      setRemoveDataTarget(null)
+      await refetch()
+    } catch (error) {
+      // Panel stays open so the user can retry.
+      handleMutationError(error, "Couldn't remove module data")
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6 p-6">
       <PageHeader
@@ -261,28 +310,47 @@ export function TenantDetail() {
                   {moduleStatusLabel(module.status)}
                 </Badge>
               </div>
-              {module.status === 'enabled' ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={pendingModuleId === module.module}
-                  onClick={() => void handleDisableModule(module.module)}
-                >
-                  Disable
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  loading={pendingModuleId === module.module}
-                  onClick={() => void handleEnableModule(module.module)}
-                >
-                  Enable
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                {module.status === 'disabled' && (
+                  <Button variant="secondary" size="sm" onClick={() => openRemoveData(module.module)}>
+                    Remove data…
+                  </Button>
+                )}
+                {module.status === 'enabled' ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={pendingModuleId === module.module}
+                    onClick={() => void handleDisableModule(module.module)}
+                  >
+                    Disable
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    loading={pendingModuleId === module.module}
+                    onClick={() => void handleEnableModule(module.module)}
+                  >
+                    Enable
+                  </Button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       </section>
+
+      <Alert variant="warn" title="Delete tenant">
+        <div className="flex flex-col gap-3">
+          <p>Removes the tenant, its users and all data.</p>
+          <div className="flex items-center gap-3">
+            <Button variant="danger" disabled={active} onClick={openDelete}>
+              Delete tenant…
+            </Button>
+            {active && <span className="text-small">Suspend the tenant first</span>}
+          </div>
+        </div>
+      </Alert>
 
       <Dialog
         open={renameOpen}
@@ -332,6 +400,72 @@ export function TenantDetail() {
           />
         </div>
       </Dialog>
+
+      <SidePanel
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete ${slug}`}
+        onConfirm={() => void confirmDelete()}
+        footer={
+          <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={deleteConfirmValue !== slug}
+              loading={deleteTenant.isPending}
+              onClick={() => void confirmDelete()}
+            >
+              Delete tenant
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Alert variant="warn" title="This can't be undone">
+            {tenant.member_count} users, {tenant.modules.length} modules and {tenant.domains.length} domains are
+            deleted.
+          </Alert>
+          <Field label={`Type ${slug} to confirm`}>
+            <Input value={deleteConfirmValue} onChange={(event) => setDeleteConfirmValue(event.target.value)} />
+          </Field>
+        </div>
+      </SidePanel>
+
+      <SidePanel
+        open={removeDataTarget !== null}
+        onOpenChange={(open) => !open && setRemoveDataTarget(null)}
+        title={removeDataTarget ? `Remove ${removeDataTarget} data` : 'Remove data'}
+        onConfirm={() => void confirmRemoveData()}
+        footer={
+          <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+            <Button variant="secondary" onClick={() => setRemoveDataTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={removeDataConfirmValue !== removeDataTarget}
+              loading={removeModuleData.isPending}
+              onClick={() => void confirmRemoveData()}
+            >
+              Remove data
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Alert variant="warn" title="This can't be undone">
+            This permanently deletes {removeDataTarget}'s data for this tenant.
+          </Alert>
+          <Field label={`Type ${removeDataTarget ?? ''} to confirm`}>
+            <Input
+              value={removeDataConfirmValue}
+              onChange={(event) => setRemoveDataConfirmValue(event.target.value)}
+            />
+          </Field>
+        </div>
+      </SidePanel>
 
       <Toast
         open={errorToast !== null}
