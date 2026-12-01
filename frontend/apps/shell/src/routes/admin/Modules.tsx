@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, Button, DataGrid, DialogFooter, PageHeader, SidePanel, Toast, type DataGridColumn } from '@easybiz/ui'
+import {
+  Badge,
+  Button,
+  DataGrid,
+  DialogFooter,
+  Input,
+  PageHeader,
+  SidePanel,
+  Toast,
+  type DataGridColumn,
+} from '@easybiz/ui'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import {
@@ -40,6 +50,7 @@ export function Modules() {
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<ModuleOut | null>(null)
   const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
+  const [filter, setFilter] = useState('')
 
   const modules = data ?? []
 
@@ -95,6 +106,7 @@ export function Modules() {
         header: 'Module',
         sortable: true,
         sortValue: (module) => module.name,
+        filterValue: (module) => module.name,
         cell: (module) => (
           <div className="flex flex-col">
             <span className="text-ink">{module.name}</span>
@@ -155,11 +167,22 @@ export function Modules() {
     <div className="flex flex-col gap-6 p-6">
       <PageHeader breadcrumb={['Company', 'Modules']} title="Modules" />
 
+      <div className="flex justify-end">
+        <Input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Filter by module"
+          aria-label="Filter modules"
+          className="max-w-xs"
+        />
+      </div>
+
       <DataGrid
         columns={columns}
         rows={modules}
         rowKey={(module) => module.id}
         loading={isLoading}
+        globalFilter={filter}
         emptyLabel="No modules installed"
       />
 

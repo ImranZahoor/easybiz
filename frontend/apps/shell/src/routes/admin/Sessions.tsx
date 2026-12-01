@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, Input, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
@@ -19,6 +19,7 @@ export function Sessions() {
   const [revokingFamily, setRevokingFamily] = useState<string | null>(null)
   const [loggingOutAll, setLoggingOutAll] = useState(false)
   const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
+  const [filter, setFilter] = useState('')
 
   const sessions = data ?? []
 
@@ -62,6 +63,7 @@ export function Sessions() {
         header: 'Device',
         sortable: true,
         sortValue: (session) => session.user_agent || 'Unknown device',
+        filterValue: (session) => session.user_agent || '',
         cell: (session) => (
           <div className="flex flex-col">
             <span className="text-ink">{session.user_agent || 'Unknown device'}</span>
@@ -71,7 +73,13 @@ export function Sessions() {
           </div>
         ),
       },
-      { id: 'ip', header: 'IP', mono: true, cell: (session) => session.ip ?? '—' },
+      {
+        id: 'ip',
+        header: 'IP',
+        mono: true,
+        filterValue: (session) => session.ip ?? '',
+        cell: (session) => session.ip ?? '—',
+      },
       {
         id: 'started',
         header: 'Started',
@@ -110,11 +118,22 @@ export function Sessions() {
         }
       />
 
+      <div className="flex justify-end">
+        <Input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Filter by device or IP"
+          aria-label="Filter sessions"
+          className="max-w-xs"
+        />
+      </div>
+
       <DataGrid
         columns={columns}
         rows={sessions}
         rowKey={(session) => session.family}
         loading={isLoading}
+        globalFilter={filter}
         emptyLabel="No active sessions"
       />
 

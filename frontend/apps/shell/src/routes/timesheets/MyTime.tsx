@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, Input, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { formatHours, formatWorkDate, projectCodeFor, useMyEntries, useProjects, useSubmitEntry } from './entries'
@@ -18,6 +18,7 @@ export function MyTime() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [submittingId, setSubmittingId] = useState<string | null>(null)
+  const [filter, setFilter] = useState('')
 
   const entries = data ?? []
   const projects = projectsData ?? []
@@ -42,6 +43,7 @@ export function MyTime() {
         mono: true,
         sortable: true,
         sortValue: (entry) => projectCodeFor(entry.project_id, projects),
+        filterValue: (entry) => projectCodeFor(entry.project_id, projects),
         cell: (entry) => projectCodeFor(entry.project_id, projects),
       },
       {
@@ -60,7 +62,12 @@ export function MyTime() {
         sortValue: (entry) => Number(entry.hours),
         cell: (entry) => formatHours(entry.hours),
       },
-      { id: 'note', header: 'Note', cell: (entry) => entry.note || '—' },
+      {
+        id: 'note',
+        header: 'Note',
+        filterValue: (entry) => entry.note || '',
+        cell: (entry) => entry.note || '—',
+      },
       {
         id: 'status',
         header: 'Status',
@@ -100,11 +107,22 @@ export function MyTime() {
         }
       />
 
+      <div className="flex justify-end">
+        <Input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Filter by project or note"
+          aria-label="Filter time entries"
+          className="max-w-xs"
+        />
+      </div>
+
       <DataGrid
         columns={columns}
         rows={entries}
         rowKey={(entry) => entry.id}
         loading={isLoading}
+        globalFilter={filter}
         emptyLabel="No time logged yet"
       />
 

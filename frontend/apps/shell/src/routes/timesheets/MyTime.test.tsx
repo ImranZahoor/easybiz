@@ -137,6 +137,21 @@ describe('MyTime', () => {
     expect(within(rows[1]!).getByText('Draft note')).toBeInTheDocument()
   })
 
+  it('narrows rows via the filter input (project or note)', async () => {
+    mockAuth()
+    mockEntries([draftEntry, submittedEntry])
+    mockProjects([project])
+    mockCreateEntry()
+    mockSubmitEntry()
+
+    render(<MyTime />)
+
+    await userEvent.type(screen.getByLabelText('Filter time entries'), 'Submitted note')
+
+    expect(screen.getByText('Submitted note')).toBeInTheDocument()
+    expect(screen.queryByText('Draft note')).not.toBeInTheDocument()
+  })
+
   it('opens the Log time dialog', async () => {
     mockAuth()
     mockEntries([])

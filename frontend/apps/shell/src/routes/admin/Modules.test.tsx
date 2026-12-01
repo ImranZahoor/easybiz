@@ -171,6 +171,22 @@ describe('Modules', () => {
     expect(within(rows[2]!).getByText('Timesheets')).toBeInTheDocument()
   })
 
+  it('narrows rows via the filter input (module name)', async () => {
+    mockAuth()
+    mockModules([timesheets, hr, payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    await userEvent.type(screen.getByLabelText('Filter modules'), 'payroll')
+
+    expect(screen.getByText('Payroll')).toBeInTheDocument()
+    expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
+    expect(screen.queryByText('HR')).not.toBeInTheDocument()
+  })
+
   it('calls the enable mutation for a disabled module', async () => {
     mockAuth()
     mockModules([hr])

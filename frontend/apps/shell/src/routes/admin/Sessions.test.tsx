@@ -132,6 +132,20 @@ describe('Sessions', () => {
     expect(within(rows[1]!).getByText(currentSession.user_agent)).toBeInTheDocument()
   })
 
+  it('narrows rows via the filter input (device or IP)', async () => {
+    mockAuth()
+    mockSessions([currentSession, otherSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    renderSessions()
+
+    await userEvent.type(screen.getByLabelText('Filter sessions'), '198.51.100.9')
+
+    expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
+    expect(screen.queryByText(currentSession.user_agent)).not.toBeInTheDocument()
+  })
+
   it('renders the ip and the formatted "Started" date for a session', () => {
     mockAuth()
     mockSessions([otherSession])
