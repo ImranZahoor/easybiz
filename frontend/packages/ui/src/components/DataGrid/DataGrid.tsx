@@ -43,6 +43,7 @@ export interface DataGridColumn<T> {
 }
 
 export interface DataGridProps<T> {
+  /** Keep this referentially stable (e.g. `useMemo`) — a new identity rebuilds the table's column model. */
   columns: DataGridColumn<T>[]
   rows: T[]
   rowKey: (row: T) => string

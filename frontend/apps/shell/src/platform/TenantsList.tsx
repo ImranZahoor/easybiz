@@ -36,46 +36,50 @@ export function TenantsList() {
     return tenants
   }, [tenants, tab])
 
-  const columns: DataGridColumn<TenantOut>[] = [
-    {
-      id: 'tenant',
-      header: 'Tenant',
-      sortable: true,
-      sortValue: (tenant) => tenant.name,
-      filterValue: (tenant) => `${tenant.name} ${tenant.slug}`,
-      cell: (tenant) => (
-        <div className="flex flex-col">
-          <span className="text-ink">{tenant.name}</span>
-          <span className="font-mono text-small text-muted">{tenant.slug}</span>
-        </div>
-      ),
-    },
-    {
-      id: 'domain',
-      header: 'Primary domain',
-      mono: true,
-      filterValue: (tenant) => primaryDomain(tenant),
-      cell: (tenant) => primaryDomain(tenant),
-    },
-    {
-      id: 'modules',
-      header: 'Modules',
-      align: 'right',
-      cell: (tenant) => tenant.modules.length,
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      cell: (tenant) => <StatusChip status={tenantIsActive(tenant) ? 'active' : 'suspended'} />,
-    },
-    {
-      id: 'created',
-      header: 'Created',
-      sortable: true,
-      sortValue: (tenant) => tenant.created_at,
-      cell: (tenant) => formatPlatformDate(tenant.created_at),
-    },
-  ]
+  // Stable identity (helpers only, no captured state) — DataGrid keeps its column model warm.
+  const columns = useMemo<DataGridColumn<TenantOut>[]>(
+    () => [
+      {
+        id: 'tenant',
+        header: 'Tenant',
+        sortable: true,
+        sortValue: (tenant) => tenant.name,
+        filterValue: (tenant) => `${tenant.name} ${tenant.slug}`,
+        cell: (tenant) => (
+          <div className="flex flex-col">
+            <span className="text-ink">{tenant.name}</span>
+            <span className="font-mono text-small text-muted">{tenant.slug}</span>
+          </div>
+        ),
+      },
+      {
+        id: 'domain',
+        header: 'Primary domain',
+        mono: true,
+        filterValue: (tenant) => primaryDomain(tenant),
+        cell: (tenant) => primaryDomain(tenant),
+      },
+      {
+        id: 'modules',
+        header: 'Modules',
+        align: 'right',
+        cell: (tenant) => tenant.modules.length,
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: (tenant) => <StatusChip status={tenantIsActive(tenant) ? 'active' : 'suspended'} />,
+      },
+      {
+        id: 'created',
+        header: 'Created',
+        sortable: true,
+        sortValue: (tenant) => tenant.created_at,
+        cell: (tenant) => formatPlatformDate(tenant.created_at),
+      },
+    ],
+    [],
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
