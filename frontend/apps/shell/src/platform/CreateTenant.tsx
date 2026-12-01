@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Field, Input, PageHeader, Stepper, type StepperStep } from '@easybiz/ui'
-import { slugError } from './tenants'
+import { Button, Checkbox, EmptyState, Field, Input, PageHeader, Spinner, Stepper, type StepperStep } from '@easybiz/ui'
+import { slugError, useModuleCatalog } from './tenants'
 
 type WizardStep = 'details' | 'domain' | 'modules' | 'review'
 
@@ -22,13 +22,14 @@ const STEPS: StepperStep[] = [
   { key: 'review', label: 'Review' },
 ]
 
-/** Create-tenant wizard: Details -> Domain -> Modules -> Review. Modules/Review land in a later task. */
+/** Create-tenant wizard: Details -> Domain -> Modules -> Review. */
 export function CreateTenant() {
   const navigate = useNavigate()
   const [step, setStep] = useState<WizardStep>('details')
   const [form, setForm] = useState<TenantForm>(EMPTY_FORM)
   // Prefills the domain from the slug only the first time Domain is reached, then leaves it alone.
   const [domainPrefilled, setDomainPrefilled] = useState(false)
+  const { data: catalog, isLoading: catalogLoading } = useModuleCatalog()
 
   const slugMessage = form.slug.length > 0 ? slugError(form.slug) : undefined
   const detailsValid =
@@ -44,6 +45,20 @@ export function CreateTenant() {
     }
     setStep('domain')
   }
+
+  function toggleModule(moduleId: string, selected: boolean) {
+    setForm((prev) => ({
+      ...prev,
+      modules: selected ? [...prev.modules, moduleId] : prev.modules.filter((id) => id !== moduleId),
+    }))
+  }
+
+  /** Stub — Task 3 wires this to the create-tenant mutation. */
+  function handleCreateTenant() {
+    // no-op for now
+  }
+
+  const selectedModuleNames = form.modules.map((id) => catalog?.find((candidate) => candidate.id === id)?.name ?? id)
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -106,8 +121,76 @@ export function CreateTenant() {
         </div>
       )}
 
-      {step === 'modules' && <p className="text-body text-muted">Modules step — next task</p>}
-      {step === 'review' && <p className="text-body text-muted">Review step</p>}
+      {step === 'modules' && (
+        <div className="flex max-w-md flex-col gap-4">
+          {catalogLoading && (
+            <div className="flex items-center gap-2 p-6">
+              <Spinner label="Loading modules" />
+            </div>
+          )}
+          {!catalogLoading && (!catalog || catalog.length === 0) && (
+            <EmptyState title="No modules available" description="There are no installable modules in the catalog." />
+          )}
+          {!catalogLoading && catalog && catalog.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {catalog.map((module) => (
+                <li key={module.id} className="flex flex-col gap-1 rounded-md border border-line p-3">
+                  <Checkbox
+                    label={module.name}
+                    checked={form.modules.includes(module.id)}
+                    onCheckedChange={(checked) => toggleModule(module.id, checked === true)}
+                  />
+                  <span className="pl-6 text-small text-muted">
+                    {module.id}
+                    {module.requires.length > 0 ? ` · requires ${module.requires.join(', ')}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => setStep('domain')}>
+              Back
+            </Button>
+            <Button onClick={() => setStep('review')}>Next</Button>
+          </div>
+        </div>
+      )}
+
+      {step === 'review' && (
+        <div className="flex max-w-md flex-col gap-4">
+          <dl className="flex flex-col gap-3">
+            <div>
+              <dt className="text-small text-muted">Company name</dt>
+              <dd className="text-body text-ink">{form.name}</dd>
+            </div>
+            <div>
+              <dt className="text-small text-muted">Slug</dt>
+              <dd className="text-body text-ink">{form.slug}.easybiz.com</dd>
+            </div>
+            <div>
+              <dt className="text-small text-muted">Owner email</dt>
+              <dd className="text-body text-ink">{form.owner_email}</dd>
+            </div>
+            <div>
+              <dt className="text-small text-muted">Domain</dt>
+              <dd className="text-body text-ink">{form.domain}</dd>
+            </div>
+            <div>
+              <dt className="text-small text-muted">Modules</dt>
+              <dd className="text-body text-ink">
+                {selectedModuleNames.length > 0 ? selectedModuleNames.join(', ') : 'None'}
+              </dd>
+            </div>
+          </dl>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => setStep('modules')}>
+              Back
+            </Button>
+            <Button onClick={handleCreateTenant}>Create tenant</Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
