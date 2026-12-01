@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, DataTable, PageHeader, Toast, type DataTableColumn } from '@easybiz/ui'
+import { Alert, Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
@@ -46,7 +46,7 @@ export function ReviewQueue() {
   const [panelOpen, setPanelOpen] = useState(false)
 
   const entries = data ?? []
-  const viewer = me ? { id: me.id } : null
+  const viewer = useMemo(() => (me ? { id: me.id } : null), [me])
 
   function blockedReasonFor(entry: EntryOut): string | undefined {
     if (deniedIds.has(entry.id)) return 'Over your approval limit'
@@ -135,50 +135,85 @@ export function ReviewQueue() {
   const selectedEntries = entries.filter((entry) => selectedIds.has(entry.id))
   const panelEntry = entries.find((entry) => entry.id === panelEntryId) ?? null
 
-  const columns: DataTableColumn<EntryOut>[] = [
-    // No employee-name lookup is available from `/api/timesheets/entries` — EntryOut only
-    // carries `user_id`. Showing the raw id (mono) rather than inventing a names endpoint.
-    { key: 'employee', header: 'Employee', render: (entry) => <span className="font-mono">{entry.user_id}</span> },
-    { key: 'project', header: 'Project', mono: true, render: (entry) => entry.project_id },
-    { key: 'date', header: 'Date', render: (entry) => formatWorkDate(entry.work_date) },
-    { key: 'hours', header: 'Hours', mono: true, align: 'right', render: (entry) => formatHours(entry.hours) },
-    { key: 'note', header: 'Note', render: (entry) => entry.note || '—' },
-    {
-      key: 'decision',
-      header: 'Decision',
-      render: (entry) => {
-        const reason = blockedReasonFor(entry)
-        const approving = approvingIds.has(entry.id)
-        return (
-          // Stop the action buttons from bubbling to the row click (which opens the panel).
-          <div
-            className="flex items-center justify-end gap-2"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {reason && (
-              <span className={`text-small ${deniedIds.has(entry.id) ? 'text-warn' : 'text-muted'}`}>{reason}</span>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={rejectingId === entry.id}
-              onClick={() => handleReject(entry.id)}
-            >
-              Reject
-            </Button>
-            <Button
-              size="sm"
-              loading={approving}
-              disabled={Boolean(reason)}
-              onClick={() => handleRowApprove(entry.id)}
-            >
-              Approve
-            </Button>
-          </div>
-        )
+  const columns = useMemo<DataGridColumn<EntryOut>[]>(
+    () => [
+      // No employee-name lookup is available from `/api/timesheets/entries` — EntryOut only
+      // carries `user_id`. Showing the raw id (mono) rather than inventing a names endpoint.
+      {
+        id: 'employee',
+        header: 'Employee',
+        cell: (entry) => <span className="font-mono">{entry.user_id}</span>,
+        sortable: true,
+        sortValue: (entry) => entry.user_id,
+        filterValue: (entry) => entry.user_id,
       },
-    },
-  ]
+      {
+        id: 'project',
+        header: 'Project',
+        mono: true,
+        cell: (entry) => entry.project_id,
+        filterValue: (entry) => entry.project_id,
+      },
+      {
+        id: 'date',
+        header: 'Date',
+        cell: (entry) => formatWorkDate(entry.work_date),
+        sortable: true,
+        sortValue: (entry) => entry.work_date,
+      },
+      {
+        id: 'hours',
+        header: 'Hours',
+        mono: true,
+        align: 'right',
+        cell: (entry) => formatHours(entry.hours),
+        sortable: true,
+        sortValue: (entry) => Number(entry.hours),
+      },
+      {
+        id: 'note',
+        header: 'Note',
+        cell: (entry) => entry.note || '—',
+        filterValue: (entry) => entry.note ?? '',
+      },
+      {
+        id: 'decision',
+        header: 'Decision',
+        cell: (entry) => {
+          const reason = blockedReasonFor(entry)
+          const approving = approvingIds.has(entry.id)
+          return (
+            // Stop the action buttons from bubbling to the row click (which opens the panel).
+            <div
+              className="flex items-center justify-end gap-2"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {reason && (
+                <span className={`text-small ${deniedIds.has(entry.id) ? 'text-warn' : 'text-muted'}`}>{reason}</span>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={rejectingId === entry.id}
+                onClick={() => handleReject(entry.id)}
+              >
+                Reject
+              </Button>
+              <Button
+                size="sm"
+                loading={approving}
+                disabled={Boolean(reason)}
+                onClick={() => handleRowApprove(entry.id)}
+              >
+                Approve
+              </Button>
+            </div>
+          )
+        },
+      },
+    ],
+    [viewer, deniedIds, approvingIds, rejectingId],
+  )
 
   const dateRange = formatWorkDateRange(entries)
 
@@ -197,23 +232,7 @@ export function ReviewQueue() {
         another approver.
       </Alert>
 
-      {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between rounded-md border border-line bg-surface-subtle px-3 py-2">
-          <p className="text-body text-ink">
-            {selectedIds.size} selected · {sumHours(selectedEntries).toFixed(1)} h
-          </p>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
-              Clear
-            </Button>
-            <Button size="sm" loading={bulkApproving} onClick={handleApproveSelected}>
-              Approve selected
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <DataTable
+      <DataGrid
         columns={columns}
         rows={entries}
         rowKey={(entry) => entry.id}
@@ -221,8 +240,20 @@ export function ReviewQueue() {
         selectedKeys={selectedIds}
         onSelectionChange={handleSelectionChange}
         onRowClick={(entry) => openPanel(entry.id)}
+        searchPlaceholder="Filter by employee, project, note"
         loading={isLoading}
         emptyLabel="Nothing is waiting for your review"
+        bulkActions={
+          <>
+            <span className="text-body">· {sumHours(selectedEntries).toFixed(1)} h</span>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
+              Clear
+            </Button>
+            <Button size="sm" loading={bulkApproving} onClick={handleApproveSelected}>
+              Approve selected
+            </Button>
+          </>
+        }
       />
 
       <EntryPanel

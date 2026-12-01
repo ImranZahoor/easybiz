@@ -59,6 +59,18 @@ export function DataGridSection() {
       title="DataGrid"
       description="TanStack-backed dense table: numeric-aware sorting, global filter, selection with bulk-action toolbar."
     >
+      <Example label="Built-in toolbar · search + actions">
+        <div className="w-[32rem] max-w-full">
+          <DataGrid
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.id}
+            searchPlaceholder="Search entries…"
+            actions={<Button size="sm">New entry</Button>}
+            initialSort={{ id: 'hours', desc: true }}
+          />
+        </div>
+      </Example>
       <Example label="Sortable · filterable · selectable">
         <div className="w-[32rem] max-w-full space-y-2">
           <Input

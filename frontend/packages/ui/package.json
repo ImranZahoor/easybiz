@@ -10,7 +10,11 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./testing": {
+      "types": "./src/testing/virtualizerStub.ts",
+      "default": "./src/testing/virtualizerStub.ts"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

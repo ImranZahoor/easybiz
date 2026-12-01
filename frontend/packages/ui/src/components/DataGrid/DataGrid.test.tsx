@@ -1,27 +1,16 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataGrid, type DataGridColumn } from './DataGrid'
+import { setupVirtualizerStub } from '../../testing/virtualizerStub'
 
-// jsdom has no layout, so the virtualizer measures everything as 0 and (with dynamic row
-// measurement) loops forever. Stub the getters it reads: clientHeight/clientWidth give the
-// scroll element a deterministic 400px viewport; offsetHeight makes each measured row report
-// the 32px estimate, so measurement converges immediately and the window stays small + fixed.
 const ROW_PX = 32
 const VIEWPORT_PX = 400
-let spies: ReturnType<typeof vi.spyOn>[]
 
-beforeEach(() => {
-  spies = [
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(VIEWPORT_PX),
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW_PX),
-  ]
-})
+setupVirtualizerStub(VIEWPORT_PX, 800, ROW_PX)
 
 afterEach(() => {
-  for (const spy of spies) spy.mockRestore()
   cleanup()
 })
 
@@ -109,6 +98,22 @@ describe('DataGrid', () => {
     expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
   })
 
+  it('shows a neutral sort affordance on a sortable-but-unsorted column and none on a non-sortable one', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+
+    // Sortable + unsorted → the dim ⇅ affordance, not an active arrow.
+    const nameHeader = screen.getByRole('button', { name: /Name/ })
+    expect(nameHeader).toHaveTextContent('⇅')
+    expect(nameHeader).not.toHaveTextContent('▲')
+    expect(nameHeader).not.toHaveTextContent('▼')
+
+    // Non-sortable column carries no affordance glyph at all.
+    const noteHeader = screen.getByRole('columnheader', { name: 'Note' })
+    expect(noteHeader).not.toHaveTextContent('⇅')
+    expect(noteHeader).not.toHaveTextContent('▲')
+    expect(noteHeader).not.toHaveTextContent('▼')
+  })
+
   it('narrows rows by any filterValue via the controlled globalFilter (case-insensitive)', () => {
     const { rerender } = render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="amy" />)
     expect(screen.getByText('Amy')).toBeInTheDocument()
@@ -123,6 +128,61 @@ describe('DataGrid', () => {
     rerender(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="100" />)
     expect(screen.getByText('Zoe')).toBeInTheDocument()
     expect(screen.queryByText('Amy')).not.toBeInTheDocument()
+  })
+
+  it('renders a toolbar search (when searchPlaceholder is set) that DataGrid owns and uses to narrow rows', async () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} searchPlaceholder="Search…" />)
+    const search = screen.getByRole('searchbox', { name: 'Search…' })
+    expect(bodyRows()).toHaveLength(2)
+
+    await userEvent.type(search, 'amy')
+    expect(search).toHaveValue('amy') // DataGrid owns the value.
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+  })
+
+  it('renders the filters and actions slots in the toolbar', () => {
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        filters={<button>All</button>}
+        actions={<button>New entry</button>}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New entry' })).toBeInTheDocument()
+  })
+
+  it('renders no toolbar row when none of searchPlaceholder/filters/actions is set', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('swaps the toolbar for the ink selection bar while rows are selected', async () => {
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        selectable
+        searchPlaceholder="Search…"
+        actions={<button>New entry</button>}
+        bulkActions={<button>Archive</button>}
+      />,
+    )
+    // Nothing selected → the normal toolbar (search + actions) is shown.
+    expect(screen.getByRole('searchbox', { name: 'Search…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New entry' })).toBeInTheDocument()
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument()
+
+    // Select a row → the ink bar replaces the toolbar; search + actions are hidden.
+    await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New entry' })).not.toBeInTheDocument()
   })
 
   it('reports the selected rows and shows the bulk-action toolbar', async () => {

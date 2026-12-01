@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type ProjectOut } from '@easybiz/api-client'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Projects } from './Projects'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useCreateProject, useProjects } from './entries'
@@ -22,6 +23,12 @@ vi.mock('./entries', async () => {
 })
 
 const project: ProjectOut = { id: 'proj-1', code: 'OPS-2026', name: 'Operations 2026', is_active: true }
+const projectAlpha: ProjectOut = { id: 'proj-2', code: 'ABC-2025', name: 'Alpha Initiative', is_active: false }
+
+function dataRows() {
+  // Drop the header row; return the remaining (data) rows.
+  return screen.getAllByRole('row').slice(1)
+}
 
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
@@ -51,6 +58,8 @@ function mockCreateProject(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
+setupVirtualizerStub()
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -66,6 +75,37 @@ describe('Projects', () => {
 
     expect(screen.getByText('OPS-2026')).toBeInTheDocument()
     expect(screen.getByText('Operations 2026')).toBeInTheDocument()
+  })
+
+  it('exposes sortable Code/Name/Status headers and reorders rows on click', async () => {
+    mockAuth()
+    // Insertion order is OPS-2026 then ABC-2025; an ascending Code sort must reorder them.
+    mockProjects([project, projectAlpha])
+    mockCreateProject()
+
+    render(<Projects />)
+
+    const codeHeader = screen.getByRole('button', { name: /Code/ })
+    expect(screen.getByRole('button', { name: /Name/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
+
+    await userEvent.click(codeHeader)
+    const rows = dataRows()
+    expect(within(rows[0]!).getByText('ABC-2025')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('OPS-2026')).toBeInTheDocument()
+  })
+
+  it('narrows rows via the filter input (globalFilter)', async () => {
+    mockAuth()
+    mockProjects([project, projectAlpha])
+    mockCreateProject()
+
+    render(<Projects />)
+
+    await userEvent.type(screen.getByPlaceholderText('Filter by code or name'), 'alpha')
+
+    expect(screen.getByText('Alpha Initiative')).toBeInTheDocument()
+    expect(screen.queryByText('Operations 2026')).not.toBeInTheDocument()
   })
 
   it('submits a valid Add project form, uppercasing the code, and calls CreateProject', async () => {

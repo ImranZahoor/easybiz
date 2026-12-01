@@ -58,12 +58,6 @@ export {
 } from './components/NotificationPanel/NotificationPanel'
 export { Choice, type ChoiceProps, type ChoiceOption } from './components/Choice/Choice'
 
-export {
-  DataTable,
-  type DataTableProps,
-  type DataTableColumn,
-  type DataTableSort,
-} from './components/DataTable/DataTable'
 export { DataGrid, type DataGridProps, type DataGridColumn } from './components/DataGrid/DataGrid'
 export {
   DetailList,

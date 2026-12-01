@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Modules } from './Modules'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useDisableModule, useEnableModule, useModules, useRemoveModuleData } from './moduleCatalog'
@@ -124,6 +125,8 @@ function renderModules() {
   )
 }
 
+setupVirtualizerStub()
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -145,6 +148,43 @@ describe('Modules', () => {
     expect(screen.getByText('Disabled')).toBeInTheDocument()
     expect(screen.getByText('Payroll')).toBeInTheDocument()
     expect(screen.getByText('Available')).toBeInTheDocument()
+  })
+
+  it('exposes sortable Module/Status headers and reorders rows by name on click', async () => {
+    mockAuth()
+    // Insertion order is Timesheets, HR, Payroll; an ascending name sort must reorder them.
+    mockModules([timesheets, hr, payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
+    const nameHeader = screen.getByRole('button', { name: /Module/ })
+
+    // Ascending by name → "HR" < "Payroll" < "Timesheets".
+    await userEvent.click(nameHeader)
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(within(rows[0]!).getByText('HR')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('Payroll')).toBeInTheDocument()
+    expect(within(rows[2]!).getByText('Timesheets')).toBeInTheDocument()
+  })
+
+  it('narrows rows via the filter input (module name)', async () => {
+    mockAuth()
+    mockModules([timesheets, hr, payroll])
+    mockEnable()
+    mockDisable()
+    mockRemoveData()
+
+    renderModules()
+
+    await userEvent.type(screen.getByPlaceholderText('Filter by module'), 'payroll')
+
+    expect(screen.getByText('Payroll')).toBeInTheDocument()
+    expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
+    expect(screen.queryByText('HR')).not.toBeInTheDocument()
   })
 
   it('calls the enable mutation for a disabled module', async () => {

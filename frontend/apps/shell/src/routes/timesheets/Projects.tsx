@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, DataTable, PageHeader, type DataTableColumn } from '@easybiz/ui'
+import { useMemo, useState } from 'react'
+import { Button, DataGrid, PageHeader, type DataGridColumn } from '@easybiz/ui'
 import type { ProjectOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { NewProjectDialog } from './NewProjectDialog'
@@ -12,37 +12,55 @@ export function Projects() {
 
   const projects = data ?? []
 
-  const columns: DataTableColumn<ProjectOut>[] = [
-    { key: 'code', header: 'Code', mono: true, render: (project) => project.code },
-    { key: 'name', header: 'Name', render: (project) => project.name },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (project) => (
-        <span className={project.is_active ? 'text-ink' : 'text-muted'}>
-          {project.is_active ? 'Active' : 'Inactive'}
-        </span>
-      ),
-    },
-  ]
+  const columns = useMemo<DataGridColumn<ProjectOut>[]>(
+    () => [
+      {
+        id: 'code',
+        header: 'Code',
+        mono: true,
+        sortable: true,
+        sortValue: (project) => project.code,
+        filterValue: (project) => project.code,
+        cell: (project) => project.code,
+      },
+      {
+        id: 'name',
+        header: 'Name',
+        sortable: true,
+        sortValue: (project) => project.name,
+        filterValue: (project) => project.name,
+        cell: (project) => project.name,
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        sortable: true,
+        sortValue: (project) => (project.is_active ? 'Active' : 'Inactive'),
+        cell: (project) => (
+          <span className={project.is_active ? 'text-ink' : 'text-muted'}>
+            {project.is_active ? 'Active' : 'Inactive'}
+          </span>
+        ),
+      },
+    ],
+    [],
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Timesheets', 'Projects']}
-        title="Projects"
+      <PageHeader breadcrumb={['Timesheets', 'Projects']} title="Projects" />
+
+      <DataGrid
+        columns={columns}
+        rows={projects}
+        rowKey={(project) => project.id}
+        loading={isLoading}
+        searchPlaceholder="Filter by code or name"
         actions={
           <Can permission="timesheets.project.manage">
             <Button onClick={() => setDialogOpen(true)}>Add project</Button>
           </Can>
         }
-      />
-
-      <DataTable
-        columns={columns}
-        rows={projects}
-        rowKey={(project) => project.id}
-        loading={isLoading}
         emptyLabel="No projects yet"
       />
 

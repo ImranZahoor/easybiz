@@ -8,7 +8,6 @@ import { CheckboxSection } from './sections/CheckboxSection'
 import { ChoiceSection } from './sections/ChoiceSection'
 import { CommandPaletteSection } from './sections/CommandPaletteSection'
 import { DataGridSection } from './sections/DataGridSection'
-import { DataTableSection } from './sections/DataTableSection'
 import { DetailListSection } from './sections/DetailListSection'
 import { DialogSection } from './sections/DialogSection'
 import { EmptyStateSection } from './sections/EmptyStateSection'
@@ -67,7 +66,6 @@ function Showcase() {
       <TabsSection />
       <PaginationSection />
       <FilterBarSection />
-      <DataTableSection />
       <DataGridSection />
       <DetailListSection />
       <PermissionMatrixSection />

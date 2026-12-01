@@ -1,22 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { OverviewOut, TenantOut } from '@easybiz/api-client'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { TenantsList } from './TenantsList'
 import { useTenantOverview, useTenants } from './tenants'
 
-// jsdom has no layout, so DataGrid's virtualizer measures everything as 0 — same stub as
-// DataGrid.test.tsx: a fixed viewport + row height so the virtual window is small and stable.
-let spies: ReturnType<typeof vi.spyOn>[]
-
-beforeEach(() => {
-  spies = [
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400),
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32),
-  ]
-})
+setupVirtualizerStub()
 
 const navigateMock = vi.fn()
 
@@ -89,7 +80,6 @@ function mockOverview(data: OverviewOut) {
 }
 
 afterEach(() => {
-  for (const spy of spies) spy.mockRestore()
   cleanup()
   vi.clearAllMocks()
 })

@@ -16,6 +16,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { Input } from '../Input/Input'
 import { Skeleton } from '../Skeleton/Skeleton'
 
 declare module '@tanstack/react-table' {
@@ -50,8 +51,16 @@ export interface DataGridProps<T> {
   loading?: boolean
   emptyLabel?: string
   onRowClick?: (row: T) => void
-  /** Controlled search string — the screen owns the input. */
+  /** Controlled search string — the screen owns the input. Overrides the internal toolbar search. */
   globalFilter?: string
+  /** Pair with `globalFilter` to receive edits from the toolbar search input. */
+  onGlobalFilterChange?: (value: string) => void
+  /** When set, DataGrid renders a compact toolbar search input and owns the filter state itself. */
+  searchPlaceholder?: string
+  /** Left toolbar slot — tabs / status filters. */
+  filters?: ReactNode
+  /** Right toolbar slot — primary table actions. */
+  actions?: ReactNode
   selectable?: boolean
   selectedKeys?: Set<string>
   onSelectionChange?: (rows: T[]) => void
@@ -79,7 +88,11 @@ export function DataGrid<T>({
   loading = false,
   emptyLabel = 'No records',
   onRowClick,
-  globalFilter = '',
+  globalFilter,
+  onGlobalFilterChange,
+  searchPlaceholder,
+  filters,
+  actions,
   selectable = false,
   selectedKeys,
   onSelectionChange,
@@ -91,6 +104,14 @@ export function DataGrid<T>({
     initialSort ? [{ id: initialSort.id, desc: initialSort.desc }] : [],
   )
   const [internalSelection, setInternalSelection] = useState<RowSelectionState>({})
+  const [internalFilter, setInternalFilter] = useState('')
+
+  // Controlled `globalFilter` wins; otherwise DataGrid owns the filter for its toolbar search.
+  const resolvedFilter = globalFilter ?? internalFilter
+  function handleFilterChange(value: string) {
+    if (onGlobalFilterChange) onGlobalFilterChange(value)
+    else setInternalFilter(value)
+  }
 
   const isControlledSelection = selectedKeys !== undefined
   const rowSelection = useMemo<RowSelectionState>(() => {
@@ -176,9 +197,11 @@ export function DataGrid<T>({
               )}
             >
               <span>{column.header}</span>
-              {tsColumn.getIsSorted() && (
-                <span aria-hidden="true">{tsColumn.getIsSorted() === 'asc' ? '▲' : '▼'}</span>
-              )}
+              {/* Active ink arrow when sorted; otherwise a dim neutral ⇅ so the column reads as
+                  sortable. Decorative — the <button> already conveys sortability to AT. */}
+              <span aria-hidden="true" className={tsColumn.getIsSorted() ? undefined : 'opacity-40'}>
+                {tsColumn.getIsSorted() === 'asc' ? '▲' : tsColumn.getIsSorted() === 'desc' ? '▼' : '⇅'}
+              </span>
             </button>
           ) : (
             <span className="text-label font-bold uppercase text-muted">{column.header}</span>
@@ -198,7 +221,7 @@ export function DataGrid<T>({
   const table = useReactTable<T>({
     data: rows,
     columns: columnDefs,
-    state: { sorting, rowSelection, globalFilter },
+    state: { sorting, rowSelection, globalFilter: resolvedFilter },
     getRowId: (row) => rowKey(row),
     enableRowSelection: selectable,
     enableSortingRemoval: false,
@@ -233,14 +256,35 @@ export function DataGrid<T>({
       ? rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1]!.end
       : 0
 
+  const hasToolbar = searchPlaceholder !== undefined || filters !== undefined || actions !== undefined
+
   return (
     <div className={cn('w-full', className)}>
-      {selectedCount > 0 && (
+      {/* One bar at a time in the same slot: the ink selection bar while rows are selected,
+          otherwise the normal filters/search/actions toolbar. */}
+      {selectedCount > 0 ? (
         <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-ink px-3 py-2 text-on-ink">
           <p className="text-body font-medium">{selectedCount} selected</p>
           {bulkActions && <div className="flex items-center gap-2">{bulkActions}</div>}
         </div>
-      )}
+      ) : hasToolbar ? (
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {filters}
+            {searchPlaceholder !== undefined && (
+              <Input
+                type="search"
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                value={resolvedFilter}
+                onChange={(event) => handleFilterChange(event.target.value)}
+                className="h-[var(--size-control-sm)] w-56"
+              />
+            )}
+          </div>
+          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        </div>
+      ) : null}
       <div ref={scrollRef} className="max-h-[32rem] w-full overflow-auto">
         <table className="w-full border-collapse text-body">
           <thead className="sticky top-0 z-10 bg-surface">
