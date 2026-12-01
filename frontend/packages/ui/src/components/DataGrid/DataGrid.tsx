@@ -62,7 +62,7 @@ export interface DataGridProps<T> {
 
 const SELECT_COLUMN_ID = '__select__'
 const SKELETON_ROW_COUNT = 4
-/** Matches the `--size-row-min` 32px token; seeds the virtualizer's row-height estimate. */
+/** Initial virtualizer row-height estimate; keep in sync with theme.css `--size-row-min`. */
 const ROW_HEIGHT = 32
 
 /**
@@ -119,8 +119,7 @@ export function DataGrid<T>({
         enableSorting: false,
         enableGlobalFilter: false,
         header: ({ table }) => {
-          // Select-all operates over the filtered-visible rows only, so with an active
-          // globalFilter it selects exactly what the user sees (never hidden rows).
+          // Select-all toggles only the filtered-visible rows, never filter-hidden ones.
           const filtered = table.getFilteredRowModel().rows
           const selectedCount = filtered.filter((row) => row.getIsSelected()).length
           const allSelected = filtered.length > 0 && selectedCount === filtered.length
@@ -218,8 +217,7 @@ export function DataGrid<T>({
   const selectedCount = Object.values(rowSelection).filter(Boolean).length
   const colSpan = columnDefs.length
 
-  // Virtualize over the FILTERED + SORTED row model so only the visible window (plus overscan)
-  // is in the DOM; sort/filter run across the full dataset upstream of this.
+  // Virtualize the FILTERED + SORTED row model; sort/filter run over the full dataset upstream.
   const scrollRef = useRef<HTMLDivElement>(null)
   const rowVirtualizer = useVirtualizer({
     count: modelRows.length,
@@ -298,6 +296,8 @@ export function DataGrid<T>({
                   <tr
                     key={row.id}
                     data-testid="datagrid-row"
+                    data-index={virtualRow.index}
+                    ref={rowVirtualizer.measureElement}
                     data-selected={selected || undefined}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     // Keyboard operability (WCAG 2.1.1): a clickable row is Tab-reachable and

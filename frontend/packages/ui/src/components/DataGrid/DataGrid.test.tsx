@@ -1,23 +1,27 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataGrid, type DataGridColumn } from './DataGrid'
 
-// jsdom has no layout, so the virtualizer's scroll element measures 0 and renders no rows.
-// TanStack Virtual sizes its viewport from clientHeight/clientWidth (read synchronously on
-// mount), so stub those getters to a deterministic 400px viewport → a fixed, small window.
-let heightSpy: ReturnType<typeof vi.spyOn>
-let widthSpy: ReturnType<typeof vi.spyOn>
+// jsdom has no layout, so the virtualizer measures everything as 0 and (with dynamic row
+// measurement) loops forever. Stub the getters it reads: clientHeight/clientWidth give the
+// scroll element a deterministic 400px viewport; offsetHeight makes each measured row report
+// the 32px estimate, so measurement converges immediately and the window stays small + fixed.
+const ROW_PX = 32
+const VIEWPORT_PX = 400
+let spies: ReturnType<typeof vi.spyOn>[]
 
 beforeEach(() => {
-  heightSpy = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
-  widthSpy = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800)
+  spies = [
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(VIEWPORT_PX),
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW_PX),
+  ]
 })
 
 afterEach(() => {
-  heightSpy.mockRestore()
-  widthSpy.mockRestore()
+  for (const spy of spies) spy.mockRestore()
   cleanup()
 })
 
@@ -224,6 +228,27 @@ describe('DataGrid', () => {
       // proving the sort ran over all 5k rows rather than only the visible window.
       await userEvent.click(screen.getByRole('button', { name: /Amount/ }))
       expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 4999')).toBeInTheDocument()
+    })
+
+    it('keeps a row selected after it scrolls out of the rendered window', async () => {
+      const onSelectionChange = vi.fn()
+      render(
+        <DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} selectable onSelectionChange={onSelectionChange} />,
+      )
+      // Select row 0 (Name 0) while it is in the initial window; checkbox[0] is select-all.
+      await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+      expect(onSelectionChange).toHaveBeenLastCalledWith([bigRows[0]])
+      expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+
+      // Scroll far down so the virtualizer drops row 0 from the DOM.
+      const scroller = screen.getByRole('table').parentElement as HTMLElement
+      fireEvent.scroll(scroller, { target: { scrollTop: ROW_PX * 400 } })
+      expect(screen.queryByText('Name 0')).not.toBeInTheDocument()
+
+      // Selection is keyed by row id over the full model, so it survives the unmount:
+      // the toolbar count holds and no spurious deselect was emitted.
+      expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+      expect(onSelectionChange).toHaveBeenLastCalledWith([bigRows[0]])
     })
   })
 
