@@ -98,6 +98,22 @@ describe('DataGrid', () => {
     expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
   })
 
+  it('shows a neutral sort affordance on a sortable-but-unsorted column and none on a non-sortable one', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+
+    // Sortable + unsorted → the dim ⇅ affordance, not an active arrow.
+    const nameHeader = screen.getByRole('button', { name: /Name/ })
+    expect(nameHeader).toHaveTextContent('⇅')
+    expect(nameHeader).not.toHaveTextContent('▲')
+    expect(nameHeader).not.toHaveTextContent('▼')
+
+    // Non-sortable column carries no affordance glyph at all.
+    const noteHeader = screen.getByRole('columnheader', { name: 'Note' })
+    expect(noteHeader).not.toHaveTextContent('⇅')
+    expect(noteHeader).not.toHaveTextContent('▲')
+    expect(noteHeader).not.toHaveTextContent('▼')
+  })
+
   it('narrows rows by any filterValue via the controlled globalFilter (case-insensitive)', () => {
     const { rerender } = render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="amy" />)
     expect(screen.getByText('Amy')).toBeInTheDocument()

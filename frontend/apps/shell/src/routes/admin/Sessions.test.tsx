@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
@@ -111,6 +111,25 @@ describe('Sessions', () => {
     expect(screen.getByText(currentSession.user_agent)).toBeInTheDocument()
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
     expect(screen.getByText('This device')).toBeInTheDocument()
+  })
+
+  it('exposes sortable Device/Started headers and reorders rows by Started on click', async () => {
+    mockAuth()
+    // Insertion order is current (created 2026-11-23) then other (created 2026-11-20).
+    mockSessions([currentSession, otherSession])
+    mockDeleteSession()
+    mockLogoutAll()
+
+    renderSessions()
+
+    expect(screen.getByRole('button', { name: /Device/ })).toBeInTheDocument()
+    const startedHeader = screen.getByRole('button', { name: /Started/ })
+
+    // Ascending by Started → the older session (other, 2026-11-20) surfaces first.
+    await userEvent.click(startedHeader)
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(within(rows[0]!).getByText(otherSession.user_agent)).toBeInTheDocument()
+    expect(within(rows[1]!).getByText(currentSession.user_agent)).toBeInTheDocument()
   })
 
   it('renders the ip and the formatted "Started" date for a session', () => {

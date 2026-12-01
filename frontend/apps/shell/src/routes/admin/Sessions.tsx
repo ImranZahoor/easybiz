@@ -60,6 +60,8 @@ export function Sessions() {
       {
         id: 'device',
         header: 'Device',
+        sortable: true,
+        sortValue: (session) => session.user_agent || 'Unknown device',
         cell: (session) => (
           <div className="flex flex-col">
             <span className="text-ink">{session.user_agent || 'Unknown device'}</span>
@@ -70,7 +72,13 @@ export function Sessions() {
         ),
       },
       { id: 'ip', header: 'IP', mono: true, cell: (session) => session.ip ?? '—' },
-      { id: 'started', header: 'Started', cell: (session) => formatSessionDate(session.created_at) },
+      {
+        id: 'started',
+        header: 'Started',
+        sortable: true,
+        sortValue: (session) => session.created_at,
+        cell: (session) => formatSessionDate(session.created_at),
+      },
       {
         id: 'actions',
         header: '',

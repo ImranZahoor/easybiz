@@ -176,9 +176,11 @@ export function DataGrid<T>({
               )}
             >
               <span>{column.header}</span>
-              {tsColumn.getIsSorted() && (
-                <span aria-hidden="true">{tsColumn.getIsSorted() === 'asc' ? '▲' : '▼'}</span>
-              )}
+              {/* Active ink arrow when sorted; otherwise a dim neutral ⇅ so the column reads as
+                  sortable. Decorative — the <button> already conveys sortability to AT. */}
+              <span aria-hidden="true" className={tsColumn.getIsSorted() ? undefined : 'opacity-40'}>
+                {tsColumn.getIsSorted() === 'asc' ? '▲' : tsColumn.getIsSorted() === 'desc' ? '▼' : '⇅'}
+              </span>
             </button>
           ) : (
             <span className="text-label font-bold uppercase text-muted">{column.header}</span>

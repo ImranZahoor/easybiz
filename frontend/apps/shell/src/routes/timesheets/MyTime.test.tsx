@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EntryOut, ProjectOut } from '@easybiz/api-client'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
@@ -112,6 +112,29 @@ describe('MyTime', () => {
 
     expect(screen.getByText('Draft note')).toBeInTheDocument()
     expect(screen.getByText('Submitted note')).toBeInTheDocument()
+  })
+
+  it('exposes sortable headers and reorders rows by Hours (numeric) on click', async () => {
+    mockAuth()
+    // Insertion order is draft (3.0 h) then submitted (7.5 h).
+    mockEntries([draftEntry, submittedEntry])
+    mockProjects([project])
+    mockCreateEntry()
+    mockSubmitEntry()
+
+    render(<MyTime />)
+
+    expect(screen.getByRole('button', { name: /Project/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Date/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Status/ })).toBeInTheDocument()
+    const hoursHeader = screen.getByRole('button', { name: /Hours/ })
+
+    // Descending by hours → 7.5 (submitted) surfaces above 3.0 (draft): asc then desc.
+    await userEvent.click(hoursHeader)
+    await userEvent.click(hoursHeader)
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(within(rows[0]!).getByText('Submitted note')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('Draft note')).toBeInTheDocument()
   })
 
   it('opens the Log time dialog', async () => {

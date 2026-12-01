@@ -129,6 +129,26 @@ describe('ReviewQueue', () => {
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
   })
 
+  it('narrows rows via the filter input (globalFilter over employee/project/note)', async () => {
+    mockAuth()
+    mockEntries([entryA, entryB])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    // Matches entryB's note; entryA drops out.
+    await userEvent.type(screen.getByLabelText('Filter entries'), 'pipeline')
+    expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
+    expect(screen.queryByText('Worked on the release')).not.toBeInTheDocument()
+
+    // Also matches on the employee (user_id) column.
+    await userEvent.clear(screen.getByLabelText('Filter entries'))
+    await userEvent.type(screen.getByLabelText('Filter entries'), 'user-a')
+    expect(screen.getByText('Worked on the release')).toBeInTheDocument()
+    expect(screen.queryByText('Fixed the pipeline')).not.toBeInTheDocument()
+  })
+
   it('disables Approve on the viewer own row', () => {
     mockAuth()
     mockEntries([ownEntry, entryA])
