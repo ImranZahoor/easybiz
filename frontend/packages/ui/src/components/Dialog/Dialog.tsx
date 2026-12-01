@@ -83,6 +83,8 @@ export interface DialogFooterProps {
   onPrimary: () => void
   primaryVariant?: ButtonVariant
   primaryLoading?: boolean
+  /** Disables the primary action — e.g. a type-to-confirm gate not yet satisfied. */
+  primaryDisabled?: boolean
 }
 
 /**
@@ -97,13 +99,14 @@ export function DialogFooter({
   onPrimary,
   primaryVariant = 'primary',
   primaryLoading = false,
+  primaryDisabled = false,
 }: DialogFooterProps) {
   return (
     <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
       <Button variant="secondary" onClick={onCancel}>
         {cancelLabel}
       </Button>
-      <Button variant={primaryVariant} loading={primaryLoading} onClick={onPrimary}>
+      <Button variant={primaryVariant} loading={primaryLoading} disabled={primaryDisabled} onClick={onPrimary}>
         {primaryLabel}
       </Button>
     </div>

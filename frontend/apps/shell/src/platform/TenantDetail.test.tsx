@@ -396,6 +396,21 @@ describe('TenantDetail', () => {
       })
       await waitFor(() => expect(refetchMock).toHaveBeenCalled())
     })
+
+    it('Ctrl+Enter with an empty input does NOT remove module data (confirm gate holds)', async () => {
+      const removeModuleDataMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant(acmeWithDisabledModule)
+      mockMutations({ removeModuleData: removeModuleDataMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Remove data…' }))
+      const input = screen.getByLabelText('Type inventory to confirm')
+      input.focus()
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(removeModuleDataMock).not.toHaveBeenCalled()
+    })
   })
 
   describe('Delete tenant', () => {
@@ -473,6 +488,22 @@ describe('TenantDetail', () => {
 
       await waitFor(() => expect(screen.getByText("Couldn't delete tenant")).toBeInTheDocument())
       expect(screen.getByText('Tenant is still active')).toBeInTheDocument()
+      expect(navigateMock).not.toHaveBeenCalledWith('/tenants')
+    })
+
+    it('Ctrl+Enter with an empty input does NOT delete the tenant (confirm gate holds)', async () => {
+      const deleteTenantMock = vi.fn().mockResolvedValue(undefined)
+      mockTenant({ ...acme, is_active: false })
+      mockMutations({ deleteTenant: deleteTenantMock })
+
+      renderAtAcme()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      const input = screen.getByLabelText('Type acme to confirm')
+      input.focus()
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(deleteTenantMock).not.toHaveBeenCalled()
       expect(navigateMock).not.toHaveBeenCalledWith('/tenants')
     })
   })

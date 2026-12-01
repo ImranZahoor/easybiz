@@ -45,21 +45,7 @@ interface ErrorToastState {
   description?: string
 }
 
-/**
- * Tenant detail: breadcrumb, name + status chip, "{slug} · created {date}" subline,
- * Rename / Suspend-Resume actions, Domains and Modules sections, a per-module typed-confirm
- * "Remove data" (disabled modules only), and a typed-confirm Delete tenant (enabled only once
- * suspended — mirrors the server's 409 precondition, which still applies if the client gate is
- * bypassed). An unknown slug makes `useTenant` throw (the shared queryClient's `throwOnError`),
- * which the route's `PlatformErrorBoundary` renders.
- *
- * Every mutation on this screen funnels through `handleMutationError`: a 401 routes
- * to login (the platform `ErrorBoundary` only catches *thrown* 401s, not ones caught
- * here by a mutation's own try/catch), anything else surfaces a toast carrying the
- * backend's error-envelope `detail` — e.g. disabling a module another enabled module
- * depends on. The row/list is never optimistically mutated, so a failure leaves the
- * data exactly as the server last reported it.
- */
+/** Tenant detail: header, Domains/Modules sections, and typed-confirm remove-data + delete-tenant flows. */
 export function TenantDetail() {
   const { slug = '' } = useParams<{ slug: string }>()
   const navigate = useNavigate()
@@ -137,6 +123,8 @@ export function TenantDetail() {
       } else {
         await resumeTenant.mutateAsync({ slug })
       }
+      // is_active drives the Tenants list/counts — invalidate so they aren't left stale.
+      await invalidateTenantsList()
       await refetch()
     } catch (error) {
       handleMutationError(error, active ? "Couldn't suspend tenant" : "Couldn't resume tenant")
@@ -204,6 +192,9 @@ export function TenantDetail() {
   }
 
   async function confirmDelete() {
+    // Hard gate: the mutation never fires unless the typed value matches the slug, regardless
+    // of how confirm was triggered (button click, ⌘/Ctrl+Enter). The button disable is UX only.
+    if (deleteConfirmValue !== slug) return
     try {
       await deleteTenant.mutateAsync({ slug, params: { confirm_slug: slug } })
       await invalidateTenantsList()
@@ -220,7 +211,8 @@ export function TenantDetail() {
   }
 
   async function confirmRemoveData() {
-    if (!removeDataTarget) return
+    // Hard gate (see confirmDelete): require the typed value to match the module name exactly.
+    if (!removeDataTarget || removeDataConfirmValue !== removeDataTarget) return
     try {
       await removeModuleData.mutateAsync({ slug, moduleId: removeDataTarget, params: { confirm: true } })
       setRemoveDataTarget(null)
@@ -405,21 +397,16 @@ export function TenantDetail() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title={`Delete ${slug}`}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={deleteConfirmValue === slug ? () => void confirmDelete() : undefined}
         footer={
-          <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={deleteConfirmValue !== slug}
-              loading={deleteTenant.isPending}
-              onClick={() => void confirmDelete()}
-            >
-              Delete tenant
-            </Button>
-          </div>
+          <DialogFooter
+            primaryLabel="Delete tenant"
+            primaryVariant="danger"
+            primaryDisabled={deleteConfirmValue !== slug}
+            primaryLoading={deleteTenant.isPending}
+            onCancel={() => setDeleteOpen(false)}
+            onPrimary={() => void confirmDelete()}
+          />
         }
       >
         <div className="flex flex-col gap-4">
@@ -437,21 +424,16 @@ export function TenantDetail() {
         open={removeDataTarget !== null}
         onOpenChange={(open) => !open && setRemoveDataTarget(null)}
         title={removeDataTarget ? `Remove ${removeDataTarget} data` : 'Remove data'}
-        onConfirm={() => void confirmRemoveData()}
+        onConfirm={removeDataConfirmValue === removeDataTarget ? () => void confirmRemoveData() : undefined}
         footer={
-          <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-            <Button variant="secondary" onClick={() => setRemoveDataTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={removeDataConfirmValue !== removeDataTarget}
-              loading={removeModuleData.isPending}
-              onClick={() => void confirmRemoveData()}
-            >
-              Remove data
-            </Button>
-          </div>
+          <DialogFooter
+            primaryLabel="Remove data"
+            primaryVariant="danger"
+            primaryDisabled={removeDataConfirmValue !== removeDataTarget}
+            primaryLoading={removeModuleData.isPending}
+            onCancel={() => setRemoveDataTarget(null)}
+            onPrimary={() => void confirmRemoveData()}
+          />
         }
       >
         <div className="flex flex-col gap-4">
