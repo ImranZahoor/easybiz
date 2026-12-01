@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   flexRender,
   getCoreRowModel,
@@ -12,6 +12,7 @@ import {
   type SortingFn,
   type SortingState,
 } from '@tanstack/react-table'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -61,11 +62,14 @@ export interface DataGridProps<T> {
 
 const SELECT_COLUMN_ID = '__select__'
 const SKELETON_ROW_COUNT = 4
+/** Matches the `--size-row-min` 32px token; seeds the virtualizer's row-height estimate. */
+const ROW_HEIGHT = 32
 
 /**
  * Dense TanStack-backed data table: numeric-aware sorting, a case-insensitive global filter
  * across columns, row selection with an ink bulk-action toolbar, clickable + keyboard-operable
- * rows, and empty/loading states. Renders all rows (virtualization lands in a later task).
+ * rows, and empty/loading states. The body is row-virtualized (TanStack Virtual) so only the
+ * visible window plus overscan is in the DOM; sort/filter/selection still operate on the full set.
  */
 export function DataGrid<T>({
   columns,
@@ -114,19 +118,29 @@ export function DataGrid<T>({
         id: SELECT_COLUMN_ID,
         enableSorting: false,
         enableGlobalFilter: false,
-        header: ({ table }) => (
-          <Checkbox
-            aria-label="Select all rows"
-            checked={
-              table.getIsAllRowsSelected()
-                ? true
-                : table.getIsSomeRowsSelected()
-                  ? 'indeterminate'
-                  : false
-            }
-            onCheckedChange={(checked) => table.toggleAllRowsSelected(checked === true)}
-          />
-        ),
+        header: ({ table }) => {
+          // Select-all operates over the filtered-visible rows only, so with an active
+          // globalFilter it selects exactly what the user sees (never hidden rows).
+          const filtered = table.getFilteredRowModel().rows
+          const selectedCount = filtered.filter((row) => row.getIsSelected()).length
+          const allSelected = filtered.length > 0 && selectedCount === filtered.length
+          return (
+            <Checkbox
+              aria-label="Select all rows"
+              checked={allSelected ? true : selectedCount > 0 ? 'indeterminate' : false}
+              onCheckedChange={(checked) => {
+                table.setRowSelection((prev) => {
+                  const next = { ...prev }
+                  for (const row of filtered) {
+                    if (checked === true) next[row.id] = true
+                    else delete next[row.id]
+                  }
+                  return next
+                })
+              }}
+            />
+          )
+        },
         cell: ({ row }) => (
           <Checkbox
             aria-label="Select row"
@@ -204,6 +218,22 @@ export function DataGrid<T>({
   const selectedCount = Object.values(rowSelection).filter(Boolean).length
   const colSpan = columnDefs.length
 
+  // Virtualize over the FILTERED + SORTED row model so only the visible window (plus overscan)
+  // is in the DOM; sort/filter run across the full dataset upstream of this.
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const rowVirtualizer = useVirtualizer({
+    count: modelRows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+  })
+  const virtualRows = rowVirtualizer.getVirtualItems()
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0]!.start : 0
+  const paddingBottom =
+    virtualRows.length > 0
+      ? rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1]!.end
+      : 0
+
   return (
     <div className={cn('w-full', className)}>
       {selectedCount > 0 && (
@@ -212,9 +242,9 @@ export function DataGrid<T>({
           {bulkActions && <div className="flex items-center gap-2">{bulkActions}</div>}
         </div>
       )}
-      <div className="w-full overflow-x-auto">
+      <div ref={scrollRef} className="max-h-[32rem] w-full overflow-auto">
         <table className="w-full border-collapse text-body">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-surface">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="border-b border-line text-left">
                 {headerGroup.headers.map((header) => {
@@ -255,11 +285,19 @@ export function DataGrid<T>({
                 </td>
               </tr>
             ) : (
-              modelRows.map((row) => {
-                const selected = row.getIsSelected()
-                return (
+              <>
+                {paddingTop > 0 && (
+                  <tr aria-hidden="true">
+                    <td colSpan={colSpan} style={{ height: paddingTop }} />
+                  </tr>
+                )}
+                {virtualRows.map((virtualRow) => {
+                  const row = modelRows[virtualRow.index]!
+                  const selected = row.getIsSelected()
+                  return (
                   <tr
                     key={row.id}
+                    data-testid="datagrid-row"
                     data-selected={selected || undefined}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     // Keyboard operability (WCAG 2.1.1): a clickable row is Tab-reachable and
@@ -292,6 +330,7 @@ export function DataGrid<T>({
                           key={cell.id}
                           // The selection cell must not trigger the row click.
                           onClick={isSelect ? (event) => event.stopPropagation() : undefined}
+                          style={meta?.width !== undefined ? { width: meta.width } : undefined}
                           className={cn(
                             'px-2 py-1.5 text-body text-ink',
                             meta?.mono && 'font-mono text-data-number',
@@ -303,8 +342,14 @@ export function DataGrid<T>({
                       )
                     })}
                   </tr>
-                )
-              })
+                  )
+                })}
+                {paddingBottom > 0 && (
+                  <tr aria-hidden="true">
+                    <td colSpan={colSpan} style={{ height: paddingBottom }} />
+                  </tr>
+                )}
+              </>
             )}
           </tbody>
         </table>
