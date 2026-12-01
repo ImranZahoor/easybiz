@@ -1,0 +1,277 @@
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DataGrid, type DataGridColumn } from './DataGrid'
+
+// jsdom has no layout, so the virtualizer measures everything as 0 and (with dynamic row
+// measurement) loops forever. Stub the getters it reads: clientHeight/clientWidth give the
+// scroll element a deterministic 400px viewport; offsetHeight makes each measured row report
+// the 32px estimate, so measurement converges immediately and the window stays small + fixed.
+const ROW_PX = 32
+const VIEWPORT_PX = 400
+let spies: ReturnType<typeof vi.spyOn>[]
+
+beforeEach(() => {
+  spies = [
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(VIEWPORT_PX),
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(ROW_PX),
+  ]
+})
+
+afterEach(() => {
+  for (const spy of spies) spy.mockRestore()
+  cleanup()
+})
+
+interface Row {
+  id: string
+  name: string
+  amount: number
+  note: string
+}
+
+const rows: Row[] = [
+  { id: 'a', name: 'Zoe', amount: 100, note: 'alpha' },
+  { id: 'b', name: 'Amy', amount: 9, note: 'beta' },
+]
+
+const columns: DataGridColumn<Row>[] = [
+  {
+    id: 'name',
+    header: 'Name',
+    cell: (row) => row.name,
+    sortable: true,
+    sortValue: (row) => row.name,
+    filterValue: (row) => row.name,
+  },
+  {
+    id: 'amount',
+    header: 'Amount',
+    align: 'right',
+    mono: true,
+    cell: (row) => row.amount.toFixed(2),
+    sortable: true,
+    sortValue: (row) => row.amount,
+    filterValue: (row) => String(row.amount),
+  },
+  {
+    id: 'note',
+    header: 'Note',
+    cell: (row) => row.note,
+  },
+]
+
+function bodyRows() {
+  // Drop the header row; return the remaining (data) rows.
+  return screen.getAllByRole('row').slice(1)
+}
+
+describe('DataGrid', () => {
+  it('renders a header per column and a row per item', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+    expect(bodyRows()).toHaveLength(2)
+    expect(screen.getByText('Zoe')).toBeInTheDocument()
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+  })
+
+  it('toggles a sortable header asc→desc and reorders rows by sortValue (numeric)', async () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+    const amountHeader = screen.getByRole('button', { name: /Amount/ })
+
+    // Ascending: 9 (Amy) before 100 (Zoe) — proves a numeric, not lexical, sort.
+    await userEvent.click(amountHeader)
+    let data = bodyRows()
+    expect(within(data[0]!).getByText('Amy')).toBeInTheDocument()
+    expect(within(data[1]!).getByText('Zoe')).toBeInTheDocument()
+    expect(amountHeader).toHaveTextContent('▲')
+
+    // Descending: 100 (Zoe) before 9 (Amy).
+    await userEvent.click(amountHeader)
+    data = bodyRows()
+    expect(within(data[0]!).getByText('Zoe')).toBeInTheDocument()
+    expect(within(data[1]!).getByText('Amy')).toBeInTheDocument()
+    expect(amountHeader).toHaveTextContent('▼')
+  })
+
+  it('seeds the initial sort from initialSort', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} initialSort={{ id: 'amount', desc: false }} />)
+    const data = bodyRows()
+    expect(within(data[0]!).getByText('Amy')).toBeInTheDocument()
+  })
+
+  it('renders a non-sortable header as an inert label, not a button', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+    expect(screen.queryByRole('button', { name: /Note/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
+  })
+
+  it('narrows rows by any filterValue via the controlled globalFilter (case-insensitive)', () => {
+    const { rerender } = render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="amy" />)
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+
+    // Case-insensitive match.
+    rerender(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="ZOE" />)
+    expect(screen.getByText('Zoe')).toBeInTheDocument()
+    expect(screen.queryByText('Amy')).not.toBeInTheDocument()
+
+    // Matches a non-name column's filterValue (amount).
+    rerender(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} globalFilter="100" />)
+    expect(screen.getByText('Zoe')).toBeInTheDocument()
+    expect(screen.queryByText('Amy')).not.toBeInTheDocument()
+  })
+
+  it('reports the selected rows and shows the bulk-action toolbar', async () => {
+    const onSelectionChange = vi.fn()
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        selectable
+        onSelectionChange={onSelectionChange}
+        bulkActions={<button>Archive</button>}
+      />,
+    )
+    // [0] = select-all header checkbox, [1] = first data row.
+    const checkboxes = screen.getAllByRole('checkbox')
+    await userEvent.click(checkboxes[1]!)
+
+    expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0]])
+    expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument()
+  })
+
+  it('reflects controlled selectedKeys into the checkboxes', () => {
+    render(
+      <DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} selectable selectedKeys={new Set(['a'])} />,
+    )
+    const checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes[1]!).toBeChecked() // Zoe (id a)
+    expect(checkboxes[2]!).not.toBeChecked() // Amy (id b)
+  })
+
+  it('fires onRowClick on click and on Enter/Space, but not from the checkbox cell', async () => {
+    const onRowClick = vi.fn()
+    render(
+      <DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} selectable onRowClick={onRowClick} />,
+    )
+
+    // Click a data cell → fires with that row.
+    await userEvent.click(screen.getByText('Zoe'))
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+    expect(onRowClick).toHaveBeenLastCalledWith(rows[0])
+
+    // Keyboard activation on the focused row.
+    const firstRow = screen.getByText('Zoe').closest('tr') as HTMLElement
+    expect(firstRow).toHaveAttribute('role', 'button')
+    expect(firstRow).toHaveAttribute('tabindex', '0')
+    firstRow.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onRowClick).toHaveBeenCalledTimes(2)
+    await userEvent.keyboard(' ')
+    expect(onRowClick).toHaveBeenCalledTimes(3)
+
+    // The selection checkbox cell is excluded.
+    await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+    expect(onRowClick).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows the empty state for no rows and for an empty filtered result', () => {
+    const { rerender } = render(
+      <DataGrid columns={columns} rows={[]} rowKey={(r) => r.id} emptyLabel="Nothing here" />,
+    )
+    expect(screen.getByText('Nothing here')).toBeInTheDocument()
+
+    rerender(
+      <DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} emptyLabel="Nothing here" globalFilter="zzz" />,
+    )
+    expect(screen.getByText('Nothing here')).toBeInTheDocument()
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+  })
+
+  it('renders skeleton rows while loading, instead of row content', () => {
+    render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} loading />)
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
+  })
+
+  describe('row virtualization', () => {
+    const bigRows: Row[] = Array.from({ length: 5000 }, (_, i) => ({
+      id: String(i),
+      name: `Name ${i}`,
+      amount: 5000 - i, // insertion order is DESC by amount; ASC sort must reorder.
+      note: `note ${i}`,
+    }))
+
+    it('renders only a small window of a 5,000-row dataset, keeping the header', () => {
+      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} />)
+      const rendered = screen.getAllByTestId('datagrid-row')
+      expect(rendered.length).toBeGreaterThan(0)
+      expect(rendered.length).toBeLessThan(100)
+      expect(rendered.length).not.toBe(5000)
+      // Header survives outside the virtualized body.
+      expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+      expect(screen.getByRole('button', { name: /Amount/ })).toBeInTheDocument()
+    })
+
+    it('sorts the full 5,000-row set, not just the rendered window', async () => {
+      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} />)
+      // Unsorted: insertion order → first row is amount 5000 (Name 0).
+      expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 0')).toBeInTheDocument()
+
+      // Ascending by amount → the global minimum (amount 1, Name 4999) must surface first,
+      // proving the sort ran over all 5k rows rather than only the visible window.
+      await userEvent.click(screen.getByRole('button', { name: /Amount/ }))
+      expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 4999')).toBeInTheDocument()
+    })
+
+    it('keeps a row selected after it scrolls out of the rendered window', async () => {
+      const onSelectionChange = vi.fn()
+      render(
+        <DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} selectable onSelectionChange={onSelectionChange} />,
+      )
+      // Select row 0 (Name 0) while it is in the initial window; checkbox[0] is select-all.
+      await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+      expect(onSelectionChange).toHaveBeenLastCalledWith([bigRows[0]])
+      expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+
+      // Scroll far down so the virtualizer drops row 0 from the DOM.
+      const scroller = screen.getByRole('table').parentElement as HTMLElement
+      fireEvent.scroll(scroller, { target: { scrollTop: ROW_PX * 400 } })
+      expect(screen.queryByText('Name 0')).not.toBeInTheDocument()
+
+      // Selection is keyed by row id over the full model, so it survives the unmount:
+      // the toolbar count holds and no spurious deselect was emitted.
+      expect(screen.getByText(/1 selected/)).toBeInTheDocument()
+      expect(onSelectionChange).toHaveBeenLastCalledWith([bigRows[0]])
+    })
+  })
+
+  it('select-all over an active filter toggles only the filtered-visible rows', async () => {
+    const onSelectionChange = vi.fn()
+    // Filter to the single visible row (Amy, id b); Zoe is hidden by the filter.
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        selectable
+        globalFilter="amy"
+        onSelectionChange={onSelectionChange}
+      />,
+    )
+    // Only Amy is visible.
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+    expect(screen.queryByText('Zoe')).not.toBeInTheDocument()
+
+    // [0] = select-all header checkbox.
+    await userEvent.click(screen.getAllByRole('checkbox')[0]!)
+    // Emits only the filtered row, never the hidden Zoe.
+    expect(onSelectionChange).toHaveBeenLastCalledWith([rows[1]])
+  })
+})

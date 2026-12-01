@@ -7,6 +7,7 @@ import { CalendarSection } from './sections/CalendarSection'
 import { CheckboxSection } from './sections/CheckboxSection'
 import { ChoiceSection } from './sections/ChoiceSection'
 import { CommandPaletteSection } from './sections/CommandPaletteSection'
+import { DataGridSection } from './sections/DataGridSection'
 import { DataTableSection } from './sections/DataTableSection'
 import { DetailListSection } from './sections/DetailListSection'
 import { DialogSection } from './sections/DialogSection'
@@ -67,6 +68,7 @@ function Showcase() {
       <PaginationSection />
       <FilterBarSection />
       <DataTableSection />
+      <DataGridSection />
       <DetailListSection />
       <PermissionMatrixSection />
       <TimeGridSection />
