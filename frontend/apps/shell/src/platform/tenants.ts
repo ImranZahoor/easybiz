@@ -3,8 +3,10 @@ import {
   getEasybizCorePlatformApiTenantsListTenantsQueryKey,
   useEasybizCorePlatformApiModulesDisableTenantModule,
   useEasybizCorePlatformApiModulesEnableTenantModule,
+  useEasybizCorePlatformApiModulesListModules,
   useEasybizCorePlatformApiModulesRemoveTenantModuleData,
   useEasybizCorePlatformApiTenantsAddTenantDomain,
+  useEasybizCorePlatformApiTenantsCreateTenant,
   useEasybizCorePlatformApiTenantsDeleteTenant,
   useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
@@ -15,6 +17,9 @@ import {
   useEasybizCorePlatformApiTenantsSuspendTenant,
   type TenantOut,
 } from '@easybiz/api-client'
+
+/** Slug rule: lowercase, starts with a letter, 2-31 chars, letters/digits/dashes. */
+const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/
 
 /** All tenants (the platform tenant excluded) — `GET /api/platform/tenants`. */
 export function useTenants() {
@@ -74,6 +79,23 @@ export function useRemoveModuleData() {
 /** Deletes a suspended tenant — `DELETE /api/platform/tenants/{slug}`. Requires `confirm_slug === slug`; 409 if still active. */
 export function useDeleteTenant() {
   return useEasybizCorePlatformApiTenantsDeleteTenant()
+}
+
+/** Creates a tenant — `POST /api/platform/tenants`. */
+export function useCreateTenant() {
+  return useEasybizCorePlatformApiTenantsCreateTenant()
+}
+
+/** The installable module catalog — `GET /api/platform/modules`. Returns `ModuleCatalogOut[]`. */
+export function useModuleCatalog() {
+  return useEasybizCorePlatformApiModulesListModules()
+}
+
+/** Validation message when `slug` fails the subdomain-safe format rule; undefined when valid. */
+export function slugError(slug: string): string | undefined {
+  return SLUG_PATTERN.test(slug)
+    ? undefined
+    : 'Use lowercase letters, numbers and dashes, starting with a letter (2-31 characters).'
 }
 
 /** Invalidates the tenants list query — call after a mutation (e.g. delete) that changes it. */

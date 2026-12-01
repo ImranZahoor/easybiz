@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { TenantOut } from '@easybiz/api-client'
-import { formatPlatformDate, primaryDomain, tenantIsActive } from './tenants'
+import { formatPlatformDate, primaryDomain, slugError, tenantIsActive } from './tenants'
 
 function makeTenant(overrides: Partial<TenantOut> = {}): TenantOut {
   return {
@@ -61,5 +61,21 @@ describe('formatPlatformDate', () => {
 
   it('returns the raw string when unparseable', () => {
     expect(formatPlatformDate('not-a-date')).toBe('not-a-date')
+  })
+})
+
+describe('slugError', () => {
+  it.each(['globex', 'globex-trading'])('accepts %s', (slug) => {
+    expect(slugError(slug)).toBeUndefined()
+  })
+
+  it.each([
+    ['Globex', 'uppercase'],
+    ['1globex', 'leading digit'],
+    ['g', 'too short'],
+    ['a'.repeat(32), 'too long'],
+    ['glo bex', 'space'],
+  ])('rejects %s (%s) with a message', (slug) => {
+    expect(slugError(slug)).toBeTruthy()
   })
 })
