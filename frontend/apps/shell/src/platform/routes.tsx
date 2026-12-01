@@ -4,6 +4,7 @@ import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 import { PlatformLogin } from './PlatformLogin'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
 import { ComingSoon } from './ComingSoon'
+import { TenantDetail } from './TenantDetail'
 import { TenantsList } from './TenantsList'
 import { NotFound } from '../app/errorPages/NotFound'
 
@@ -14,7 +15,7 @@ export const platformChildRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/tenants" replace /> },
   { path: 'tenants', element: <TenantsList />, errorElement: <PlatformErrorBoundary /> },
   { path: 'tenants/new', element: <ComingSoon label="Create tenant" />, errorElement: <PlatformErrorBoundary /> },
-  { path: 'tenants/:slug', element: <ComingSoon label="Tenant" />, errorElement: <PlatformErrorBoundary /> },
+  { path: 'tenants/:slug', element: <TenantDetail />, errorElement: <PlatformErrorBoundary /> },
   {
     path: 'module-catalog',
     element: <ComingSoon label="Module catalog" />,

@@ -1,6 +1,18 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
+  getEasybizCorePlatformApiTenantsListTenantsQueryKey,
+  useEasybizCorePlatformApiModulesDisableTenantModule,
+  useEasybizCorePlatformApiModulesEnableTenantModule,
+  useEasybizCorePlatformApiModulesRemoveTenantModuleData,
+  useEasybizCorePlatformApiTenantsAddTenantDomain,
+  useEasybizCorePlatformApiTenantsDeleteTenant,
+  useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
   useEasybizCorePlatformApiTenantsOverview,
+  useEasybizCorePlatformApiTenantsRemoveTenantDomain,
+  useEasybizCorePlatformApiTenantsRenameTenant,
+  useEasybizCorePlatformApiTenantsResumeTenant,
+  useEasybizCorePlatformApiTenantsSuspendTenant,
   type TenantOut,
 } from '@easybiz/api-client'
 
@@ -12,6 +24,73 @@ export function useTenants() {
 /** Headline tenant counts for the Tenants tabs — `GET /api/platform/overview`. */
 export function useTenantOverview() {
   return useEasybizCorePlatformApiTenantsOverview()
+}
+
+/** A single tenant by slug — `GET /api/platform/tenants/{slug}`. */
+export function useTenant(slug: string) {
+  return useEasybizCorePlatformApiTenantsGetTenant(slug)
+}
+
+/** Renames a tenant — `PATCH /api/platform/tenants/{slug}`. */
+export function useRenameTenant() {
+  return useEasybizCorePlatformApiTenantsRenameTenant()
+}
+
+/** Suspends a tenant — `POST /api/platform/tenants/{slug}/suspend`. */
+export function useSuspendTenant() {
+  return useEasybizCorePlatformApiTenantsSuspendTenant()
+}
+
+/** Resumes a suspended tenant — `POST /api/platform/tenants/{slug}/resume`. */
+export function useResumeTenant() {
+  return useEasybizCorePlatformApiTenantsResumeTenant()
+}
+
+/** Attaches a domain to a tenant — `POST /api/platform/tenants/{slug}/domains`. 409 on a duplicate. */
+export function useAddDomain() {
+  return useEasybizCorePlatformApiTenantsAddTenantDomain()
+}
+
+/** Detaches a domain — `DELETE /api/platform/tenants/{slug}/domains/{domain}`. 409 if it's the last. */
+export function useRemoveDomain() {
+  return useEasybizCorePlatformApiTenantsRemoveTenantDomain()
+}
+
+/** Enables a module for a tenant — `POST /api/platform/tenants/{slug}/modules/{moduleId}/enable`. */
+export function useEnableModule() {
+  return useEasybizCorePlatformApiModulesEnableTenantModule()
+}
+
+/** Disables a module for a tenant — `POST /api/platform/tenants/{slug}/modules/{moduleId}/disable`. 409 if another enabled module depends on it. */
+export function useDisableModule() {
+  return useEasybizCorePlatformApiModulesDisableTenantModule()
+}
+
+/** Drops a disabled module's data for a tenant — `DELETE .../modules/{moduleId}/data`. Requires `confirm: true`. */
+export function useRemoveModuleData() {
+  return useEasybizCorePlatformApiModulesRemoveTenantModuleData()
+}
+
+/** Deletes a suspended tenant — `DELETE /api/platform/tenants/{slug}`. Requires `confirm_slug === slug`; 409 if still active. */
+export function useDeleteTenant() {
+  return useEasybizCorePlatformApiTenantsDeleteTenant()
+}
+
+/** Invalidates the tenants list query — call after a mutation (e.g. delete) that changes it. */
+export function useInvalidateTenantsList() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey() })
+}
+
+const MODULE_STATUS_LABELS: Record<string, string> = {
+  enabled: 'Enabled',
+  disabled: 'Disabled',
+  available: 'Available',
+}
+
+/** Falls back to the raw status string for any value the backend might add later. */
+export function moduleStatusLabel(status: string): string {
+  return MODULE_STATUS_LABELS[status] ?? status
 }
 
 /** The tenant's primary domain, falling back to its first domain, then `'—'`. */
