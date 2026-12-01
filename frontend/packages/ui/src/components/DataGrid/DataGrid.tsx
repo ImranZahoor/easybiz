@@ -428,7 +428,9 @@ export function DataGrid<T>({
   )
 }
 
-const SELECT_ALL_VALUE = '__all__'
+// Empty string can never be a faceted option (empties are filtered out), so it is a
+// collision-proof sentinel for the "All"/clear choice in a select column filter.
+const SELECT_ALL_VALUE = ''
 
 interface ColumnFilterControlProps<T> {
   kind: 'text' | 'select'

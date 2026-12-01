@@ -25,6 +25,23 @@ describe('Popover', () => {
     await waitFor(() => expect(screen.queryByText('Panel body')).not.toBeInTheDocument())
   })
 
+  it('closes on an outside click', async () => {
+    const user = userEvent.setup()
+    render(
+      <div>
+        <button>Outside</button>
+        <Popover trigger={<button>Open</button>}>
+          <p>Panel body</p>
+        </Popover>
+      </div>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    expect(screen.getByText('Panel body')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Outside' }))
+    await waitFor(() => expect(screen.queryByText('Panel body')).not.toBeInTheDocument())
+  })
+
   it('reflects a controlled open state', () => {
     render(
       <Popover trigger={<button>Open</button>} open>
