@@ -1,11 +1,16 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import type { ModuleCatalogOut } from '@easybiz/api-client'
+import { ApiError, type ModuleCatalogOut, type TenantOut } from '@easybiz/api-client'
 import { CreateTenant } from './CreateTenant'
-import { useModuleCatalog } from './tenants'
+import {
+  useCreateTenant,
+  useInvalidateTenantOverview,
+  useInvalidateTenantsList,
+  useModuleCatalog,
+} from './tenants'
 
 const navigateMock = vi.fn()
 
@@ -16,7 +21,13 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('./tenants', async () => {
   const actual = await vi.importActual<typeof import('./tenants')>('./tenants')
-  return { ...actual, useModuleCatalog: vi.fn() }
+  return {
+    ...actual,
+    useModuleCatalog: vi.fn(),
+    useCreateTenant: vi.fn(),
+    useInvalidateTenantsList: vi.fn(),
+    useInvalidateTenantOverview: vi.fn(),
+  }
 })
 
 const CATALOG: ModuleCatalogOut[] = [
@@ -55,8 +66,33 @@ function mockCatalog(data: ModuleCatalogOut[] | undefined, isLoading = false) {
   } as unknown as ReturnType<typeof useModuleCatalog>)
 }
 
+const TENANT: TenantOut = {
+  slug: 'globex',
+  name: 'Globex Corp',
+  schema_name: 'tenant_globex',
+  is_active: true,
+  created_at: '2026-01-01T00:00:00Z',
+  domains: [],
+  modules: [],
+  member_count: 1,
+}
+
+function mockCreateTenant(mutateAsync = vi.fn().mockResolvedValue(TENANT), isPending = false) {
+  vi.mocked(useCreateTenant).mockReturnValue({
+    mutateAsync,
+    isPending,
+  } as unknown as ReturnType<typeof useCreateTenant>)
+  return mutateAsync
+}
+
+const invalidateTenantsListMock = vi.fn().mockResolvedValue(undefined)
+const invalidateTenantOverviewMock = vi.fn().mockResolvedValue(undefined)
+
 beforeEach(() => {
   mockCatalog(CATALOG)
+  mockCreateTenant()
+  vi.mocked(useInvalidateTenantsList).mockReturnValue(invalidateTenantsListMock)
+  vi.mocked(useInvalidateTenantOverview).mockReturnValue(invalidateTenantOverviewMock)
 })
 
 afterEach(() => {
@@ -83,6 +119,12 @@ async function fillValidDetails(user: ReturnType<typeof userEvent.setup>, slug =
 async function goToModules(user: ReturnType<typeof userEvent.setup>, slug = 'globex') {
   await fillValidDetails(user, slug)
   await user.click(screen.getByRole('button', { name: 'Next' }))
+  await user.click(screen.getByRole('button', { name: 'Next' }))
+}
+
+/** Drives Details -> Domain -> Modules -> Review, leaving the wizard on the Review step. */
+async function goToReview(user: ReturnType<typeof userEvent.setup>, slug = 'globex') {
+  await goToModules(user, slug)
   await user.click(screen.getByRole('button', { name: 'Next' }))
 }
 
@@ -261,5 +303,113 @@ describe('CreateTenant', () => {
     expect(screen.getByLabelText('Company name')).toHaveValue('Globex Corp')
     expect(screen.getByLabelText('Slug')).toHaveValue('globex')
     expect(screen.getByLabelText('Owner email')).toHaveValue('owner@globex.test')
+  })
+
+  describe('Create tenant submit', () => {
+    it('calls CreateTenant with the collected form data', async () => {
+      const user = userEvent.setup()
+      const mutateAsync = mockCreateTenant()
+      renderWizard()
+
+      await goToModules(user)
+      await user.click(screen.getByRole('checkbox', { name: 'Timesheets' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() =>
+        expect(mutateAsync).toHaveBeenCalledWith({
+          data: {
+            name: 'Globex Corp',
+            slug: 'globex',
+            domain: 'globex.easybiz.com',
+            owner_email: 'owner@globex.test',
+            modules: ['timesheets'],
+          },
+        }),
+      )
+    })
+
+    it('navigates to /tenants/{slug} and invalidates the list on 201', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant()
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/tenants/globex'))
+      expect(invalidateTenantsListMock).toHaveBeenCalled()
+      expect(invalidateTenantOverviewMock).toHaveBeenCalled()
+    })
+
+    it('a 409 (slug taken) surfaces the detail near the slug and keeps the wizard data intact', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(
+        vi
+          .fn()
+          .mockRejectedValue(
+            new ApiError({
+              status: 409,
+              code: 'tenant.slug_taken',
+              detail: 'Slug is already taken',
+            }),
+          ),
+      )
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() => expect(screen.getByText('Slug is already taken')).toBeInTheDocument())
+      expect(screen.getByLabelText('Company name')).toHaveValue('Globex Corp')
+      expect(screen.getByLabelText('Slug')).toHaveValue('globex')
+      expect(screen.getByLabelText('Owner email')).toHaveValue('owner@globex.test')
+      expect(navigateMock).not.toHaveBeenCalledWith(expect.stringContaining('/tenants/globex'))
+    })
+
+    it('a 422 surfaces the detail message on the Review step', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(
+        vi
+          .fn()
+          .mockRejectedValue(
+            new ApiError({ status: 422, code: 'validation', detail: 'owner_email is invalid' }),
+          ),
+      )
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() => expect(screen.getByText('owner_email is invalid')).toBeInTheDocument())
+      expect(screen.getByRole('button', { name: 'Create tenant' })).toBeInTheDocument()
+    })
+
+    it('navigates to /login on a 401', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(
+        vi
+          .fn()
+          .mockRejectedValue(
+            new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' }),
+          ),
+      )
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
+    })
+
+    it('shows a loading state on Create tenant while the mutation is pending', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(vi.fn().mockResolvedValue(TENANT), true)
+      renderWizard()
+
+      await goToReview(user)
+
+      expect(screen.getByRole('button', { name: /Create tenant/ })).toBeDisabled()
+    })
   })
 })

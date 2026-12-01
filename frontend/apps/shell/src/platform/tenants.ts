@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   getEasybizCorePlatformApiTenantsListTenantsQueryKey,
+  getEasybizCorePlatformApiTenantsOverviewQueryKey,
   useEasybizCorePlatformApiModulesDisableTenantModule,
   useEasybizCorePlatformApiModulesEnableTenantModule,
   useEasybizCorePlatformApiModulesListModules,
@@ -101,7 +102,17 @@ export function slugError(slug: string): string | undefined {
 /** Invalidates the tenants list query — call after a mutation (e.g. delete) that changes it. */
 export function useInvalidateTenantsList() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey() })
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey(),
+    })
+}
+
+/** Invalidates the tenant overview query — call after a mutation that changes tenant counts. */
+export function useInvalidateTenantOverview() {
+  const queryClient = useQueryClient()
+  return () =>
+    queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsOverviewQueryKey() })
 }
 
 const MODULE_STATUS_LABELS: Record<string, string> = {
@@ -117,7 +128,9 @@ export function moduleStatusLabel(status: string): string {
 
 /** The tenant's primary domain, falling back to its first domain, then `'—'`. */
 export function primaryDomain(tenant: TenantOut): string {
-  return tenant.domains.find((domain) => domain.is_primary)?.domain ?? tenant.domains[0]?.domain ?? '—'
+  return (
+    tenant.domains.find((domain) => domain.is_primary)?.domain ?? tenant.domains[0]?.domain ?? '—'
+  )
 }
 
 export function tenantIsActive(tenant: TenantOut): boolean {

@@ -1,7 +1,25 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Checkbox, EmptyState, Field, Input, PageHeader, Spinner, Stepper, type StepperStep } from '@easybiz/ui'
-import { slugError, useModuleCatalog } from './tenants'
+import {
+  Alert,
+  Button,
+  Checkbox,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+  Stepper,
+  type StepperStep,
+} from '@easybiz/ui'
+import { ApiError } from '@easybiz/api-client'
+import {
+  slugError,
+  useCreateTenant,
+  useInvalidateTenantOverview,
+  useInvalidateTenantsList,
+  useModuleCatalog,
+} from './tenants'
 
 type WizardStep = 'details' | 'domain' | 'modules' | 'review'
 
@@ -30,8 +48,15 @@ export function CreateTenant() {
   // Prefills the domain from the slug only the first time Domain is reached, then leaves it alone.
   const [domainPrefilled, setDomainPrefilled] = useState(false)
   const { data: catalog, isLoading: catalogLoading } = useModuleCatalog()
+  const createTenant = useCreateTenant()
+  const invalidateTenantsList = useInvalidateTenantsList()
+  const invalidateTenantOverview = useInvalidateTenantOverview()
+  // A 409 (slug/domain taken) is shown inline on the Details step, next to the slug.
+  const [slugConflict, setSlugConflict] = useState<string | undefined>(undefined)
+  // A 422 or other error is shown as an Alert on the Review step; the wizard stays open either way.
+  const [reviewError, setReviewError] = useState<string | undefined>(undefined)
 
-  const slugMessage = form.slug.length > 0 ? slugError(form.slug) : undefined
+  const slugMessage = form.slug.length > 0 ? (slugError(form.slug) ?? slugConflict) : undefined
   const detailsValid =
     form.name.trim().length > 0 &&
     form.slug.length > 0 &&
@@ -49,16 +74,47 @@ export function CreateTenant() {
   function toggleModule(moduleId: string, selected: boolean) {
     setForm((prev) => ({
       ...prev,
-      modules: selected ? [...prev.modules, moduleId] : prev.modules.filter((id) => id !== moduleId),
+      modules: selected
+        ? [...prev.modules, moduleId]
+        : prev.modules.filter((id) => id !== moduleId),
     }))
   }
 
-  /** Stub — Task 3 wires this to the create-tenant mutation. */
-  function handleCreateTenant() {
-    // no-op for now
+  async function handleCreateTenant() {
+    setReviewError(undefined)
+    try {
+      const created = await createTenant.mutateAsync({
+        data: {
+          name: form.name,
+          slug: form.slug,
+          domain: form.domain,
+          owner_email: form.owner_email,
+          modules: form.modules,
+        },
+      })
+      await invalidateTenantsList()
+      await invalidateTenantOverview()
+      navigate(`/tenants/${created.slug}`)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        navigate('/login')
+        return
+      }
+      if (error instanceof ApiError && error.status === 409) {
+        // Slug/domain conflict — fix it where it was entered, with the rest of the wizard intact.
+        setSlugConflict(error.detail)
+        setStep('details')
+        return
+      }
+      setReviewError(
+        error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.',
+      )
+    }
   }
 
-  const selectedModuleNames = form.modules.map((id) => catalog?.find((candidate) => candidate.id === id)?.name ?? id)
+  const selectedModuleNames = form.modules.map(
+    (id) => catalog?.find((candidate) => candidate.id === id)?.name ?? id,
+  )
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -78,7 +134,10 @@ export function CreateTenant() {
               <Field label="Slug" error={slugMessage}>
                 <Input
                   value={form.slug}
-                  onChange={(event) => setForm((prev) => ({ ...prev, slug: event.target.value }))}
+                  onChange={(event) => {
+                    setSlugConflict(undefined)
+                    setForm((prev) => ({ ...prev, slug: event.target.value }))
+                  }}
                 />
               </Field>
             </div>
@@ -88,7 +147,9 @@ export function CreateTenant() {
             <Input
               type="email"
               value={form.owner_email}
-              onChange={(event) => setForm((prev) => ({ ...prev, owner_email: event.target.value }))}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, owner_email: event.target.value }))
+              }
             />
           </Field>
           <div className="flex items-center gap-2">
@@ -129,12 +190,18 @@ export function CreateTenant() {
             </div>
           )}
           {!catalogLoading && (!catalog || catalog.length === 0) && (
-            <EmptyState title="No modules available" description="There are no installable modules in the catalog." />
+            <EmptyState
+              title="No modules available"
+              description="There are no installable modules in the catalog."
+            />
           )}
           {!catalogLoading && catalog && catalog.length > 0 && (
             <ul className="flex flex-col gap-2">
               {catalog.map((module) => (
-                <li key={module.id} className="flex flex-col gap-1 rounded-md border border-line p-3">
+                <li
+                  key={module.id}
+                  className="flex flex-col gap-1 rounded-md border border-line p-3"
+                >
                   <Checkbox
                     label={module.name}
                     checked={form.modules.includes(module.id)}
@@ -159,6 +226,11 @@ export function CreateTenant() {
 
       {step === 'review' && (
         <div className="flex max-w-md flex-col gap-4">
+          {reviewError && (
+            <Alert variant="warn" title="Couldn't create tenant">
+              {reviewError}
+            </Alert>
+          )}
           <dl className="flex flex-col gap-3">
             <div>
               <dt className="text-small text-muted">Company name</dt>
@@ -187,7 +259,9 @@ export function CreateTenant() {
             <Button variant="secondary" onClick={() => setStep('modules')}>
               Back
             </Button>
-            <Button onClick={handleCreateTenant}>Create tenant</Button>
+            <Button loading={createTenant.isPending} onClick={() => void handleCreateTenant()}>
+              Create tenant
+            </Button>
           </div>
         </div>
       )}
