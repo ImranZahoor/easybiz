@@ -350,8 +350,8 @@ describe('CreateTenant', () => {
           .mockRejectedValue(
             new ApiError({
               status: 409,
-              code: 'tenant.slug_taken',
-              detail: 'Slug is already taken',
+              code: 'tenant.conflict',
+              detail: "slug 'globex' is already in use",
             }),
           ),
       )
@@ -360,10 +360,38 @@ describe('CreateTenant', () => {
       await goToReview(user)
       await user.click(screen.getByRole('button', { name: 'Create tenant' }))
 
-      await waitFor(() => expect(screen.getByText('Slug is already taken')).toBeInTheDocument())
+      await waitFor(() =>
+        expect(screen.getByText("slug 'globex' is already in use")).toBeInTheDocument(),
+      )
       expect(screen.getByLabelText('Company name')).toHaveValue('Globex Corp')
       expect(screen.getByLabelText('Slug')).toHaveValue('globex')
       expect(screen.getByLabelText('Owner email')).toHaveValue('owner@globex.test')
+      expect(navigateMock).not.toHaveBeenCalledWith(expect.stringContaining('/tenants/globex'))
+    })
+
+    it('a 409 (domain taken) surfaces the detail on the Domain step, not the slug', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(
+        vi
+          .fn()
+          .mockRejectedValue(
+            new ApiError({
+              status: 409,
+              code: 'tenant.conflict',
+              detail: "domain 'globex.easybiz.com' is already in use",
+            }),
+          ),
+      )
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      // Routed to the Domain step with the detail under the domain field; data intact.
+      await waitFor(() =>
+        expect(screen.getByText("domain 'globex.easybiz.com' is already in use")).toBeInTheDocument(),
+      )
+      expect(screen.getByLabelText('Domain')).toBeInTheDocument()
       expect(navigateMock).not.toHaveBeenCalledWith(expect.stringContaining('/tenants/globex'))
     })
 

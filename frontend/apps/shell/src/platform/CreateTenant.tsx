@@ -53,6 +53,7 @@ export function CreateTenant() {
   const invalidateTenantOverview = useInvalidateTenantOverview()
   // A 409 (slug/domain taken) is shown inline on the Details step, next to the slug.
   const [slugConflict, setSlugConflict] = useState<string | undefined>(undefined)
+  const [domainConflict, setDomainConflict] = useState<string | undefined>(undefined)
   // A 422 or other error is shown as an Alert on the Review step; the wizard stays open either way.
   const [reviewError, setReviewError] = useState<string | undefined>(undefined)
 
@@ -101,9 +102,15 @@ export function CreateTenant() {
         return
       }
       if (error instanceof ApiError && error.status === 409) {
-        // Slug/domain conflict — fix it where it was entered, with the rest of the wizard intact.
-        setSlugConflict(error.detail)
-        setStep('details')
+        // Route the conflict to where it was entered (the detail starts with "slug "/"domain "),
+        // keeping the rest of the wizard intact.
+        if (error.detail.startsWith('domain ')) {
+          setDomainConflict(error.detail)
+          setStep('domain')
+        } else {
+          setSlugConflict(error.detail)
+          setStep('details')
+        }
         return
       }
       setReviewError(
@@ -165,10 +172,14 @@ export function CreateTenant() {
 
       {step === 'domain' && (
         <div className="flex max-w-md flex-col gap-4">
-          <Field label="Domain">
+          <Field label="Domain" error={domainConflict}>
             <Input
+              invalid={Boolean(domainConflict)}
               value={form.domain}
-              onChange={(event) => setForm((prev) => ({ ...prev, domain: event.target.value }))}
+              onChange={(event) => {
+                setDomainConflict(undefined)
+                setForm((prev) => ({ ...prev, domain: event.target.value }))
+              }}
             />
           </Field>
           <div className="flex items-center gap-2">
