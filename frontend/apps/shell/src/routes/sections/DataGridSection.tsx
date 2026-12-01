@@ -25,6 +25,7 @@ const columns: DataGridColumn<EntryRow>[] = [
     sortable: true,
     sortValue: (row) => row.employee,
     filterValue: (row) => row.employee,
+    filter: 'text',
   },
   {
     id: 'date',
@@ -47,6 +48,7 @@ const columns: DataGridColumn<EntryRow>[] = [
     header: 'Status',
     cell: (row) => <StatusChip status={row.status} />,
     filterValue: (row) => row.status,
+    filter: 'select',
   },
 ]
 

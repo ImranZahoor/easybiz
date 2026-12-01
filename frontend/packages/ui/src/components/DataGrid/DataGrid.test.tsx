@@ -312,6 +312,114 @@ describe('DataGrid', () => {
     })
   })
 
+  describe('per-column filtering', () => {
+    interface FRow {
+      id: string
+      name: string
+      status: string
+    }
+    const fRows: FRow[] = [
+      { id: '1', name: 'Alpha', status: 'open' },
+      { id: '2', name: 'Beta', status: 'closed' },
+      { id: '3', name: 'Gamma', status: 'open' },
+    ]
+    const fColumns: DataGridColumn<FRow>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: (row) => row.name,
+        filter: 'text',
+        filterValue: (row) => row.name,
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: (row) => row.status,
+        filter: 'select',
+        filterValue: (row) => row.status,
+      },
+    ]
+
+    it('narrows rows via a text column funnel → popover input', async () => {
+      const user = userEvent.setup()
+      render(<DataGrid columns={fColumns} rows={fRows} rowKey={(r) => r.id} />)
+      expect(bodyRows()).toHaveLength(3)
+
+      await user.click(screen.getByRole('button', { name: 'Filter Name' }))
+      const input = screen.getByRole('textbox', { name: 'Filter Name' })
+      await user.type(input, 'Alp')
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gamma')).not.toBeInTheDocument()
+    })
+
+    it('shows the distinct faceted values + All in a select column and narrows to equal matches', async () => {
+      const user = userEvent.setup()
+      render(<DataGrid columns={fColumns} rows={fRows} rowKey={(r) => r.id} />)
+
+      await user.click(screen.getByRole('button', { name: 'Filter Status' }))
+      const select = screen.getByRole('combobox', { name: 'Filter Status' })
+      await user.click(select)
+      // Distinct values present (open, closed) + the All clear option.
+      expect(screen.getByRole('option', { name: 'All' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: 'open' })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: 'closed' })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('option', { name: 'closed' }))
+      expect(screen.getByText('Beta')).toBeInTheDocument()
+      expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gamma')).not.toBeInTheDocument()
+    })
+
+    it('marks the funnel active when a filter is set and clears it via reset', async () => {
+      const user = userEvent.setup()
+      render(<DataGrid columns={fColumns} rows={fRows} rowKey={(r) => r.id} />)
+      const funnel = screen.getByRole('button', { name: 'Filter Name' })
+      expect(funnel).toHaveAttribute('aria-pressed', 'false')
+
+      await user.click(funnel)
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Alp')
+      expect(funnel).toHaveAttribute('aria-pressed', 'true')
+      expect(bodyRows()).toHaveLength(1)
+
+      await user.click(screen.getByRole('button', { name: 'Clear filter' }))
+      expect(funnel).toHaveAttribute('aria-pressed', 'false')
+      expect(bodyRows()).toHaveLength(3)
+    })
+
+    it('composes a column filter with the global search (AND)', async () => {
+      const user = userEvent.setup()
+      // Global search "a" matches Alpha + Gamma + Beta (all contain 'a'); the status=open
+      // column filter then narrows to Alpha + Gamma.
+      render(<DataGrid columns={fColumns} rows={fRows} rowKey={(r) => r.id} globalFilter="a" />)
+      expect(bodyRows()).toHaveLength(3)
+
+      await user.click(screen.getByRole('button', { name: 'Filter Status' }))
+      await user.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+      await user.click(screen.getByRole('option', { name: 'open' }))
+
+      expect(screen.getByText('Alpha')).toBeInTheDocument()
+      expect(screen.getByText('Gamma')).toBeInTheDocument()
+      expect(screen.queryByText('Beta')).not.toBeInTheDocument()
+    })
+
+    it('filters the full 5,000-row virtualized model, not just the rendered window', async () => {
+      const user = userEvent.setup()
+      const bigRows: FRow[] = Array.from({ length: 5000 }, (_, i) => ({
+        id: String(i),
+        name: `Name ${i}`,
+        status: i % 2 === 0 ? 'open' : 'closed',
+      }))
+      render(<DataGrid columns={fColumns} rows={bigRows} rowKey={(r) => r.id} />)
+
+      // Target a row far beyond the rendered window to prove the filter spans the full model.
+      await user.click(screen.getByRole('button', { name: 'Filter Name' }))
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Name 4999')
+      expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 4999')).toBeInTheDocument()
+      expect(screen.getAllByTestId('datagrid-row')).toHaveLength(1)
+    })
+  })
+
   it('select-all over an active filter toggles only the filtered-visible rows', async () => {
     const onSelectionChange = vi.fn()
     // Filter to the single visible row (Amy, id b); Zoe is hidden by the filter.
