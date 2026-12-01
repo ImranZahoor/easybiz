@@ -7,6 +7,9 @@ import { menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
+import { useWaitingCount } from '../routes/timesheets/entries'
+
+const REVIEW_QUEUE_ROUTE = '/timesheets/review'
 
 /**
  * The longest menu route that is a prefix of `pathname` — so a (future)
@@ -44,7 +47,15 @@ export function AppLayout() {
   const tenant = context ? { name: context.tenant.name, domain: `${context.tenant.slug}.easybiz.com` } : undefined
 
   const menu = useMemo(() => me?.menu ?? [], [me])
-  const groups = useMemo(() => menuToNav(menu), [menu])
+  // The Review-queue nav item appears only for approvers; fetch its waiting count only then.
+  const hasReviewQueue = useMemo(() => menu.some((item) => item.route === REVIEW_QUEUE_ROUTE), [menu])
+  const waitingCount = useWaitingCount(hasReviewQueue)
+  const badges = useMemo(() => {
+    const result: Record<string, number> = {}
+    if (waitingCount) result[REVIEW_QUEUE_ROUTE] = waitingCount
+    return result
+  }, [waitingCount])
+  const groups = useMemo(() => menuToNav(menu, badges), [menu, badges])
   const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)

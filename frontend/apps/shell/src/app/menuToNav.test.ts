@@ -65,6 +65,19 @@ describe('menuToNav', () => {
   it('returns an empty array for an empty menu', () => {
     expect(menuToNav([])).toEqual([])
   })
+
+  it('attaches a badge to the item whose route is in the badges map', () => {
+    const menu: MenuItemOut[] = [
+      { module: 'timesheets', label: 'Review queue', route: '/timesheets/review' },
+      { module: 'timesheets', label: 'Projects', route: '/timesheets/projects' },
+    ]
+
+    const [group] = menuToNav(menu, { '/timesheets/review': 4 })
+    const review = group!.items.find((i) => i.key === '/timesheets/review')
+    const projects = group!.items.find((i) => i.key === '/timesheets/projects')
+    expect(review!.badge).toBe(4)
+    expect(projects!.badge).toBeUndefined()
+  })
 })
 
 describe('menuShortcuts', () => {

@@ -52,5 +52,8 @@ def test_menu_follows_permissions(synced, provision):
 
     author_labels = {i["label"] for i in _me(author, "tsmenu")["menu"]}
     approver_labels = {i["label"] for i in _me(approver, "tsmenu")["menu"]}
-    assert "Timesheets" in author_labels and "Projects" not in author_labels
-    assert {"Timesheets", "Projects"} <= approver_labels
+    # The author logs own time (no approve/manage) → only "My time".
+    assert author_labels == {"My time"}
+    # The approver adds project management + review → the Review queue and Projects appear.
+    assert {"My time", "Review queue", "Projects"} <= approver_labels
+    assert "Review queue" not in author_labels

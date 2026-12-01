@@ -3,7 +3,12 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { ApiError, useEasybizCoreApiCoreRoutesContext, type ContextOut } from '@easybiz/api-client'
+import {
+  ApiError,
+  useEasybizCoreApiCoreRoutesContext,
+  useEasybizModulesTimesheetsApiListEntries,
+  type ContextOut,
+} from '@easybiz/api-client'
 import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
@@ -15,7 +20,11 @@ vi.mock('../auth/AuthContext', async () => {
 
 vi.mock('@easybiz/api-client', async () => {
   const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
-  return { ...actual, useEasybizCoreApiCoreRoutesContext: vi.fn() }
+  return {
+    ...actual,
+    useEasybizCoreApiCoreRoutesContext: vi.fn(),
+    useEasybizModulesTimesheetsApiListEntries: vi.fn(),
+  }
 })
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
@@ -45,8 +54,16 @@ function mockContext(data?: ContextOut) {
   } as unknown as ReturnType<typeof useEasybizCoreApiCoreRoutesContext>)
 }
 
+/** The Review-queue waiting-count query — defaults to no data (no badge) so no QueryClientProvider is needed. */
+function mockWaitingEntries(data?: unknown[]) {
+  vi.mocked(useEasybizModulesTimesheetsApiListEntries).mockReturnValue({
+    data,
+  } as unknown as ReturnType<typeof useEasybizModulesTimesheetsApiListEntries>)
+}
+
 beforeEach(() => {
   mockContext()
+  mockWaitingEntries()
 })
 
 afterEach(() => {
@@ -85,6 +102,41 @@ describe('AppLayout', () => {
     renderLayout('/timesheets')
 
     expect(screen.getByText('Timesheets page')).toBeInTheDocument()
+  })
+
+  it('badges the Review-queue nav item with the waiting count when present', () => {
+    mockAuth({
+      me: {
+        id: 'u1',
+        email: 'sam@acme.test',
+        permissions: ['*'],
+        menu: [
+          { module: 'timesheets', label: 'My time', route: '/timesheets' },
+          { module: 'timesheets', label: 'Review queue', route: '/timesheets/review' },
+        ],
+      },
+    })
+    mockWaitingEntries([{}, {}, {}])
+
+    renderLayout()
+
+    expect(screen.getByRole('button', { name: /Review queue 3/ })).toBeInTheDocument()
+  })
+
+  it('shows no Review-queue badge when nothing is waiting', () => {
+    mockAuth({
+      me: {
+        id: 'u1',
+        email: 'sam@acme.test',
+        permissions: ['*'],
+        menu: [{ module: 'timesheets', label: 'Review queue', route: '/timesheets/review' }],
+      },
+    })
+    mockWaitingEntries([])
+
+    renderLayout()
+
+    expect(screen.getByRole('button', { name: 'Review queue' })).toBeInTheDocument()
   })
 
   it('navigates when a sidebar item is selected', async () => {
