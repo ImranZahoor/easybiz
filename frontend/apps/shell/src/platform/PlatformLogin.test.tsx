@@ -77,4 +77,18 @@ describe('PlatformLogin', () => {
     await waitFor(() => expect(screen.getByText('Invalid credentials')).toBeInTheDocument())
     expect(navigateMock).not.toHaveBeenCalled()
   })
+
+  it('shows the location state message as an info banner (e.g. after setting a password)', () => {
+    mockAuth(vi.fn())
+
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: '/login', state: { message: 'Password set — please log in' } }]}
+      >
+        <PlatformLogin />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Password set — please log in')).toBeInTheDocument()
+  })
 })
