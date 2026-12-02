@@ -16,6 +16,8 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 interface LoginLocationState {
   from?: Location
+  /** A one-off info message to show above the form (e.g. after setting a password via invite). */
+  message?: string
 }
 
 /**
@@ -70,6 +72,10 @@ export function Login() {
         className="flex w-full max-w-sm flex-col gap-4 rounded-md border border-line bg-surface p-6"
       >
         <h1 className="text-page-title font-bold text-ink">Log in to {host}</h1>
+
+        {(location.state as LoginLocationState | null)?.message && (
+          <Alert variant="info">{(location.state as LoginLocationState).message}</Alert>
+        )}
 
         {credentialError && (
           <Alert variant="warn">Email and password don&apos;t match</Alert>

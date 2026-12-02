@@ -137,8 +137,13 @@ export function CreateTenant() {
   )
 
   async function handleCopyInvite(url: string) {
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
+    // Clipboard can reject (denied / insecure context) — fall back to the field's select-on-focus.
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
   }
 
   if (confirmation) {

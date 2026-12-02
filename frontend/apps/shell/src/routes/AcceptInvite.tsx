@@ -41,11 +41,12 @@ export function AcceptInvite() {
   })
 
   async function onSubmit(values: AcceptInviteFormValues) {
+    // The form only renders when a token is present, but this narrows it for the mutation call.
     if (!token) return
     setFormError(null)
     try {
       await acceptInvite.mutateAsync({ data: { token, password: values.password } })
-      navigate('/login', { state: { message: 'Password set — please log in' } })
+      navigate('/login', { replace: true, state: { message: 'Password set — please log in' } })
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       if (error.status === 400) {
