@@ -142,6 +142,38 @@ def test_create_rolls_back_on_failure(admin, synced, request, monkeypatch):
     assert not _schema_exists("t_rbk")  # schema dropped (I14)
 
 
+def test_existing_unusable_owner_gets_a_fresh_invite(admin, synced, request):
+    # An owner left with an unusable password (e.g. by an earlier failed provision) is NOT stuck:
+    # creating a tenant for them without a password mints a fresh invite so they can still get in.
+    from easybiz.core.users.models import User
+
+    _, token = admin
+    _cleanup(request, "recov", emails=["stuck@recov.test"])
+    User.objects.create_user(email="stuck@recov.test")  # no password => unusable, no invite yet
+
+    r = _create(token, "recov", owner_email="stuck@recov.test", owner_password=None)
+    assert r.status_code == 201
+    assert r.json()["owner_invite"] is not None  # recovery invite minted
+
+
+def test_failed_provision_leaves_no_orphan_owner(admin, synced, request, monkeypatch):
+    # A failure after the owner is created must roll the owner (and its invite) back — not strand
+    # an owner with an unusable password and no tenant (the I14 footgun).
+    from easybiz.core.users.models import InviteToken, User
+
+    _, token = admin
+    _cleanup(request, "boom", emails=["owner@boom.test"])
+
+    def boom(*a, **k):
+        raise RuntimeError("enable failed")
+
+    monkeypatch.setattr("easybiz.core.kernel.lifecycle.enable_module", boom)
+    r = _create(token, "boom", owner_password=None, modules=["timesheets"])
+    assert r.status_code >= 500
+    assert not User.objects.filter(email="owner@boom.test").exists()  # owner not orphaned
+    assert not InviteToken.objects.filter(user__email="owner@boom.test").exists()
+
+
 def test_rename(admin, synced, request):
     _, token = admin
     _cleanup(request, "neo", emails=["owner@neo.test"])

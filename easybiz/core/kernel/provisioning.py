@@ -35,19 +35,24 @@ def provision_tenant(
     )
     schema = schema_name_for(slug)
     tenant: Tenant | None = None
+    owner: User | None = None
+    owner_created = False
+    invite: tuple[str, InviteToken] | None = None
     try:
         tenant = Tenant(schema_name=schema, slug=slug, name=name)
         tenant.save()  # creates the schema and migrates core tenant apps
         Domain.objects.create(domain=domain_norm, tenant=tenant, is_primary=True)
 
         owner = User.objects.filter(email=owner_email.lower()).first()
-        invite: tuple[str, InviteToken] | None = None
+        owner_created = owner is None
         if owner is None:
-            # No password => create_user leaves the password unusable; mint an
-            # invite so the owner can set their own on first login.
+            # No password => create_user leaves the password unusable.
             owner = User.objects.create_user(email=owner_email, password=owner_password)
-            if not owner_password:
-                invite = invites.mint_invite(owner)
+        # Mint an invite when the owner has no way in yet — brand-new, or an existing owner left
+        # with an unusable password by an earlier partial provision — and no password was supplied.
+        # Never for an owner who already has a usable password (that would be a reset vector).
+        if not owner_password and not owner.has_usable_password():
+            invite = invites.mint_invite(owner)
         Membership.objects.get_or_create(user=owner, tenant=tenant, defaults={"is_active": True})
 
         with tenant_context(tenant), transaction.atomic():
@@ -68,4 +73,10 @@ def provision_tenant(
             cur.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
         if tenant is not None and tenant.pk:
             Tenant.objects.filter(pk=tenant.pk).delete()
+        # Don't strand the owner we just created (and its invite) — deleting the user cascades
+        # the invite. An invite minted for a pre-existing owner is dropped on its own.
+        if owner_created and owner is not None and owner.pk:
+            User.objects.filter(pk=owner.pk).delete()
+        elif invite is not None:
+            InviteToken.objects.filter(pk=invite[1].pk).delete()
         raise
