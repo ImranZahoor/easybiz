@@ -21,6 +21,10 @@ vi.mock('./TenantsList', () => ({ TenantsList: () => <div>TENANTS LIST</div> }))
 // element a path resolves to.
 vi.mock('./TenantDetail', () => ({ TenantDetail: () => <div>TENANT DETAIL</div> }))
 
+// CreateTenant has its own dedicated test suite (CreateTenant.test.tsx) — route-level
+// tests only care about which element a path resolves to.
+vi.mock('./CreateTenant', () => ({ CreateTenant: () => <div>CREATE TENANT</div> }))
+
 function mockAuth(overrides: Partial<PlatformAuthContextValue>) {
   vi.mocked(usePlatformAuth).mockReturnValue({
     status: 'anon',
@@ -60,9 +64,9 @@ describe('platformChildRoutes', () => {
     expect(screen.getByText('TENANTS LIST')).toBeInTheDocument()
   })
 
-  it('resolves /tenants/new to the Create tenant placeholder', () => {
+  it('resolves /tenants/new to the CreateTenant screen', () => {
     renderAt(wrapped, '/tenants/new')
-    expect(screen.getByText('Create tenant — coming soon')).toBeInTheDocument()
+    expect(screen.getByText('CREATE TENANT')).toBeInTheDocument()
   })
 
   it('resolves /tenants/:slug to the TenantDetail screen', () => {

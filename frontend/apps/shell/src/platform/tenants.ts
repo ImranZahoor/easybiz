@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   getEasybizCorePlatformApiTenantsListTenantsQueryKey,
+  getEasybizCorePlatformApiTenantsOverviewQueryKey,
   useEasybizCorePlatformApiModulesDisableTenantModule,
   useEasybizCorePlatformApiModulesEnableTenantModule,
+  useEasybizCorePlatformApiModulesListModules,
   useEasybizCorePlatformApiModulesRemoveTenantModuleData,
   useEasybizCorePlatformApiTenantsAddTenantDomain,
+  useEasybizCorePlatformApiTenantsCreateTenant,
   useEasybizCorePlatformApiTenantsDeleteTenant,
   useEasybizCorePlatformApiTenantsGetTenant,
   useEasybizCorePlatformApiTenantsListTenants,
@@ -15,6 +18,9 @@ import {
   useEasybizCorePlatformApiTenantsSuspendTenant,
   type TenantOut,
 } from '@easybiz/api-client'
+
+/** Slug rule: lowercase, starts with a letter, 2-31 chars, letters/digits/dashes. */
+const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/
 
 /** All tenants (the platform tenant excluded) — `GET /api/platform/tenants`. */
 export function useTenants() {
@@ -76,10 +82,37 @@ export function useDeleteTenant() {
   return useEasybizCorePlatformApiTenantsDeleteTenant()
 }
 
+/** Creates a tenant — `POST /api/platform/tenants`. */
+export function useCreateTenant() {
+  return useEasybizCorePlatformApiTenantsCreateTenant()
+}
+
+/** The installable module catalog — `GET /api/platform/modules`. Returns `ModuleCatalogOut[]`. */
+export function useModuleCatalog() {
+  return useEasybizCorePlatformApiModulesListModules()
+}
+
+/** Validation message when `slug` fails the subdomain-safe format rule; undefined when valid. */
+export function slugError(slug: string): string | undefined {
+  return SLUG_PATTERN.test(slug)
+    ? undefined
+    : 'Use lowercase letters, numbers and dashes, starting with a letter (2-31 characters).'
+}
+
 /** Invalidates the tenants list query — call after a mutation (e.g. delete) that changes it. */
 export function useInvalidateTenantsList() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey() })
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: getEasybizCorePlatformApiTenantsListTenantsQueryKey(),
+    })
+}
+
+/** Invalidates the tenant overview query — call after a mutation that changes tenant counts. */
+export function useInvalidateTenantOverview() {
+  const queryClient = useQueryClient()
+  return () =>
+    queryClient.invalidateQueries({ queryKey: getEasybizCorePlatformApiTenantsOverviewQueryKey() })
 }
 
 const MODULE_STATUS_LABELS: Record<string, string> = {
@@ -95,7 +128,9 @@ export function moduleStatusLabel(status: string): string {
 
 /** The tenant's primary domain, falling back to its first domain, then `'—'`. */
 export function primaryDomain(tenant: TenantOut): string {
-  return tenant.domains.find((domain) => domain.is_primary)?.domain ?? tenant.domains[0]?.domain ?? '—'
+  return (
+    tenant.domains.find((domain) => domain.is_primary)?.domain ?? tenant.domains[0]?.domain ?? '—'
+  )
 }
 
 export function tenantIsActive(tenant: TenantOut): boolean {
