@@ -5,6 +5,7 @@ import { PlatformLogin } from './PlatformLogin'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
 import { ComingSoon } from './ComingSoon'
 import { CreateTenant } from './CreateTenant'
+import { Operators } from './Operators'
 import { TenantDetail } from './TenantDetail'
 import { TenantsList } from './TenantsList'
 import { NotFound } from '../app/errorPages/NotFound'
@@ -22,7 +23,7 @@ export const platformChildRoutes: RouteObject[] = [
     element: <ComingSoon label="Module catalog" />,
     errorElement: <PlatformErrorBoundary />,
   },
-  { path: 'operators', element: <ComingSoon label="Operators" />, errorElement: <PlatformErrorBoundary /> },
+  { path: 'operators', element: <Operators />, errorElement: <PlatformErrorBoundary /> },
   { path: 'audit-log', element: <ComingSoon label="Audit log" />, errorElement: <PlatformErrorBoundary /> },
   { path: '*', element: <NotFound />, errorElement: <PlatformErrorBoundary /> },
 ]
