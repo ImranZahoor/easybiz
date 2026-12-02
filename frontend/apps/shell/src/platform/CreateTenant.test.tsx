@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import {
   ApiError,
+  type InviteOut,
   type ModuleCatalogOut,
   type TenantCreatedOut,
   type TenantOut,
@@ -84,6 +85,12 @@ const TENANT: TenantOut = {
 
 // POST /tenants now returns TenantCreatedOut { tenant, owner_invite }.
 const CREATED: TenantCreatedOut = { tenant: TENANT, owner_invite: null }
+
+const INVITE: InviteOut = {
+  url: 'https://app.easybiz.test/accept-invite?token=abc123',
+  expires_at: '2026-01-08T00:00:00Z',
+}
+const CREATED_WITH_INVITE: TenantCreatedOut = { tenant: TENANT, owner_invite: INVITE }
 
 function mockCreateTenant(mutateAsync = vi.fn().mockResolvedValue(CREATED), isPending = false) {
   vi.mocked(useCreateTenant).mockReturnValue({
@@ -337,7 +344,7 @@ describe('CreateTenant', () => {
       )
     })
 
-    it('navigates to /tenants/{slug} and invalidates the list on 201', async () => {
+    it('navigates straight to /tenants/{slug} and invalidates the list when owner_invite is null', async () => {
       const user = userEvent.setup()
       mockCreateTenant()
       renderWizard()
@@ -348,6 +355,44 @@ describe('CreateTenant', () => {
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/tenants/globex'))
       expect(invalidateTenantsListMock).toHaveBeenCalled()
       expect(invalidateTenantOverviewMock).toHaveBeenCalled()
+    })
+
+    it('shows the shown-once invite confirmation and does not navigate when owner_invite is present', async () => {
+      const user = userEvent.setup()
+      mockCreateTenant(vi.fn().mockResolvedValue(CREATED_WITH_INVITE))
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+
+      await waitFor(() => expect(screen.getByDisplayValue(INVITE.url)).toBeInTheDocument())
+      expect(invalidateTenantsListMock).toHaveBeenCalled()
+      expect(invalidateTenantOverviewMock).toHaveBeenCalled()
+      expect(navigateMock).not.toHaveBeenCalled()
+
+      await user.click(screen.getByRole('button', { name: 'Go to tenant' }))
+      expect(navigateMock).toHaveBeenCalledWith('/tenants/globex')
+    })
+
+    it('Copy on the invite confirmation writes the url to the clipboard', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      })
+      mockCreateTenant(vi.fn().mockResolvedValue(CREATED_WITH_INVITE))
+      renderWizard()
+
+      await goToReview(user)
+      await user.click(screen.getByRole('button', { name: 'Create tenant' }))
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument(),
+      )
+      await user.click(screen.getByRole('button', { name: 'Copy' }))
+
+      expect(writeText).toHaveBeenCalledWith(INVITE.url)
+      expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
     })
 
     it('a 409 (slug taken) surfaces the detail near the slug and keeps the wizard data intact', async () => {

@@ -103,4 +103,18 @@ describe('Login', () => {
       expect(navigateMock).toHaveBeenCalledWith('/timesheets/review', { replace: true }),
     )
   })
+
+  it('shows the one-off info message from router state (e.g. after accepting an invite)', () => {
+    mockLogin(vi.fn())
+
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: '/login', state: { message: 'Password set — please log in' } }]}
+      >
+        <Login />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Password set — please log in')).toBeInTheDocument()
+  })
 })

@@ -5,6 +5,7 @@ import { NotFound } from './errorPages/NotFound'
 import { RequireAuth } from '../auth/RequireAuth'
 import { Modules } from '../routes/admin/Modules'
 import { Sessions } from '../routes/admin/Sessions'
+import { AcceptInvite } from '../routes/AcceptInvite'
 import { DesignSystem } from '../routes/DesignSystem'
 import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
@@ -33,6 +34,7 @@ export const appChildRoutes: RouteObject[] = [
 
 export const appRoutes: RouteObject[] = [
   { path: '/login', element: <Login /> },
+  { path: '/accept-invite', element: <AcceptInvite /> },
   { path: '/design-system', element: <DesignSystem /> },
   {
     path: '/',

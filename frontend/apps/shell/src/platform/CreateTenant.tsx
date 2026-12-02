@@ -12,8 +12,9 @@ import {
   Stepper,
   type StepperStep,
 } from '@easybiz/ui'
-import { ApiError } from '@easybiz/api-client'
+import { ApiError, type InviteOut } from '@easybiz/api-client'
 import {
+  formatPlatformDate,
   slugError,
   useCreateTenant,
   useInvalidateTenantOverview,
@@ -56,6 +57,12 @@ export function CreateTenant() {
   const [domainConflict, setDomainConflict] = useState<string | undefined>(undefined)
   // A 422 or other error is shown as an Alert on the Review step; the wizard stays open either way.
   const [reviewError, setReviewError] = useState<string | undefined>(undefined)
+  // Set only when the create response carries an owner invite — replaces the wizard body with
+  // the shown-once confirmation instead of auto-navigating away.
+  const [confirmation, setConfirmation] = useState<
+    { slug: string; invite: InviteOut } | undefined
+  >(undefined)
+  const [copied, setCopied] = useState(false)
 
   const slugMessage = form.slug.length > 0 ? (slugError(form.slug) ?? slugConflict) : undefined
   const detailsValid =
@@ -95,7 +102,12 @@ export function CreateTenant() {
       })
       await invalidateTenantsList()
       await invalidateTenantOverview()
-      // The owner invite (created.owner_invite, shown once) is surfaced in the follow-up FE slice.
+      if (created.owner_invite) {
+        // Shown once: this is the only time the raw invite url is available. Stay put instead
+        // of navigating, so the operator has a chance to copy it.
+        setConfirmation({ slug: created.tenant.slug, invite: created.owner_invite })
+        return
+      }
       navigate(`/tenants/${created.tenant.slug}`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -123,6 +135,48 @@ export function CreateTenant() {
   const selectedModuleNames = form.modules.map(
     (id) => catalog?.find((candidate) => candidate.id === id)?.name ?? id,
   )
+
+  async function handleCopyInvite(url: string) {
+    // Clipboard can reject (denied / insecure context) — fall back to the field's select-on-focus.
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  if (confirmation) {
+    return (
+      <div className="flex flex-col gap-6 p-6">
+        <PageHeader title="Tenant created" />
+        <div className="flex max-w-md flex-col gap-4">
+          <Alert variant="info" title="Tenant created">
+            Send this link to the owner so they can set their password — it won't be shown again.
+          </Alert>
+          <Field label="Owner invite link">
+            <div className="flex items-center gap-2">
+              <Input
+                readOnly
+                value={confirmation.invite.url}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <Button
+                variant="secondary"
+                onClick={() => void handleCopyInvite(confirmation.invite.url)}
+              >
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
+          </Field>
+          <p className="text-small text-muted">
+            Expires {formatPlatformDate(confirmation.invite.expires_at)}
+          </p>
+          <Button onClick={() => navigate(`/tenants/${confirmation.slug}`)}>Go to tenant</Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6 p-6">
