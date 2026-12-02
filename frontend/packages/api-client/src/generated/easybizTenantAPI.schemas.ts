@@ -15,6 +15,11 @@ export interface LoginIn {
   password: string;
 }
 
+export interface AcceptInviteIn {
+  token: string;
+  password: string;
+}
+
 export interface SessionOut {
   family: string;
   user_agent: string;

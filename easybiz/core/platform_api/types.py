@@ -44,6 +44,16 @@ class TenantListOut(Schema):
     items: list[TenantOut]
 
 
+class InviteOut(Schema):
+    url: str
+    expires_at: str
+
+
+class TenantCreatedOut(Schema):
+    tenant: TenantOut
+    owner_invite: InviteOut | None = None
+
+
 class OverviewOut(Schema):
     tenants_total: int
     tenants_active: int

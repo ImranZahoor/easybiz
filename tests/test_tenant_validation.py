@@ -50,9 +50,9 @@ def test_bad_domain_rejected(bad):
         _validate(domain=bad)
 
 
-def test_missing_password_for_new_owner_rejected():
-    with pytest.raises(TenantValidationError):
-        _validate(owner_password=None)
+def test_missing_password_for_new_owner_allowed():
+    # A new owner with no password is valid: they get an invite to set one.
+    assert _validate(owner_password=None) == "acme.localhost"
 
 
 def test_short_password_rejected():

@@ -3,7 +3,12 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { ApiError, type ModuleCatalogOut, type TenantOut } from '@easybiz/api-client'
+import {
+  ApiError,
+  type ModuleCatalogOut,
+  type TenantCreatedOut,
+  type TenantOut,
+} from '@easybiz/api-client'
 import { CreateTenant } from './CreateTenant'
 import {
   useCreateTenant,
@@ -77,7 +82,10 @@ const TENANT: TenantOut = {
   member_count: 1,
 }
 
-function mockCreateTenant(mutateAsync = vi.fn().mockResolvedValue(TENANT), isPending = false) {
+// POST /tenants now returns TenantCreatedOut { tenant, owner_invite }.
+const CREATED: TenantCreatedOut = { tenant: TENANT, owner_invite: null }
+
+function mockCreateTenant(mutateAsync = vi.fn().mockResolvedValue(CREATED), isPending = false) {
   vi.mocked(useCreateTenant).mockReturnValue({
     mutateAsync,
     isPending,

@@ -6,16 +6,24 @@ from easybiz.core.errors import DomainError
 from easybiz.core.kernel import lifecycle, provisioning
 from easybiz.core.kernel import tenants as tops
 from easybiz.core.platform_api import queries
-from easybiz.core.platform_api.types import AdminIn, AdminOut, TenantCreateIn, TenantOut
+from easybiz.core.platform_api.types import (
+    AdminIn,
+    AdminOut,
+    InviteOut,
+    TenantCreatedOut,
+    TenantCreateIn,
+    TenantOut,
+)
 from easybiz.core.tenancy.audit import record_platform
+from easybiz.core.users import invites
 from easybiz.core.users.models import User
 from easybiz.core.users.service import WeakPassword
 
 # --- tenants ----------------------------------------------------------------
 
 
-def create_tenant(actor, data: TenantCreateIn) -> TenantOut:
-    tenant = provisioning.provision_tenant(
+def create_tenant(actor, data: TenantCreateIn) -> TenantCreatedOut:
+    tenant, invite = provisioning.provision_tenant(
         name=data.name,
         slug=data.slug,
         domain=data.domain,
@@ -27,7 +35,15 @@ def create_tenant(actor, data: TenantCreateIn) -> TenantOut:
     record_platform(
         actor, "tenant.created", target=data.slug, detail={"modules": list(data.modules)}
     )
-    return queries.tenant_view(tenant)
+    owner_invite = None
+    if invite is not None:
+        raw, row = invite
+        primary = next((d for d in tenant.domains.all() if d.is_primary), None)
+        owner_invite = InviteOut(
+            url=invites.invite_url(raw, primary.domain),
+            expires_at=row.expires_at.isoformat(),
+        )
+    return TenantCreatedOut(tenant=queries.tenant_view(tenant), owner_invite=owner_invite)
 
 
 def rename_tenant(actor, slug: str, name: str) -> TenantOut:

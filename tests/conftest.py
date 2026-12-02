@@ -178,7 +178,7 @@ def provision():
             "modules": modules,
         }
         params.update(over)
-        tenant = provisioning.provision_tenant(**params)
+        tenant, _ = provisioning.provision_tenant(**params)
         created.append((tenant.schema_name, params["owner_email"]))
         return tenant
 

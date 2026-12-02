@@ -95,7 +95,8 @@ export function CreateTenant() {
       })
       await invalidateTenantsList()
       await invalidateTenantOverview()
-      navigate(`/tenants/${created.slug}`)
+      // The owner invite (created.owner_invite, shown once) is surfaced in the follow-up FE slice.
+      navigate(`/tenants/${created.tenant.slug}`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         navigate('/login')

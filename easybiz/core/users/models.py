@@ -68,3 +68,14 @@ class RefreshToken(models.Model):
     replaced_by = models.UUIDField(null=True, blank=True)
     user_agent = models.CharField(max_length=400, blank=True, default="")
     ip = models.GenericIPAddressField(null=True, blank=True)
+
+
+class InviteToken(models.Model):
+    """A single-use invite (stored hashed) letting a user set their own password."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

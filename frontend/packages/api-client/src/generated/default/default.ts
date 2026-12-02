@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptInviteIn,
   ApiKeyCreatedOut,
   ApiKeyIn,
   ApiKeyOut,
@@ -154,6 +155,75 @@ export const useEasybizCoreApiAuthLogin = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiAuthLoginMutationOptions(options), queryClient);
+    }
+    /**
+ * Redeem an invite token to set the owner's own password (public, throttled).
+ * @summary Accept Invite
+ */
+export const easybizCoreApiAuthAcceptInvite = (
+    acceptInviteIn: AcceptInviteIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/accept-invite`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: acceptInviteIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthAcceptInviteMutationKey = () => ['easybizCoreApiAuthAcceptInvite'] as const;
+
+export const getEasybizCoreApiAuthAcceptInviteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>, TError,EasybizCoreApiAuthAcceptInviteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>, TError,EasybizCoreApiAuthAcceptInviteMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthAcceptInviteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>, EasybizCoreApiAuthAcceptInviteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiAuthAcceptInvite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthAcceptInviteMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>>
+    export type EasybizCoreApiAuthAcceptInviteMutationBody = AcceptInviteIn
+    export type EasybizCoreApiAuthAcceptInviteMutationError = unknown
+    export type EasybizCoreApiAuthAcceptInviteMutationVariables = {data: AcceptInviteIn}
+
+    /**
+ * Redeem an invite token to set the owner's own password (public, throttled).
+ * @summary Accept Invite
+ */
+export const useEasybizCoreApiAuthAcceptInvite = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>, TError,EasybizCoreApiAuthAcceptInviteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthAcceptInvite>>,
+        TError,
+        EasybizCoreApiAuthAcceptInviteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthAcceptInviteMutationOptions(options), queryClient);
     }
     /**
  * Rotate the refresh cookie and return a fresh access token.
