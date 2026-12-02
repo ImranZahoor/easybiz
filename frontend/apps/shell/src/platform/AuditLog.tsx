@@ -59,7 +59,7 @@ export function AuditLog() {
       <DataGrid
         columns={columns}
         rows={rows}
-        rowKey={(row) => `${row.at}-${row.action}-${row.actor_email}`}
+        rowKey={(row) => `${row.at}-${row.action}-${row.actor_email}-${row.target}`}
         loading={isLoading}
         searchPlaceholder="Filter by operator, action, target"
         emptyLabel="No audit events"
