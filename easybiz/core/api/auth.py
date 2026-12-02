@@ -7,11 +7,12 @@ from django.conf import settings
 from django.http import HttpResponse
 from ninja import Router
 from ninja.errors import HttpError
+from ninja.throttling import AnonRateThrottle
 
 from easybiz.core.api.security import authenticated, encode_tenant_token
-from easybiz.core.api.types import LoginIn, MeOut, SessionOut, TokenOut
+from easybiz.core.api.types import AcceptInviteIn, LoginIn, MeOut, SessionOut, TokenOut
 from easybiz.core.iam import service as iam
-from easybiz.core.users import refresh
+from easybiz.core.users import invites, refresh
 from easybiz.core.users import service as users
 
 router = Router()
@@ -69,6 +70,20 @@ def login(request, data: LoginIn, response: HttpResponse):
         access_token=encode_tenant_token(user.id, request.tenant.schema_name),
         expires_in=settings.EASYBIZ_JWT_TTL_SECONDS,
     )
+
+
+@router.post(
+    "/accept-invite",
+    auth=None,
+    throttle=[AnonRateThrottle(settings.EASYBIZ_ACCEPT_INVITE_RATE)],
+)
+def accept_invite(request, data: AcceptInviteIn):
+    """Redeem an invite token to set the owner's own password (public, throttled)."""
+    try:
+        invites.accept_invite(data.token, data.password)  # InviteError -> 400 generic (handler)
+    except users.WeakPassword as exc:
+        raise HttpError(422, str(exc)) from exc
+    return HttpResponse(status=204)
 
 
 @router.post("/refresh", auth=None, response=TokenOut)

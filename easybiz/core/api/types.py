@@ -11,6 +11,11 @@ class LoginIn(Schema):
     password: str
 
 
+class AcceptInviteIn(Schema):
+    token: str
+    password: str
+
+
 class TokenOut(Schema):
     access_token: str
     token_type: str = "bearer"

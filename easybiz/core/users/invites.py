@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from easybiz.core.errors import DomainError
 from easybiz.core.users.models import InviteToken, User
 from easybiz.core.users.service import WeakPassword
 
@@ -15,8 +16,11 @@ DEFAULT_TTL = timedelta(days=7)
 MIN_PASSWORD_LEN = 10
 
 
-class InviteError(Exception):
-    """An invite token could not be used (unknown / already used / expired)."""
+class InviteError(DomainError):
+    """An invite token could not be used; surfaced generically to avoid enumeration."""
+
+    def __init__(self, message: str = "invalid or expired invite") -> None:
+        super().__init__(message, status=400, code="invite.invalid")
 
 
 def _hash(raw: str) -> str:
@@ -46,7 +50,7 @@ def accept_invite(raw_token: str, new_password: str) -> User:
             .first()
         )
         if row is None or row.used_at is not None or row.expires_at <= now:
-            raise InviteError("invalid invite token")
+            raise InviteError()  # generic: do not reveal unknown vs used vs expired
         user = row.user
         user.set_password(new_password)
         user.save(update_fields=["password"])

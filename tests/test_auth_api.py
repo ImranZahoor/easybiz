@@ -1,4 +1,9 @@
+from datetime import timedelta
+
 from django.test import Client
+
+from easybiz.core.users.invites import mint_invite
+from easybiz.core.users.models import Membership, User
 
 
 def _login(host, email, password):
@@ -8,6 +13,23 @@ def _login(host, email, password):
         content_type="application/json",
         HTTP_HOST=host,
     )
+
+
+def _accept(host, token, password):
+    return Client().post(
+        "/api/auth/accept-invite",
+        data={"token": token, "password": password},
+        content_type="application/json",
+        HTTP_HOST=host,
+    )
+
+
+def _invited_member(tenant, email, ttl=None):
+    """A tenant member provisioned with an unusable password plus a live invite token."""
+    user = User.objects.create_user(email=email)  # no password => unusable
+    Membership.objects.create(user=user, tenant=tenant, is_active=True)
+    raw, _ = mint_invite(user) if ttl is None else mint_invite(user, ttl=ttl)
+    return user, raw
 
 
 def test_login_and_me(synced, provision):
@@ -50,3 +72,53 @@ def test_tenant_api_absent_on_public_host(synced):
 def test_docs_render_on_tenant_host(synced, provision):
     provision(slug="acme")
     assert Client().get("/api/docs", HTTP_HOST="acme.localhost").status_code == 200
+
+
+def test_accept_invite_sets_password_and_enables_login(synced, provision):
+    tenant = provision(slug="acme")
+    _, raw = _invited_member(tenant, "invited@acme.test")
+    # before accept: unusable password => login fails
+    assert _login("acme.localhost", "invited@acme.test", "set-me-now-123").status_code == 401
+    assert _accept("acme.localhost", raw, "set-me-now-123").status_code == 204
+    # after accept: the owner can authenticate
+    assert _login("acme.localhost", "invited@acme.test", "set-me-now-123").status_code == 200
+    User.objects.filter(email="invited@acme.test").delete()
+
+
+def test_accept_invite_is_public(synced, provision):
+    provision(slug="acme")
+    # reachable unauthenticated: a garbage token reaches the handler (400), not 401
+    resp = _accept("acme.localhost", "garbage-token", "set-me-now-123")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "invite.invalid"
+
+
+def test_accept_invite_used_token_is_generic(synced, provision):
+    tenant = provision(slug="acme")
+    _, raw = _invited_member(tenant, "used@acme.test")
+    assert _accept("acme.localhost", raw, "set-me-now-123").status_code == 204
+    resp = _accept("acme.localhost", raw, "another-pw-456")
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == "invite.invalid"
+    assert "used" not in body["detail"].lower()  # does not reveal the token was already redeemed
+    # no enumeration: the used-token reply is identical to an unknown-token reply
+    garbage = _accept("acme.localhost", "garbage-token", "another-pw-456").json()
+    assert body["detail"] == garbage["detail"]
+    User.objects.filter(email="used@acme.test").delete()
+
+
+def test_accept_invite_expired_token(synced, provision):
+    tenant = provision(slug="acme")
+    _, raw = _invited_member(tenant, "exp@acme.test", ttl=timedelta(seconds=-1))
+    resp = _accept("acme.localhost", raw, "set-me-now-123")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "invite.invalid"
+    User.objects.filter(email="exp@acme.test").delete()
+
+
+def test_accept_invite_weak_password(synced, provision):
+    tenant = provision(slug="acme")
+    _, raw = _invited_member(tenant, "weakpw@acme.test")
+    assert _accept("acme.localhost", raw, "short").status_code == 422
+    User.objects.filter(email="weakpw@acme.test").delete()
