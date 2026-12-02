@@ -1,13 +1,35 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.test import Client
 
+from easybiz.core.users.invites import mint_invite
 from easybiz.core.users.models import User
 from tests.test_platform_auth_api import _login, plat_delete, plat_get, plat_post
 
 
 def _cleanup_users(request, *emails):
     request.addfinalizer(lambda: User.objects.filter(email__in=emails).delete())
+
+
+def _accept(token, password):
+    return Client().post(
+        "/api/platform/auth/accept-invite",
+        data={"token": token, "password": password},
+        content_type="application/json",
+        HTTP_HOST="localhost",
+    )
+
+
+def _token_from_invite_url(url):
+    return url.split("token=", 1)[1]
+
+
+def _invited_admin(email, ttl=None):
+    """A passwordless platform admin plus a live raw invite token."""
+    user = User.objects.create_user(email=email, is_platform_admin=True)
+    raw, _ = mint_invite(user) if ttl is None else mint_invite(user, ttl=ttl)
+    return user, raw
 
 
 def test_add_admin_by_invite_no_password(admin, request):
@@ -109,3 +131,52 @@ def test_list_admins(admin, request):
     _, token = admin
     emails = [a["email"] for a in plat_get("/api/platform/admins", token).json()]
     assert "admin@platform.test" in emails
+
+
+def test_accept_invite_enables_platform_login(admin, request):
+    _, token = admin
+    _cleanup_users(request, "newop@platform.test")
+    invite = plat_post("/api/platform/admins", token, {"email": "newop@platform.test"}).json()[
+        "invite"
+    ]
+    raw = _token_from_invite_url(invite["url"])
+    # before accept: unusable password => platform login fails
+    assert _login("newop@platform.test", "set-me-now-123").status_code == 401
+    assert _accept(raw, "set-me-now-123").status_code == 204
+    # after accept: the operator can log into the platform console
+    assert _login("newop@platform.test", "set-me-now-123").status_code == 200
+
+
+def test_accept_invite_is_public(admin):
+    # reachable unauthenticated: a garbage token reaches the handler (400), not 401
+    resp = _accept("garbage-token", "set-me-now-123")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "invite.invalid"
+
+
+def test_accept_invite_used_token_is_generic(request):
+    _cleanup_users(request, "usedop@platform.test")
+    _, raw = _invited_admin("usedop@platform.test")
+    assert _accept(raw, "set-me-now-123").status_code == 204
+    resp = _accept(raw, "another-pw-456")
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == "invite.invalid"
+    assert "used" not in body["detail"].lower()  # does not reveal the token was already redeemed
+    # no enumeration: the used-token reply is byte-identical to an unknown-token reply
+    garbage = _accept("garbage-token", "another-pw-456").json()
+    assert body["detail"] == garbage["detail"] and body["code"] == garbage["code"]
+
+
+def test_accept_invite_expired_token(request):
+    _cleanup_users(request, "expop@platform.test")
+    _, raw = _invited_admin("expop@platform.test", ttl=timedelta(seconds=-1))
+    resp = _accept(raw, "set-me-now-123")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "invite.invalid"
+
+
+def test_accept_invite_weak_password(request):
+    _cleanup_users(request, "weakop@platform.test")
+    _, raw = _invited_admin("weakop@platform.test")
+    assert _accept(raw, "short").status_code == 422
