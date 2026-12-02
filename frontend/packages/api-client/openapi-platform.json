@@ -36,6 +36,29 @@
         }
       }
     },
+    "/api/platform/auth/accept-invite": {
+      "post": {
+        "operationId": "easybiz_core_platform_api_auth_accept_invite",
+        "summary": "Accept Invite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Redeem an invite token to set an operator's own platform password (public, throttled).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/platform/me": {
       "get": {
         "operationId": "easybiz_core_platform_api_auth_me",
@@ -764,13 +787,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminOut"
+                  "$ref": "#/components/schemas/AdminCreatedOut"
                 }
               }
             }
           }
         },
-        "description": "Create a platform admin (password required) or promote an existing user.",
+        "description": "Create a platform admin (by invite when no password) or promote an existing user.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -930,6 +953,24 @@
           "password"
         ],
         "title": "PlatformLoginIn",
+        "type": "object"
+      },
+      "AcceptInviteIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "AcceptInviteIn",
         "type": "object"
       },
       "PlatformMeOut": {
@@ -1373,6 +1414,28 @@
           "email"
         ],
         "title": "AdminOut",
+        "type": "object"
+      },
+      "AdminCreatedOut": {
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/AdminOut"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InviteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "admin"
+        ],
+        "title": "AdminCreatedOut",
         "type": "object"
       },
       "AdminIn": {

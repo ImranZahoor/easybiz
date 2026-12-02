@@ -16,7 +16,7 @@ from easybiz.core.platform_api.types import (
 )
 from easybiz.core.tenancy.audit import record_platform
 from easybiz.core.users import invites
-from easybiz.core.users.models import User
+from easybiz.core.users.models import InviteToken, User
 from easybiz.core.users.service import WeakPassword
 
 # --- tenants ----------------------------------------------------------------
@@ -132,11 +132,12 @@ def upgrade_modules(actor) -> list[str]:
 # --- admins -----------------------------------------------------------------
 
 
-def add_admin(actor, data: AdminIn) -> AdminOut:
+def add_admin(actor, data: AdminIn) -> tuple[AdminOut, tuple[str, InviteToken] | None]:
+    if data.password and len(data.password) < 10:
+        raise WeakPassword("a platform admin password must be at least 10 characters")
     user = User.objects.filter(email=data.email.lower()).first()
     if user is None:
-        if not data.password or len(data.password) < 10:
-            raise WeakPassword("a new platform admin needs a password of at least 10 characters")
+        # No password => create_user leaves the password unusable, pending an invite.
         user = User.objects.create_user(
             email=data.email, password=data.password, name=data.name or "", is_platform_admin=True
         )
@@ -149,8 +150,14 @@ def add_admin(actor, data: AdminIn) -> AdminOut:
             if data.password
             else ["is_platform_admin"]
         )
+    # Mint an invite when the operator has no way in yet — brand-new, or an existing user left with
+    # an unusable password — and no password was supplied. Never for a user who can already log in
+    # (that would be a password-reset vector).
+    invite = None
+    if not data.password and not user.has_usable_password():
+        invite = invites.mint_invite(user)
     record_platform(actor, "admin.added", target=user.email)
-    return queries.admin_view(user)
+    return queries.admin_view(user), invite
 
 
 def remove_admin(actor, admin_id: str) -> None:

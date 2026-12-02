@@ -1,9 +1,17 @@
+from django.conf import settings
 from ninja import Router
 from ninja.responses import Status
 
 from easybiz.core.api.platform_security import platform_auth
 from easybiz.core.platform_api import commands, queries
-from easybiz.core.platform_api.types import AdminIn, AdminOut, PlatformAuditOut
+from easybiz.core.platform_api.types import (
+    AdminCreatedOut,
+    AdminIn,
+    AdminOut,
+    InviteOut,
+    PlatformAuditOut,
+)
+from easybiz.core.users import invites
 
 router = Router()
 
@@ -14,10 +22,18 @@ def list_admins(request):
     return queries.list_admins()
 
 
-@router.post("/admins", auth=platform_auth, response={201: AdminOut})
+@router.post("/admins", auth=platform_auth, response={201: AdminCreatedOut})
 def add_admin(request, data: AdminIn):
-    """Create a platform admin (password required) or promote an existing user."""
-    return Status(201, commands.add_admin(request.auth, data))
+    """Create a platform admin (by invite when no password) or promote an existing user."""
+    admin, invite = commands.add_admin(request.auth, data)
+    invite_out = None
+    if invite is not None:
+        raw, row = invite
+        invite_out = InviteOut(
+            url=invites.invite_url(raw, settings.EASYBIZ_PLATFORM_HOST),
+            expires_at=row.expires_at.isoformat(),
+        )
+    return Status(201, AdminCreatedOut(admin=admin, invite=invite_out))
 
 
 @router.delete("/admins/{admin_id}", auth=platform_auth, response={204: None})
