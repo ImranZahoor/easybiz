@@ -117,6 +117,11 @@ class AdminOut(Schema):
     name: str = ""
 
 
+class AdminCreatedOut(Schema):
+    admin: AdminOut
+    invite: InviteOut | None = None
+
+
 class PlatformAuditOut(Schema):
     at: str
     actor_email: str

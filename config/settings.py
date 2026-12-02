@@ -116,6 +116,8 @@ EASYBIZ_REFRESH_ABSOLUTE_TTL_SECONDS = int(
 EASYBIZ_MAX_SESSIONS = int(os.environ.get("EASYBIZ_MAX_SESSIONS", "10"))  # live families per user
 EASYBIZ_PLATFORM_JWT_TTL_SECONDS = int(os.environ.get("EASYBIZ_PLATFORM_JWT_TTL_SECONDS", "1800"))
 EASYBIZ_PLATFORM_LOGIN_RATE = os.environ.get("EASYBIZ_PLATFORM_LOGIN_RATE", "10/m")
+# Host operators log into (the platform app, not a tenant domain); carries their invite links.
+EASYBIZ_PLATFORM_HOST = os.environ.get("EASYBIZ_PLATFORM_HOST", "app.easybiz.com")
 EASYBIZ_ACCEPT_INVITE_RATE = os.environ.get("EASYBIZ_ACCEPT_INVITE_RATE", "10/m")
 EASYBIZ_EVENT_MAX_ATTEMPTS = 5
 
