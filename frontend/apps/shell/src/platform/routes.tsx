@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlatformLayout } from './PlatformLayout'
 import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 import { PlatformLogin } from './PlatformLogin'
+import { PlatformAcceptInvite } from './PlatformAcceptInvite'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
 import { ComingSoon } from './ComingSoon'
 import { CreateTenant } from './CreateTenant'
@@ -30,6 +31,7 @@ export const platformChildRoutes: RouteObject[] = [
 
 export const platformRoutes: RouteObject[] = [
   { path: '/login', element: <PlatformLogin /> },
+  { path: '/accept-invite', element: <PlatformAcceptInvite /> },
   {
     path: '/',
     element: (

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button, Field, Input, PasswordField } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { usePlatformAuth } from './PlatformAuthContext'
@@ -14,6 +14,11 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>
 
+interface PlatformLoginLocationState {
+  /** A one-off info message to show above the form (e.g. after setting a password via invite). */
+  message?: string
+}
+
 /**
  * Operator sign-in for the platform console. Password only — MFA is a
  * separate step deferred to a later task. A rejected `login()` (an
@@ -23,6 +28,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 export function PlatformLogin() {
   const { login } = usePlatformAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [loginError, setLoginError] = useState<string | null>(null)
 
   const {
@@ -64,6 +70,10 @@ export function PlatformLogin() {
             Platform
           </span>
         </div>
+
+        {(location.state as PlatformLoginLocationState | null)?.message && (
+          <Alert variant="info">{(location.state as PlatformLoginLocationState).message}</Alert>
+        )}
 
         {loginError && <Alert variant="warn">{loginError}</Alert>}
 
