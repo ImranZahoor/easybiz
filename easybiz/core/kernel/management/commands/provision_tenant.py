@@ -18,7 +18,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options) -> None:
         modules = tuple(m for m in options["modules"].split(",") if m)
         try:
-            tenant = provisioning.provision_tenant(
+            tenant, _ = provisioning.provision_tenant(
                 name=options["name"] or options["slug"].title(),
                 slug=options["slug"],
                 domain=options["domain"],

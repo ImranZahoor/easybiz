@@ -66,7 +66,7 @@ def validate_new_tenant(
         raise TenantConflict(f"domain {domain_norm!r} is already in use")
 
     owner = User.objects.filter(email=owner_email.lower()).first()
-    if owner is None and (not owner_password or len(owner_password) < 10):
+    if owner is None and owner_password and len(owner_password) < 10:
         raise TenantValidationError("owner password must be at least 10 characters")
 
     requested = set(modules)

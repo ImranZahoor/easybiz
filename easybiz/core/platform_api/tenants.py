@@ -6,6 +6,7 @@ from easybiz.core.platform_api import commands, queries
 from easybiz.core.platform_api.types import (
     DomainIn,
     OverviewOut,
+    TenantCreatedOut,
     TenantCreateIn,
     TenantListOut,
     TenantOut,
@@ -35,9 +36,9 @@ def get_tenant(request, slug: str):
     return queries.tenant_view(queries.require_tenant(slug))
 
 
-@router.post("/tenants", auth=platform_auth, response={201: TenantOut})
+@router.post("/tenants", auth=platform_auth, response={201: TenantCreatedOut})
 def create_tenant(request, data: TenantCreateIn):
-    """Provision a tenant (all-or-nothing); validation/conflict errors map to 422/409."""
+    """Provision a tenant (all-or-nothing); returns the owner invite once for a new owner."""
     return Status(201, commands.create_tenant(request.auth, data))
 
 

@@ -53,7 +53,8 @@ def test_create_tenant_end_to_end(admin, synced, request):
     _cleanup(request, "neo", emails=["owner@neo.test"])
     r = _create(token, "neo", modules=["timesheets"])
     assert r.status_code == 201
-    assert "timesheets" in {m["module"] for m in r.json()["modules"]}
+    assert "timesheets" in {m["module"] for m in r.json()["tenant"]["modules"]}
+    assert r.json()["owner_invite"] is None  # back-compat: password-create mints no invite
     assert _tenant_login("neo", "owner@neo.test").status_code == 200
 
     from easybiz.core.tenancy.models import PlatformAuditLog
@@ -70,8 +71,7 @@ def test_create_conflicts_and_validation(admin, synced, provision, request):
     assert _create(token, "Bad Slug").status_code == 422
     assert _create(token, "api").status_code == 422  # reserved
     assert _create(token, "neo", domain="http://neo.localhost").status_code == 422  # bad domain
-    assert _create(token, "neo", owner_email="x@neo.test", owner_password=None).status_code == 422
-    assert _create(token, "neo", owner_password="short").status_code == 422
+    assert _create(token, "neo", owner_password="short").status_code == 422  # given but too short
     # unknown module -> 422 and nothing created
     assert _create(token, "neo", modules=["ghost"]).status_code == 422
     from easybiz.core.tenancy.models import Tenant
@@ -83,9 +83,47 @@ def test_existing_person_owns_another_tenant_without_password(admin, synced, req
     _, token = admin
     _cleanup(request, "one", "two", emails=["shared@x.test"])
     assert _create(token, "one", owner_email="shared@x.test").status_code == 201
-    assert (
-        _create(token, "two", owner_email="shared@x.test", owner_password=None).status_code == 201
+    r = _create(token, "two", owner_email="shared@x.test", owner_password=None)
+    assert r.status_code == 201
+    assert r.json()["owner_invite"] is None  # existing owner already has access: no invite
+
+
+def test_create_without_password_mints_invite_returned_once(admin, synced, request):
+    from datetime import datetime
+    from urllib.parse import parse_qs, urlparse
+
+    from easybiz.core.tenancy.models import Tenant
+    from easybiz.core.users.models import User
+
+    _, token = admin
+    _cleanup(request, "nopw", emails=["owner@nopw.test"])
+
+    r = _create(token, "nopw", owner_password=None)
+    assert r.status_code == 201
+    body = r.json()
+    assert Tenant.objects.filter(slug="nopw").exists()
+
+    owner = User.objects.get(email="owner@nopw.test")
+    assert not owner.has_usable_password()  # cannot log in until the invite is accepted
+    assert _tenant_login("nopw", "owner@nopw.test", "whatever-long-pw").status_code != 200
+
+    invite = body["owner_invite"]
+    assert invite is not None
+    assert invite["url"].startswith("https://nopw.localhost/accept-invite?token=")
+    assert datetime.fromisoformat(invite["expires_at"]) > datetime.now().astimezone()
+
+    # the raw token is returned only in the create response, not re-fetchable
+    assert "owner_invite" not in plat_get("/api/platform/tenants/nopw", token).json()
+
+    raw = parse_qs(urlparse(invite["url"]).query)["token"][0]
+    accepted = Client().post(
+        "/api/auth/accept-invite",
+        data={"token": raw, "password": "owner-chosen-pw"},
+        content_type="application/json",
+        HTTP_HOST="nopw.localhost",
     )
+    assert accepted.status_code == 204
+    assert _tenant_login("nopw", "owner@nopw.test", "owner-chosen-pw").status_code == 200
 
 
 def test_create_rolls_back_on_failure(admin, synced, request, monkeypatch):

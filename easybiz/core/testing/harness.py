@@ -36,7 +36,7 @@ def module_harness(
     slug = f"ct{module_id.replace('_', '')}{uuid.uuid4().hex[:6]}"
     email = f"owner@{slug}.test"
     connection.set_schema_to_public()  # type: ignore[attr-defined]  # provisioning needs public
-    tenant = provisioning.provision_tenant(
+    tenant, _ = provisioning.provision_tenant(
         name=slug,
         slug=slug,
         domain=f"{slug}.localhost",
