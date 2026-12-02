@@ -30,6 +30,11 @@ vi.mock('./CreateTenant', () => ({ CreateTenant: () => <div>CREATE TENANT</div> 
 // element a path resolves to.
 vi.mock('./Operators', () => ({ Operators: () => <div>OPERATORS</div> }))
 
+// AuditLog has its own dedicated test suite (AuditLog.test.tsx) and needs a
+// react-query client it doesn't get here — route-level tests only care about which
+// element a path resolves to.
+vi.mock('./AuditLog', () => ({ AuditLog: () => <div>AUDIT LOG</div> }))
+
 function mockAuth(overrides: Partial<PlatformAuthContextValue>) {
   vi.mocked(usePlatformAuth).mockReturnValue({
     status: 'anon',
@@ -89,9 +94,9 @@ describe('platformChildRoutes', () => {
     expect(screen.getByText('OPERATORS')).toBeInTheDocument()
   })
 
-  it('resolves /audit-log to the Audit log placeholder', () => {
+  it('resolves /audit-log to the AuditLog screen', () => {
     renderAt(wrapped, '/audit-log')
-    expect(screen.getByText('Audit log — coming soon')).toBeInTheDocument()
+    expect(screen.getByText('AUDIT LOG')).toBeInTheDocument()
   })
 
   it('renders NotFound for an unmatched path instead of white-screening', () => {

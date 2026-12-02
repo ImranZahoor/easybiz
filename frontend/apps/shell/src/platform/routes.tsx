@@ -4,6 +4,7 @@ import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 import { PlatformLogin } from './PlatformLogin'
 import { PlatformAcceptInvite } from './PlatformAcceptInvite'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
+import { AuditLog } from './AuditLog'
 import { ComingSoon } from './ComingSoon'
 import { CreateTenant } from './CreateTenant'
 import { Operators } from './Operators'
@@ -25,7 +26,7 @@ export const platformChildRoutes: RouteObject[] = [
     errorElement: <PlatformErrorBoundary />,
   },
   { path: 'operators', element: <Operators />, errorElement: <PlatformErrorBoundary /> },
-  { path: 'audit-log', element: <ComingSoon label="Audit log" />, errorElement: <PlatformErrorBoundary /> },
+  { path: 'audit-log', element: <AuditLog />, errorElement: <PlatformErrorBoundary /> },
   { path: '*', element: <NotFound />, errorElement: <PlatformErrorBoundary /> },
 ]
 
