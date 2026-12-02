@@ -173,13 +173,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TenantOut"
+                  "$ref": "#/components/schemas/TenantCreatedOut"
                 }
               }
             }
           }
         },
-        "description": "Provision a tenant (all-or-nothing); validation/conflict errors map to 422/409.",
+        "description": "Provision a tenant (all-or-nothing); returns the owner invite once for a new owner.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1097,6 +1097,46 @@
           "member_count"
         ],
         "title": "TenantOut",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "TenantCreatedOut": {
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/TenantOut"
+          },
+          "owner_invite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InviteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tenant"
+        ],
+        "title": "TenantCreatedOut",
         "type": "object"
       },
       "TenantCreateIn": {

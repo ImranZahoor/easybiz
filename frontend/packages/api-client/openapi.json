@@ -36,6 +36,29 @@
         }
       }
     },
+    "/api/auth/accept-invite": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_accept_invite",
+        "summary": "Accept Invite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Redeem an invite token to set the owner's own password (public, throttled).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "easybiz_core_api_auth_refresh_token",
@@ -1629,6 +1652,24 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "AcceptInviteIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "AcceptInviteIn",
         "type": "object"
       },
       "SessionOut": {

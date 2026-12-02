@@ -55,6 +55,16 @@ export interface TenantListOut {
   items: TenantOut[];
 }
 
+export interface InviteOut {
+  url: string;
+  expires_at: string;
+}
+
+export interface TenantCreatedOut {
+  tenant: TenantOut;
+  owner_invite?: InviteOut | null;
+}
+
 export interface TenantCreateIn {
   name: string;
   slug: string;

@@ -39,6 +39,7 @@ import type {
   PlatformMeOut,
   PlatformTokenOut,
   TenantCreateIn,
+  TenantCreatedOut,
   TenantListOut,
   TenantOut,
   TenantRenameIn
@@ -452,7 +453,7 @@ export function useEasybizCorePlatformApiTenantsListTenants<TData = Awaited<Retu
 
 
 /**
- * Provision a tenant (all-or-nothing); validation/conflict errors map to 422/409.
+ * Provision a tenant (all-or-nothing); returns the owner invite once for a new owner.
  * @summary Create Tenant
  */
 export const easybizCorePlatformApiTenantsCreateTenant = (
@@ -461,7 +462,7 @@ export const easybizCorePlatformApiTenantsCreateTenant = (
 ) => {
 
 
-      return platformFetch<TenantOut>(
+      return platformFetch<TenantCreatedOut>(
       {url: `/api/platform/tenants`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: tenantCreateIn, signal
@@ -507,7 +508,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizCorePlatformApiTenantsCreateTenantMutationVariables = {data: TenantCreateIn}
 
     /**
- * Provision a tenant (all-or-nothing); validation/conflict errors map to 422/409.
+ * Provision a tenant (all-or-nothing); returns the owner invite once for a new owner.
  * @summary Create Tenant
  */
 export const useEasybizCorePlatformApiTenantsCreateTenant = <TError = unknown,
