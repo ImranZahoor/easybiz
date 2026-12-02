@@ -24,6 +24,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptInviteIn,
+  AdminCreatedOut,
   AdminIn,
   AdminOut,
   DomainIn,
@@ -135,6 +137,75 @@ export const useEasybizCorePlatformApiAuthLogin = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCorePlatformApiAuthLoginMutationOptions(options), queryClient);
+    }
+    /**
+ * Redeem an invite token to set an operator's own platform password (public, throttled).
+ * @summary Accept Invite
+ */
+export const easybizCorePlatformApiAuthAcceptInvite = (
+    acceptInviteIn: AcceptInviteIn,
+ options?: SecondParameter<typeof platformFetch>,signal?: AbortSignal
+) => {
+
+
+      return platformFetch<void>(
+      {url: `/api/platform/auth/accept-invite`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: acceptInviteIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCorePlatformApiAuthAcceptInviteMutationKey = () => ['easybizCorePlatformApiAuthAcceptInvite'] as const;
+
+export const getEasybizCorePlatformApiAuthAcceptInviteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>, TError,EasybizCorePlatformApiAuthAcceptInviteMutationVariables, TContext>, request?: SecondParameter<typeof platformFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>, TError,EasybizCorePlatformApiAuthAcceptInviteMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCorePlatformApiAuthAcceptInviteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>, EasybizCorePlatformApiAuthAcceptInviteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCorePlatformApiAuthAcceptInvite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCorePlatformApiAuthAcceptInviteMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>>
+    export type EasybizCorePlatformApiAuthAcceptInviteMutationBody = AcceptInviteIn
+    export type EasybizCorePlatformApiAuthAcceptInviteMutationError = unknown
+    export type EasybizCorePlatformApiAuthAcceptInviteMutationVariables = {data: AcceptInviteIn}
+
+    /**
+ * Redeem an invite token to set an operator's own platform password (public, throttled).
+ * @summary Accept Invite
+ */
+export const useEasybizCorePlatformApiAuthAcceptInvite = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>, TError,EasybizCorePlatformApiAuthAcceptInviteMutationVariables, TContext>, request?: SecondParameter<typeof platformFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCorePlatformApiAuthAcceptInvite>>,
+        TError,
+        EasybizCorePlatformApiAuthAcceptInviteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCorePlatformApiAuthAcceptInviteMutationOptions(options), queryClient);
     }
     /**
  * The platform admin's identity.
@@ -1693,7 +1764,7 @@ export function useEasybizCorePlatformApiAdminsListAdmins<TData = Awaited<Return
 
 
 /**
- * Create a platform admin (password required) or promote an existing user.
+ * Create a platform admin (by invite when no password) or promote an existing user.
  * @summary Add Admin
  */
 export const easybizCorePlatformApiAdminsAddAdmin = (
@@ -1702,7 +1773,7 @@ export const easybizCorePlatformApiAdminsAddAdmin = (
 ) => {
 
 
-      return platformFetch<AdminOut>(
+      return platformFetch<AdminCreatedOut>(
       {url: `/api/platform/admins`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: adminIn, signal
@@ -1748,7 +1819,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizCorePlatformApiAdminsAddAdminMutationVariables = {data: AdminIn}
 
     /**
- * Create a platform admin (password required) or promote an existing user.
+ * Create a platform admin (by invite when no password) or promote an existing user.
  * @summary Add Admin
  */
 export const useEasybizCorePlatformApiAdminsAddAdmin = <TError = unknown,

@@ -15,6 +15,11 @@ export interface PlatformLoginIn {
   password: string;
 }
 
+export interface AcceptInviteIn {
+  token: string;
+  password: string;
+}
+
 export interface PlatformMeOut {
   id: string;
   email: string;
@@ -112,6 +117,11 @@ export interface AdminOut {
   id: string;
   email: string;
   name?: string;
+}
+
+export interface AdminCreatedOut {
+  admin: AdminOut;
+  invite?: InviteOut | null;
 }
 
 export interface AdminIn {
