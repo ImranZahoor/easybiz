@@ -5,8 +5,8 @@ import { PlatformLogin } from './PlatformLogin'
 import { PlatformAcceptInvite } from './PlatformAcceptInvite'
 import { RequirePlatformAuth } from './RequirePlatformAuth'
 import { AuditLog } from './AuditLog'
-import { ComingSoon } from './ComingSoon'
 import { CreateTenant } from './CreateTenant'
+import { ModuleCatalog } from './ModuleCatalog'
 import { Operators } from './Operators'
 import { TenantDetail } from './TenantDetail'
 import { TenantsList } from './TenantsList'
@@ -22,7 +22,7 @@ export const platformChildRoutes: RouteObject[] = [
   { path: 'tenants/:slug', element: <TenantDetail />, errorElement: <PlatformErrorBoundary /> },
   {
     path: 'module-catalog',
-    element: <ComingSoon label="Module catalog" />,
+    element: <ModuleCatalog />,
     errorElement: <PlatformErrorBoundary />,
   },
   { path: 'operators', element: <Operators />, errorElement: <PlatformErrorBoundary /> },

@@ -35,6 +35,11 @@ vi.mock('./Operators', () => ({ Operators: () => <div>OPERATORS</div> }))
 // element a path resolves to.
 vi.mock('./AuditLog', () => ({ AuditLog: () => <div>AUDIT LOG</div> }))
 
+// ModuleCatalog has its own dedicated test suite (ModuleCatalog.test.tsx) and needs a
+// react-query client it doesn't get here — route-level tests only care about which
+// element a path resolves to.
+vi.mock('./ModuleCatalog', () => ({ ModuleCatalog: () => <div>MODULE CATALOG</div> }))
+
 function mockAuth(overrides: Partial<PlatformAuthContextValue>) {
   vi.mocked(usePlatformAuth).mockReturnValue({
     status: 'anon',
@@ -84,9 +89,9 @@ describe('platformChildRoutes', () => {
     expect(screen.getByText('TENANT DETAIL')).toBeInTheDocument()
   })
 
-  it('resolves /module-catalog to the Module catalog placeholder', () => {
+  it('resolves /module-catalog to the ModuleCatalog screen', () => {
     renderAt(wrapped, '/module-catalog')
-    expect(screen.getByText('Module catalog — coming soon')).toBeInTheDocument()
+    expect(screen.getByText('MODULE CATALOG')).toBeInTheDocument()
   })
 
   it('resolves /operators to the Operators screen', () => {

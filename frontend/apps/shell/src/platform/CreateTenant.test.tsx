@@ -15,8 +15,8 @@ import {
   useCreateTenant,
   useInvalidateTenantOverview,
   useInvalidateTenantsList,
-  useModuleCatalog,
 } from './tenants'
+import { useModuleCatalog } from './modules'
 
 const navigateMock = vi.fn()
 
@@ -29,11 +29,15 @@ vi.mock('./tenants', async () => {
   const actual = await vi.importActual<typeof import('./tenants')>('./tenants')
   return {
     ...actual,
-    useModuleCatalog: vi.fn(),
     useCreateTenant: vi.fn(),
     useInvalidateTenantsList: vi.fn(),
     useInvalidateTenantOverview: vi.fn(),
   }
+})
+
+vi.mock('./modules', async () => {
+  const actual = await vi.importActual<typeof import('./modules')>('./modules')
+  return { ...actual, useModuleCatalog: vi.fn() }
 })
 
 const CATALOG: ModuleCatalogOut[] = [

@@ -19,8 +19,8 @@ import {
   useCreateTenant,
   useInvalidateTenantOverview,
   useInvalidateTenantsList,
-  useModuleCatalog,
 } from './tenants'
+import { useModuleCatalog } from './modules'
 
 type WizardStep = 'details' | 'domain' | 'modules' | 'review'
 
