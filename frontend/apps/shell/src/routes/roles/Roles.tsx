@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import {
   Alert,
   Button,
@@ -44,6 +45,11 @@ interface ToastState {
  */
 export function Roles() {
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  // The nav entry + this screen are reachable with only `core.role.read`, but every mutation
+  // (PATCH/clone/delete) needs `core.role.manage`. Without it the viewer sees roles + the matrix
+  // read-only, and no edit affordance is enabled — so no mutation can 403.
+  const canManage = hasPermission('core.role.manage')
   const rolesQuery = useRoles()
   const catalogQuery = usePermissionCatalog()
   const updateRole = useUpdateRole()
@@ -105,7 +111,7 @@ export function Roles() {
   }
 
   function handleCellChange(resourceCode: string, action: string, checked: boolean) {
-    if (!role || role.is_system) return
+    if (!role || role.is_system || !canManage) return
     const code = `${resourceCode}.${action}`
     const baseline = role.permissions.includes(code)
     setToggles((prev) => {
@@ -251,19 +257,21 @@ export function Roles() {
             <>
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-panel-title font-bold text-ink">{role.name}</h2>
-                <div className="flex items-center gap-2">
-                  <Button variant="secondary" size="sm" onClick={openClone}>
-                    Clone
-                  </Button>
-                  <Button
-                    variant="danger-link"
-                    size="sm"
-                    disabled={role.is_system}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    Delete…
-                  </Button>
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={openClone}>
+                      Clone
+                    </Button>
+                    <Button
+                      variant="danger-link"
+                      size="sm"
+                      disabled={role.is_system}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Delete…
+                    </Button>
+                  </div>
+                )}
               </div>
 
               {deleteError !== null && (
@@ -304,7 +312,11 @@ export function Roles() {
               )}
 
               <Field label="Description">
-                <Input value={descriptionInput} onChange={(event) => setDescriptionInput(event.target.value)} />
+                <Input
+                  value={descriptionInput}
+                  onChange={(event) => setDescriptionInput(event.target.value)}
+                  disabled={!canManage}
+                />
               </Field>
 
               <Field label="Inherits from">
@@ -313,14 +325,19 @@ export function Roles() {
                   options={parentOptions}
                   value={parentInput}
                   onValueChange={setParentInput}
-                  disabled={role.is_system}
+                  disabled={role.is_system || !canManage}
                   className="w-64"
                 />
               </Field>
 
-              <PermissionMatrix groups={groups} actions={columns} onChange={handleCellChange} readOnly={role.is_system} />
+              <PermissionMatrix
+                groups={groups}
+                actions={columns}
+                onChange={handleCellChange}
+                readOnly={role.is_system || !canManage}
+              />
 
-              {isDirty && (
+              {isDirty && canManage && (
                 <div className="flex items-center justify-between gap-4 rounded-md bg-ink px-4 py-3 text-on-ink">
                   <span className="text-body">
                     {unsavedCount} unsaved change{unsavedCount === 1 ? '' : 's'}

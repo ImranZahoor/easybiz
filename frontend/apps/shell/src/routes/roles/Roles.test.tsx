@@ -6,6 +6,7 @@ import { ApiError, type PermissionGroupOut, type RoleDetailOut, type RoleOut } f
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Roles } from './Roles'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import {
   useCloneRole,
   useDeleteRole,
@@ -15,6 +16,11 @@ import {
   useRoles,
   useUpdateRole,
 } from './roleAdmin'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
@@ -123,7 +129,21 @@ function mockDeleteRole(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
+/** Default auth grants `core.role.manage`; a read-only viewer test passes a narrower `hasPermission`. */
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me: { id: 'viewer-1', email: 'sam@acme.test', permissions: [], menu: [] },
+    permissions: new Set(['core.role.manage']),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: vi.fn().mockReturnValue(true),
+    ...overrides,
+  })
+}
+
 function mockDefaults() {
+  mockAuth()
   mockRoles([ownerRole, adminRole, employeeRole])
   mockRoleDetails({ 'role-owner': ownerDetail, 'role-admin': adminDetail, 'role-employee': employeeDetail })
   vi.mocked(useRole).mockReturnValue({ data: undefined, refetch: vi.fn() } as unknown as ReturnType<typeof useRole>)
@@ -389,5 +409,28 @@ describe('Roles', () => {
     await waitFor(() =>
       expect(deleteMutate).toHaveBeenLastCalledWith({ roleId: 'role-admin', params: { force: true } }),
     )
+  })
+
+  it('a viewer without core.role.manage gets a read-only matrix and no enabled edit control', async () => {
+    mockDefaults()
+    mockAuth({ hasPermission: vi.fn((code: string) => code !== 'core.role.manage') })
+    mockRole(adminDetail)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+
+    // Matrix read-only: every cell checkbox is disabled (so onChange — hence any dirty state — can't fire).
+    expect(screen.getAllByRole('checkbox').every((checkbox) => checkbox.hasAttribute('disabled'))).toBe(true)
+
+    // Description + Inherits-from are locked.
+    expect(screen.getByLabelText('Description')).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Inherits from' })).toBeDisabled()
+
+    // No mutation affordance exists at all — Clone/Delete… are not rendered, and with no
+    // reachable dirty state there is no Save bar.
+    expect(screen.queryByRole('button', { name: 'Clone' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument()
   })
 })
