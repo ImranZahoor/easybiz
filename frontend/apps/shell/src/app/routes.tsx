@@ -12,6 +12,7 @@ import { Login } from '../routes/Login'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
 import { ReviewQueue } from '../routes/timesheets/ReviewQueue'
+import { Users } from '../routes/users/Users'
 
 // Child routes under the authed AppLayout shell. Exported for route-level tests.
 // errorElement lives on each child (not the parent `/`) so a thrown ApiError
@@ -25,6 +26,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'timesheets/my-time', element: <MyTime />, errorElement: <ErrorBoundary /> },
   { path: 'timesheets/review', element: <ReviewQueue />, errorElement: <ErrorBoundary /> },
   { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
+  { path: 'users', element: <Users />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
