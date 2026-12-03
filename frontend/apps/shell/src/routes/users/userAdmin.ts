@@ -3,6 +3,7 @@
 // would collide as the same module path (see `entries.ts` for the same issue with
 // `projects.ts`/`Projects.tsx`).
 import {
+  useEasybizCoreApiCoreRoutesCreateUser,
   useEasybizCoreApiCoreRoutesDeleteUser,
   useEasybizCoreApiCoreRoutesGetUserAttributes,
   useEasybizCoreApiCoreRoutesListRoles,
@@ -17,6 +18,15 @@ export const APPROVAL_LIMIT_KEY = 'approval_limit'
 /** Every tenant user — `GET /users`. Requires `core.user.read`. */
 export function useUsers() {
   return useEasybizCoreApiCoreRoutesListUsers()
+}
+
+/**
+ * Creates a user by email — `POST /users`. No password is ever sent; a brand-new user is
+ * created invited and the response carries a shown-once `invite` (null if the email already
+ * belonged to an existing user, who is just added to the tenant).
+ */
+export function useCreateUser() {
+  return useEasybizCoreApiCoreRoutesCreateUser()
 }
 
 /** Every tenant role — `GET /roles`. */
@@ -51,4 +61,14 @@ export function useUserAttributes(userId: string | null, enabled = true) {
  */
 export function usePutUserAttributes() {
   return useEasybizCoreApiCoreRoutesPutUserAttributes()
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** `"2026-09-02T00:00:00Z"` -> `"02 Sep 2026"` — the invite-expiry display. */
+export function formatInviteExpiry(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${day} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
