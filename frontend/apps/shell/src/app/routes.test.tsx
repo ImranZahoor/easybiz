@@ -13,6 +13,7 @@ vi.mock('../routes/timesheets/ReviewQueue', () => ({ ReviewQueue: () => <div>REV
 vi.mock('../routes/timesheets/Projects', () => ({ Projects: () => <div>PROJECTS</div> }))
 vi.mock('../routes/admin/Modules', () => ({ Modules: () => <div>MODULES</div> }))
 vi.mock('../routes/users/Users', () => ({ Users: () => <div>USERS</div> }))
+vi.mock('../routes/roles/Roles', () => ({ Roles: () => <div>ROLES</div> }))
 vi.mock('../routes/admin/Sessions', () => ({ Sessions: () => <div>SESSIONS</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
@@ -51,6 +52,11 @@ describe('appChildRoutes', () => {
   it('resolves /users to Users', () => {
     renderAt('/users')
     expect(screen.getByText('USERS')).toBeInTheDocument()
+  })
+
+  it('resolves /roles to Roles', () => {
+    renderAt('/roles')
+    expect(screen.getByText('ROLES')).toBeInTheDocument()
   })
 
   it('renders NotFound for an unmatched path instead of white-screening', () => {

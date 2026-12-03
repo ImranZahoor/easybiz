@@ -1,22 +1,52 @@
 import { useState } from 'react'
-import { PermissionMatrix, type PermissionMatrixGroup } from '@easybiz/ui'
+import { PermissionMatrix, type PermissionMatrixGroup, type PermissionMatrixColumn } from '@easybiz/ui'
 import { Section, Example } from './Section'
 
-const actions = ['VIEW', 'CREATE', 'SUBMIT', 'APPROVE']
+// Columns are the read/create/manage/approve verbs, labelled View/Create/Manage/Approve per design-notes.
+const actions: PermissionMatrixColumn[] = [
+  { key: 'read', label: 'View' },
+  { key: 'create', label: 'Create' },
+  { key: 'manage', label: 'Manage' },
+  { key: 'approve', label: 'Approve' },
+]
 
 const INITIAL_GROUPS: PermissionMatrixGroup[] = [
+  {
+    label: 'CORE',
+    resources: [
+      {
+        code: 'core.user',
+        name: 'Users',
+        cells: {
+          read: { checked: true, inherited: true },
+          create: { checked: true },
+          manage: { checked: false },
+          // approve: blank — no such permission for users.
+        },
+      },
+      {
+        code: 'core.role',
+        name: 'Roles',
+        cells: {
+          read: { checked: true, inherited: true },
+          create: { checked: false },
+          manage: { checked: false },
+        },
+      },
+    ],
+  },
   {
     label: 'TIMESHEETS',
     resources: [
       {
-        code: 'timesheets.entries',
+        code: 'timesheets.entry',
         name: 'Entries',
-        actions: { VIEW: true, CREATE: true, SUBMIT: true, APPROVE: false },
-      },
-      {
-        code: 'timesheets.reports',
-        name: 'Reports',
-        actions: { VIEW: true, CREATE: false, SUBMIT: false, APPROVE: false },
+        cells: {
+          read: { checked: true, inherited: true },
+          create: { checked: true, dirty: true },
+          manage: { checked: false },
+          approve: { checked: false },
+        },
       },
     ],
   },
@@ -31,7 +61,7 @@ export function PermissionMatrixSection() {
         ...group,
         resources: group.resources.map((resource) =>
           resource.code === code
-            ? { ...resource, actions: { ...resource.actions, [action]: checked } }
+            ? { ...resource, cells: { ...resource.cells, [action]: { checked, dirty: true } } }
             : resource,
         ),
       })),
@@ -39,10 +69,22 @@ export function PermissionMatrixSection() {
   }
 
   return (
-    <Section title="PermissionMatrix" description="Grouped checkbox grid — rows are resources, columns are actions.">
-      <Example label="Default">
-        <div className="w-96">
+    <Section
+      title="PermissionMatrix"
+      description="Grouped permission grid — own (accent), inherited (gray, locked), blank (no such permission) and unsaved (accent ring) cell states."
+    >
+      <Example label="Editable">
+        <div className="w-[36rem] space-y-2">
+          <p className="text-small text-muted">
+            Legend: accent = own · gray/disabled = inherited from a parent role · accent ring = unsaved change ·
+            empty = no such permission.
+          </p>
           <PermissionMatrix groups={groups} actions={actions} onChange={handleChange} />
+        </div>
+      </Example>
+      <Example label="Read-only (system role)">
+        <div className="w-[36rem]">
+          <PermissionMatrix groups={INITIAL_GROUPS} actions={actions} onChange={() => {}} readOnly />
         </div>
       </Example>
     </Section>
