@@ -2,9 +2,7 @@
 // case-insensitive filesystem, where `users.ts` and the `Users.tsx` route component
 // would collide as the same module path (see `entries.ts` for the same issue with
 // `projects.ts`/`Projects.tsx`).
-import { useQueryClient } from '@tanstack/react-query'
 import {
-  getEasybizCoreApiCoreRoutesListUsersQueryKey,
   useEasybizCoreApiCoreRoutesDeleteUser,
   useEasybizCoreApiCoreRoutesGetUserAttributes,
   useEasybizCoreApiCoreRoutesListRoles,
@@ -53,18 +51,4 @@ export function useUserAttributes(userId: string | null, enabled = true) {
  */
 export function usePutUserAttributes() {
   return useEasybizCoreApiCoreRoutesPutUserAttributes()
-}
-
-/** Invalidates the users list — call after a roles/remove mutation that changes it. */
-export function useInvalidateUsers() {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: getEasybizCoreApiCoreRoutesListUsersQueryKey() })
-}
-
-/** `"No limit"` when `approval_limit` is absent/empty; otherwise `"{n} h"`, e.g. `"8 h"`. */
-export function formatApprovalLimit(attrs: Record<string, unknown>): string {
-  const value = attrs[APPROVAL_LIMIT_KEY]
-  if (value === undefined || value === null || value === '') return 'No limit'
-  const hours = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(hours) ? `${hours} h` : 'No limit'
 }
