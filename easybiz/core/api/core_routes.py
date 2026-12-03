@@ -19,6 +19,7 @@ from easybiz.core.api.types import (
     ContextOut,
     EvaluateIn,
     EvaluateOut,
+    InviteOut,
     ModuleOut,
     PermissionGroupOut,
     PolicyIn,
@@ -30,6 +31,7 @@ from easybiz.core.api.types import (
     RoleOut,
     RoleUpdateIn,
     TenantSummary,
+    UserCreatedOut,
     UserIn,
     UserOut,
     UserRolesIn,
@@ -42,6 +44,7 @@ from easybiz.core.iam import service as iam
 from easybiz.core.iam.models import UserRole
 from easybiz.core.kernel import lifecycle, state
 from easybiz.core.kernel.registry import registry
+from easybiz.core.users import invites
 from easybiz.core.users import service as users
 from easybiz.core.users.models import Membership, User
 
@@ -280,13 +283,15 @@ def list_users(request):
     return [_user_view(m.user) for m in members]
 
 
-@router.post("/users", auth=perm("core.user.manage"), response={201: UserOut})
+@router.post("/users", auth=perm("core.user.manage"), response={201: UserCreatedOut})
 def create_user(request, data: UserIn):
+    """Add a user to the tenant; a new account with no password is created invited."""
+    invite_out = None
     try:
         with transaction.atomic():
             iam.ensure_roles_exist(data.roles)  # validate before any write
             user = users.create_user(
-                data.email, request.tenant, password=data.password, name=data.name
+                data.email, request.tenant, password=data.password, name=data.name, invite=True
             )
             iam.set_user_roles(
                 user.id,
@@ -294,10 +299,19 @@ def create_user(request, data: UserIn):
                 actor_id=request.auth.id,
                 actor_perms=iam.permissions_for(request.auth.id),
             )
+            # Mint an invite when the user has no way in yet and no password was supplied.
+            # Never for a user who already has a usable password (that would be a reset vector).
+            if not data.password and not user.has_usable_password():
+                raw, row = invites.mint_invite(user)
+                primary = next((d for d in request.tenant.domains.all() if d.is_primary), None)
+                invite_out = InviteOut(
+                    url=invites.invite_url(raw, primary.domain),
+                    expires_at=row.expires_at.isoformat(),
+                )
     except (users.WeakPassword, iam.RoleError) as exc:
         raise HttpError(422, str(exc)) from exc
     audit.record(request.auth.id, "user.added", entity="user", entity_id=str(user.id))
-    return Status(201, _user_view(user))
+    return Status(201, UserCreatedOut(user=_user_view(user), invite=invite_out))
 
 
 @router.delete("/users/{user_id}", auth=perm("core.user.manage"), response={204: None})

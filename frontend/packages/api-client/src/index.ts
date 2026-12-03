@@ -6,9 +6,9 @@ export * from './generated'
 export * from './generated/easybizTenantAPI.schemas'
 export * from './generated-platform'
 export * from './generated-platform/easybizPlatformAPI.schemas'
-// `AcceptInviteIn` is generated identically into both the tenant and platform schemas;
-// re-export one explicitly so the two `export *` above don't collide.
-export type { AcceptInviteIn } from './generated/easybizTenantAPI.schemas'
+// `AcceptInviteIn` and `InviteOut` are generated identically into both the tenant and
+// platform schemas; re-export one explicitly so the two `export *` above don't collide.
+export type { AcceptInviteIn, InviteOut } from './generated/easybizTenantAPI.schemas'
 export * from './mutator'
 export * from './queryClient'
 export * from './auth'

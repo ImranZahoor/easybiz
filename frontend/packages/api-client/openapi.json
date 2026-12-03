@@ -841,12 +841,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/UserCreatedOut"
                 }
               }
             }
           }
         },
+        "description": "Add a user to the tenant; a new account with no password is created invited.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2322,6 +2323,46 @@
           "roles"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "UserCreatedOut": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InviteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "UserCreatedOut",
         "type": "object"
       },
       "UserIn": {

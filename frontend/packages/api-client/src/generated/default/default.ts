@@ -60,6 +60,7 @@ import type {
   TokenOut,
   ToolDetailOut,
   ToolSummaryOut,
+  UserCreatedOut,
   UserIn,
   UserOut,
   UserRolesIn
@@ -2233,6 +2234,7 @@ export function useEasybizCoreApiCoreRoutesListUsers<TData = Awaited<ReturnType<
 
 
 /**
+ * Add a user to the tenant; a new account with no password is created invited.
  * @summary Create User
  */
 export const easybizCoreApiCoreRoutesCreateUser = (
@@ -2241,7 +2243,7 @@ export const easybizCoreApiCoreRoutesCreateUser = (
 ) => {
 
 
-      return customFetch<UserOut>(
+      return customFetch<UserCreatedOut>(
       {url: `/api/core/users`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: userIn, signal
@@ -2286,7 +2288,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizCoreApiCoreRoutesCreateUserMutationError = unknown
     export type EasybizCoreApiCoreRoutesCreateUserMutationVariables = {data: UserIn}
 
-    /** @summary Create User */
+    /**
+ * Add a user to the tenant; a new account with no password is created invited.
+ * @summary Create User
+ */
 export const useEasybizCoreApiCoreRoutesCreateUser = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateUser>>, TError,EasybizCoreApiCoreRoutesCreateUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<

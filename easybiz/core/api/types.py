@@ -121,6 +121,16 @@ class UserOut(Schema):
     roles: list[str]
 
 
+class InviteOut(Schema):
+    url: str
+    expires_at: str
+
+
+class UserCreatedOut(Schema):
+    user: UserOut
+    invite: InviteOut | None = None
+
+
 class UserRolesIn(Schema):
     roles: list[str]
 

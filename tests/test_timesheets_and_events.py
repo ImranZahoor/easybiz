@@ -7,6 +7,7 @@ from django_tenants.utils import tenant_context
 
 from easybiz.core.audit.models import AuditLog
 from easybiz.core.events.models import OutboxEvent
+from easybiz.core.iam import service as iam
 from easybiz.modules.timesheets.models import Entry, Project
 from tests.test_timesheets_entries_api import _add_user, _project, _setup
 from tests.test_timesheets_projects_api import _get, _post
@@ -135,3 +136,24 @@ def test_menu_follows_permissions(synced, provision):
     # The approver adds project management + review → the Review queue and Projects appear.
     assert {"My time", "Review queue", "Projects"} <= approver_labels
     assert "Review queue" not in author_labels
+
+
+def test_core_menu_item_gated_by_permission(synced, provision):
+    tenant, _ = _setup(provision, "tscoremenu")
+    with tenant_context(tenant):
+        iam.create_role(tenant, "user_reader", ["core.user.read"])
+    _, with_perm = _add_user(
+        tenant, "withperm@tscoremenu.test", ["user_reader", "timesheet_user"]
+    )
+    _, without_perm = _add_user(tenant, "without@tscoremenu.test", ["timesheet_user"])
+
+    users_item = {"module": "core", "label": "Users", "route": "/users"}
+    with_menu = _me(with_perm, "tscoremenu")["menu"]
+    without_menu = _me(without_perm, "tscoremenu")["menu"]
+
+    # the core item is present and precedes the module's own menu items
+    assert with_menu[0] == users_item
+    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # without the permission, the core item is absent but the module item remains
+    assert users_item not in without_menu
+    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]

@@ -258,9 +258,15 @@ def replace_user_attributes(user_id, attributes: dict, *, actor_id) -> dict:
     return subject_attrs(user_id)
 
 
+CORE_MENU: list[dict] = [{"label": "Users", "route": "/users", "permission": "core.user.read"}]
+
+
 def menu_for(tenant, perms: set[str]) -> list[dict]:
-    """Menu items from enabled modules' manifests, filtered by each item's permission."""
+    """Core menu items, then enabled modules' manifest items, each filtered by permission."""
     items: list[dict] = []
+    for item in CORE_MENU:
+        if has_permission(perms, item["permission"]):
+            items.append({"module": "core", "label": item["label"], "route": item["route"]})
     for module_id in sorted(state.enabled_module_ids(tenant)):
         manifest = registry.manifest(module_id)
         for item in manifest.menu if manifest else []:

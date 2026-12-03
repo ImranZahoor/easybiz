@@ -17,12 +17,17 @@ def authenticate(email: str, password: str, tenant) -> User | None:
     return user
 
 
-def create_user(email: str, tenant, password: str | None = None, name: str = "") -> User:
-    """Reuse an existing user, or create one (new accounts need a ≥10-char password);
-    then ensure an active membership of ``tenant``."""
+def create_user(
+    email: str, tenant, password: str | None = None, name: str = "", invite: bool = False
+) -> User:
+    """Reuse an existing user, or create one (new accounts need a ≥10-char password, unless
+    ``invite`` leaves it unusable pending an invite); then ensure an active membership of
+    ``tenant``."""
     user = User.objects.filter(email=email.lower()).first()
     if user is None:
-        if not password or len(password) < 10:
+        if password and len(password) < 10:
+            raise WeakPassword("a new account needs a password of at least 10 characters")
+        if not password and not invite:
             raise WeakPassword("a new account needs a password of at least 10 characters")
         user = User.objects.create_user(email=email, password=password, name=name)
     Membership.objects.get_or_create(user=user, tenant=tenant, defaults={"is_active": True})
