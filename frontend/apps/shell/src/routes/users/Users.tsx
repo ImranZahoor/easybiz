@@ -20,7 +20,6 @@ import { useAuth } from '../../auth/AuthContext'
 import {
   APPROVAL_LIMIT_KEY,
   useDeleteUser,
-  useInvalidateUsers,
   usePutUserAttributes,
   useRoles,
   useSetUserRoles,
@@ -48,7 +47,6 @@ export function Users() {
   const setUserRoles = useSetUserRoles()
   const deleteUser = useDeleteUser()
   const putUserAttributes = usePutUserAttributes()
-  const invalidateUsers = useInvalidateUsers()
 
   const canManageRoles = hasPermission('core.user.manage')
   const canManagePolicy = hasPermission('core.policy.manage')
@@ -62,6 +60,9 @@ export function Users() {
   const [checkedRoles, setCheckedRoles] = useState<Set<string>>(new Set())
   const [existingAttributes, setExistingAttributes] = useState<Record<string, unknown>>({})
   const [approvalLimitInput, setApprovalLimitInput] = useState('')
+  // The approval_limit as it was loaded from the GET (same normalized string form as the
+  // input), so Save can tell whether the field actually changed and skip the attribute PUT.
+  const [loadedApprovalLimit, setLoadedApprovalLimit] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
@@ -77,7 +78,9 @@ export function Users() {
     if (attrs === undefined) return
     setExistingAttributes(attrs)
     const limit = attrs[APPROVAL_LIMIT_KEY]
-    setApprovalLimitInput(limit === undefined || limit === null ? '' : String(limit))
+    const normalized = limit === undefined || limit === null ? '' : String(limit)
+    setApprovalLimitInput(normalized)
+    setLoadedApprovalLimit(normalized)
   }, [panelOpen, attributesQuery.data])
 
   const filteredUsers = useMemo(
@@ -105,6 +108,7 @@ export function Users() {
     setCheckedRoles(new Set(user.roles))
     setExistingAttributes({})
     setApprovalLimitInput('')
+    setLoadedApprovalLimit('')
     setConfirmRemove(false)
     setPanelOpen(true)
   }
@@ -125,14 +129,21 @@ export function Users() {
 
   async function handleSave() {
     if (!panelUser) return
+    // Hard gate (mirrors the typed-confirm pattern): never write attributes before the GET
+    // that seeds `existingAttributes`/`loadedApprovalLimit` has resolved. The Save button is
+    // also disabled while loading, but Ctrl/Cmd+Enter reaches this path directly, so a PUT
+    // built on the still-empty `{}` map (which would delete every other attribute) is blocked
+    // here too.
+    if (canManagePolicy && attributesQuery.isLoading) return
     setSaving(true)
     try {
       if (canManageRoles) {
         await setUserRoles.mutateAsync({ userId: panelUser.id, data: { roles: Array.from(checkedRoles) } })
       }
-      if (canManagePolicy) {
-        // Read-merge-write: PUT replaces the FULL attribute map, so unrelated attributes
-        // must be carried forward — sending only `{ approval_limit }` would delete them.
+      // Only touch attributes when the approval_limit field actually changed — a roles-only
+      // save must not PUT at all (a full-map replace would be a pointless round-trip and a
+      // data-loss risk). Read-merge-write the FULL loaded map so unrelated attributes survive.
+      if (canManagePolicy && approvalLimitInput.trim() !== loadedApprovalLimit) {
         const nextAttributes: Record<string, unknown> = { ...existingAttributes }
         const trimmed = approvalLimitInput.trim()
         if (trimmed === '') {
@@ -143,7 +154,6 @@ export function Users() {
         }
         await putUserAttributes.mutateAsync({ userId: panelUser.id, data: { attributes: nextAttributes } })
       }
-      await invalidateUsers()
       await refetch()
       closePanel()
     } catch (error) {
@@ -158,7 +168,6 @@ export function Users() {
     if (!panelUser) return
     try {
       await deleteUser.mutateAsync({ userId: panelUser.id })
-      await invalidateUsers()
       await refetch()
       closePanel()
     } catch (error) {
@@ -222,6 +231,9 @@ export function Users() {
             onCancel={closePanel}
             onPrimary={() => void handleSave()}
             primaryLoading={saving}
+            // Block Save until the attributes GET resolves, so a merge never runs on the
+            // still-empty `{}` map and silently drops the user's other attributes.
+            primaryDisabled={canManagePolicy && attributesQuery.isLoading}
           />
         }
       >

@@ -9,7 +9,6 @@ import { Users } from './Users'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import {
   useDeleteUser,
-  useInvalidateUsers,
   usePutUserAttributes,
   useRoles,
   useSetUserRoles,
@@ -37,7 +36,6 @@ vi.mock('./userAdmin', async () => {
     useDeleteUser: vi.fn(),
     useUserAttributes: vi.fn(),
     usePutUserAttributes: vi.fn(),
-    useInvalidateUsers: vi.fn(),
   }
 })
 
@@ -110,10 +108,12 @@ function mockUserAttributes(attributes: Record<string, unknown>) {
   } as unknown as ReturnType<typeof useUserAttributes>)
 }
 
-function mockInvalidateUsers() {
-  const invalidate = vi.fn().mockResolvedValue(undefined)
-  vi.mocked(useInvalidateUsers).mockReturnValue(invalidate)
-  return invalidate
+/** The attributes GET still in flight — `data` undefined, `isLoading` true (the race window). */
+function mockUserAttributesLoading() {
+  vi.mocked(useUserAttributes).mockReturnValue({
+    data: undefined,
+    isLoading: true,
+  } as unknown as ReturnType<typeof useUserAttributes>)
 }
 
 /** A full set of default mocks so each test only overrides what it cares about. */
@@ -125,7 +125,6 @@ function mockDefaults() {
   mockDeleteUser()
   mockPutUserAttributes()
   mockUserAttributes({})
-  mockInvalidateUsers()
 }
 
 // Users renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
@@ -195,10 +194,10 @@ describe('Users', () => {
     expect(adminCheckbox).not.toBeChecked()
   })
 
-  it('Save calls SetUserRoles with the checked role names and invalidates the list', async () => {
+  it('Save calls SetUserRoles with the checked role names and refetches the list', async () => {
     mockDefaults()
     const setRolesMutate = mockSetUserRoles()
-    const invalidate = mockInvalidateUsers()
+    const refetch = mockUsers([alice, bob])
 
     renderUsers()
     await userEvent.click(screen.getByText('bob@acme.test'))
@@ -210,7 +209,50 @@ describe('Users', () => {
     const call = setRolesMutate.mock.calls[0]![0] as { userId: string; data: { roles: string[] } }
     expect(call.userId).toBe('user-2')
     expect([...call.data.roles].sort()).toEqual(['admin', 'employee'])
-    expect(invalidate).toHaveBeenCalled()
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('a roles-only change does not touch attributes even when a second attribute exists', async () => {
+    mockDefaults()
+    const setRolesMutate = mockSetUserRoles()
+    const putMutate = mockPutUserAttributes()
+    // The user already has attributes (incl. an approval_limit) — a roles-only save must
+    // not PUT them back (a full-map replace), or it risks dropping anything not re-sent.
+    mockUserAttributes({ approval_limit: 8, other_attr: 'keep-me' })
+
+    renderUsers()
+    await userEvent.click(screen.getByText('bob@acme.test'))
+    const panel = screen.getByRole('dialog')
+    // Wait for the limit field to seed from the GET, then leave it untouched.
+    expect(await within(panel).findByLabelText('Approval limit')).toHaveValue(8)
+    await userEvent.click(within(panel).getByRole('checkbox', { name: 'employee' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(setRolesMutate).toHaveBeenCalled())
+    expect(putMutate).not.toHaveBeenCalled()
+  })
+
+  it('does not write attributes while the attributes GET is still in flight (the race)', async () => {
+    mockDefaults()
+    const setRolesMutate = mockSetUserRoles()
+    const putMutate = mockPutUserAttributes()
+    // GET not yet resolved — Save must be blocked and the merge must not run on the empty map.
+    mockUserAttributesLoading()
+
+    renderUsers()
+    await userEvent.click(screen.getByText('alice@acme.test'))
+    const panel = screen.getByRole('dialog')
+
+    const saveButton = within(panel).getByRole('button', { name: 'Save' })
+    expect(saveButton).toBeDisabled()
+
+    // Ctrl+Enter reaches handleSave directly, bypassing the disabled button — the hard
+    // early-return must still prevent any write (attributes merged on the empty map would
+    // delete the user's other attributes).
+    within(panel).getByLabelText('Approval limit').focus()
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    expect(putMutate).not.toHaveBeenCalled()
+    expect(setRolesMutate).not.toHaveBeenCalled()
   })
 
   it('hides the approval-limit field without core.policy.manage', async () => {
