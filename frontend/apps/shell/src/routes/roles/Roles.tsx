@@ -1,0 +1,349 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Alert,
+  Button,
+  DialogFooter,
+  Field,
+  Input,
+  PageHeader,
+  PermissionMatrix,
+  Select,
+  SidePanel,
+  Toast,
+} from '@easybiz/ui'
+import { ApiError } from '@easybiz/api-client'
+import {
+  buildMatrix,
+  deriveColumns,
+  ownCodesFromState,
+  roleSubtitle,
+  useCloneRole,
+  useDeleteRole,
+  usePermissionCatalog,
+  useRole,
+  useRoleDetails,
+  useRoles,
+  useUpdateRole,
+} from './roleAdmin'
+
+// Sentinel for "no parent" in the Inherits-from Select — mirrors the Users screen's
+// ALL_ROLES_VALUE convention (Radix Select items tolerate an empty string value here).
+const NONE_VALUE = ''
+
+interface ToastState {
+  title: string
+  description?: string
+}
+
+/**
+ * Tenant Roles: a left list (name + "System · locked" / "Inherits {parent} · N permissions" /
+ * "N permissions" subtitle) and a right editor — Description, Inherits-from, and the
+ * PermissionMatrix (own/inherited/blank cells, read-only for the system role) — with Clone and
+ * Delete… header actions and a bottom unsaved-change bar (Discard / Save).
+ */
+export function Roles() {
+  const navigate = useNavigate()
+  const rolesQuery = useRoles()
+  const catalogQuery = usePermissionCatalog()
+  const updateRole = useUpdateRole()
+  const cloneRole = useCloneRole()
+  const deleteRole = useDeleteRole()
+
+  const roles = rolesQuery.data ?? []
+  const roleIds = useMemo(() => roles.map((r) => r.id), [roles])
+  const detailQueries = useRoleDetails(roleIds)
+
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null)
+  const roleQuery = useRole(selectedRoleId)
+  const role = roleQuery.data ?? null
+
+  const [descriptionInput, setDescriptionInput] = useState('')
+  const [loadedDescription, setLoadedDescription] = useState('')
+  const [parentInput, setParentInput] = useState(NONE_VALUE)
+  const [loadedParent, setLoadedParent] = useState(NONE_VALUE)
+  const [toggles, setToggles] = useState<Record<string, boolean>>({})
+  const [saving, setSaving] = useState(false)
+
+  const [cloneOpen, setCloneOpen] = useState(false)
+  const [cloneName, setCloneName] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [toast, setToast] = useState<ToastState | null>(null)
+
+  // Re-seed the editable fields whenever the selected role (or its data, e.g. after a save)
+  // changes — mirrors the Users screen's attributes effect.
+  useEffect(() => {
+    if (!role) {
+      setDescriptionInput('')
+      setLoadedDescription('')
+      setParentInput(NONE_VALUE)
+      setLoadedParent(NONE_VALUE)
+      setToggles({})
+      return
+    }
+    setDescriptionInput(role.description)
+    setLoadedDescription(role.description)
+    setParentInput(role.parent ?? NONE_VALUE)
+    setLoadedParent(role.parent ?? NONE_VALUE)
+    setToggles({})
+  }, [role])
+
+  function handleMutationError(error: unknown, title: string) {
+    if (error instanceof ApiError && error.status === 401) {
+      navigate('/login')
+      return
+    }
+    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
+    setToast({ title, description })
+  }
+
+  function selectRole(id: string) {
+    setSelectedRoleId(id)
+    setConfirmDelete(false)
+    setDeleteError(null)
+  }
+
+  function handleCellChange(resourceCode: string, action: string, checked: boolean) {
+    if (!role || role.is_system) return
+    const code = `${resourceCode}.${action}`
+    const baseline = role.permissions.includes(code)
+    setToggles((prev) => {
+      const next = { ...prev }
+      if (checked === baseline) delete next[code]
+      else next[code] = checked
+      return next
+    })
+  }
+
+  function handleDiscard() {
+    if (!role) return
+    setDescriptionInput(role.description)
+    setParentInput(role.parent ?? NONE_VALUE)
+    setToggles({})
+  }
+
+  async function handleSave() {
+    if (!role) return
+    setSaving(true)
+    try {
+      if (role.is_system) {
+        await updateRole.mutateAsync({ roleId: role.id, data: { description: descriptionInput } })
+      } else {
+        const ownCodes = Array.from(ownCodesFromState(role.permissions, toggles))
+        await updateRole.mutateAsync({
+          roleId: role.id,
+          data: {
+            description: descriptionInput,
+            permissions: ownCodes,
+            parent: parentInput === NONE_VALUE ? null : parentInput,
+          },
+        })
+      }
+      await Promise.all([rolesQuery.refetch(), roleQuery.refetch()])
+    } catch (error) {
+      // Panel stays open (e.g. a 422 cycle/escalation) so the admin can fix and retry.
+      handleMutationError(error, "Couldn't save role")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function openClone() {
+    if (!role) return
+    setCloneName(`${role.name} copy`)
+    setCloneOpen(true)
+  }
+
+  async function handleClone() {
+    if (!role || cloneName.trim().length === 0) return
+    try {
+      const cloned = await cloneRole.mutateAsync({ roleId: role.id, data: { name: cloneName.trim() } })
+      await rolesQuery.refetch()
+      setCloneOpen(false)
+      setSelectedRoleId(cloned.id)
+    } catch (error) {
+      handleMutationError(error, "Couldn't clone role")
+    }
+  }
+
+  async function handleDelete(force: boolean) {
+    if (!role) return
+    try {
+      await deleteRole.mutateAsync({ roleId: role.id, params: force ? { force: true } : undefined })
+      setConfirmDelete(false)
+      setDeleteError(null)
+      setSelectedRoleId(null)
+      await rolesQuery.refetch()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setDeleteError(error.detail)
+        return
+      }
+      handleMutationError(error, "Couldn't delete role")
+    }
+  }
+
+  const dirtyCodes = useMemo(() => new Set(Object.keys(toggles)), [toggles])
+  const descriptionDirty = descriptionInput !== loadedDescription
+  const parentDirty = role !== null && !role.is_system && parentInput !== loadedParent
+  const unsavedCount = dirtyCodes.size + (descriptionDirty ? 1 : 0) + (parentDirty ? 1 : 0)
+  const isDirty = unsavedCount > 0
+
+  const columns = catalogQuery.data ? deriveColumns(catalogQuery.data) : []
+  const groups = catalogQuery.data && role ? buildMatrix(catalogQuery.data, role, dirtyCodes) : []
+
+  const parentOptions = [
+    { value: NONE_VALUE, label: 'None' },
+    ...roles.filter((r) => r.id !== role?.id).map((r) => ({ value: r.name, label: r.name })),
+  ]
+
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      <PageHeader breadcrumb={['Company', 'Roles']} title="Roles" count={roles.length} />
+
+      <div className="flex gap-6">
+        <div className="flex w-64 shrink-0 flex-col gap-1 border-r border-line pr-4">
+          {roles.map((r, index) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => selectRole(r.id)}
+              className={
+                r.id === selectedRoleId
+                  ? 'flex flex-col items-start gap-0.5 rounded-md bg-accent-tint px-3 py-2 text-left text-accent-ink'
+                  : 'flex flex-col items-start gap-0.5 rounded-md px-3 py-2 text-left text-ink hover:bg-surface-subtle'
+              }
+            >
+              <span className="text-body font-bold">{r.name}</span>
+              <span className="text-small text-muted">{roleSubtitle(r, detailQueries[index]?.data)}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-1 flex-col gap-6">
+          {role ? (
+            <>
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-panel-title font-bold text-ink">{role.name}</h2>
+                <div className="flex items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={openClone}>
+                    Clone
+                  </Button>
+                  <Button
+                    variant="danger-link"
+                    size="sm"
+                    disabled={role.is_system}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    Delete…
+                  </Button>
+                </div>
+              </div>
+
+              {deleteError !== null && (
+                <Alert variant="warn" title={deleteError}>
+                  <div className="flex flex-col gap-3">
+                    <p>This role is still assigned — deleting it anyway removes it from those users.</p>
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setDeleteError(null)}>
+                        Cancel
+                      </Button>
+                      <Button variant="danger" size="sm" onClick={() => void handleDelete(true)}>
+                        Delete anyway
+                      </Button>
+                    </div>
+                  </div>
+                </Alert>
+              )}
+
+              {confirmDelete && deleteError === null && (
+                <Alert variant="warn" title="Delete this role?">
+                  <div className="flex flex-col gap-3">
+                    <p>This can't be undone.</p>
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setConfirmDelete(false)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={deleteRole.isPending}
+                        onClick={() => void handleDelete(false)}
+                      >
+                        Confirm delete
+                      </Button>
+                    </div>
+                  </div>
+                </Alert>
+              )}
+
+              <Field label="Description">
+                <Input value={descriptionInput} onChange={(event) => setDescriptionInput(event.target.value)} />
+              </Field>
+
+              <Field label="Inherits from">
+                <Select
+                  aria-label="Inherits from"
+                  options={parentOptions}
+                  value={parentInput}
+                  onValueChange={setParentInput}
+                  disabled={role.is_system}
+                  className="w-64"
+                />
+              </Field>
+
+              <PermissionMatrix groups={groups} actions={columns} onChange={handleCellChange} readOnly={role.is_system} />
+
+              {isDirty && (
+                <div className="flex items-center justify-between gap-4 rounded-md bg-ink px-4 py-3 text-on-ink">
+                  <span className="text-body">
+                    {unsavedCount} unsaved change{unsavedCount === 1 ? '' : 's'}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={handleDiscard}>
+                      Discard
+                    </Button>
+                    <Button variant="primary" size="sm" loading={saving} onClick={() => void handleSave()}>
+                      Save
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-body text-muted">Select a role to view its permissions.</p>
+          )}
+        </div>
+      </div>
+
+      <SidePanel
+        open={cloneOpen}
+        onOpenChange={setCloneOpen}
+        title="Clone role"
+        onConfirm={() => void handleClone()}
+        footer={
+          <DialogFooter
+            primaryLabel="Clone"
+            onCancel={() => setCloneOpen(false)}
+            onPrimary={() => void handleClone()}
+            primaryLoading={cloneRole.isPending}
+            primaryDisabled={cloneName.trim().length === 0}
+          />
+        }
+      >
+        <Field label="New role name">
+          <Input value={cloneName} onChange={(event) => setCloneName(event.target.value)} />
+        </Field>
+      </SidePanel>
+
+      <Toast
+        open={toast !== null}
+        onOpenChange={(open) => !open && setToast(null)}
+        variant="warn"
+        title={toast?.title ?? ''}
+        description={toast?.description}
+      />
+    </div>
+  )
+}

@@ -1,0 +1,334 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ApiError, type PermissionGroupOut, type RoleDetailOut, type RoleOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
+import { Roles } from './Roles'
+import {
+  useCloneRole,
+  useDeleteRole,
+  usePermissionCatalog,
+  useRole,
+  useRoleDetails,
+  useRoles,
+  useUpdateRole,
+} from './roleAdmin'
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => vi.fn() }
+})
+
+vi.mock('./roleAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./roleAdmin')>('./roleAdmin')
+  return {
+    ...actual,
+    useRoles: vi.fn(),
+    useRole: vi.fn(),
+    useRoleDetails: vi.fn(),
+    usePermissionCatalog: vi.fn(),
+    useUpdateRole: vi.fn(),
+    useCloneRole: vi.fn(),
+    useDeleteRole: vi.fn(),
+  }
+})
+
+const catalog: PermissionGroupOut[] = [
+  {
+    module: 'core',
+    permissions: [
+      { code: 'core.user.read', description: 'See users' },
+      { code: 'core.user.create', description: 'Add users' },
+      { code: 'core.role.read', description: 'See roles' },
+      { code: 'core.role.manage', description: 'Manage roles' },
+    ],
+  },
+]
+
+const ownerRole: RoleOut = { id: 'role-owner', name: 'owner', description: 'Owner', is_system: true, permissions: ['*'] }
+const adminRole: RoleOut = { id: 'role-admin', name: 'admin', description: 'Admin', is_system: false, permissions: ['core.role.manage'] }
+const employeeRole: RoleOut = { id: 'role-employee', name: 'employee', description: 'Employee', is_system: false, permissions: ['core.user.read'] }
+
+const ownerDetail: RoleDetailOut = {
+  id: 'role-owner',
+  name: 'owner',
+  description: 'Owner',
+  is_system: true,
+  parent: null,
+  permissions: ['*'],
+  effective_permissions: ['*'],
+}
+
+const adminDetail: RoleDetailOut = {
+  id: 'role-admin',
+  name: 'admin',
+  description: 'Admin',
+  is_system: false,
+  parent: 'employee',
+  permissions: ['core.role.manage'],
+  effective_permissions: ['core.role.manage', 'core.user.read'],
+}
+
+const employeeDetail: RoleDetailOut = {
+  id: 'role-employee',
+  name: 'employee',
+  description: 'Employee',
+  is_system: false,
+  parent: null,
+  permissions: ['core.user.read'],
+  effective_permissions: ['core.user.read'],
+}
+
+function mockRoles(roles: RoleOut[]) {
+  vi.mocked(useRoles).mockReturnValue({
+    data: roles,
+    refetch: vi.fn().mockResolvedValue(undefined),
+  } as unknown as ReturnType<typeof useRoles>)
+}
+
+/** `useRole` only returns `detail` once its id is actually selected — mirrors the real hook,
+ *  which is `undefined` until the matching row is clicked (so the editor doesn't pre-render). */
+function mockRole(detail: RoleDetailOut, refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useRole).mockImplementation(
+    (roleId: string | null) =>
+      ({ data: roleId === detail.id ? detail : undefined, refetch }) as unknown as ReturnType<typeof useRole>,
+  )
+  return refetch
+}
+
+function mockRoleDetails(details: Record<string, RoleDetailOut>) {
+  vi.mocked(useRoleDetails).mockImplementation(
+    (roleIds: string[]) => roleIds.map((id) => ({ data: details[id] })) as unknown as ReturnType<typeof useRoleDetails>,
+  )
+}
+
+function mockCatalog() {
+  vi.mocked(usePermissionCatalog).mockReturnValue({ data: catalog } as unknown as ReturnType<typeof usePermissionCatalog>)
+}
+
+function mockUpdateRole(mutateAsync = vi.fn().mockResolvedValue(adminRole)) {
+  vi.mocked(useUpdateRole).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useUpdateRole>)
+  return mutateAsync
+}
+
+function mockCloneRole(mutateAsync = vi.fn().mockResolvedValue({ ...adminRole, id: 'role-clone', name: 'admin copy' })) {
+  vi.mocked(useCloneRole).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useCloneRole>)
+  return mutateAsync
+}
+
+function mockDeleteRole(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useDeleteRole).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useDeleteRole>)
+  return mutateAsync
+}
+
+function mockDefaults() {
+  mockRoles([ownerRole, adminRole, employeeRole])
+  mockRoleDetails({ 'role-owner': ownerDetail, 'role-admin': adminDetail, 'role-employee': employeeDetail })
+  vi.mocked(useRole).mockReturnValue({ data: undefined, refetch: vi.fn() } as unknown as ReturnType<typeof useRole>)
+  mockCatalog()
+  mockUpdateRole()
+  mockCloneRole()
+  mockDeleteRole()
+}
+
+function renderRoles() {
+  return render(
+    <ToastProvider>
+      <Roles />
+    </ToastProvider>,
+  )
+}
+
+setupVirtualizerStub()
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Roles', () => {
+  it('lists roles with the correct subtitles', () => {
+    mockDefaults()
+
+    renderRoles()
+
+    expect(screen.getByText('owner')).toBeInTheDocument()
+    expect(screen.getByText('System · locked')).toBeInTheDocument()
+    expect(screen.getByText('admin')).toBeInTheDocument()
+    expect(screen.getByText('Inherits employee · 2 permissions')).toBeInTheDocument()
+    expect(screen.getByText('employee')).toBeInTheDocument()
+    expect(screen.getByText('1 permission')).toBeInTheDocument()
+  })
+
+  it('selecting a role renders its permission matrix', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+
+    expect(screen.getByText('Resource')).toBeInTheDocument()
+    expect(screen.getByText('core.role')).toBeInTheDocument()
+    expect(screen.getByText('core.user')).toBeInTheDocument()
+  })
+
+  it('toggling an OWN cell shows the unsaved bar and Save PATCHes exactly the own codes', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    const updateMutate = mockUpdateRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+
+    // core.user.create is own-eligible (exists in the catalog, not inherited) — toggle it on.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'core.user create' }))
+
+    expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateMutate).toHaveBeenCalled())
+    const call = updateMutate.mock.calls[0]![0] as {
+      roleId: string
+      data: { description: string; permissions: string[]; parent: string | null }
+    }
+    expect(call.roleId).toBe('role-admin')
+    expect([...call.data.permissions].sort()).toEqual(['core.role.manage', 'core.user.create'])
+    // core.user.read is inherited — never sent as an own code.
+    expect(call.data.permissions).not.toContain('core.user.read')
+    expect(call.data.parent).toBe('employee')
+  })
+
+  it('an inherited cell is disabled and cannot be toggled', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+
+    const inheritedCheckbox = screen.getByRole('checkbox', { name: 'core.user read' })
+    expect(inheritedCheckbox).toBeDisabled()
+    expect(inheritedCheckbox).toBeChecked()
+  })
+
+  it('a system role has a read-only matrix and Save sends only {description}', async () => {
+    mockDefaults()
+    mockRole(ownerDetail)
+    const updateMutate = mockUpdateRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('owner'))
+
+    expect(screen.queryAllByRole('checkbox').every((checkbox) => checkbox.hasAttribute('disabled'))).toBe(true)
+
+    const descriptionInput = screen.getByLabelText('Description')
+    await userEvent.type(descriptionInput, '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateMutate).toHaveBeenCalled())
+    const call = updateMutate.mock.calls[0]![0] as { roleId: string; data: Record<string, unknown> }
+    expect(call.roleId).toBe('role-owner')
+    expect(call.data).toEqual({ description: 'Owner!' })
+  })
+
+  it('a system role disables the Delete… action', async () => {
+    mockDefaults()
+    mockRole(ownerDetail)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('owner'))
+
+    expect(screen.getByRole('button', { name: 'Delete…' })).toBeDisabled()
+  })
+
+  it('changing Inherits-from PATCHes parent', async () => {
+    mockDefaults()
+    mockRole(employeeDetail)
+    const updateMutate = mockUpdateRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('employee'))
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Inherits from' }))
+    await userEvent.click(screen.getByRole('option', { name: 'admin' }))
+
+    expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateMutate).toHaveBeenCalled())
+    const call = updateMutate.mock.calls[0]![0] as { data: { parent: string | null } }
+    expect(call.data.parent).toBe('admin')
+  })
+
+  it('a 422 on save surfaces a toast and keeps the editor open', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    mockUpdateRole(vi.fn().mockRejectedValue(new ApiError({ status: 422, code: 'validation', detail: 'would cycle' })))
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.type(screen.getByLabelText('Description'), '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('would cycle')).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveValue('Admin!')
+  })
+
+  it('Discard restores the loaded description and permissions', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.type(screen.getByLabelText('Description'), '!')
+    expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+
+    expect(screen.getByLabelText('Description')).toHaveValue('Admin')
+    expect(screen.queryByText('1 unsaved change')).not.toBeInTheDocument()
+  })
+
+  it('Clone calls CloneRole with the new name', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    const cloneMutate = mockCloneRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.click(screen.getByRole('button', { name: 'Clone' }))
+
+    const dialog = screen.getByRole('dialog')
+    const nameInput = within(dialog).getByLabelText('New role name')
+    await userEvent.clear(nameInput)
+    await userEvent.type(nameInput, 'admin (copy)')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clone' }))
+
+    await waitFor(() =>
+      expect(cloneMutate).toHaveBeenCalledWith({ roleId: 'role-admin', data: { name: 'admin (copy)' } }),
+    )
+  })
+
+  it('Delete… calls DeleteRole, and a 409 surfaces with a force option', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    const deleteMutate = mockDeleteRole(
+      vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'Still assigned to 2 users' })),
+    )
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+
+    await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith({ roleId: 'role-admin', params: undefined }))
+    expect(await screen.findByText('Still assigned to 2 users')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete anyway' }))
+    await waitFor(() =>
+      expect(deleteMutate).toHaveBeenLastCalledWith({ roleId: 'role-admin', params: { force: true } }),
+    )
+  })
+})

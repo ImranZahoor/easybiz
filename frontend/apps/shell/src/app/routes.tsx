@@ -9,6 +9,7 @@ import { AcceptInvite } from '../routes/AcceptInvite'
 import { DesignSystem } from '../routes/DesignSystem'
 import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
+import { Roles } from '../routes/roles/Roles'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
 import { ReviewQueue } from '../routes/timesheets/ReviewQueue'
@@ -27,6 +28,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'timesheets/review', element: <ReviewQueue />, errorElement: <ErrorBoundary /> },
   { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
   { path: 'users', element: <Users />, errorElement: <ErrorBoundary /> },
+  { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
