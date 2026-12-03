@@ -1,12 +1,21 @@
 import { cn } from '../../cn'
 import { Checkbox } from '../Checkbox/Checkbox'
 
+export interface PermissionCell {
+  /** Current checked state. */
+  checked: boolean
+  /** Granted via a parent role — renders checked + disabled, cannot be toggled here. */
+  inherited?: boolean
+  /** Has an unsaved local change — renders an accent ring on the cell. */
+  dirty?: boolean
+}
+
 export interface PermissionMatrixResource {
   /** Mono permission code, e.g. "timesheets.entries". */
   code: string
   name: string
-  /** Current checked state per action key. Missing keys render unchecked. */
-  actions: Record<string, boolean>
+  /** Cell per action key. A missing/undefined key renders blank — no such permission, non-interactive. */
+  cells: Record<string, PermissionCell | undefined>
 }
 
 export interface PermissionMatrixGroup {
@@ -19,12 +28,15 @@ export interface PermissionMatrixProps {
   groups: PermissionMatrixGroup[]
   /** Column headers, e.g. ["VIEW", "CREATE", "SUBMIT", "APPROVE"]. */
   actions: string[]
+  /** Fires for own (non-inherited, non-blank) cells only. */
   onChange: (code: string, action: string, checked: boolean) => void
+  /** Locks every cell, e.g. for a system role. */
+  readOnly?: boolean
   className?: string
 }
 
-/** Grouped checkbox grid: a group label row, then rows = resources (name + mono code) x columns = actions. */
-export function PermissionMatrix({ groups, actions, onChange, className }: PermissionMatrixProps) {
+/** Grouped grid: a group label row, then rows = resources (name + mono code) x columns = actions, cells = own/inherited/blank/dirty states. */
+export function PermissionMatrix({ groups, actions, onChange, readOnly, className }: PermissionMatrixProps) {
   return (
     <div className={cn('w-full overflow-x-auto', className)}>
       <table className="w-full border-collapse text-body">
@@ -61,14 +73,27 @@ export function PermissionMatrix({ groups, actions, onChange, className }: Permi
                   <span className="block font-mono text-key text-muted">{resource.code}</span>
                 </th>
                 {actions.map((action) => {
-                  const checked = resource.actions[action] ?? false
+                  const cell = resource.cells[action]
                   return (
-                    <td key={action} className="px-2 py-1.5 text-center">
-                      <Checkbox
-                        aria-label={`${resource.code} ${action}`}
-                        checked={checked}
-                        onCheckedChange={(next) => onChange(resource.code, action, next === true)}
-                      />
+                    <td
+                      key={action}
+                      className={cn(
+                        'px-2 py-1.5 text-center',
+                        cell?.dirty && 'rounded-sm ring-2 ring-inset ring-accent',
+                      )}
+                    >
+                      {cell && (
+                        <Checkbox
+                          aria-label={`${resource.code} ${action}`}
+                          checked={cell.checked}
+                          disabled={readOnly || cell.inherited}
+                          className={cell.inherited ? 'opacity-60' : undefined}
+                          onCheckedChange={(next) => {
+                            if (readOnly || cell.inherited) return
+                            onChange(resource.code, action, next === true)
+                          }}
+                        />
+                      )}
                     </td>
                   )
                 })}

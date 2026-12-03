@@ -73,6 +73,7 @@ export {
   type PermissionMatrixProps,
   type PermissionMatrixGroup,
   type PermissionMatrixResource,
+  type PermissionCell,
 } from './components/PermissionMatrix/PermissionMatrix'
 export {
   Sidebar,

@@ -11,7 +11,13 @@ afterEach(() => {
 const groups: PermissionMatrixGroup[] = [
   {
     label: 'TIMESHEETS',
-    resources: [{ code: 'timesheets.entries', name: 'Entries', actions: { VIEW: true, APPROVE: false } }],
+    resources: [
+      {
+        code: 'timesheets.entries',
+        name: 'Entries',
+        cells: { VIEW: { checked: true }, APPROVE: { checked: false } },
+      },
+    ],
   },
 ]
 
@@ -41,22 +47,65 @@ describe('PermissionMatrix', () => {
     expect(groupCell).not.toHaveAttribute('scope')
   })
 
-  it('fires onChange with (code, action, checked) when toggling a cell on', async () => {
+  it('fires onChange with (code, action, checked) when toggling an own cell on', async () => {
     const onChange = vi.fn()
     render(<PermissionMatrix groups={groups} actions={['VIEW', 'APPROVE']} onChange={onChange} />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'timesheets.entries APPROVE' }))
     expect(onChange).toHaveBeenCalledWith('timesheets.entries', 'APPROVE', true)
   })
 
-  it('fires onChange with checked=false when toggling an already-checked cell off', async () => {
+  it('fires onChange with checked=false when toggling an already-checked own cell off', async () => {
     const onChange = vi.fn()
     render(<PermissionMatrix groups={groups} actions={['VIEW', 'APPROVE']} onChange={onChange} />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'timesheets.entries VIEW' }))
     expect(onChange).toHaveBeenCalledWith('timesheets.entries', 'VIEW', false)
   })
 
-  it('treats a missing action entry as unchecked', () => {
+  it('renders a blank cell (missing action key) with no interactive checkbox', () => {
     render(<PermissionMatrix groups={groups} actions={['SUBMIT']} onChange={() => {}} />)
-    expect(screen.getByRole('checkbox', { name: 'timesheets.entries SUBMIT' })).not.toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: 'timesheets.entries SUBMIT' })).not.toBeInTheDocument()
+  })
+
+  it('renders an inherited cell as checked + disabled and does not fire onChange when clicked', async () => {
+    const onChange = vi.fn()
+    const inheritedGroups: PermissionMatrixGroup[] = [
+      {
+        label: 'TIMESHEETS',
+        resources: [
+          { code: 'timesheets.entries', name: 'Entries', cells: { VIEW: { checked: true, inherited: true } } },
+        ],
+      },
+    ]
+    render(<PermissionMatrix groups={inheritedGroups} actions={['VIEW']} onChange={onChange} />)
+    const checkbox = screen.getByRole('checkbox', { name: 'timesheets.entries VIEW' })
+    expect(checkbox).toBeChecked()
+    expect(checkbox).toBeDisabled()
+    await userEvent.click(checkbox)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('shows an accent ring indicator on a dirty cell', () => {
+    const dirtyGroups: PermissionMatrixGroup[] = [
+      {
+        label: 'TIMESHEETS',
+        resources: [
+          { code: 'timesheets.entries', name: 'Entries', cells: { VIEW: { checked: true, dirty: true } } },
+        ],
+      },
+    ]
+    render(<PermissionMatrix groups={dirtyGroups} actions={['VIEW']} onChange={() => {}} />)
+    const cell = screen.getByRole('checkbox', { name: 'timesheets.entries VIEW' }).closest('td')
+    expect(cell).toHaveClass('ring-accent')
+  })
+
+  it('disables every cell and suppresses onChange when readOnly', async () => {
+    const onChange = vi.fn()
+    render(<PermissionMatrix groups={groups} actions={['VIEW', 'APPROVE']} onChange={onChange} readOnly />)
+    const viewCheckbox = screen.getByRole('checkbox', { name: 'timesheets.entries VIEW' })
+    const approveCheckbox = screen.getByRole('checkbox', { name: 'timesheets.entries APPROVE' })
+    expect(viewCheckbox).toBeDisabled()
+    expect(approveCheckbox).toBeDisabled()
+    await userEvent.click(approveCheckbox)
+    expect(onChange).not.toHaveBeenCalled()
   })
 })
