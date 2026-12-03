@@ -3,7 +3,7 @@ import { cn } from '../../cn'
 import { Kbd } from '../Kbd/Kbd'
 import { Spinner } from '../Spinner/Spinner'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent-outline' | 'danger-link'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
@@ -21,6 +21,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: 'border border-line bg-surface text-ink hover:bg-surface-subtle',
   ghost: 'bg-transparent text-ink hover:bg-surface-subtle',
   danger: 'bg-warn text-on-ink hover:bg-warn-ink',
+  'accent-outline': 'border border-accent-line bg-surface text-accent hover:bg-accent-tint',
+  'danger-link': 'bg-transparent text-warn hover:bg-warn-tint',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -30,7 +32,8 @@ const sizeClasses: Record<ButtonSize, string> = {
 }
 
 /**
- * Variants: primary (accent fill), secondary (neutral bordered), ghost (transparent), danger (warn fill).
+ * Variants: primary (accent fill), secondary (neutral bordered), ghost (transparent), danger (warn fill),
+ * accent-outline (accent border/text), danger-link (warn text, no fill).
  * Sizes read the control-sm/md/lg height tokens. Optional trailing Kbd shortcut; optional loading spinner.
  */
 export function Button({

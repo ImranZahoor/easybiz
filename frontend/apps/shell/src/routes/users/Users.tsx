@@ -387,7 +387,7 @@ export function Users() {
                   </div>
                 </Alert>
               ) : (
-                <Button variant="danger" size="sm" className="self-start" onClick={() => setConfirmRemove(true)}>
+                <Button variant="danger-link" size="sm" className="self-start" onClick={() => setConfirmRemove(true)}>
                   Remove user…
                 </Button>
               )}

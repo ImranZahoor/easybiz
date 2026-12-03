@@ -7,7 +7,7 @@ export function ButtonSection() {
   return (
     <Section
       title="Button"
-      description="Variants: primary, secondary, ghost, danger. Sizes sm/md/lg. Optional trailing Kbd shortcut."
+      description="Variants: primary, secondary, accent-outline, ghost, danger-link, danger. Sizes sm/md/lg. Optional trailing Kbd shortcut."
     >
       <Example label="Primary">
         <Button shortcut="N">Add user</Button>
@@ -15,11 +15,17 @@ export function ButtonSection() {
       <Example label="Secondary">
         <Button variant="secondary">Cancel</Button>
       </Example>
+      <Example label="Accent outline">
+        <Button variant="accent-outline">Enable</Button>
+      </Example>
       <Example label="Ghost">
         <Button variant="ghost">Skip</Button>
       </Example>
+      <Example label="Danger link">
+        <Button variant="danger-link">Remove user…</Button>
+      </Example>
       <Example label="Danger">
-        <Button variant="danger">Remove user…</Button>
+        <Button variant="danger">Confirm remove</Button>
       </Example>
       <Example label="Sizes">
         <div className="flex items-center gap-2">

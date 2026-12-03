@@ -126,7 +126,7 @@ export function Operators() {
                 </div>
                 {!isSelf && (
                   <Button
-                    variant="secondary"
+                    variant="danger-link"
                     size="sm"
                     loading={removingId === operator.id}
                     onClick={() => void handleRemove(operator.id)}
