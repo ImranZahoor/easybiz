@@ -162,30 +162,55 @@ export function Users() {
 
   async function handleAddUser() {
     if (addEmail.trim().length === 0) return
+    // Ctrl/Cmd+Enter fires `onConfirm` unconditionally (it bypasses the primary button's
+    // disabled/loading state), so a fast double submit could create the same email twice — the
+    // second create would hit the existing-user branch and close the dialog, hiding the first
+    // (shown-once) invite. Hard-gate re-entry while the create is in flight.
+    if (createUser.isPending) return
+
+    // The invite is minted INSIDE CreateUser, so the create's success must be committed to the
+    // UI on its own — a later failure (e.g. the approval-limit PUT) must never swallow a
+    // shown-once invite or make a successful create look failed.
+    let created
     try {
-      const created = await createUser.mutateAsync({
+      created = await createUser.mutateAsync({
         data: { email: addEmail.trim(), roles: Array.from(addRoles) },
       })
-      // A brand-new user has no other attributes yet, so this is a plain map, not a
-      // read-merge-write — there is nothing to preserve.
-      const trimmedLimit = addApprovalLimitInput.trim()
-      if (canManagePolicy && trimmedLimit !== '') {
-        const parsed = Number(trimmedLimit)
+    } catch (error) {
+      // Dialog stays open on failure so the admin can retry.
+      handleMutationError(error, "Couldn't add user")
+      return
+    }
+
+    await refetch()
+    if (created.invite) {
+      // Shown once: stay open so the admin can copy it before it's gone for good.
+      setAddInvite(created.invite)
+    } else {
+      setAddOpen(false)
+    }
+
+    // The approval-limit set is a best-effort follow-up on the already-created user. A brand-new
+    // user has no other attributes yet, so this is a plain map, not a read-merge-write. If it
+    // fails, warn — but never report the (successful) invite as failed, nor hide it.
+    const trimmedLimit = addApprovalLimitInput.trim()
+    if (canManagePolicy && trimmedLimit !== '') {
+      const parsed = Number(trimmedLimit)
+      try {
         await putUserAttributes.mutateAsync({
           userId: created.user.id,
           data: { attributes: { [APPROVAL_LIMIT_KEY]: Number.isFinite(parsed) ? parsed : trimmedLimit } },
         })
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          navigate('/login')
+          return
+        }
+        setErrorToast({
+          title: 'User invited, but the approval limit couldn’t be set',
+          description: 'Open the user to set it again.',
+        })
       }
-      await refetch()
-      if (created.invite) {
-        // Shown once: stay open so the admin can copy it before it's gone for good.
-        setAddInvite(created.invite)
-      } else {
-        setAddOpen(false)
-      }
-    } catch (error) {
-      // Dialog stays open on failure so the admin can retry.
-      handleMutationError(error, "Couldn't add user")
     }
   }
 

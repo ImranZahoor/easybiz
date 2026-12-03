@@ -491,5 +491,54 @@ describe('Users', () => {
       expect(await screen.findByText('email is invalid')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
+
+    it('keeps the shown-once invite (and warns) when the follow-up approval-limit PUT fails', async () => {
+      mockDefaults()
+      const invite: InviteOut = { url: 'https://acme.easybiz.test/accept-invite?token=xyz', expires_at: '2026-01-08T00:00:00Z' }
+      mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite }))
+      // The create (which mints the invite) succeeds; only the best-effort attribute PUT fails.
+      mockPutUserAttributes(
+        vi.fn().mockRejectedValue(new ApiError({ status: 422, code: 'validation', detail: 'bad limit' })),
+      )
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.type(within(dialog).getByLabelText('Approval limit'), '8')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      // The shown-once link survives the PUT failure, the dialog stays open, and the create is
+      // NOT reported as failed — only a secondary warn toast appears.
+      expect(await within(dialog).findByDisplayValue(invite.url)).toBeInTheDocument()
+      expect(await screen.findByText(/User invited, but the approval limit/)).toBeInTheDocument()
+      expect(screen.queryByText("Couldn't add user")).not.toBeInTheDocument()
+    })
+
+    it('ignores a second submit while the first create is still pending', async () => {
+      mockDefaults()
+      // A create that never resolves (stays pending) + an isPending getter wired to it, so the
+      // component's `if (createUser.isPending) return` guard actually trips on the second press.
+      let pending = false
+      const createMutate = vi.fn(() => {
+        pending = true
+        return new Promise(() => {})
+      })
+      vi.mocked(useCreateUser).mockReturnValue({
+        mutateAsync: createMutate,
+        get isPending() {
+          return pending
+        },
+      } as unknown as ReturnType<typeof useCreateUser>)
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(createMutate).toHaveBeenCalledTimes(1)
+    })
   })
 })
