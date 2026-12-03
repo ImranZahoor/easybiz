@@ -154,6 +154,37 @@ describe('ConditionBuilder — group', () => {
     expect(last.args[1]).toMatchObject({ op: 'and' })
   })
 
+  it('keeps operand inputs in sync with value after removing an earlier child (no stale text)', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    // Three leaves; only the first carries a non-empty literal right. Removing it must not leave
+    // its typed text behind on the reused index-0 component instance.
+    const group: ConditionNode = {
+      op: 'and',
+      args: [
+        { op: 'eq', left: { var: 'resource.a' }, right: '' },
+        { op: 'eq', left: { var: 'resource.b' }, right: '' },
+        { op: 'eq', left: { var: 'resource.c' }, right: '' },
+      ],
+    }
+    render(<Harness initial={group} onChange={onChange} />)
+
+    const rightValues = () => screen.getAllByLabelText('Right value')
+    await user.type(rightValues()[0] as HTMLElement, '100')
+    expect((rightValues()[0] as HTMLInputElement).value).toBe('100')
+
+    // Remove the first child.
+    const removeButtons = screen.getAllByLabelText('Remove condition')
+    await user.click(removeButtons[0] as HTMLElement)
+
+    // Index-0 instance is reused for the former L1 (right ''); its input must now show '' not '100'.
+    expect((rightValues()[0] as HTMLInputElement).value).toBe('')
+
+    const last = onChange.mock.calls.at(-1)?.[0] as ConditionNode & { args: ConditionNode[] }
+    expect(last.args).toHaveLength(2)
+    expect(last.args.every((arg) => (arg as { right: unknown }).right === '')).toBe(true)
+  })
+
   it('edits one child in place while preserving the other', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

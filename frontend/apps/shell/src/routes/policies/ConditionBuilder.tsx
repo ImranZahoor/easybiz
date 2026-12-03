@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Checkbox, Input, Select } from '@easybiz/ui'
 import {
   LEAF_OPS,
@@ -107,10 +107,23 @@ function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var
 
 function ValueEditor({ value, onChange, label }: LabeledProps & { value: JsonLiteral; onChange: (next: Operand) => void }) {
   const [text, setText] = useState(() => literalToText(value))
+  // `key={index}` means this instance is reused across a sibling remove/reorder, arriving with a
+  // different `value`. Re-sync the displayed text from `value` — but never while the field is
+  // focused, so a mid-edit entry like "1." (which parses to a value whose text differs) isn't clobbered.
+  const focusedRef = useRef(false)
+  useEffect(() => {
+    if (!focusedRef.current) setText(literalToText(value))
+  }, [value])
   return (
     <Input
       aria-label={`${label} value`}
       value={text}
+      onFocus={() => {
+        focusedRef.current = true
+      }}
+      onBlur={() => {
+        focusedRef.current = false
+      }}
       onChange={(event) => {
         setText(event.target.value)
         onChange(parseLiteral(event.target.value))
@@ -122,10 +135,23 @@ function ValueEditor({ value, onChange, label }: LabeledProps & { value: JsonLit
 
 function ListEditor({ value, onChange, label }: LabeledProps & { value: JsonLiteral[]; onChange: (next: Operand) => void }) {
   const [text, setText] = useState(() => value.map(literalToText).join(', '))
+  // Same re-sync as ValueEditor (see there): keep display in step with `value` after a sibling
+  // remove/reorder, but leave the text alone while the user is typing in this field.
+  const focusedRef = useRef(false)
+  const joined = value.map(literalToText).join(', ')
+  useEffect(() => {
+    if (!focusedRef.current) setText(joined)
+  }, [joined])
   return (
     <Input
       aria-label={`${label} list`}
       value={text}
+      onFocus={() => {
+        focusedRef.current = true
+      }}
+      onBlur={() => {
+        focusedRef.current = false
+      }}
       onChange={(event) => {
         setText(event.target.value)
         onChange(parseList(event.target.value))
