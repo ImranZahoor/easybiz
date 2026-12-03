@@ -37,4 +37,5 @@ def test_menu_for_filters_by_permission(synced, db_tenant):
         assert iam.menu_for(db_tenant, {"*"}) == [
             {"module": "core", "label": "Users", "route": "/users"},
             {"module": "core", "label": "Roles", "route": "/roles"},
+            {"module": "core", "label": "Policies", "route": "/policies"},
         ]

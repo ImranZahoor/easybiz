@@ -261,6 +261,7 @@ def replace_user_attributes(user_id, attributes: dict, *, actor_id) -> dict:
 CORE_MENU: list[dict] = [
     {"label": "Users", "route": "/users", "permission": "core.user.read"},
     {"label": "Roles", "route": "/roles", "permission": "core.role.read"},
+    {"label": "Policies", "route": "/policies", "permission": "core.policy.manage"},
 ]
 
 
