@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { PermissionMatrix, type PermissionMatrixGroup } from '@easybiz/ui'
+import { PermissionMatrix, type PermissionMatrixGroup, type PermissionMatrixColumn } from '@easybiz/ui'
 import { Section, Example } from './Section'
 
 // Columns are the read/create/manage/approve verbs, labelled View/Create/Manage/Approve per design-notes.
-const actions = ['VIEW', 'CREATE', 'MANAGE', 'APPROVE']
+const actions: PermissionMatrixColumn[] = [
+  { key: 'read', label: 'View' },
+  { key: 'create', label: 'Create' },
+  { key: 'manage', label: 'Manage' },
+  { key: 'approve', label: 'Approve' },
+]
 
 const INITIAL_GROUPS: PermissionMatrixGroup[] = [
   {
@@ -13,19 +18,19 @@ const INITIAL_GROUPS: PermissionMatrixGroup[] = [
         code: 'core.user',
         name: 'Users',
         cells: {
-          VIEW: { checked: true, inherited: true },
-          CREATE: { checked: true },
-          MANAGE: { checked: false },
-          // APPROVE: blank — no such permission for users.
+          read: { checked: true, inherited: true },
+          create: { checked: true },
+          manage: { checked: false },
+          // approve: blank — no such permission for users.
         },
       },
       {
         code: 'core.role',
         name: 'Roles',
         cells: {
-          VIEW: { checked: true, inherited: true },
-          CREATE: { checked: false },
-          MANAGE: { checked: false },
+          read: { checked: true, inherited: true },
+          create: { checked: false },
+          manage: { checked: false },
         },
       },
     ],
@@ -37,10 +42,10 @@ const INITIAL_GROUPS: PermissionMatrixGroup[] = [
         code: 'timesheets.entry',
         name: 'Entries',
         cells: {
-          VIEW: { checked: true, inherited: true },
-          CREATE: { checked: true, dirty: true },
-          MANAGE: { checked: false },
-          APPROVE: { checked: false },
+          read: { checked: true, inherited: true },
+          create: { checked: true, dirty: true },
+          manage: { checked: false },
+          approve: { checked: false },
         },
       },
     ],

@@ -24,10 +24,17 @@ export interface PermissionMatrixGroup {
   resources: PermissionMatrixResource[]
 }
 
+export interface PermissionMatrixColumn {
+  /** Permission verb, used to key into `resource.cells` and reported by onChange, e.g. "read". */
+  key: string
+  /** Header text, e.g. "View". */
+  label: string
+}
+
 export interface PermissionMatrixProps {
   groups: PermissionMatrixGroup[]
-  /** Column headers, e.g. ["VIEW", "CREATE", "SUBMIT", "APPROVE"]. */
-  actions: string[]
+  /** Columns, e.g. [{ key: "read", label: "View" }, …]. */
+  actions: PermissionMatrixColumn[]
   /** Fires for own (non-inherited, non-blank) cells only. */
   onChange: (code: string, action: string, checked: boolean) => void
   /** Locks every cell, e.g. for a system role. */
@@ -46,13 +53,13 @@ export function PermissionMatrix({ groups, actions, onChange, readOnly, classNam
             <th scope="col" className="h-[var(--size-row-min)] px-2 text-label font-bold uppercase text-muted">
               Resource
             </th>
-            {actions.map((action) => (
+            {actions.map((column) => (
               <th
-                key={action}
+                key={column.key}
                 scope="col"
                 className="h-[var(--size-row-min)] px-2 text-center text-label font-bold uppercase text-muted"
               >
-                {action}
+                {column.label}
               </th>
             ))}
           </tr>
@@ -72,11 +79,11 @@ export function PermissionMatrix({ groups, actions, onChange, readOnly, classNam
                   <span className="block text-body text-ink">{resource.name}</span>
                   <span className="block font-mono text-key text-muted">{resource.code}</span>
                 </th>
-                {actions.map((action) => {
-                  const cell = resource.cells[action]
+                {actions.map((column) => {
+                  const cell = resource.cells[column.key]
                   return (
                     <td
-                      key={action}
+                      key={column.key}
                       className={cn(
                         'px-2 py-1.5 text-center',
                         cell?.dirty && 'rounded-sm ring-2 ring-inset ring-accent',
@@ -84,13 +91,13 @@ export function PermissionMatrix({ groups, actions, onChange, readOnly, classNam
                     >
                       {cell && (
                         <Checkbox
-                          aria-label={`${resource.code} ${action}`}
+                          aria-label={`${resource.code} ${column.key}`}
                           checked={cell.checked}
                           disabled={readOnly || cell.inherited}
                           className={cell.inherited ? 'opacity-60' : undefined}
                           onCheckedChange={(next) => {
                             if (readOnly || cell.inherited) return
-                            onChange(resource.code, action, next === true)
+                            onChange(resource.code, column.key, next === true)
                           }}
                         />
                       )}
