@@ -258,7 +258,10 @@ def replace_user_attributes(user_id, attributes: dict, *, actor_id) -> dict:
     return subject_attrs(user_id)
 
 
-CORE_MENU: list[dict] = [{"label": "Users", "route": "/users", "permission": "core.user.read"}]
+CORE_MENU: list[dict] = [
+    {"label": "Users", "route": "/users", "permission": "core.user.read"},
+    {"label": "Roles", "route": "/roles", "permission": "core.role.read"},
+]
 
 
 def menu_for(tenant, perms: set[str]) -> list[dict]:

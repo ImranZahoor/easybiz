@@ -157,3 +157,24 @@ def test_core_menu_item_gated_by_permission(synced, provision):
     # without the permission, the core item is absent but the module item remains
     assert users_item not in without_menu
     assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+
+
+def test_core_roles_menu_item_gated_by_permission(synced, provision):
+    tenant, _ = _setup(provision, "tscoreroles")
+    with tenant_context(tenant):
+        iam.create_role(tenant, "role_reader", ["core.role.read"])
+    _, with_perm = _add_user(
+        tenant, "withperm@tscoreroles.test", ["role_reader", "timesheet_user"]
+    )
+    _, without_perm = _add_user(tenant, "without@tscoreroles.test", ["timesheet_user"])
+
+    roles_item = {"module": "core", "label": "Roles", "route": "/roles"}
+    with_menu = _me(with_perm, "tscoreroles")["menu"]
+    without_menu = _me(without_perm, "tscoreroles")["menu"]
+
+    # the core item is present and precedes the module's own menu items
+    assert with_menu[0] == roles_item
+    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # without the permission, the core item is absent but the module item remains
+    assert roles_item not in without_menu
+    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]

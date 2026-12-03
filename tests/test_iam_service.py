@@ -35,5 +35,6 @@ def test_menu_for_filters_by_permission(synced, db_tenant):
         assert iam.menu_for(db_tenant, set()) == []
         # "*" grants the core item, but the demo manifest's menu is still empty
         assert iam.menu_for(db_tenant, {"*"}) == [
-            {"module": "core", "label": "Users", "route": "/users"}
+            {"module": "core", "label": "Users", "route": "/users"},
+            {"module": "core", "label": "Roles", "route": "/roles"},
         ]
