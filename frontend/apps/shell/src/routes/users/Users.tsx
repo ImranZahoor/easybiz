@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   DataGrid,
-  Dialog,
   DialogFooter,
   Field,
   Input,
@@ -401,7 +400,7 @@ export function Users() {
         )}
       </SidePanel>
 
-      <Dialog
+      <SidePanel
         open={addOpen}
         onOpenChange={setAddOpen}
         title="Add user"
@@ -476,7 +475,7 @@ export function Users() {
             <p className="text-small text-muted">Expires {formatInviteExpiry(addInvite.expires_at)}</p>
           </div>
         )}
-      </Dialog>
+      </SidePanel>
 
       <Toast
         open={errorToast !== null}

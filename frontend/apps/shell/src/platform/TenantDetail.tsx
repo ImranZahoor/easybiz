@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Checkbox,
-  Dialog,
   DialogFooter,
   Field,
   Input,
@@ -344,7 +343,7 @@ export function TenantDetail() {
         </div>
       </Alert>
 
-      <Dialog
+      <SidePanel
         open={renameOpen}
         onOpenChange={setRenameOpen}
         title="Rename tenant"
@@ -361,9 +360,9 @@ export function TenantDetail() {
         <Field label="Name">
           <Input value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
-      </Dialog>
+      </SidePanel>
 
-      <Dialog
+      <SidePanel
         open={addDomainOpen}
         onOpenChange={setAddDomainOpen}
         title="Add domain"
@@ -391,7 +390,7 @@ export function TenantDetail() {
             onCheckedChange={(checked) => setDomainPrimary(checked === true)}
           />
         </div>
-      </Dialog>
+      </SidePanel>
 
       <SidePanel
         open={deleteOpen}
