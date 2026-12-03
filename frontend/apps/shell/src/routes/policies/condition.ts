@@ -23,7 +23,7 @@ export const OP_LABELS: Record<LeafOp, string> = {
   in: 'in',
 }
 
-export type JsonLiteral = string | number | boolean | JsonLiteral[]
+export type JsonLiteral = string | number | boolean | null | JsonLiteral[]
 
 export type Operand = { var: string } | JsonLiteral
 
@@ -43,9 +43,24 @@ export type ConditionNode = LeafNode | BoolNode
 const MAX_DEPTH = 10
 const MAX_NODES = 100
 
-/** Narrows an `Operand` to its var variant — the only object shape the type allows. */
+/**
+ * The one var-shape predicate, matching the backend's `_is_var` exactly: a plain object
+ * whose keys are EXACTLY `{var}`. An extra key (e.g. `{var, extra}`) is NOT a var — the
+ * backend 422s on it, so the client must reject it too.
+ */
+function isExactVar(operand: unknown): operand is { var: unknown } {
+  return (
+    typeof operand === 'object' &&
+    operand !== null &&
+    !Array.isArray(operand) &&
+    Object.keys(operand).length === 1 &&
+    'var' in operand
+  )
+}
+
+/** Narrows an `Operand` to its var variant — exact `{var}` shape (see `isExactVar`). */
 export function isVar(operand: Operand): operand is { var: string } {
-  return typeof operand === 'object' && operand !== null && !Array.isArray(operand)
+  return isExactVar(operand)
 }
 
 /** Readable text for an operand: a var shows its dotted path, a literal shows as JSON. */
@@ -76,14 +91,18 @@ export function formatCondition(node: ConditionNode): string {
 
 class ConditionError extends Error {}
 
-/** Internal shape check for a var operand, usable on untrusted/unknown input. */
-function isVarShaped(operand: unknown): operand is { var: unknown } {
-  return typeof operand === 'object' && operand !== null && !Array.isArray(operand) && 'var' in operand
-}
-
-/** A var operand's path must be `<root>.<non-empty sub-path>` with root in `ROOTS`. */
+/**
+ * An operand is either an exact `{var}` (path `<root>.<non-empty sub-path>`, root in `ROOTS`)
+ * or a JSON literal (string/number/boolean/null/list). Any other object shape — e.g.
+ * `{var, extra}` — is neither, so reject it (the backend also 422s on it as an `in` right,
+ * and the builder never produces one).
+ */
 function validateOperand(operand: unknown): void {
-  if (!isVarShaped(operand)) return
+  const isObject = typeof operand === 'object' && operand !== null && !Array.isArray(operand)
+  if (isObject && !isExactVar(operand)) {
+    throw new ConditionError('an object operand must be a var: {"var": "<root>.<path>"}')
+  }
+  if (!isExactVar(operand)) return
   const path = operand.var
   if (typeof path !== 'string') {
     throw new ConditionError('var path must be a string')
@@ -120,7 +139,7 @@ function countNodes(node: unknown, depth: number): number {
     const right = (node as { right: unknown }).right
     validateOperand(left)
     validateOperand(right)
-    if (op === 'in' && !isVarShaped(right) && typeof right !== 'string' && !Array.isArray(right)) {
+    if (op === 'in' && !isExactVar(right) && typeof right !== 'string' && !Array.isArray(right)) {
       throw new ConditionError("'in' needs a list, string, or var on the right")
     }
     return 1

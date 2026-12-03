@@ -103,6 +103,21 @@ describe('validateCondition', () => {
     expect(validateCondition(node)).toBeDefined()
   })
 
+  it('rejects a var operand with an extra key alongside var (leaf operand)', () => {
+    const node = { op: 'eq', left: { var: 'resource.a', extra: 1 }, right: 1 }
+    expect(validateCondition(node)).toBeDefined()
+  })
+
+  it('rejects a var operand with an extra key alongside var (in right operand)', () => {
+    const node = { op: 'in', left: { var: 'resource.a' }, right: { var: 'resource.b', extra: 1 } }
+    expect(validateCondition(node)).toBeDefined()
+  })
+
+  it('accepts a null literal operand', () => {
+    const node = { op: 'eq', left: { var: 'resource.note' }, right: null }
+    expect(validateCondition(node)).toBeUndefined()
+  })
+
   it('rejects an in whose right is a scalar number', () => {
     const node = { op: 'in', left: { var: 'resource.status' }, right: 5 }
     expect(validateCondition(node)).toBeDefined()
