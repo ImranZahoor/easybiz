@@ -165,6 +165,16 @@ export interface UserOut {
   roles: string[];
 }
 
+export interface InviteOut {
+  url: string;
+  expires_at: string;
+}
+
+export interface UserCreatedOut {
+  user: UserOut;
+  invite?: InviteOut | null;
+}
+
 export interface UserIn {
   email: string;
   password?: string | null;
