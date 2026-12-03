@@ -12,7 +12,7 @@ import {
   SidePanel,
   Toast,
 } from '@easybiz/ui'
-import { ApiError } from '@easybiz/api-client'
+import { ApiError, type RoleDetailOut, type RoleUpdateIn } from '@easybiz/api-client'
 import {
   buildMatrix,
   deriveColumns,
@@ -123,29 +123,54 @@ export function Roles() {
     setToggles({})
   }
 
+  /**
+   * The PATCH body carries ONLY the fields that actually changed from the loaded role. The
+   * backend re-validates grantability over the whole `permissions` set and the `parent` on
+   * every save, so sending an unchanged permission set would spuriously 422 an admin who's
+   * only editing the description of a role that holds a permission they don't personally carry.
+   * A system role is description-only (the backend rejects anything else).
+   */
+  function buildPatchBody(current: RoleDetailOut): RoleUpdateIn {
+    if (current.is_system) return { description: descriptionInput }
+    const data: RoleUpdateIn = {}
+    if (descriptionInput !== current.description) data.description = descriptionInput
+    // `toggles` holds only codes whose desired state differs from the loaded own set (see
+    // `handleCellChange`), so a non-empty map is exactly "the own permissions changed".
+    if (Object.keys(toggles).length > 0) {
+      data.permissions = Array.from(ownCodesFromState(current.permissions, toggles))
+    }
+    const nextParent = parentInput === NONE_VALUE ? null : parentInput
+    if (nextParent !== (current.parent ?? null)) data.parent = nextParent
+    return data
+  }
+
   async function handleSave() {
     if (!role) return
+    const data = buildPatchBody(role)
+    // Nothing changed — no-op rather than a pointless round-trip (and the re-validation it triggers).
+    if (Object.keys(data).length === 0) return
+
     setSaving(true)
     try {
-      if (role.is_system) {
-        await updateRole.mutateAsync({ roleId: role.id, data: { description: descriptionInput } })
-      } else {
-        const ownCodes = Array.from(ownCodesFromState(role.permissions, toggles))
-        await updateRole.mutateAsync({
-          roleId: role.id,
-          data: {
-            description: descriptionInput,
-            permissions: ownCodes,
-            parent: parentInput === NONE_VALUE ? null : parentInput,
-          },
-        })
-      }
-      await Promise.all([rolesQuery.refetch(), roleQuery.refetch()])
+      await updateRole.mutateAsync({ roleId: role.id, data })
     } catch (error) {
       // Panel stays open (e.g. a 422 cycle/escalation) so the admin can fix and retry.
       handleMutationError(error, "Couldn't save role")
-    } finally {
       setSaving(false)
+      return
+    }
+
+    // The mutation resolved — the save succeeded. Commit the success state deterministically
+    // (clear the unsaved-change bar without waiting on the role-identity effect) and only then
+    // refetch. A refetch failure must never be reported as "Couldn't save role".
+    setLoadedDescription(descriptionInput)
+    setLoadedParent(parentInput)
+    setToggles({})
+    setSaving(false)
+    try {
+      await Promise.all([rolesQuery.refetch(), roleQuery.refetch()])
+    } catch {
+      // The PATCH already landed; a stale list/detail is the worst case, not a failed save.
     }
   }
 

@@ -192,13 +192,16 @@ describe('Roles', () => {
     await waitFor(() => expect(updateMutate).toHaveBeenCalled())
     const call = updateMutate.mock.calls[0]![0] as {
       roleId: string
-      data: { description: string; permissions: string[]; parent: string | null }
+      data: { description?: string; permissions?: string[]; parent?: string | null }
     }
     expect(call.roleId).toBe('role-admin')
-    expect([...call.data.permissions].sort()).toEqual(['core.role.manage', 'core.user.create'])
+    expect([...(call.data.permissions ?? [])].sort()).toEqual(['core.role.manage', 'core.user.create'])
     // core.user.read is inherited — never sent as an own code.
     expect(call.data.permissions).not.toContain('core.user.read')
-    expect(call.data.parent).toBe('employee')
+    // A permissions-only change sends ONLY permissions — unchanged description/parent are omitted,
+    // so the backend never re-validates the parent or an unchanged field (avoids a spurious 422).
+    expect('description' in call.data).toBe(false)
+    expect('parent' in call.data).toBe(false)
   })
 
   it('an inherited cell is disabled and cannot be toggled', async () => {
@@ -258,8 +261,64 @@ describe('Roles', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(updateMutate).toHaveBeenCalled())
-    const call = updateMutate.mock.calls[0]![0] as { data: { parent: string | null } }
+    const call = updateMutate.mock.calls[0]![0] as { data: { parent?: string | null; permissions?: string[] } }
     expect(call.data.parent).toBe('admin')
+    // A parent-only change carries parent but NOT the (unchanged) permission set.
+    expect('permissions' in call.data).toBe(false)
+  })
+
+  it('a description-only change PATCHes exactly {description} — no permissions, no parent', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    const updateMutate = mockUpdateRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.type(screen.getByLabelText('Description'), '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateMutate).toHaveBeenCalled())
+    const call = updateMutate.mock.calls[0]![0] as { roleId: string; data: Record<string, unknown> }
+    expect(call.roleId).toBe('role-admin')
+    expect(call.data).toEqual({ description: 'Admin!' })
+  })
+
+  it('clears the unsaved-change bar after a successful Save', async () => {
+    mockDefaults()
+    mockRole(adminDetail)
+    mockUpdateRole()
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.type(screen.getByLabelText('Description'), '!')
+    expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // The bar must disappear deterministically from the explicit success-branch reset — the
+    // `useRole` mock returns the same data across the refetch, so this can't be the effect re-seeding.
+    await waitFor(() => expect(screen.queryByText('1 unsaved change')).not.toBeInTheDocument())
+  })
+
+  it('a refetch failure after a successful PATCH is not reported as a save failure', async () => {
+    mockDefaults()
+    // The mutation resolves (the save landed), but the follow-up list refetch rejects.
+    mockUpdateRole(vi.fn().mockResolvedValue(adminRole))
+    const rejectingRefetch = vi.fn().mockRejectedValue(new Error('network blip'))
+    vi.mocked(useRoles).mockReturnValue({
+      data: [ownerRole, adminRole, employeeRole],
+      refetch: rejectingRefetch,
+    } as unknown as ReturnType<typeof useRoles>)
+    mockRole(adminDetail, rejectingRefetch)
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+    await userEvent.type(screen.getByLabelText('Description'), '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // The success-state reset still runs, and no "Couldn't save role" toast ever appears.
+    await waitFor(() => expect(screen.queryByText('1 unsaved change')).not.toBeInTheDocument())
+    expect(screen.queryByText("Couldn't save role")).not.toBeInTheDocument()
   })
 
   it('a 422 on save surfaces a toast and keeps the editor open', async () => {
