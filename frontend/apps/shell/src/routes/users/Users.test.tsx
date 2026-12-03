@@ -2,12 +2,13 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, type RoleOut, type UserOut } from '@easybiz/api-client'
+import { ApiError, type InviteOut, type RoleOut, type UserOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Users } from './Users'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import {
+  useCreateUser,
   useDeleteUser,
   usePutUserAttributes,
   useRoles,
@@ -36,6 +37,7 @@ vi.mock('./userAdmin', async () => {
     useDeleteUser: vi.fn(),
     useUserAttributes: vi.fn(),
     usePutUserAttributes: vi.fn(),
+    useCreateUser: vi.fn(),
   }
 })
 
@@ -101,6 +103,14 @@ function mockPutUserAttributes(mutateAsync = vi.fn().mockResolvedValue(undefined
   return mutateAsync
 }
 
+function mockCreateUser(mutateAsync = vi.fn().mockResolvedValue({ user: bob, invite: null })) {
+  vi.mocked(useCreateUser).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useCreateUser>)
+  return mutateAsync
+}
+
 function mockUserAttributes(attributes: Record<string, unknown>) {
   vi.mocked(useUserAttributes).mockReturnValue({
     data: { attributes },
@@ -125,6 +135,7 @@ function mockDefaults() {
   mockDeleteUser()
   mockPutUserAttributes()
   mockUserAttributes({})
+  mockCreateUser()
 }
 
 // Users renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
@@ -344,5 +355,141 @@ describe('Users', () => {
     expect(await screen.findByText("Can't remove the last owner")).toBeInTheDocument()
     // The row (and the still-open panel's title) both show the email — no optimistic removal.
     expect(screen.getAllByText('alice@acme.test').length).toBeGreaterThan(0)
+  })
+
+  describe('Add user', () => {
+    it('opens a dialog with a non-owner role checkbox list', async () => {
+      mockDefaults()
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByLabelText('Work email')).toBeInTheDocument()
+      expect(within(dialog).getByRole('checkbox', { name: 'admin' })).toBeInTheDocument()
+      expect(within(dialog).getByRole('checkbox', { name: 'employee' })).toBeInTheDocument()
+      // Owner can't be invited — it's not offered at all, not merely disabled.
+      expect(within(dialog).queryByRole('checkbox', { name: /owner/ })).not.toBeInTheDocument()
+    })
+
+    it('submits email + roles to CreateUser with no password field', async () => {
+      mockDefaults()
+      const createMutate = mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: 'admin' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      await waitFor(() => expect(createMutate).toHaveBeenCalled())
+      const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
+      expect(call.data).toEqual({ email: 'new@acme.test', roles: ['admin'] })
+      expect('password' in call.data).toBe(false)
+    })
+
+    it('an invite-bearing response shows the shown-once copyable link and keeps the dialog open', async () => {
+      mockDefaults()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      const invite: InviteOut = { url: 'https://acme.easybiz.test/accept-invite?token=xyz', expires_at: '2026-01-08T00:00:00Z' }
+      mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      expect(await within(dialog).findByDisplayValue(invite.url)).toBeInTheDocument()
+      expect(within(dialog).getByText(/Expires/)).toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Copy' }))
+      expect(writeText).toHaveBeenCalledWith(invite.url)
+      expect(await within(dialog).findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    })
+
+    it('entering an approval limit PUTs it to the new user attributes when core.policy.manage', async () => {
+      mockDefaults()
+      const putMutate = mockPutUserAttributes()
+      mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.type(within(dialog).getByLabelText('Approval limit'), '8')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      await waitFor(() =>
+        expect(putMutate).toHaveBeenCalledWith({
+          userId: bob.id,
+          data: { attributes: { approval_limit: 8 } },
+        }),
+      )
+    })
+
+    it('does not show or PUT an approval limit without core.policy.manage', async () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn((code: string) => code !== 'core.policy.manage') })
+      const putMutate = mockPutUserAttributes()
+      mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).queryByLabelText('Approval limit')).not.toBeInTheDocument()
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(putMutate).not.toHaveBeenCalled()
+    })
+
+    it('an existing-user response (invite null) closes the dialog and refetches', async () => {
+      mockDefaults()
+      const refetch = mockUsers([alice, bob])
+      mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'bob@acme.test')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(refetch).toHaveBeenCalled()
+    })
+
+    it('Ctrl+Enter submits the form', async () => {
+      mockDefaults()
+      const createMutate = mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+      await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    })
+
+    it('a non-401 error keeps the dialog open and shows a toast', async () => {
+      mockDefaults()
+      mockCreateUser(
+        vi.fn().mockRejectedValue(new ApiError({ status: 422, code: 'validation', detail: 'email is invalid' })),
+      )
+
+      renderUsers()
+      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Work email'), 'bad')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+
+      expect(await screen.findByText('email is invalid')).toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
   })
 })
