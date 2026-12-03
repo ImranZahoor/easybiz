@@ -7,7 +7,7 @@ import { ApiError, type ModuleCatalogOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { ModuleCatalog } from './ModuleCatalog'
-import { useInvalidateModuleCatalog, useModuleCatalog, useSyncModules } from './modules'
+import { useInvalidateModuleCatalog, useModuleCatalog, useSyncModules, useUpgradeModules } from './modules'
 
 setupVirtualizerStub()
 
@@ -17,6 +17,7 @@ vi.mock('./modules', async () => {
     ...actual,
     useModuleCatalog: vi.fn(),
     useSyncModules: vi.fn(),
+    useUpgradeModules: vi.fn(),
     useInvalidateModuleCatalog: vi.fn(),
   }
 })
@@ -80,6 +81,8 @@ function mockMutations(
   overrides: {
     sync?: ReturnType<typeof vi.fn>
     syncPending?: boolean
+    upgrade?: ReturnType<typeof vi.fn>
+    upgradePending?: boolean
     invalidate?: ReturnType<typeof vi.fn>
   } = {},
 ) {
@@ -87,6 +90,10 @@ function mockMutations(
     mutateAsync: overrides.sync ?? vi.fn().mockResolvedValue({ modules: [] }),
     isPending: overrides.syncPending ?? false,
   } as unknown as ReturnType<typeof useSyncModules>)
+  vi.mocked(useUpgradeModules).mockReturnValue({
+    mutateAsync: overrides.upgrade ?? vi.fn().mockResolvedValue(undefined),
+    isPending: overrides.upgradePending ?? false,
+  } as unknown as ReturnType<typeof useUpgradeModules>)
   vi.mocked(useInvalidateModuleCatalog).mockReturnValue(
     overrides.invalidate ?? vi.fn().mockResolvedValue(undefined),
   )
@@ -221,5 +228,97 @@ describe('ModuleCatalog', () => {
     expect(within(panel).getByText('payroll')).toBeInTheDocument()
     expect(within(panel).getByText('timesheet.submitted')).toBeInTheDocument()
     expect(within(panel).getByText('3 enabled · 1 disabled')).toBeInTheDocument()
+  })
+
+  describe('Upgrade all tenants', () => {
+    it('opens a typed-confirm panel with the primary disabled until UPGRADE is typed', async () => {
+      mockCatalog([TIMESHEETS])
+      mockMutations()
+
+      renderModuleCatalog()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants…' }))
+
+      expect(screen.getByText("This can't be undone")).toBeInTheDocument()
+      const confirmButton = screen.getByRole('button', { name: 'Upgrade all tenants' })
+      expect(confirmButton).toBeDisabled()
+
+      const input = screen.getByLabelText('Type UPGRADE to confirm')
+      await userEvent.type(input, 'nope')
+      expect(confirmButton).toBeDisabled()
+
+      await userEvent.clear(input)
+      await userEvent.type(input, 'UPGRADE')
+      expect(confirmButton).toBeEnabled()
+    })
+
+    it('clicking the disabled primary with a non-matching value does NOT call UpgradeModules', async () => {
+      const upgradeMock = vi.fn().mockResolvedValue(undefined)
+      mockCatalog([TIMESHEETS])
+      mockMutations({ upgrade: upgradeMock })
+
+      renderModuleCatalog()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants…' }))
+      await userEvent.type(screen.getByLabelText('Type UPGRADE to confirm'), 'nope')
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants' }))
+
+      expect(upgradeMock).not.toHaveBeenCalled()
+    })
+
+    it('Ctrl/Cmd+Enter with a non-matching value does NOT call UpgradeModules (A2 bypass regression)', async () => {
+      const upgradeMock = vi.fn().mockResolvedValue(undefined)
+      mockCatalog([TIMESHEETS])
+      mockMutations({ upgrade: upgradeMock })
+
+      renderModuleCatalog()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants…' }))
+      const input = screen.getByLabelText('Type UPGRADE to confirm')
+      await userEvent.type(input, 'nope')
+      input.focus()
+      await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(upgradeMock).not.toHaveBeenCalled()
+    })
+
+    it('typing UPGRADE then confirming calls UpgradeModules, closes the panel, invalidates, and shows a success toast', async () => {
+      const upgradeMock = vi.fn().mockResolvedValue(undefined)
+      const invalidateMock = vi.fn().mockResolvedValue(undefined)
+      mockCatalog([TIMESHEETS])
+      mockMutations({ upgrade: upgradeMock, invalidate: invalidateMock })
+
+      renderModuleCatalog()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants…' }))
+      await userEvent.type(screen.getByLabelText('Type UPGRADE to confirm'), 'UPGRADE')
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants' }))
+
+      expect(upgradeMock).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(screen.queryByText("This can't be undone")).not.toBeInTheDocument())
+      expect(invalidateMock).toHaveBeenCalled()
+      await waitFor(() => expect(screen.getByText('All tenants upgraded')).toBeInTheDocument())
+    })
+
+    it('a failed upgrade shows an error toast, leaves the panel open, and un-loads the button', async () => {
+      const upgradeMock = vi
+        .fn()
+        .mockRejectedValue(new ApiError({ status: 500, code: 'internal', detail: 'upgrade failed' }))
+      mockCatalog([TIMESHEETS])
+      mockMutations({ upgrade: upgradeMock })
+
+      renderModuleCatalog()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants…' }))
+      await userEvent.type(screen.getByLabelText('Type UPGRADE to confirm'), 'UPGRADE')
+      await userEvent.click(screen.getByRole('button', { name: 'Upgrade all tenants' }))
+
+      await waitFor(() => expect(screen.getByText("Couldn't upgrade tenants")).toBeInTheDocument())
+      expect(screen.getByText('upgrade failed')).toBeInTheDocument()
+      expect(screen.getByText("This can't be undone")).toBeInTheDocument()
+      const confirmButton = screen.getByRole('button', { name: 'Upgrade all tenants' })
+      expect(confirmButton).not.toHaveAttribute('aria-busy')
+      expect(confirmButton).toBeEnabled()
+    })
   })
 })

@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  Alert,
   Badge,
   Button,
   DataGrid,
+  DialogFooter,
+  Field,
+  Input,
   PageHeader,
   SidePanel,
   StatusChip,
@@ -17,6 +21,7 @@ import {
   useInvalidateModuleCatalog,
   useModuleCatalog,
   useSyncModules,
+  useUpgradeModules,
 } from './modules'
 
 interface ErrorToastState {
@@ -90,17 +95,22 @@ function ModuleDetail({ module }: { module: ModuleCatalogOut }) {
 }
 
 /**
- * Read-only platform module catalog: list with state chips, a Sync action, and a row-click
- * detail panel. The guarded upgrade-all action is added to this screen separately.
+ * Platform module catalog: list with state chips, a Sync action, a row-click detail panel, and
+ * a guarded cross-tenant Upgrade all action behind a typed-confirm panel.
  */
 export function ModuleCatalog() {
   const navigate = useNavigate()
   const { data, isLoading } = useModuleCatalog()
   const syncModules = useSyncModules()
+  const upgradeModules = useUpgradeModules()
   const invalidateModuleCatalog = useInvalidateModuleCatalog()
 
   const [detailModule, setDetailModule] = useState<ModuleCatalogOut | null>(null)
   const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
+  const [successToastTitle, setSuccessToastTitle] = useState<string | null>(null)
+
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const [upgradeConfirmValue, setUpgradeConfirmValue] = useState('')
 
   const rows = data ?? []
   const upgradePendingCount = rows.filter((module) => module.state === 'upgrade_pending').length
@@ -121,6 +131,26 @@ export function ModuleCatalog() {
       await invalidateModuleCatalog()
     } catch (error) {
       handleMutationError(error, "Couldn't sync module catalog")
+    }
+  }
+
+  function openUpgradeAll() {
+    setUpgradeConfirmValue('')
+    setUpgradeOpen(true)
+  }
+
+  async function confirmUpgrade() {
+    // Hard gate: the mutation never fires unless the typed value is exactly UPGRADE, regardless
+    // of how confirm was triggered (button click, ⌘/Ctrl+Enter). The button disable is UX only.
+    if (upgradeConfirmValue !== 'UPGRADE') return
+    try {
+      await upgradeModules.mutateAsync()
+      setUpgradeOpen(false)
+      await invalidateModuleCatalog()
+      setSuccessToastTitle('All tenants upgraded')
+    } catch (error) {
+      // Panel stays open so the user can retry.
+      handleMutationError(error, "Couldn't upgrade tenants")
     }
   }
 
@@ -177,9 +207,14 @@ export function ModuleCatalog() {
         loading={isLoading}
         searchPlaceholder="Filter by name or id"
         actions={
-          <Button variant="secondary" loading={syncModules.isPending} onClick={() => void handleSync()}>
-            Sync catalog
-          </Button>
+          <>
+            <Button variant="secondary" loading={syncModules.isPending} onClick={() => void handleSync()}>
+              Sync catalog
+            </Button>
+            <Button variant="secondary" onClick={openUpgradeAll}>
+              Upgrade all tenants…
+            </Button>
+          </>
         }
         onRowClick={setDetailModule}
         emptyLabel="No modules"
@@ -194,12 +229,44 @@ export function ModuleCatalog() {
         {detailModule && <ModuleDetail module={detailModule} />}
       </SidePanel>
 
+      <SidePanel
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        title="Upgrade all tenants"
+        onConfirm={upgradeConfirmValue === 'UPGRADE' ? () => void confirmUpgrade() : undefined}
+        footer={
+          <DialogFooter
+            primaryLabel="Upgrade all tenants"
+            primaryVariant="danger"
+            primaryDisabled={upgradeConfirmValue !== 'UPGRADE'}
+            primaryLoading={upgradeModules.isPending}
+            onCancel={() => setUpgradeOpen(false)}
+            onPrimary={() => void confirmUpgrade()}
+          />
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Alert variant="warn" title="This can't be undone">
+            This migrates every tenant schema to the latest installed module versions.
+          </Alert>
+          <Field label="Type UPGRADE to confirm">
+            <Input value={upgradeConfirmValue} onChange={(event) => setUpgradeConfirmValue(event.target.value)} />
+          </Field>
+        </div>
+      </SidePanel>
+
       <Toast
         open={errorToast !== null}
         onOpenChange={(open) => !open && setErrorToast(null)}
         variant="warn"
         title={errorToast?.title ?? ''}
         description={errorToast?.description}
+      />
+
+      <Toast
+        open={successToastTitle !== null}
+        onOpenChange={(open) => !open && setSuccessToastTitle(null)}
+        title={successToastTitle ?? ''}
       />
     </div>
   )
