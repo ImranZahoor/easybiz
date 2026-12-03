@@ -1,10 +1,23 @@
 import { cn } from '../../cn'
 
 /**
- * Mirrors the backend `EntryStatus` for timesheet entries, plus a neutral "primary" variant
- * and the platform tenant lifecycle (`active`/`suspended`/`provisioning`).
+ * Mirrors the backend `EntryStatus` for timesheet entries, plus a neutral "primary" variant,
+ * the platform tenant lifecycle (`active`/`suspended`/`provisioning`), and the platform module
+ * catalog lifecycle (`installed`/`upgrade_pending`/`not_installed`/`missing_code`).
  */
-export type Status = 'draft' | 'submitted' | 'approved' | 'rejected' | 'primary' | 'active' | 'suspended' | 'provisioning'
+export type Status =
+  | 'draft'
+  | 'submitted'
+  | 'approved'
+  | 'rejected'
+  | 'primary'
+  | 'active'
+  | 'suspended'
+  | 'provisioning'
+  | 'installed'
+  | 'upgrade_pending'
+  | 'not_installed'
+  | 'missing_code'
 
 export interface StatusChipProps {
   status: Status
@@ -20,6 +33,10 @@ const labels: Record<Status, string> = {
   active: 'Active',
   suspended: 'Suspended',
   provisioning: 'Provisioning',
+  installed: 'Up to date',
+  upgrade_pending: 'Upgrade pending',
+  not_installed: 'Available',
+  missing_code: 'Missing code',
 }
 
 const styles: Record<Status, string> = {
@@ -31,11 +48,15 @@ const styles: Record<Status, string> = {
   active: 'border border-ink bg-ink text-on-ink',
   suspended: 'border border-warn bg-warn-tint text-warn-ink',
   provisioning: 'border border-accent-line bg-accent-tint text-accent-ink',
+  installed: 'border border-line bg-surface-subtle text-ink',
+  upgrade_pending: 'border border-accent-line bg-accent-tint text-accent-ink',
+  not_installed: 'border border-dashed border-line-strong text-muted',
+  missing_code: 'border border-warn bg-warn-tint text-warn-ink',
 }
 
 /**
- * Status pill. Draft = dashed/muted, Submitted/Provisioning = accent, Approved/Primary = neutral,
- * Rejected/Suspended = warn, Active = ink fill.
+ * Status pill. Draft/Not installed = dashed/muted, Submitted/Provisioning/Upgrade pending = accent,
+ * Approved/Primary/Up to date = neutral, Rejected/Suspended/Missing code = warn, Active = ink fill.
  */
 export function StatusChip({ status, className }: StatusChipProps) {
   return (

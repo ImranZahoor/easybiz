@@ -18,6 +18,10 @@ describe('StatusChip', () => {
       'active',
       'suspended',
       'provisioning',
+      'installed',
+      'upgrade_pending',
+      'not_installed',
+      'missing_code',
     ] as const) {
       render(<StatusChip status={status} />)
     }
@@ -29,6 +33,10 @@ describe('StatusChip', () => {
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('Suspended')).toBeInTheDocument()
     expect(screen.getByText('Provisioning')).toBeInTheDocument()
+    expect(screen.getByText('Up to date')).toBeInTheDocument()
+    expect(screen.getByText('Upgrade pending')).toBeInTheDocument()
+    expect(screen.getByText('Available')).toBeInTheDocument()
+    expect(screen.getByText('Missing code')).toBeInTheDocument()
   })
 
   it('styles active as an ink fill, suspended as warn, provisioning as accent', () => {

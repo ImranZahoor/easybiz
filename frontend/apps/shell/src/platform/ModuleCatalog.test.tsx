@@ -1,0 +1,225 @@
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup, within, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { ApiError, type ModuleCatalogOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
+import { ModuleCatalog } from './ModuleCatalog'
+import { useInvalidateModuleCatalog, useModuleCatalog, useSyncModules } from './modules'
+
+setupVirtualizerStub()
+
+vi.mock('./modules', async () => {
+  const actual = await vi.importActual<typeof import('./modules')>('./modules')
+  return {
+    ...actual,
+    useModuleCatalog: vi.fn(),
+    useSyncModules: vi.fn(),
+    useInvalidateModuleCatalog: vi.fn(),
+  }
+})
+
+const TIMESHEETS: ModuleCatalogOut = {
+  id: 'timesheets',
+  name: 'Timesheets',
+  code_version: '1.4.0',
+  catalog_version: '1.4.0',
+  state: 'installed',
+  requires: [],
+  optional: ['payroll'],
+  provides: [],
+  publishes: ['timesheet.submitted'],
+  subscribes: [],
+  permissions: [{ code: 'timesheets.view', description: 'View timesheets' }],
+  tenants_enabled: 3,
+  tenants_disabled: 1,
+}
+
+const PAYROLL: ModuleCatalogOut = {
+  id: 'payroll',
+  name: 'Payroll',
+  code_version: '2.0.0',
+  catalog_version: '1.9.0',
+  state: 'upgrade_pending',
+  requires: ['timesheets'],
+  optional: [],
+  provides: [],
+  publishes: [],
+  subscribes: ['timesheet.submitted'],
+  permissions: [],
+  tenants_enabled: 2,
+  tenants_disabled: 0,
+}
+
+const LEGACY_CRM: ModuleCatalogOut = {
+  id: 'legacy-crm',
+  name: 'Legacy CRM',
+  code_version: null,
+  catalog_version: null,
+  state: 'missing_code',
+  requires: [],
+  optional: [],
+  provides: [],
+  publishes: [],
+  subscribes: [],
+  permissions: [],
+  tenants_enabled: 0,
+  tenants_disabled: 0,
+}
+
+function mockCatalog(data: ModuleCatalogOut[] | undefined, isLoading = false) {
+  vi.mocked(useModuleCatalog).mockReturnValue({
+    data,
+    isLoading,
+  } as unknown as ReturnType<typeof useModuleCatalog>)
+}
+
+function mockMutations(
+  overrides: {
+    sync?: ReturnType<typeof vi.fn>
+    syncPending?: boolean
+    invalidate?: ReturnType<typeof vi.fn>
+  } = {},
+) {
+  vi.mocked(useSyncModules).mockReturnValue({
+    mutateAsync: overrides.sync ?? vi.fn().mockResolvedValue({ modules: [] }),
+    isPending: overrides.syncPending ?? false,
+  } as unknown as ReturnType<typeof useSyncModules>)
+  vi.mocked(useInvalidateModuleCatalog).mockReturnValue(
+    overrides.invalidate ?? vi.fn().mockResolvedValue(undefined),
+  )
+}
+
+// ModuleCatalog renders a Radix Toast (for sync failures) and calls useNavigate (on a 401),
+// so it needs a ToastProvider + Router ancestor.
+function renderModuleCatalog() {
+  return render(
+    <ToastProvider>
+      <MemoryRouter>
+        <ModuleCatalog />
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('ModuleCatalog', () => {
+  it('renders the PageHeader with no count badge when nothing is upgrade_pending', () => {
+    mockCatalog([TIMESHEETS])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    expect(screen.getByRole('heading', { name: /Module catalog/ })).toBeInTheDocument()
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+  })
+
+  it('shows a count badge equal to the number of upgrade_pending rows', () => {
+    mockCatalog([TIMESHEETS, PAYROLL])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    expect(screen.getByText('1')).toBeInTheDocument()
+  })
+
+  it('renders a row per module with name, mono id, code/catalog version, state chip, and tenant count', () => {
+    mockCatalog([TIMESHEETS])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    const row = screen.getByTestId('datagrid-row')
+    expect(within(row).getByText('Timesheets')).toBeInTheDocument()
+    expect(within(row).getByText('timesheets')).toBeInTheDocument()
+    expect(within(row).getAllByText('1.4.0')).toHaveLength(2)
+    expect(within(row).getByText('Up to date')).toBeInTheDocument()
+    expect(within(row).getByText('3')).toBeInTheDocument()
+  })
+
+  it('renders a row with state missing_code and a null code_version without crashing', () => {
+    mockCatalog([LEGACY_CRM])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    const row = screen.getByTestId('datagrid-row')
+    expect(within(row).getByText('Missing code')).toBeInTheDocument()
+    expect(within(row).getAllByText('—')).toHaveLength(2)
+  })
+
+  it('shows an EmptyState when the catalog is empty', () => {
+    mockCatalog([])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    expect(screen.getByText('No modules')).toBeInTheDocument()
+  })
+
+  it('typing in the search narrows rows by module name or id', async () => {
+    mockCatalog([TIMESHEETS, PAYROLL])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    await userEvent.type(screen.getByPlaceholderText('Filter by name or id'), 'payroll')
+
+    expect(screen.getByText('Payroll')).toBeInTheDocument()
+    expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
+  })
+
+  it('Sync catalog calls SyncModules and invalidates the catalog query', async () => {
+    const user = userEvent.setup()
+    const syncMock = vi.fn().mockResolvedValue({ modules: ['timesheets', 'payroll'] })
+    const invalidateMock = vi.fn().mockResolvedValue(undefined)
+    mockCatalog([TIMESHEETS])
+    mockMutations({ sync: syncMock, invalidate: invalidateMock })
+
+    renderModuleCatalog()
+
+    await user.click(screen.getByRole('button', { name: 'Sync catalog' }))
+
+    await waitFor(() => expect(syncMock).toHaveBeenCalled())
+    expect(invalidateMock).toHaveBeenCalled()
+  })
+
+  it('a failed sync surfaces an error toast', async () => {
+    const user = userEvent.setup()
+    const syncMock = vi
+      .fn()
+      .mockRejectedValue(new ApiError({ status: 500, code: 'internal', detail: 'sync failed' }))
+    mockCatalog([TIMESHEETS])
+    mockMutations({ sync: syncMock })
+
+    renderModuleCatalog()
+
+    await user.click(screen.getByRole('button', { name: 'Sync catalog' }))
+
+    await waitFor(() => expect(screen.getByText("Couldn't sync module catalog")).toBeInTheDocument())
+    expect(screen.getByText('sync failed')).toBeInTheDocument()
+  })
+
+  it('clicking a row opens a detail panel with permissions, requires/optional, publishes/subscribes, and tenant counts', async () => {
+    const user = userEvent.setup()
+    mockCatalog([TIMESHEETS, PAYROLL])
+    mockMutations()
+
+    renderModuleCatalog()
+
+    await user.click(screen.getByText('Timesheets'))
+
+    const panel = screen.getByRole('dialog')
+    expect(within(panel).getByText('timesheets.view')).toBeInTheDocument()
+    expect(within(panel).getByText('View timesheets')).toBeInTheDocument()
+    expect(within(panel).getByText('payroll')).toBeInTheDocument()
+    expect(within(panel).getByText('timesheet.submitted')).toBeInTheDocument()
+    expect(within(panel).getByText('3 enabled · 1 disabled')).toBeInTheDocument()
+  })
+})
