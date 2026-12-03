@@ -4,7 +4,6 @@ import {
   getEasybizCorePlatformApiTenantsOverviewQueryKey,
   useEasybizCorePlatformApiModulesDisableTenantModule,
   useEasybizCorePlatformApiModulesEnableTenantModule,
-  useEasybizCorePlatformApiModulesListModules,
   useEasybizCorePlatformApiModulesRemoveTenantModuleData,
   useEasybizCorePlatformApiTenantsAddTenantDomain,
   useEasybizCorePlatformApiTenantsCreateTenant,
@@ -85,11 +84,6 @@ export function useDeleteTenant() {
 /** Creates a tenant — `POST /api/platform/tenants`. */
 export function useCreateTenant() {
   return useEasybizCorePlatformApiTenantsCreateTenant()
-}
-
-/** The installable module catalog — `GET /api/platform/modules`. Returns `ModuleCatalogOut[]`. */
-export function useModuleCatalog() {
-  return useEasybizCorePlatformApiModulesListModules()
 }
 
 /** Validation message when `slug` fails the subdomain-safe format rule; undefined when valid. */
