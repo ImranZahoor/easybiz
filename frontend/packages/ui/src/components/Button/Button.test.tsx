@@ -33,11 +33,32 @@ describe('Button', () => {
   })
 
   it('renders each variant', () => {
-    for (const variant of ['primary', 'secondary', 'ghost', 'danger'] as const) {
+    for (const variant of [
+      'primary',
+      'secondary',
+      'ghost',
+      'danger',
+      'accent-outline',
+      'danger-link',
+    ] as const) {
       render(<Button variant={variant}>{variant}</Button>)
     }
     expect(screen.getByRole('button', { name: 'primary' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'danger' })).toBeInTheDocument()
+  })
+
+  it('renders accent-outline with accent border and text', () => {
+    render(<Button variant="accent-outline">Enable</Button>)
+    const button = screen.getByRole('button', { name: 'Enable' })
+    expect(button.className).toContain('text-accent')
+    expect(button.className).toContain('border-accent-line')
+  })
+
+  it('renders danger-link with warn text and no fill', () => {
+    render(<Button variant="danger-link">Remove</Button>)
+    const button = screen.getByRole('button', { name: 'Remove' })
+    expect(button.className).toContain('text-warn')
+    expect(button.className).toContain('bg-transparent')
   })
 
   it('renders a trailing shortcut as a Kbd', () => {

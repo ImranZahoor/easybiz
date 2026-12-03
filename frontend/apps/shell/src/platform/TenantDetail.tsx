@@ -271,7 +271,7 @@ export function TenantDetail() {
                 <span className="text-small text-muted">Can't be removed</span>
               ) : (
                 <Button
-                  variant="secondary"
+                  variant="danger-link"
                   size="sm"
                   loading={removingDomain === domain.domain}
                   onClick={() => void handleRemoveDomain(domain.domain)}
@@ -303,13 +303,13 @@ export function TenantDetail() {
               </div>
               <div className="flex items-center gap-2">
                 {module.status === 'disabled' && (
-                  <Button variant="secondary" size="sm" onClick={() => openRemoveData(module.module)}>
+                  <Button variant="danger-link" size="sm" onClick={() => openRemoveData(module.module)}>
                     Remove data…
                   </Button>
                 )}
                 {module.status === 'enabled' ? (
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     loading={pendingModuleId === module.module}
                     onClick={() => void handleDisableModule(module.module)}
@@ -318,6 +318,7 @@ export function TenantDetail() {
                   </Button>
                 ) : (
                   <Button
+                    variant="accent-outline"
                     size="sm"
                     loading={pendingModuleId === module.module}
                     onClick={() => void handleEnableModule(module.module)}
@@ -335,7 +336,7 @@ export function TenantDetail() {
         <div className="flex flex-col gap-3">
           <p>Removes the tenant, its users and all data.</p>
           <div className="flex items-center gap-3">
-            <Button variant="danger" disabled={active} onClick={openDelete}>
+            <Button variant="danger-link" disabled={active} onClick={openDelete}>
               Delete tenant…
             </Button>
             {active && <span className="text-small">Suspend the tenant first</span>}

@@ -7,7 +7,7 @@ export function SidePanelSection() {
   return (
     <Section title="SidePanel" description="Right slide-over — shown here as a destructive, typed-confirm delete.">
       <Example label="Trigger">
-        <Button variant="danger" onClick={() => setOpen(true)}>
+        <Button variant="danger-link" onClick={() => setOpen(true)}>
           Delete tenant…
         </Button>
         <SidePanel
