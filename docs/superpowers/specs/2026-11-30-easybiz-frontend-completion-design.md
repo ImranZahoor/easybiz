@@ -118,6 +118,13 @@ explicitly builds the backend; platform access as a tenant role.
   migrates **all** tenant schemas synchronously — there's no selective "upgrade N chosen tenants" endpoint,
   so the design's checklist SidePanel has nothing to bind to. A read-only catalog (list + "Sync" + upgrade-all)
   is buildable now; the selective per-tenant upgrade is a paired BE+FE slice. Deferred pending owner intent.
+  **Owner decision (2026-12-03):** build A6 now as the read-only catalog + Sync + upgrade-all (behind a
+  typed-confirm, since it migrates every tenant and can't be undone). **Selective per-tenant / staged upgrade
+  is a confirmed DEFERRED change** — valued for canary rollout, version pinning, and incident blast-radius
+  control, but it needs a backend that targets a subset of schemas + per-tenant installed-version tracking
+  (only partly present via `TenantModuleOut.installed_version`) + a skip/rollback story. Revisit as tenant
+  count / migration risk grows. When built, it replaces the upgrade-all button with the design's checklist
+  SidePanel ("TENANTS ON vX", suspended disabled).
 
 ### Phase B — Tenant admin (the COMPANY group)
 - **B0 · Tenant-admin nav [BE].** Add core menu entries (Home, Users, Roles, Policies, Org tree, Settings,
