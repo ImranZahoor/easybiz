@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   DataGrid,
-  Dialog,
   DialogFooter,
   Field,
   Input,
@@ -301,12 +300,7 @@ export function Users() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Company', 'Users']}
-        title="Users"
-        count={users.length}
-        actions={<Button onClick={openAddDialog}>Add user</Button>}
-      />
+      <PageHeader breadcrumb={['Company', 'Users']} title="Users" count={users.length} />
 
       <DataGrid
         columns={columns}
@@ -318,6 +312,7 @@ export function Users() {
         filters={
           <Select aria-label="Role" options={roleOptions} value={roleFilter} onValueChange={setRoleFilter} className="w-40" />
         }
+        actions={<Button onClick={openAddDialog}>Add user</Button>}
         emptyLabel="No users yet"
       />
 
@@ -401,7 +396,7 @@ export function Users() {
         )}
       </SidePanel>
 
-      <Dialog
+      <SidePanel
         open={addOpen}
         onOpenChange={setAddOpen}
         title="Add user"
@@ -476,7 +471,7 @@ export function Users() {
             <p className="text-small text-muted">Expires {formatInviteExpiry(addInvite.expires_at)}</p>
           </div>
         )}
-      </Dialog>
+      </SidePanel>
 
       <Toast
         open={errorToast !== null}

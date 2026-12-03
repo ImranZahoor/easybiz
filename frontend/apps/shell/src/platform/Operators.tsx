@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Button,
-  Dialog,
   DialogFooter,
   EmptyState,
   Field,
   Input,
   PageHeader,
+  SidePanel,
   Spinner,
   Toast,
 } from '@easybiz/ui'
@@ -140,7 +140,7 @@ export function Operators() {
         </ul>
       )}
 
-      <Dialog
+      <SidePanel
         open={addOpen}
         onOpenChange={setAddOpen}
         title="Add operator"
@@ -195,7 +195,7 @@ export function Operators() {
             <p className="text-small text-muted">Expires {formatPlatformDate(addedInvite.expires_at)}</p>
           </div>
         )}
-      </Dialog>
+      </SidePanel>
 
       <Toast
         open={errorToast !== null}
