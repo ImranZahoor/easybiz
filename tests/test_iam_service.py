@@ -29,6 +29,11 @@ def test_permissions_for_unions_roles(synced, db_tenant):
 def test_menu_for_filters_by_permission(synced, db_tenant):
     from easybiz.core.kernel import lifecycle
 
-    lifecycle.enable_module(db_tenant, "demo")  # demo manifest menu is empty -> []
+    lifecycle.enable_module(db_tenant, "demo")  # demo manifest menu is empty
     with tenant_context(db_tenant):
-        assert iam.menu_for(db_tenant, {"*"}) == []
+        # no permissions at all -> neither the core item nor any module item
+        assert iam.menu_for(db_tenant, set()) == []
+        # "*" grants the core item, but the demo manifest's menu is still empty
+        assert iam.menu_for(db_tenant, {"*"}) == [
+            {"module": "core", "label": "Users", "route": "/users"}
+        ]
