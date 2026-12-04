@@ -2,15 +2,17 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { type EvaluateOut, type PolicyOut } from '@easybiz/api-client'
+import { type EvaluateOut, type PermissionGroupOut, type PolicyOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Policies } from './Policies'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import {
   useCreatePolicy,
   useDeletePolicy,
   useEvaluatePolicy,
   useInvalidatePolicies,
+  usePermissionCatalog,
   usePolicies,
   usePolicy,
   useUpdatePolicy,
@@ -19,6 +21,11 @@ import {
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
   return { ...actual, useNavigate: () => vi.fn() }
+})
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
 })
 
 vi.mock('./policyAdmin', async () => {
@@ -32,6 +39,7 @@ vi.mock('./policyAdmin', async () => {
     useDeletePolicy: vi.fn(),
     useEvaluatePolicy: vi.fn(),
     useInvalidatePolicies: vi.fn(),
+    usePermissionCatalog: vi.fn(),
   }
 })
 
@@ -100,6 +108,18 @@ function mockInvalidatePolicies(fn = vi.fn().mockResolvedValue(undefined)) {
   return fn
 }
 
+const catalog: PermissionGroupOut[] = [
+  { module: 'core', permissions: [{ code: 'core.user.manage', description: 'Manage users' }] },
+]
+
+function mockAuth(hasPermission: (code: string) => boolean = () => false) {
+  vi.mocked(useAuth).mockReturnValue({ hasPermission } as unknown as AuthContextValue)
+}
+
+function mockCatalog(data: PermissionGroupOut[] | undefined) {
+  vi.mocked(usePermissionCatalog).mockReturnValue({ data } as unknown as ReturnType<typeof usePermissionCatalog>)
+}
+
 function mockDefaults() {
   mockPolicies([policy1, policy2])
   mockPolicy(undefined)
@@ -108,6 +128,9 @@ function mockDefaults() {
   mockDeletePolicy()
   mockEvaluatePolicy()
   mockInvalidatePolicies()
+  // Default: no catalog read → the Permission field is a free-text Input (existing tests type into it).
+  mockAuth()
+  mockCatalog(undefined)
 }
 
 // Policies renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
@@ -195,6 +218,31 @@ describe('Policies', () => {
       priority: 0,
       description: '',
     })
+  })
+
+  it('offers a permission picker from the catalog when core.role.read is held', async () => {
+    mockDefaults()
+    mockAuth((code) => code === 'core.role.read')
+    mockCatalog(catalog)
+    const createMutate = mockCreatePolicy()
+
+    renderPolicies()
+    await userEvent.click(screen.getByRole('button', { name: 'New policy' }))
+    const panel = screen.getByRole('dialog')
+
+    // The Permission field is a Select (combobox), not a free-text input.
+    expect(within(panel).queryByRole('textbox', { name: 'Permission' })).not.toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('combobox', { name: 'Permission' }))
+    await userEvent.click(await screen.findByRole('option', { name: /core\.user\.manage/ }))
+
+    await userEvent.clear(within(panel).getByLabelText('Left path'))
+    await userEvent.type(within(panel).getByLabelText('Left path'), 'status')
+    await userEvent.type(within(panel).getByLabelText('Right value'), 'draft')
+    await userEvent.click(within(panel).getByRole('button', { name: 'Create' }))
+
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
+    expect(call.data.permission).toBe('core.user.manage')
   })
 
   it('a validation error on the condition blocks Save with an inline message', async () => {

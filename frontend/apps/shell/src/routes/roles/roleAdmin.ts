@@ -135,11 +135,14 @@ export function deriveColumns(catalog: PermissionGroupOut[]): PermissionMatrixCo
 export function buildMatrix(
   catalog: PermissionGroupOut[],
   role: RoleDetailOut,
-  dirtyOwn: Set<string>,
+  toggles: Record<string, boolean>,
 ): PermissionMatrixGroup[] {
-  const own = new Set(role.permissions)
+  const loadedOwn = new Set(role.permissions)
+  // `checked` reflects the pending toggles so a click flips the box immediately; `inherited` is
+  // computed against the LOADED own set (inherited cells can't be toggled).
+  const currentOwn = ownCodesFromState(role.permissions, toggles)
   const effective = new Set(role.effective_permissions)
-  const inherited = new Set([...effective].filter((code) => !own.has(code)))
+  const inherited = new Set([...effective].filter((code) => !loadedOwn.has(code)))
 
   return catalog.map((group) => {
     const order: string[] = []
@@ -160,9 +163,9 @@ export function buildMatrix(
         for (const { code, action } of byResource.get(resource) ?? []) {
           const isInherited = inherited.has(code)
           cells[action] = {
-            checked: own.has(code) || isInherited,
+            checked: currentOwn.has(code) || isInherited,
             inherited: isInherited,
-            dirty: dirtyOwn.has(code),
+            dirty: toggles[code] !== undefined,
           }
         }
         return { code: resource, name: resourceName(resource), cells }
