@@ -1,23 +1,30 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import {
   Alert,
   Button,
+  Checkbox,
   DataGrid,
   DialogFooter,
+  Field,
+  Input,
   PageHeader,
+  Select,
   SidePanel,
   StatusChip,
   Toast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { ApiError, type ApiKeyOut } from '@easybiz/api-client'
+import { ApiError, type ApiKeyCreatedOut, type ApiKeyOut } from '@easybiz/api-client'
 import {
   formatApiKeyDate,
   keyStatus,
   maskKey,
   useApiKeys,
+  useCreateApiKey,
   useInvalidateApiKeys,
+  usePermissionCatalog,
   useRevokeApiKey,
 } from './apiKeyAdmin'
 
@@ -26,16 +33,49 @@ interface ToastState {
   description?: string
 }
 
-/** Tenant API keys: a masked list with per-key revoke. The create flow lands in a follow-up task. */
+const SCOPE_OPTIONS = [
+  { value: 'read', label: 'Read' },
+  { value: 'write', label: 'Read/Write' },
+]
+
+/**
+ * Tenant API keys: a masked list with per-key revoke and a create flow that surfaces the
+ * one-time secret. The permission picker needs `core.role.read`; absent it, a key can still
+ * be minted with no permissions.
+ */
 export function ApiKeys() {
   const navigate = useNavigate()
+  const { hasPermission } = useAuth()
+  const canPickPermissions = hasPermission('core.role.read')
   const { data, isLoading } = useApiKeys()
   const revokeKey = useRevokeApiKey()
+  const createKey = useCreateApiKey()
   const invalidateApiKeys = useInvalidateApiKeys()
+  const catalog = usePermissionCatalog(canPickPermissions)
+
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyOut | null>(null)
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [scope, setScope] = useState('read')
+  const [expiresOn, setExpiresOn] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [created, setCreated] = useState<ApiKeyCreatedOut | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const keys = useMemo(() => data ?? [], [data])
+
+  // Offer only permissions the creator can actually grant (the backend enforces ⊆ and 422s otherwise).
+  const grantableGroups = useMemo(
+    () =>
+      (catalog.data ?? [])
+        .map((group) => ({
+          module: group.module,
+          permissions: group.permissions.filter((item) => hasPermission(item.code)),
+        }))
+        .filter((group) => group.permissions.length > 0),
+    [catalog.data, hasPermission],
+  )
 
   function handleMutationError(error: unknown, title: string) {
     if (error instanceof ApiError && error.status === 401) {
@@ -54,6 +94,53 @@ export function ApiKeys() {
       setRevokeTarget(null)
     } catch (error) {
       handleMutationError(error, "Couldn't revoke key")
+    }
+  }
+
+  function openAdd() {
+    setName('')
+    setScope('read')
+    setExpiresOn('')
+    setPicked(new Set())
+    setCreated(null)
+    setCopied(false)
+    setAddOpen(true)
+  }
+
+  function togglePermission(code: string, on: boolean) {
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(code)
+      else next.delete(code)
+      return next
+    })
+  }
+
+  async function handleCreate() {
+    if (name.trim().length === 0) return
+    try {
+      const result = await createKey.mutateAsync({
+        data: {
+          name: name.trim(),
+          permissions: [...picked],
+          scope,
+          expires_at: expiresOn === '' ? null : `${expiresOn}T00:00:00Z`,
+        },
+      })
+      await invalidateApiKeys()
+      setCreated(result)
+    } catch (error) {
+      handleMutationError(error, "Couldn't create key")
+    }
+  }
+
+  async function handleCopySecret(secret: string) {
+    // Clipboard can reject (denied / insecure context) — the field stays select-on-focus as a fallback.
+    try {
+      await navigator.clipboard.writeText(secret)
+      setCopied(true)
+    } catch {
+      setCopied(false)
     }
   }
 
@@ -104,8 +191,86 @@ export function ApiKeys() {
         rowKey={(key) => key.id}
         loading={isLoading}
         searchPlaceholder="Filter by name or prefix"
+        actions={<Button onClick={openAdd}>New key</Button>}
         emptyLabel="No API keys yet"
       />
+
+      <SidePanel
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        title="New API key"
+        onConfirm={created === null && name.trim().length > 0 ? () => void handleCreate() : undefined}
+        footer={
+          created === null ? (
+            <DialogFooter
+              primaryLabel="Create key"
+              primaryLoading={createKey.isPending}
+              primaryDisabled={name.trim().length === 0}
+              onCancel={() => setAddOpen(false)}
+              onPrimary={() => void handleCreate()}
+            />
+          ) : (
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+              <Button onClick={() => setAddOpen(false)}>Done</Button>
+            </div>
+          )
+        }
+      >
+        {created === null ? (
+          <div className="flex flex-col gap-4">
+            <Field label="Name">
+              <Input value={name} onChange={(event) => setName(event.target.value)} />
+            </Field>
+            <Field label="Scope">
+              <Select aria-label="Scope" options={SCOPE_OPTIONS} value={scope} onValueChange={setScope} />
+            </Field>
+            <Field label="Expires">
+              <Input
+                type="date"
+                value={expiresOn}
+                onChange={(event) => setExpiresOn(event.target.value)}
+              />
+            </Field>
+            {canPickPermissions ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-small font-medium text-ink-soft">Permissions</p>
+                {grantableGroups.map((group) => (
+                  <div key={group.module} className="flex flex-col gap-2">
+                    <p className="text-small uppercase tracking-wide text-muted">{group.module}</p>
+                    {group.permissions.map((item) => (
+                      <Checkbox
+                        key={item.code}
+                        label={`${item.description || item.code} · ${item.code}`}
+                        checked={picked.has(item.code)}
+                        onCheckedChange={(value) => togglePermission(item.code, value === true)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Alert variant="info" title="No permission scoping">
+                You need the view-roles permission to scope this key; it will be created with no
+                permissions.
+              </Alert>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <Alert variant="warn" title="Copy this secret now">
+              This is the only time the full key is shown. Store it somewhere safe.
+            </Alert>
+            <Field label="Secret">
+              <div className="flex items-center gap-2">
+                <Input readOnly value={created.secret} onFocus={(event) => event.currentTarget.select()} />
+                <Button variant="secondary" onClick={() => void handleCopySecret(created.secret)}>
+                  {copied ? 'Copied' : 'Copy'}
+                </Button>
+              </div>
+            </Field>
+          </div>
+        )}
+      </SidePanel>
 
       <SidePanel
         open={revokeTarget !== null}

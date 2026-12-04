@@ -6,6 +6,7 @@ import {
   getEasybizCoreApiCoreRoutesListApikeysQueryKey,
   useEasybizCoreApiCoreRoutesCreateApikey,
   useEasybizCoreApiCoreRoutesListApikeys,
+  useEasybizCoreApiCoreRoutesListPermissions,
   useEasybizCoreApiCoreRoutesRevokeApikey,
   type ApiKeyOut,
 } from '@easybiz/api-client'
@@ -23,6 +24,11 @@ export function useCreateApiKey() {
 /** Revokes a key — `DELETE /apikeys/{id}`. Idempotent; 404 if the key doesn't exist. */
 export function useRevokeApiKey() {
   return useEasybizCoreApiCoreRoutesRevokeApikey()
+}
+
+/** The grantable-permission catalog — `GET /permissions` (needs `core.role.read`). */
+export function usePermissionCatalog(enabled: boolean) {
+  return useEasybizCoreApiCoreRoutesListPermissions({ query: { enabled } })
 }
 
 /** Invalidates the key list — call after create/revoke. */
