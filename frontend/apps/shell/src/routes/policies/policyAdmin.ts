@@ -8,10 +8,34 @@ import {
   useEasybizCoreApiCoreRoutesDeletePolicy,
   useEasybizCoreApiCoreRoutesEvaluatePolicy,
   useEasybizCoreApiCoreRoutesGetPolicy,
+  useEasybizCoreApiCoreRoutesListPermissions,
   useEasybizCoreApiCoreRoutesListPolicies,
   useEasybizCoreApiCoreRoutesUpdatePolicy,
+  type PermissionGroupOut,
   type PolicyOut,
 } from '@easybiz/api-client'
+
+/** The permission catalog — `GET /permissions` (needs `core.role.read`). Gated by `enabled`. */
+export function usePermissionCatalog(enabled: boolean) {
+  return useEasybizCoreApiCoreRoutesListPermissions({ query: { enabled } })
+}
+
+/** The sentinel value a Select uses for its "nothing picked yet" row (never a real permission). */
+export const PERMISSION_PLACEHOLDER = '__none__'
+
+/** Select options for a policy's governed permission: each module's `.*` group, then its exact codes. */
+export function permissionOptions(catalog: PermissionGroupOut[]): { value: string; label: string }[] {
+  const options: { value: string; label: string }[] = [
+    { value: PERMISSION_PLACEHOLDER, label: 'Select a permission…' },
+  ]
+  for (const group of catalog) {
+    options.push({ value: `${group.module}.*`, label: `All ${group.module} (${group.module}.*)` })
+    for (const item of group.permissions) {
+      options.push({ value: item.code, label: item.description ? `${item.description} · ${item.code}` : item.code })
+    }
+  }
+  return options
+}
 
 /** Every ABAC policy for this tenant, highest priority first — `GET /policies`. */
 export function usePolicies() {

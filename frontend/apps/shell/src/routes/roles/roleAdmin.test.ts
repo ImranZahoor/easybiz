@@ -70,7 +70,7 @@ describe('deriveColumns', () => {
 describe('buildMatrix', () => {
   it('marks own, inherited, and blank cells correctly for a role with a parent', () => {
     const role = makeRole()
-    const groups = buildMatrix(catalog, role, new Set())
+    const groups = buildMatrix(catalog, role, {})
 
     const core = groups.find((group) => group.label === 'core')!
     const userRow = core.resources.find((resource) => resource.code === 'core.user')!
@@ -94,12 +94,16 @@ describe('buildMatrix', () => {
     expect(entryRow.cells.approve).toEqual({ checked: false, inherited: false, dirty: false })
   })
 
-  it('surfaces dirtyOwn codes as dirty', () => {
+  it('reflects a pending toggle in both checked and dirty', () => {
     const role = makeRole()
-    const groups = buildMatrix(catalog, role, new Set(['core.role.manage']))
+    // Turn an own permission OFF and a currently-unchecked one ON.
+    const groups = buildMatrix(catalog, role, { 'core.role.manage': false, 'core.role.read': true })
     const core = groups.find((group) => group.label === 'core')!
     const roleRow = core.resources.find((resource) => resource.code === 'core.role')!
-    expect(roleRow.cells.manage?.dirty).toBe(true)
+    // Was own+checked, toggled off → unchecked + dirty.
+    expect(roleRow.cells.manage).toEqual({ checked: false, inherited: false, dirty: true })
+    // Was unchecked, toggled on → checked + dirty.
+    expect(roleRow.cells.read).toEqual({ checked: true, inherited: false, dirty: true })
   })
 })
 

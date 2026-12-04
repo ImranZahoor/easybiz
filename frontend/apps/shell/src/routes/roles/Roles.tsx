@@ -222,7 +222,7 @@ export function Roles() {
   const isDirty = unsavedCount > 0
 
   const columns = catalogQuery.data ? deriveColumns(catalogQuery.data) : []
-  const groups = catalogQuery.data && role ? buildMatrix(catalogQuery.data, role, dirtyCodes) : []
+  const groups = catalogQuery.data && role ? buildMatrix(catalogQuery.data, role, toggles) : []
 
   const parentOptions = [
     { value: NONE_VALUE, label: 'None' },

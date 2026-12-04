@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button, Checkbox, Input, Select } from '@easybiz/ui'
 import {
   LEAF_OPS,
@@ -35,6 +35,16 @@ const GROUP_OP_OPTIONS = [
 const LEAF_OP_OPTIONS = LEAF_OPS.map((op) => ({ value: op, label: OP_LABELS[op] }))
 
 const ROOT_OPTIONS = ROOTS.map((root) => ({ value: root, label: root }))
+
+// Attributes the app actually provides to policies today — surfaced as autocomplete hints.
+// `subject.*` = per-user attributes set on the Users screen; `resource.*` = provided by the
+// feature at its permission check (only timesheet approval today). Not an exhaustive registry —
+// an attribute a feature doesn't provide simply never matches at evaluation time.
+const KNOWN_PATHS: Record<string, string[]> = {
+  subject: ['approval_limit'],
+  resource: ['hours'],
+  context: [],
+}
 
 const OPERAND_KIND_OPTIONS = [
   { value: 'var', label: 'Variable' },
@@ -86,6 +96,8 @@ interface LabeledProps {
 
 function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var: string }; onChange: (next: Operand) => void }) {
   const { root, sub } = splitVar(operand.var)
+  const listId = useId()
+  const suggestions = KNOWN_PATHS[root] ?? []
   return (
     <div className="flex items-center gap-2">
       <Select
@@ -99,8 +111,16 @@ function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var
         aria-label={`${label} path`}
         value={sub}
         onChange={(event) => onChange({ var: `${root}.${event.target.value}` })}
-        placeholder="path"
+        placeholder={suggestions[0] ?? 'attribute'}
+        list={suggestions.length > 0 ? listId : undefined}
       />
+      {suggestions.length > 0 && (
+        <datalist id={listId}>
+          {suggestions.map((path) => (
+            <option key={path} value={path} />
+          ))}
+        </datalist>
+      )}
     </div>
   )
 }

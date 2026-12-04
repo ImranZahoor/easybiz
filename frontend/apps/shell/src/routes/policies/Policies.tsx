@@ -22,15 +22,48 @@ import { emptyLeaf, formatCondition, validateCondition, type ConditionNode } fro
 import {
   effectLabel,
   effectTone,
+  PERMISSION_PLACEHOLDER,
+  permissionOptions,
   policyName,
   useCreatePolicy,
   useDeletePolicy,
   useEvaluatePolicy,
   useInvalidatePolicies,
+  usePermissionCatalog,
   usePolicies,
   usePolicy,
   useUpdatePolicy,
 } from './policyAdmin'
+import { useAuth } from '../../auth/AuthContext'
+
+/**
+ * The permission control element for a `<Field label="Permission">` — a catalog `Select` when the
+ * catalog is readable, else a free-text `Input`. Returns the element directly (not a wrapper
+ * component) so `Field` can inject its label-association id into the real control.
+ */
+function permissionControl(
+  value: string,
+  onChange: (value: string) => void,
+  options: { value: string; label: string }[],
+  canPick: boolean,
+) {
+  if (!canPick) {
+    return (
+      <Input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="core.resource.action"
+      />
+    )
+  }
+  return (
+    <Select
+      options={options}
+      value={value === '' ? PERMISSION_PLACEHOLDER : value}
+      onValueChange={(next) => onChange(next === PERMISSION_PLACEHOLDER ? '' : next)}
+    />
+  )
+}
 
 const EFFECT_OPTIONS = [
   { value: 'allow_if', label: 'Allow' },
@@ -96,6 +129,11 @@ export function Policies() {
   const deletePolicy = useDeletePolicy()
   const evaluatePolicy = useEvaluatePolicy()
   const invalidatePolicies = useInvalidatePolicies()
+  const { hasPermission } = useAuth()
+  const canReadCatalog = hasPermission('core.role.read')
+  const catalogQuery = usePermissionCatalog(canReadCatalog)
+  const canPickPermission = canReadCatalog && catalogQuery.data !== undefined
+  const permOptions = useMemo(() => permissionOptions(catalogQuery.data ?? []), [catalogQuery.data])
 
   const policies = policiesQuery.data ?? []
 
@@ -346,11 +384,7 @@ export function Policies() {
       >
         <div className="flex flex-col gap-4">
           <Field label="Permission">
-            <Input
-              value={permissionInput}
-              onChange={(event) => setPermissionInput(event.target.value)}
-              placeholder="core.resource.action"
-            />
+            {permissionControl(permissionInput, setPermissionInput, permOptions, canPickPermission)}
           </Field>
 
           <Field label="Effect">
@@ -381,6 +415,15 @@ export function Policies() {
 
           <section className="flex flex-col gap-2">
             <h2 className="text-label font-bold uppercase text-ink-soft">Condition</h2>
+            <p className="text-small text-muted">
+              A path is an attribute name the feature provides at the permission check.{' '}
+              <span className="font-medium">subject</span> = the acting user&apos;s attributes (set on
+              Users, e.g. <code className="font-mono">approval_limit</code>);{' '}
+              <span className="font-medium">resource</span>/<span className="font-medium">context</span>{' '}
+              come from the code enforcing the permission (e.g.{' '}
+              <code className="font-mono">resource.hours</code> on timesheet approval). An attribute a
+              feature doesn&apos;t provide never matches.
+            </p>
             <ConditionBuilder value={conditionInput} onChange={setConditionInput} />
           </section>
 
@@ -434,11 +477,7 @@ export function Policies() {
       >
         <div className="flex flex-col gap-4">
           <Field label="Permission">
-            <Input
-              value={testPermission}
-              onChange={(event) => setTestPermission(event.target.value)}
-              placeholder="core.resource.action"
-            />
+            {permissionControl(testPermission, setTestPermission, permOptions, canPickPermission)}
           </Field>
           <Field label="Subject (JSON)">
             <TextArea value={testSubjectText} onChange={(event) => setTestSubjectText(event.target.value)} />
