@@ -159,6 +159,21 @@ explicitly builds the backend; platform access as a tenant role.
 Notifications panel + settings + email channel; provisioning animation; platform MFA; org tree if no backend;
 reject-`reason` is already backed (`RejectIn.reason`). Mobile/tablet responsive (desktop-first for now).
 
+**Policy attribute registry (deferred follow-up, decided 2026-12-04).** The Policies condition builder
+lets you reference `subject.*`/`resource.*`/`context.*` paths, but there's no catalog of which
+attributes are actually available — today the entire policy-governed surface is `subject.approval_limit`
+(a user attribute set on the Users screen) and `resource.hours` (passed by the single ABAC call site,
+`modules/timesheets/commands.py` for `timesheets.entry.approve`); `context` is always empty. For now the
+builder shows helper text + a datalist of these known attributes (`ConditionBuilder.KNOWN_PATHS`,
+curated in the FE, clearly framed as "what features provide"). The **proper** fix is a backend registry:
+each feature **declares the `resource`/`context` attributes it provides at a permission's `authorize()`
+call** (name + type), exposed via an endpoint keyed by permission, so the builder offers accurate,
+permission-scoped paths; `subject.*` paths come from a *different* source — the tenant's distinct
+`UserAttribute` keys (dynamic, admin-defined) — so that half is a small `GET` of distinct keys, not a
+static declaration. **Build this when ABAC enforcement expands** (more `authorize(resource=…)` call
+sites) — declaring attributes alongside new checks — rather than now, when there are two attributes to
+describe. Until then, keep `KNOWN_PATHS` in sync as new ABAC call sites land.
+
 ## What's left to the builder
 Each task gets a dedicated plan (`superpowers:writing-plans`) specifying exact files, signatures, values, and
 tests. This doc fixes the **architecture** (single app, host-gated), the **split** (tenant vs platform by host),

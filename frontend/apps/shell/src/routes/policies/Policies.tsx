@@ -415,6 +415,15 @@ export function Policies() {
 
           <section className="flex flex-col gap-2">
             <h2 className="text-label font-bold uppercase text-ink-soft">Condition</h2>
+            <p className="text-small text-muted">
+              A path is an attribute name the feature provides at the permission check.{' '}
+              <span className="font-medium">subject</span> = the acting user&apos;s attributes (set on
+              Users, e.g. <code className="font-mono">approval_limit</code>);{' '}
+              <span className="font-medium">resource</span>/<span className="font-medium">context</span>{' '}
+              come from the code enforcing the permission (e.g.{' '}
+              <code className="font-mono">resource.hours</code> on timesheet approval). An attribute a
+              feature doesn&apos;t provide never matches.
+            </p>
             <ConditionBuilder value={conditionInput} onChange={setConditionInput} />
           </section>
 
