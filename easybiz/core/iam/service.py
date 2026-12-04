@@ -262,6 +262,7 @@ CORE_MENU: list[dict] = [
     {"label": "Users", "route": "/users", "permission": "core.user.read"},
     {"label": "Roles", "route": "/roles", "permission": "core.role.read"},
     {"label": "Policies", "route": "/policies", "permission": "core.policy.manage"},
+    {"label": "API keys", "route": "/apikeys", "permission": "core.apikey.manage"},
 ]
 
 
