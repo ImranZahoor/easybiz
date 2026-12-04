@@ -22,6 +22,8 @@ describe('StatusChip', () => {
       'upgrade_pending',
       'not_installed',
       'missing_code',
+      'revoked',
+      'expired',
     ] as const) {
       render(<StatusChip status={status} />)
     }
@@ -37,6 +39,8 @@ describe('StatusChip', () => {
     expect(screen.getByText('Upgrade pending')).toBeInTheDocument()
     expect(screen.getByText('Available')).toBeInTheDocument()
     expect(screen.getByText('Missing code')).toBeInTheDocument()
+    expect(screen.getByText('Revoked')).toBeInTheDocument()
+    expect(screen.getByText('Expired')).toBeInTheDocument()
   })
 
   it('styles active as an ink fill, suspended as warn, provisioning as accent', () => {
@@ -48,5 +52,13 @@ describe('StatusChip', () => {
 
     render(<StatusChip status="provisioning" />)
     expect(screen.getByText('Provisioning')).toHaveClass('border-accent-line', 'bg-accent-tint', 'text-accent-ink')
+  })
+
+  it('styles revoked as muted, expired as warn', () => {
+    render(<StatusChip status="revoked" />)
+    expect(screen.getByText('Revoked')).toHaveClass('border-line', 'bg-surface-subtle', 'text-muted')
+
+    render(<StatusChip status="expired" />)
+    expect(screen.getByText('Expired')).toHaveClass('border-warn', 'bg-warn-tint', 'text-warn-ink')
   })
 })
