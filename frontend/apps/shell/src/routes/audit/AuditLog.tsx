@@ -84,7 +84,7 @@ export function AuditLog() {
       <DataGrid
         columns={columns}
         rows={rows}
-        rowKey={(row) => `${row.at}-${row.action}-${row.entity_id}`}
+        rowKey={(row) => `${row.at}-${row.action}-${row.actor_id}-${row.entity_id}`}
         loading={isLoading}
         onRowClick={(row) => {
           setCopied(false)

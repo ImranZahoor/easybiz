@@ -100,6 +100,16 @@ describe('AuditLog', () => {
     expect(JSON.parse(writeText.mock.calls[0]![0])).toMatchObject({ action: 'user.added', entity: 'user' })
   })
 
+  it('disables the actor lookup and shows raw ids without core.user.read', () => {
+    mockAuth((code) => code !== 'core.user.read')
+    mockAudit([makeRow({ actor_id: 'user-1' })])
+    renderWithActors(new Map())
+
+    // The users query is gated off, and the actor falls back to the raw id.
+    expect(useActorEmails).toHaveBeenCalledWith(false)
+    expect(screen.getByText('user-1')).toBeInTheDocument()
+  })
+
   it('shows an empty state when there are no events', () => {
     mockAudit([])
     renderWithActors(new Map())
