@@ -220,3 +220,24 @@ def test_core_apikeys_menu_item_gated_by_permission(synced, provision):
     # without the permission, the core item is absent but the module item remains
     assert apikeys_item not in without_menu
     assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+
+
+def test_core_auditlog_menu_item_gated_by_permission(synced, provision):
+    tenant, _ = _setup(provision, "tscoreaudit")
+    with tenant_context(tenant):
+        iam.create_role(tenant, "audit_reader", ["core.audit.read"])
+    _, with_perm = _add_user(
+        tenant, "withperm@tscoreaudit.test", ["audit_reader", "timesheet_user"]
+    )
+    _, without_perm = _add_user(tenant, "without@tscoreaudit.test", ["timesheet_user"])
+
+    audit_item = {"module": "core", "label": "Audit log", "route": "/audit-log"}
+    with_menu = _me(with_perm, "tscoreaudit")["menu"]
+    without_menu = _me(without_perm, "tscoreaudit")["menu"]
+
+    # the core item is present and precedes the module's own menu items
+    assert with_menu[0] == audit_item
+    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # without the permission, the core item is absent but the module item remains
+    assert audit_item not in without_menu
+    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
