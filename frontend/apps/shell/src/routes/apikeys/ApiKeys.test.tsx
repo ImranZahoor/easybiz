@@ -215,6 +215,31 @@ describe('ApiKeys create', () => {
     )
   })
 
+  it('does not create a second key when Ctrl+Enter double-fires while the first create is pending', async () => {
+    mockKeys([])
+    let pending = false
+    const mutateAsync = vi.fn().mockImplementation(() => {
+      pending = true
+      return new Promise<ApiKeyCreatedOut>(() => {})
+    })
+    vi.mocked(useCreateApiKey).mockReturnValue({
+      mutateAsync,
+      get isPending() {
+        return pending
+      },
+    } as unknown as ReturnType<typeof useCreateApiKey>)
+    renderApiKeys()
+
+    await userEvent.click(screen.getByRole('button', { name: 'New key' }))
+    const nameInput = screen.getByLabelText('Name')
+    await userEvent.type(nameInput, 'bot')
+    nameInput.focus()
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+    expect(mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
   it('surfaces a toast and keeps the panel open when create 422s', async () => {
     mockKeys([])
     mockCreate(vi.fn().mockRejectedValue(new ApiError({ status: 422, code: 'validation', detail: 'cannot grant' })))

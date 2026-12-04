@@ -116,8 +116,17 @@ export function ApiKeys() {
     })
   }
 
+  function closeAdd() {
+    // Drop the one-time secret from memory as soon as the panel closes.
+    setAddOpen(false)
+    setCreated(null)
+    setCopied(false)
+  }
+
   async function handleCreate() {
-    if (name.trim().length === 0) return
+    // The disabled button can't re-fire, but Ctrl/Cmd+Enter bypasses it — guard against a
+    // double-submit that would mint a second (invisible, secret-never-shown) key.
+    if (name.trim().length === 0 || createKey.isPending) return
     try {
       const result = await createKey.mutateAsync({
         data: {
@@ -197,7 +206,7 @@ export function ApiKeys() {
 
       <SidePanel
         open={addOpen}
-        onOpenChange={setAddOpen}
+        onOpenChange={(open) => !open && closeAdd()}
         title="New API key"
         onConfirm={created === null && name.trim().length > 0 ? () => void handleCreate() : undefined}
         footer={
@@ -206,12 +215,12 @@ export function ApiKeys() {
               primaryLabel="Create key"
               primaryLoading={createKey.isPending}
               primaryDisabled={name.trim().length === 0}
-              onCancel={() => setAddOpen(false)}
+              onCancel={closeAdd}
               onPrimary={() => void handleCreate()}
             />
           ) : (
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button onClick={() => setAddOpen(false)}>Done</Button>
+              <Button onClick={closeAdd}>Done</Button>
             </div>
           )
         }
