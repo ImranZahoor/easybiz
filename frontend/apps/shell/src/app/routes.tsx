@@ -13,6 +13,7 @@ import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
 import { Policies } from '../routes/policies/Policies'
 import { Roles } from '../routes/roles/Roles'
+import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
 import { ReviewQueue } from '../routes/timesheets/ReviewQueue'
@@ -34,6 +35,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
   { path: 'policies', element: <Policies />, errorElement: <ErrorBoundary /> },
   { path: 'apikeys', element: <ApiKeys />, errorElement: <ErrorBoundary /> },
+  { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
