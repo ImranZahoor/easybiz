@@ -8,6 +8,7 @@ from easybiz.core.audit import service as audit
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.iam import service as iam
+from easybiz.core.settings import service as settings
 from easybiz.modules.timesheets import queries
 from easybiz.modules.timesheets.enums import EntryStatus
 from easybiz.modules.timesheets.models import Entry, Project
@@ -39,10 +40,13 @@ def create_project(params: CreateProjectParams) -> ProjectOut:
 
 def create_entry(params: CreateEntryParams) -> EntryOut:
     """Create a draft entry for the author against an active project."""
-    if not (Decimal(0) < params.hours <= Decimal(24)) or params.hours != params.hours.quantize(
-        Decimal("0.01")
-    ):
-        raise TimesheetError("hours must be in (0, 24] with at most 2 decimal places", 422)
+    max_hours = settings.get_value("timesheets", "max_hours_per_entry")
+    if not (
+        Decimal(0) < params.hours <= Decimal(str(max_hours))
+    ) or params.hours != params.hours.quantize(Decimal("0.01")):
+        raise TimesheetError(
+            f"hours must be in (0, {max_hours}] with at most 2 decimal places", 422
+        )
     project = queries.active_project(params.project_id)
     if project is None:
         raise TimesheetError("project not found or inactive", 404)
@@ -95,6 +99,12 @@ def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> Entr
         params.reviewer_id, "timesheets.entry.approve", resource={"hours": float(entry.hours)}
     ):
         raise TimesheetError("approval exceeds your approval limit", 403)
+    if (
+        new_status == EntryStatus.REJECTED
+        and settings.get_value("timesheets", "require_reject_reason")
+        and not (params.review_note or "").strip()
+    ):
+        raise TimesheetError("a reason is required to reject an entry", 422)
     with transaction.atomic():
         entry.status = new_status
         entry.reviewed_by = params.reviewer_id
