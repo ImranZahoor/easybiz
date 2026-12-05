@@ -94,6 +94,7 @@ KNOWN_KEYS = frozenset(
         "menu",
         "extension_points",
         "extends",
+        "settings",
     }
 )
 
@@ -121,6 +122,7 @@ class Manifest:
     menu: list[dict] = field(default_factory=list)
     extension_points: list[dict] = field(default_factory=list)
     extends: list[dict] = field(default_factory=list)
+    settings: dict = field(default_factory=dict)
     package: str | None = None
 
     def to_dict(self) -> dict:
@@ -142,6 +144,7 @@ class Manifest:
             "menu": self.menu,
             "extension_points": self.extension_points,
             "extends": self.extends,
+            "settings": self.settings,
         }
 
 
@@ -209,6 +212,21 @@ def _extends(raw: list | None) -> list[dict]:
             raise ManifestError("extends entry needs a 'point'")
         out.append(entry)
     return out
+
+
+def _settings(raw: dict | None) -> dict:
+    """Normalise a module's settings block to ``{"schema": {...}, "defaults": {...}}``."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ManifestError("settings must be an object")
+    schema = raw.get("schema", {})
+    if not isinstance(schema, dict):
+        raise ManifestError("settings.schema must be an object")
+    defaults = raw.get("defaults", {})
+    if not isinstance(defaults, dict):
+        raise ManifestError("settings.defaults must be an object")
+    return {"schema": schema, "defaults": defaults}
 
 
 def parse_manifest(data: dict, *, package: str | None = None) -> Manifest:
@@ -294,5 +312,6 @@ def parse_manifest(data: dict, *, package: str | None = None) -> Manifest:
         menu=data.get("menu", []),
         extension_points=_extension_points(data.get("extension_points")),
         extends=_extends(data.get("extends")),
+        settings=_settings(data.get("settings")),
         package=package,
     )

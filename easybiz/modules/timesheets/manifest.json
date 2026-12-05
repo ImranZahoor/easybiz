@@ -40,5 +40,17 @@
     {"label": "My time", "route": "/timesheets", "permission": "timesheets.entry.read"},
     {"label": "Review queue", "route": "/timesheets/review", "permission": "timesheets.entry.approve"},
     {"label": "Projects", "route": "/timesheets/projects", "permission": "timesheets.project.manage"}
-  ]
+  ],
+  "settings": {
+    "schema": {
+      "max_hours_per_entry": {
+        "type": "number",
+        "minimum": 0.25,
+        "maximum": 24,
+        "title": "Max hours per entry"
+      },
+      "require_reject_reason": {"type": "boolean", "title": "Require a reason when rejecting"}
+    },
+    "defaults": {"max_hours_per_entry": 24, "require_reject_reason": false}
+  }
 }

@@ -57,6 +57,8 @@ import type {
   RoleOut,
   RoleUpdateIn,
   SessionOut,
+  SettingsIn,
+  SettingsOut,
   TokenOut,
   ToolDetailOut,
   ToolSummaryOut,
@@ -3094,6 +3096,181 @@ export function useEasybizCoreApiCoreRoutesListAudit<TData = Awaited<ReturnType<
 
 
 /**
+ * A namespace's schema plus its effective values (defaults merged with overrides).
+ * @summary Get Settings
+ */
+export const easybizCoreApiCoreRoutesGetSettings = (
+    namespace: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SettingsOut>(
+      {url: `/api/core/settings/${namespace}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesGetSettingsQueryKey = (namespace: string,) => {
+    return [
+    `/api/core/settings/${namespace}`
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesGetSettingsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesGetSettingsQueryKey(namespace);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>> = ({ signal }) => easybizCoreApiCoreRoutesGetSettings(namespace, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: namespace !== null && namespace !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesGetSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>>
+export type EasybizCoreApiCoreRoutesGetSettingsQueryError = unknown
+
+
+/**
+ * A namespace's schema plus its effective values (defaults merged with overrides).
+ * @summary Get Settings
+ */
+export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
+ namespace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A namespace's schema plus its effective values (defaults merged with overrides).
+ * @summary Get Settings
+ */
+export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
+ namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A namespace's schema plus its effective values (defaults merged with overrides).
+ * @summary Get Settings
+ */
+export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
+ namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A namespace's schema plus its effective values (defaults merged with overrides).
+ * @summary Get Settings
+ */
+export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
+ namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesGetSettingsQueryOptions(namespace,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Validate and persist overrides for a namespace; returns the merged result.
+ * @summary Put Settings
+ */
+export const easybizCoreApiCoreRoutesPutSettings = (
+    namespace: string,
+    settingsIn: SettingsIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SettingsOut>(
+      {url: `/api/core/settings/${namespace}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: settingsIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesPutSettingsMutationKey = () => ['easybizCoreApiCoreRoutesPutSettings'] as const;
+
+export const getEasybizCoreApiCoreRoutesPutSettingsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>, TError,EasybizCoreApiCoreRoutesPutSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>, TError,EasybizCoreApiCoreRoutesPutSettingsMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesPutSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>, EasybizCoreApiCoreRoutesPutSettingsMutationVariables> = (props) => {
+          const {namespace,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesPutSettings(namespace,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesPutSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>>
+    export type EasybizCoreApiCoreRoutesPutSettingsMutationBody = SettingsIn
+    export type EasybizCoreApiCoreRoutesPutSettingsMutationError = unknown
+    export type EasybizCoreApiCoreRoutesPutSettingsMutationVariables = {namespace: string;data: SettingsIn}
+
+    /**
+ * Validate and persist overrides for a namespace; returns the merged result.
+ * @summary Put Settings
+ */
+export const useEasybizCoreApiCoreRoutesPutSettings = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>, TError,EasybizCoreApiCoreRoutesPutSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>,
+        TError,
+        EasybizCoreApiCoreRoutesPutSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesPutSettingsMutationOptions(options), queryClient);
+    }
+    /**
  * Tools the caller (user or agent key) may use (compact; load schemas lazily via describe).
  * @summary List Tools
  */

@@ -30,6 +30,8 @@ from easybiz.core.api.types import (
     RoleIn,
     RoleOut,
     RoleUpdateIn,
+    SettingsIn,
+    SettingsOut,
     TenantSummary,
     UserCreatedOut,
     UserIn,
@@ -44,6 +46,7 @@ from easybiz.core.iam import service as iam
 from easybiz.core.iam.models import UserRole
 from easybiz.core.kernel import lifecycle, state
 from easybiz.core.kernel.registry import registry
+from easybiz.core.settings import service as settings
 from easybiz.core.users import invites
 from easybiz.core.users import service as users
 from easybiz.core.users.models import Membership, User
@@ -443,3 +446,20 @@ def list_audit(request, limit: int = 50):
         )
         for r in rows
     ]
+
+
+def _settings_view(namespace: str, result: dict) -> SettingsOut:
+    return SettingsOut(namespace=namespace, fields=result["schema"], values=result["values"])
+
+
+@router.get("/settings/{namespace}", auth=perm("core.settings.read"), response=SettingsOut)
+def get_settings(request, namespace: str):
+    """A namespace's schema plus its effective values (defaults merged with overrides)."""
+    return _settings_view(namespace, settings.get_settings(namespace))
+
+
+@router.put("/settings/{namespace}", auth=perm("core.settings.manage"), response=SettingsOut)
+def put_settings(request, namespace: str, data: SettingsIn):
+    """Validate and persist overrides for a namespace; returns the merged result."""
+    settings.put_settings(namespace, data.values, request.auth.id)
+    return _settings_view(namespace, settings.get_settings(namespace))
