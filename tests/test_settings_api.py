@@ -48,7 +48,7 @@ def test_get_settings_core_as_reader_returns_schema_and_values(synced, provision
     assert r.status_code == 200
     body = r.json()
     assert body["namespace"] == "core"
-    assert body["schema"]["locale"]["type"] == "string"
+    assert body["fields"]["locale"]["type"] == "string"
     assert body["values"] == {"locale": "en", "timezone": "UTC"}
 
 

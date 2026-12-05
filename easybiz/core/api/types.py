@@ -221,7 +221,7 @@ class ApiKeyCreatedOut(ApiKeyOut):
 
 class SettingsOut(Schema):
     namespace: str
-    schema: dict
+    fields: dict
     values: dict
 
 

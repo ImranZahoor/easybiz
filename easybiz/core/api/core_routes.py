@@ -449,7 +449,7 @@ def list_audit(request, limit: int = 50):
 
 
 def _settings_view(namespace: str, result: dict) -> SettingsOut:
-    return SettingsOut(namespace=namespace, schema=result["schema"], values=result["values"])
+    return SettingsOut(namespace=namespace, fields=result["schema"], values=result["values"])
 
 
 @router.get("/settings/{namespace}", auth=perm("core.settings.read"), response=SettingsOut)
