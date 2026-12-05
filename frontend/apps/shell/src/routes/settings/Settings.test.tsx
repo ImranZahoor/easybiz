@@ -203,4 +203,19 @@ describe('Settings', () => {
     expect(screen.getByText('General')).toBeInTheDocument()
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
   })
+
+  it('surfaces an error (does not hide the section) when the GET fails with a non-404', () => {
+    mockAuth()
+    mockSettings({
+      core: coreSettings,
+      timesheets: new ApiError({ status: 500, code: 'server.error', detail: 'boom' }),
+    })
+    mockUpdateSettings()
+    mockInvalidateSettings()
+
+    renderSettings()
+
+    expect(screen.getByText('Timesheets')).toBeInTheDocument()
+    expect(screen.getByText("Couldn't load Timesheets settings")).toBeInTheDocument()
+  })
 })

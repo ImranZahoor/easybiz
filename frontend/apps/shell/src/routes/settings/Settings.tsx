@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Checkbox, Field, Input, PageHeader, Select, Spinner, Toast } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Spinner, Toast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import {
@@ -109,9 +109,18 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
     )
   }
 
-  // A disabled module's namespace 404s — hide the section entirely rather than showing an error,
-  // since its stored rows are kept and the section simply reappears once the module is enabled.
-  if (query.isError || !query.data) return null
+  // A disabled module's namespace 404s — hide the section (its rows are kept; it reappears once the
+  // module is enabled). Any other load failure surfaces an error instead of silently vanishing.
+  if (query.isError) {
+    if (query.error instanceof ApiError && query.error.status === 404) return null
+    return (
+      <section className="flex flex-col gap-4">
+        <h2 className="text-panel-title font-bold text-ink">{label}</h2>
+        <Alert variant="warn" title={`Couldn't load ${label} settings`}>Please try again.</Alert>
+      </section>
+    )
+  }
+  if (!query.data) return null
 
   const fields = query.data.fields as Record<string, FieldSchema>
 
