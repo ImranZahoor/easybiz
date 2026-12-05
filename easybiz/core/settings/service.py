@@ -115,7 +115,7 @@ def put_settings(namespace: str, values: dict, actor_id: UUID | None) -> dict:
         "settings.updated",
         entity="setting",
         entity_id=namespace,
-        after={"keys": list(validated.keys())},
+        after={"keys": list(validated.keys()), "values": validated},
     )
     return get_settings(namespace)["values"]
 
