@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from django.db import connection
+
 from easybiz.core.audit import service as audit
 from easybiz.core.errors import DomainError
+from easybiz.core.kernel import state
+from easybiz.core.kernel.registry import registry
 from easybiz.core.settings.models import Setting
 
 CORE_SETTINGS: dict = {
@@ -32,10 +36,15 @@ class SettingsError(DomainError):
 
 
 def namespace_spec(namespace: str) -> dict | None:
-    """The schema+defaults spec for a namespace; module namespaces are added in Task 2."""
+    """The schema+defaults spec for "core", or an enabled module's non-empty settings block."""
     if namespace == "core":
         return CORE_SETTINGS
-    return None
+    if namespace not in state.enabled_module_ids(connection.tenant):  # type: ignore[attr-defined]
+        return None
+    manifest = registry.manifest(namespace)
+    if manifest is None or not manifest.settings:
+        return None
+    return manifest.settings
 
 
 def _field_error(field: dict, value) -> str | None:

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://easybiz.dev/schemas/manifest.schema.json",
   "title": "Easybiz module manifest (v2)",
-  "description": "Published contract for a module's manifest.json. The hand-rolled parser in manifest.py is the enforcement; this file documents the shape and is kept in sync by a test. Forward-declared keys (settings/jobs/numbering/workflows/custom_fields/ui) are documented for features F5-F18 and accepted-but-ignored until those land.",
+  "description": "Published contract for a module's manifest.json. The hand-rolled parser in manifest.py is the enforcement; this file documents the shape and is kept in sync by a test. Forward-declared keys (jobs/numbering/workflows/custom_fields/ui) are documented for features F7-F18 and accepted-but-ignored until those land; settings (F5) is enforced.",
   "type": "object",
   "required": ["id", "name", "version"],
   "properties": {
@@ -87,7 +87,14 @@
       "items": {"type": "object", "required": ["point"], "properties": {"point": {"type": "string"}}}
     },
 
-    "settings": {"type": "array", "description": "Forward-declared (F5); accepted but not yet enforced."},
+    "settings": {
+      "type": "object",
+      "description": "F5: a module's settings namespace (its own module id), merged over empty defaults.",
+      "properties": {
+        "schema": {"type": "object"},
+        "defaults": {"type": "object"}
+      }
+    },
     "jobs": {"type": "array", "description": "Forward-declared (F11); accepted but not yet enforced."},
     "numbering": {"type": "array", "description": "Forward-declared (F7); accepted but not yet enforced."},
     "workflows": {"type": "array", "description": "Forward-declared (F8); accepted but not yet enforced."},

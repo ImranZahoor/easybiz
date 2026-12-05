@@ -11,6 +11,7 @@ from easybiz.core.api.mcp_routes import router as mcp_router
 from easybiz.core.api.tools_routes import router as tools_router
 from easybiz.core.errors import DomainError
 from easybiz.core.kernel.registry import registry
+from easybiz.core.settings.service import SettingsError
 
 api = NinjaAPI(urls_namespace="easybiz", title="Easybiz Tenant API")
 api.add_router("/auth", auth_router)
@@ -24,6 +25,13 @@ def _envelope(request, detail, status, *, code=None, errors=None):
         detail, status, code=code, request_id=getattr(request, "request_id", None), errors=errors
     )
     return api.create_response(request, body, status=status)
+
+
+@api.exception_handler(SettingsError)
+def _on_settings_error(request, exc: SettingsError):
+    """A settings validation failure: the envelope plus per-field errors for the frontend."""
+    errors = [{"field": f, "code": "invalid", "message": m} for f, m in exc.errors.items()]
+    return _envelope(request, str(exc), exc.status, code=exc.code, errors=errors)
 
 
 @api.exception_handler(DomainError)
