@@ -1234,6 +1234,35 @@
         ]
       }
     },
+    "/api/core/settings": {
+      "get": {
+        "operationId": "easybiz_core_api_core_routes_list_settings_namespaces",
+        "summary": "List Settings Namespaces",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingsNamespaceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The settings namespaces available to this tenant (core + enabled modules with settings).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/settings/{namespace}": {
       "get": {
         "operationId": "easybiz_core_api_core_routes_get_settings",
@@ -2817,6 +2846,24 @@
           "entity_id"
         ],
         "title": "AuditOut",
+        "type": "object"
+      },
+      "SettingsNamespaceOut": {
+        "properties": {
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "label"
+        ],
+        "title": "SettingsNamespaceOut",
         "type": "object"
       },
       "SettingsOut": {

@@ -244,6 +244,11 @@ export interface AuditOut {
   entity_id: string;
 }
 
+export interface SettingsNamespaceOut {
+  namespace: string;
+  label: string;
+}
+
 export type SettingsOutFields = { [key: string]: unknown };
 
 export type SettingsOutValues = { [key: string]: unknown };

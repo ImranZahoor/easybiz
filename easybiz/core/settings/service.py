@@ -35,6 +35,16 @@ class SettingsError(DomainError):
         super().__init__(f"invalid settings: {detail}", 422)
 
 
+def list_namespaces() -> list[dict]:
+    """The settings namespaces for this tenant: core plus each enabled module that declares settings."""
+    namespaces = [{"namespace": "core", "label": "General"}]
+    for module_id in sorted(state.enabled_module_ids(connection.tenant)):  # type: ignore[attr-defined]
+        manifest = registry.manifest(module_id)
+        if manifest is not None and manifest.settings:
+            namespaces.append({"namespace": module_id, "label": manifest.name})
+    return namespaces
+
+
 def namespace_spec(namespace: str) -> dict | None:
     """The schema+defaults spec for "core", or an enabled module's non-empty settings block."""
     if namespace == "core":

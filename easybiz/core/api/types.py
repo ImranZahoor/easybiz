@@ -219,6 +219,11 @@ class ApiKeyCreatedOut(ApiKeyOut):
     secret: str
 
 
+class SettingsNamespaceOut(Schema):
+    namespace: str
+    label: str
+
+
 class SettingsOut(Schema):
     namespace: str
     fields: dict

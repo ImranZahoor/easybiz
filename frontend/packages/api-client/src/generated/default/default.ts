@@ -58,6 +58,7 @@ import type {
   RoleUpdateIn,
   SessionOut,
   SettingsIn,
+  SettingsNamespaceOut,
   SettingsOut,
   TokenOut,
   ToolDetailOut,
@@ -3084,6 +3085,111 @@ export function useEasybizCoreApiCoreRoutesListAudit<TData = Awaited<ReturnType<
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEasybizCoreApiCoreRoutesListAuditQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * The settings namespaces available to this tenant (core + enabled modules with settings).
+ * @summary List Settings Namespaces
+ */
+export const easybizCoreApiCoreRoutesListSettingsNamespaces = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SettingsNamespaceOut[]>(
+      {url: `/api/core/settings`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesListSettingsNamespacesQueryKey = () => {
+    return [
+    `/api/core/settings`
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesListSettingsNamespacesQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesListSettingsNamespacesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>> = ({ signal }) => easybizCoreApiCoreRoutesListSettingsNamespaces(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesListSettingsNamespacesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>>
+export type EasybizCoreApiCoreRoutesListSettingsNamespacesQueryError = unknown
+
+
+/**
+ * The settings namespaces available to this tenant (core + enabled modules with settings).
+ * @summary List Settings Namespaces
+ */
+export function useEasybizCoreApiCoreRoutesListSettingsNamespaces<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The settings namespaces available to this tenant (core + enabled modules with settings).
+ * @summary List Settings Namespaces
+ */
+export function useEasybizCoreApiCoreRoutesListSettingsNamespaces<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The settings namespaces available to this tenant (core + enabled modules with settings).
+ * @summary List Settings Namespaces
+ */
+export function useEasybizCoreApiCoreRoutesListSettingsNamespaces<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The settings namespaces available to this tenant (core + enabled modules with settings).
+ * @summary List Settings Namespaces
+ */
+export function useEasybizCoreApiCoreRoutesListSettingsNamespaces<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListSettingsNamespaces>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesListSettingsNamespacesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

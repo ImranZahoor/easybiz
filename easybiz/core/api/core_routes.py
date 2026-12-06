@@ -31,6 +31,7 @@ from easybiz.core.api.types import (
     RoleOut,
     RoleUpdateIn,
     SettingsIn,
+    SettingsNamespaceOut,
     SettingsOut,
     TenantSummary,
     UserCreatedOut,
@@ -450,6 +451,12 @@ def list_audit(request, limit: int = 50):
 
 def _settings_view(namespace: str, result: dict) -> SettingsOut:
     return SettingsOut(namespace=namespace, fields=result["schema"], values=result["values"])
+
+
+@router.get("/settings", auth=perm("core.settings.read"), response=list[SettingsNamespaceOut])
+def list_settings_namespaces(request):
+    """The settings namespaces available to this tenant (core + enabled modules with settings)."""
+    return settings.list_namespaces()
 
 
 @router.get("/settings/{namespace}", auth=perm("core.settings.read"), response=SettingsOut)

@@ -52,6 +52,25 @@ def test_get_settings_core_as_reader_returns_schema_and_values(synced, provision
     assert body["values"] == {"locale": "en", "timezone": "UTC"}
 
 
+def test_list_settings_namespaces_returns_core_and_enabled_modules(synced, provision):
+    provision(slug="setns", modules=("timesheets",))
+    token = (
+        Client()
+        .post(
+            "/api/auth/login",
+            data={"email": "owner@setns.test", "password": "change-me-now"},
+            content_type="application/json",
+            HTTP_HOST="setns.localhost",
+        )
+        .json()["access_token"]
+    )
+    r = _req("get", "/api/core/settings", token, "setns")
+    assert r.status_code == 200
+    by_ns = {row["namespace"]: row["label"] for row in r.json()}
+    assert by_ns["core"] == "General"
+    assert by_ns["timesheets"] == "Timesheets"
+
+
 def test_read_only_user_cannot_put(synced, provision):
     _owner_token(provision, "set2")
     tenant = Tenant.objects.get(slug="set2")
