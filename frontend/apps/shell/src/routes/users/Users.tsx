@@ -200,7 +200,7 @@ export function Users() {
           navigate('/login')
           return
         }
-        toast.error('User invited, but the approval limit couldn’t be set', 'Open the user to set it again.')
+        toast.warning('User invited, but the approval limit couldn’t be set', 'Open the user to set it again.')
       }
     }
   }
