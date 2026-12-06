@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Spinner, Toast } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Spinner, useToast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import {
@@ -11,11 +11,6 @@ import {
   useUpdateSettings,
   type FieldSchema,
 } from './settingsAdmin'
-
-interface ToastState {
-  title: string
-  description?: string
-}
 
 /**
  * Tenant Settings: one schema-driven section per namespace in `NAMESPACES`. Each section renders
@@ -62,11 +57,11 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
   const query = useSettings(namespace)
   const updateSettings = useUpdateSettings()
   const invalidateSettings = useInvalidateSettings()
+  const toast = useToast()
 
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState<ToastState | null>(null)
 
   // Re-seed the local edit buffer whenever fresh data lands — including after a post-save
   // invalidation, so the form reflects whatever the backend actually persisted.
@@ -82,7 +77,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setToast({ title, description })
+    toast.error(title, description)
   }
 
   function setValue(key: string, value: unknown) {
@@ -108,7 +103,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
     setFieldErrors({})
     setSaving(false)
     await invalidateSettings(namespace)
-    setToast({ title: `${label} settings saved` })
+    toast.success(`${label} settings saved`)
   }
 
   if (query.isLoading) {
@@ -210,14 +205,6 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
           </Button>
         </div>
       )}
-
-      <Toast
-        open={toast !== null}
-        onOpenChange={(open) => !open && setToast(null)}
-        variant="info"
-        title={toast?.title ?? ''}
-        description={toast?.description}
-      />
     </section>
   )
 }
