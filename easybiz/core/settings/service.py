@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import zoneinfo
 from uuid import UUID
 
 from django.db import connection
@@ -10,10 +11,13 @@ from easybiz.core.kernel import state
 from easybiz.core.kernel.registry import registry
 from easybiz.core.settings.models import Setting
 
+_LOCALES = ["en", "en-GB", "fr", "de", "es", "it", "pt", "pt-BR", "nl", "ar", "zh", "ja", "hi", "ur"]
+_TIMEZONES = sorted(zoneinfo.available_timezones())
+
 CORE_SETTINGS: dict = {
     "schema": {
-        "locale": {"type": "string", "title": "Locale"},
-        "timezone": {"type": "string", "title": "Timezone"},
+        "locale": {"type": "string", "title": "Locale", "enum": _LOCALES},
+        "timezone": {"type": "string", "title": "Timezone", "enum": _TIMEZONES},
     },
     "defaults": {"locale": "en", "timezone": "UTC"},
 }
