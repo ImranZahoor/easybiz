@@ -5,9 +5,9 @@ import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import {
   controlKind,
-  NAMESPACES,
   useInvalidateSettings,
   useSettings,
+  useSettingsNamespaces,
   useUpdateSettings,
   type FieldSchema,
 } from './settingsAdmin'
@@ -27,14 +27,25 @@ interface ToastState {
 export function Settings() {
   const { hasPermission } = useAuth()
   const canManage = hasPermission('core.settings.manage')
+  const namespacesQuery = useSettingsNamespaces()
+  const namespaces = namespacesQuery.data ?? []
 
   return (
     <div className="flex flex-col gap-6 p-6">
       <PageHeader breadcrumb={['Company', 'Settings']} title="Settings" />
       <div className="flex flex-col gap-8">
-        {NAMESPACES.map((namespace) => (
-          <SettingsSection key={namespace.id} namespace={namespace.id} label={namespace.label} canManage={canManage} />
-        ))}
+        {namespacesQuery.isLoading ? (
+          <Spinner size="sm" label="Loading settings" />
+        ) : (
+          namespaces.map((namespace) => (
+            <SettingsSection
+              key={namespace.namespace}
+              namespace={namespace.namespace}
+              label={namespace.label}
+              canManage={canManage}
+            />
+          ))
+        )}
       </div>
     </div>
   )

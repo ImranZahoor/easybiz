@@ -5,8 +5,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   getEasybizCoreApiCoreRoutesGetSettingsQueryKey,
   useEasybizCoreApiCoreRoutesGetSettings,
+  useEasybizCoreApiCoreRoutesListSettingsNamespaces,
   useEasybizCoreApiCoreRoutesPutSettings,
 } from '@easybiz/api-client'
+
+/** The settings namespaces available to this tenant (core + enabled modules) — `GET /settings`. */
+export function useSettingsNamespaces() {
+  return useEasybizCoreApiCoreRoutesListSettingsNamespaces()
+}
 
 /**
  * A namespace's schema + effective values (defaults merged with stored overrides) —
@@ -30,18 +36,6 @@ export function useInvalidateSettings() {
 }
 
 // --- Pure helpers (no React — unit-tested directly in settingsAdmin.test.ts) -------------------
-
-export interface NamespaceDescriptor {
-  id: string
-  label: string
-}
-
-/** Settings namespaces surfaced on the screen, in display order. A disabled module's namespace
- *  (e.g. `timesheets`) 404s and is skipped by the caller rather than removed from this list. */
-export const NAMESPACES: NamespaceDescriptor[] = [
-  { id: 'core', label: 'General' },
-  { id: 'timesheets', label: 'Timesheets' },
-]
 
 /**
  * A namespace's per-key schema, as returned under `SettingsOut.fields`. The generated client

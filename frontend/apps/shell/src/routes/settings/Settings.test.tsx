@@ -6,7 +6,24 @@ import { ApiError, type SettingsOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { Settings } from './Settings'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { useInvalidateSettings, useSettings, useUpdateSettings } from './settingsAdmin'
+import {
+  useInvalidateSettings,
+  useSettings,
+  useSettingsNamespaces,
+  useUpdateSettings,
+} from './settingsAdmin'
+
+function mockNamespaces(
+  list = [
+    { namespace: 'core', label: 'General' },
+    { namespace: 'timesheets', label: 'Timesheets' },
+  ],
+) {
+  vi.mocked(useSettingsNamespaces).mockReturnValue({
+    data: list,
+    isLoading: false,
+  } as unknown as ReturnType<typeof useSettingsNamespaces>)
+}
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -23,6 +40,7 @@ vi.mock('./settingsAdmin', async () => {
   return {
     ...actual,
     useSettings: vi.fn(),
+    useSettingsNamespaces: vi.fn(),
     useUpdateSettings: vi.fn(),
     useInvalidateSettings: vi.fn(),
   }
@@ -91,6 +109,7 @@ function mockAuth(overrides: Partial<AuthContextValue> = {}) {
 
 function mockDefaults() {
   mockAuth()
+  mockNamespaces()
   mockSettings()
   mockUpdateSettings()
   mockInvalidateSettings()
@@ -189,8 +208,22 @@ describe('Settings', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
 
+  it('renders only the namespaces the server lists (dynamic, not hardcoded)', () => {
+    mockAuth()
+    mockNamespaces([{ namespace: 'core', label: 'General' }])
+    mockSettings({ core: coreSettings })
+    mockUpdateSettings()
+    mockInvalidateSettings()
+
+    renderSettings()
+
+    expect(screen.getByText('General')).toBeInTheDocument()
+    expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
+  })
+
   it('a namespace whose GET 404s renders no section for it', () => {
     mockAuth()
+    mockNamespaces()
     mockSettings({
       core: coreSettings,
       timesheets: new ApiError({ status: 404, code: 'module.not_enabled', detail: "Timesheets isn't turned on" }),
@@ -206,6 +239,7 @@ describe('Settings', () => {
 
   it('surfaces an error (does not hide the section) when the GET fails with a non-404', () => {
     mockAuth()
+    mockNamespaces()
     mockSettings({
       core: coreSettings,
       timesheets: new ApiError({ status: 500, code: 'server.error', detail: 'boom' }),
