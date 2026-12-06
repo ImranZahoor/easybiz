@@ -13,7 +13,7 @@ import {
   Select,
   SidePanel,
   TextArea,
-  Toast,
+  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
 import { ApiError, type EvaluateOut, type PolicyOut, type PolicyPatch } from '@easybiz/api-client'
@@ -73,11 +73,6 @@ const EFFECT_OPTIONS = [
 const DECISION_CAVEAT =
   "Tests policy rules (ABAC) only — the real check also requires the base permission (RBAC), and reads the user's stored attributes."
 
-interface ToastState {
-  title: string
-  description?: string
-}
-
 /** Typed input text -> a finite number, defaulting to 0 for anything unparsable. */
 function parsePriority(text: string): number {
   const value = Number(text)
@@ -123,6 +118,7 @@ function EffectChip({ effect }: { effect: string }) {
  */
 export function Policies() {
   const navigate = useNavigate()
+  const toast = useToast()
   const policiesQuery = usePolicies()
   const createPolicy = useCreatePolicy()
   const updatePolicy = useUpdatePolicy()
@@ -150,7 +146,6 @@ export function Policies() {
   const [isActiveInput, setIsActiveInput] = useState(true)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [toast, setToast] = useState<ToastState | null>(null)
 
   // Seeds the form once the edited policy's GET resolves — mirrors the Roles screen's
   // re-seed-on-load effect.
@@ -179,7 +174,7 @@ export function Policies() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setToast({ title, description })
+    toast.error(title, description)
   }
 
   function openCreate() {
@@ -512,14 +507,6 @@ export function Policies() {
           )}
         </div>
       </SidePanel>
-
-      <Toast
-        open={toast !== null}
-        onOpenChange={(open) => !open && setToast(null)}
-        variant="warn"
-        title={toast?.title ?? ''}
-        description={toast?.description}
-      />
     </div>
   )
 }

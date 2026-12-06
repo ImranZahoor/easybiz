@@ -10,21 +10,17 @@ import {
   PageHeader,
   SidePanel,
   Spinner,
-  Toast,
+  useToast,
 } from '@easybiz/ui'
 import { ApiError, type InviteOut } from '@easybiz/api-client'
 import { usePlatformAuth } from './PlatformAuthContext'
 import { formatPlatformDate } from './tenants'
 import { useAddOperator, useInvalidateOperators, useOperators, useRemoveOperator } from './admins'
 
-interface ErrorToastState {
-  title: string
-  description?: string
-}
-
 /** Operators: list, invite-add by email, and remove. The current operator can't remove themself. */
 export function Operators() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { me } = usePlatformAuth()
   const { data: operators, isLoading, refetch } = useOperators()
   const addOperator = useAddOperator()
@@ -39,7 +35,6 @@ export function Operators() {
   const [addedEmail, setAddedEmail] = useState('')
   const [copied, setCopied] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
-  const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
 
   /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
   function handleMutationError(error: unknown, title: string) {
@@ -48,7 +43,7 @@ export function Operators() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setErrorToast({ title, description })
+    toast.error(title, description)
   }
 
   function openAdd() {
@@ -196,14 +191,6 @@ export function Operators() {
           </div>
         )}
       </SidePanel>
-
-      <Toast
-        open={errorToast !== null}
-        onOpenChange={(open) => !open && setErrorToast(null)}
-        variant="warn"
-        title={errorToast?.title ?? ''}
-        description={errorToast?.description}
-      />
     </div>
   )
 }

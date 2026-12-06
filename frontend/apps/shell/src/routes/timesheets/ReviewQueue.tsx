@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
+import { Alert, Button, DataGrid, PageHeader, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
@@ -31,6 +31,7 @@ import {
 export function ReviewQueue() {
   const { me } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
   const { data, isLoading, refetch } = useReviewableEntries()
   const approveMutation = useApproveEntry()
   const rejectMutation = useRejectEntry()
@@ -40,8 +41,6 @@ export function ReviewQueue() {
   const [approvingIds, setApprovingIds] = useState<Set<string>>(new Set())
   const [bulkApproving, setBulkApproving] = useState(false)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
-  const [rejectFailed, setRejectFailed] = useState(false)
-  const [approveFailed, setApproveFailed] = useState(false)
   const [panelEntryId, setPanelEntryId] = useState<string | null>(null)
   const [panelOpen, setPanelOpen] = useState(false)
 
@@ -67,7 +66,7 @@ export function ReviewQueue() {
         navigate('/login')
         return
       }
-      setApproveFailed(true)
+      toast.error("Couldn't approve entry", 'Something went wrong — the entry is unchanged. Please try again.')
     }
   }
 
@@ -113,7 +112,7 @@ export function ReviewQueue() {
     } catch {
       // Surface the failure instead of letting it propagate unhandled — the entry
       // stays put so the approver can retry.
-      setRejectFailed(true)
+      toast.error("Couldn't reject entry", 'Something went wrong — the entry is unchanged. Please try again.')
     } finally {
       setRejectingId(null)
     }
@@ -262,22 +261,6 @@ export function ReviewQueue() {
         blockedReason={panelEntry ? blockedReasonFor(panelEntry) : undefined}
         onReject={handleReject}
         rejecting={panelEntry !== null && rejectingId === panelEntry.id}
-      />
-
-      <Toast
-        open={rejectFailed}
-        onOpenChange={setRejectFailed}
-        variant="warn"
-        title="Couldn't reject entry"
-        description="Something went wrong — the entry is unchanged. Please try again."
-      />
-
-      <Toast
-        open={approveFailed}
-        onOpenChange={setApproveFailed}
-        variant="warn"
-        title="Couldn't approve entry"
-        description="Something went wrong — the entry is unchanged. Please try again."
       />
     </div>
   )

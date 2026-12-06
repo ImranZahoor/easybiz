@@ -7,7 +7,7 @@ import {
   DialogFooter,
   PageHeader,
   SidePanel,
-  Toast,
+  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
 import { ApiError, type ModuleOut } from '@easybiz/api-client'
@@ -41,6 +41,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
  */
 export function Modules() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { data, isLoading, refetch } = useModules()
   const enableModule = useEnableModule()
   const disableModule = useDisableModule()
@@ -48,7 +49,6 @@ export function Modules() {
 
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<ModuleOut | null>(null)
-  const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
 
   const modules = data ?? []
 
@@ -58,7 +58,7 @@ export function Modules() {
       navigate('/login')
       return
     }
-    setErrorToastTitle(title)
+    toast.error(title, 'Something went wrong. Please try again.')
   }
 
   async function handleEnable(moduleId: string) {
@@ -192,14 +192,6 @@ export function Modules() {
             primaryLoading={removeModuleData.isPending}
           />
         }
-      />
-
-      <Toast
-        open={errorToastTitle !== null}
-        onOpenChange={(open) => !open && setErrorToastTitle(null)}
-        variant="warn"
-        title={errorToastTitle ?? ''}
-        description="Something went wrong. Please try again."
       />
     </div>
   )

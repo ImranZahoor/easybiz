@@ -11,7 +11,7 @@ import {
   PageHeader,
   SidePanel,
   StatusChip,
-  Toast,
+  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
 import { ApiError, type ModuleCatalogOut } from '@easybiz/api-client'
@@ -23,11 +23,6 @@ import {
   useSyncModules,
   useUpgradeModules,
 } from './modules'
-
-interface ErrorToastState {
-  title: string
-  description?: string
-}
 
 /** Known catalog states render via StatusChip; an unrecognized one falls back to a muted raw-state badge rather than crash. */
 function ModuleStateChip({ state }: { state: string }) {
@@ -100,14 +95,13 @@ function ModuleDetail({ module }: { module: ModuleCatalogOut }) {
  */
 export function ModuleCatalog() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { data, isLoading } = useModuleCatalog()
   const syncModules = useSyncModules()
   const upgradeModules = useUpgradeModules()
   const invalidateModuleCatalog = useInvalidateModuleCatalog()
 
   const [detailModule, setDetailModule] = useState<ModuleCatalogOut | null>(null)
-  const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
-  const [successToastTitle, setSuccessToastTitle] = useState<string | null>(null)
 
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [upgradeConfirmValue, setUpgradeConfirmValue] = useState('')
@@ -122,7 +116,7 @@ export function ModuleCatalog() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setErrorToast({ title, description })
+    toast.error(title, description)
   }
 
   async function handleSync() {
@@ -147,7 +141,7 @@ export function ModuleCatalog() {
       await upgradeModules.mutateAsync()
       setUpgradeOpen(false)
       await invalidateModuleCatalog()
-      setSuccessToastTitle('All tenants upgraded')
+      toast.success('All tenants upgraded')
     } catch (error) {
       // Panel stays open so the user can retry.
       handleMutationError(error, "Couldn't upgrade tenants")
@@ -254,20 +248,6 @@ export function ModuleCatalog() {
           </Field>
         </div>
       </SidePanel>
-
-      <Toast
-        open={errorToast !== null}
-        onOpenChange={(open) => !open && setErrorToast(null)}
-        variant="warn"
-        title={errorToast?.title ?? ''}
-        description={errorToast?.description}
-      />
-
-      <Toast
-        open={successToastTitle !== null}
-        onOpenChange={(open) => !open && setSuccessToastTitle(null)}
-        title={successToastTitle ?? ''}
-      />
     </div>
   )
 }

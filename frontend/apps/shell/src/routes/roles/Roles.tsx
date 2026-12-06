@@ -11,7 +11,7 @@ import {
   PermissionMatrix,
   Select,
   SidePanel,
-  Toast,
+  useToast,
 } from '@easybiz/ui'
 import { ApiError, type RoleDetailOut, type RoleUpdateIn } from '@easybiz/api-client'
 import {
@@ -32,11 +32,6 @@ import {
 // ALL_ROLES_VALUE convention (Radix Select items tolerate an empty string value here).
 const NONE_VALUE = ''
 
-interface ToastState {
-  title: string
-  description?: string
-}
-
 /**
  * Tenant Roles: a left list (name + "System · locked" / "Inherits {parent} · N permissions" /
  * "N permissions" subtitle) and a right editor — Description, Inherits-from, and the
@@ -45,6 +40,7 @@ interface ToastState {
  */
 export function Roles() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { hasPermission } = useAuth()
   // The nav entry + this screen are reachable with only `core.role.read`, but every mutation
   // (PATCH/clone/delete) needs `core.role.manage`. Without it the viewer sees roles + the matrix
@@ -75,7 +71,6 @@ export function Roles() {
   const [cloneName, setCloneName] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [toast, setToast] = useState<ToastState | null>(null)
 
   // Re-seed the editable fields whenever the selected role (or its data, e.g. after a save)
   // changes — mirrors the Users screen's attributes effect.
@@ -101,7 +96,7 @@ export function Roles() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setToast({ title, description })
+    toast.error(title, description)
   }
 
   function selectRole(id: string) {
@@ -378,14 +373,6 @@ export function Roles() {
           <Input value={cloneName} onChange={(event) => setCloneName(event.target.value)} />
         </Field>
       </SidePanel>
-
-      <Toast
-        open={toast !== null}
-        onOpenChange={(open) => !open && setToast(null)}
-        variant="warn"
-        title={toast?.title ?? ''}
-        description={toast?.description}
-      />
     </div>
   )
 }

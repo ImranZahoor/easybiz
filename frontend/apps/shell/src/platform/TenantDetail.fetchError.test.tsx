@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { TenantDetail } from './TenantDetail'
 import { PlatformErrorBoundary } from './PlatformErrorBoundary'
 
@@ -22,7 +23,9 @@ function renderTenantRoute(slug: string) {
   )
   return render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
