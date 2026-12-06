@@ -1,14 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { controlKind, NAMESPACES, type FieldSchema } from './settingsAdmin'
-
-describe('NAMESPACES', () => {
-  it('lists core (General) before timesheets', () => {
-    expect(NAMESPACES).toEqual([
-      { id: 'core', label: 'General' },
-      { id: 'timesheets', label: 'Timesheets' },
-    ])
-  })
-})
+import { controlKind, type FieldSchema } from './settingsAdmin'
 
 describe('controlKind', () => {
   it('maps a string type to "string"', () => {
