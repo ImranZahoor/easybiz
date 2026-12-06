@@ -46,6 +46,7 @@ TENANT_APPS = [
     "easybiz.core.audit",
     "easybiz.core.events",
     "easybiz.core.idempotency",
+    "easybiz.core.settings",
     *EASYBIZ_MODULE_PACKAGES,
 ]
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]

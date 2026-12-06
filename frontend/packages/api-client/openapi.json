@@ -1234,6 +1234,113 @@
         ]
       }
     },
+    "/api/core/settings": {
+      "get": {
+        "operationId": "easybiz_core_api_core_routes_list_settings_namespaces",
+        "summary": "List Settings Namespaces",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingsNamespaceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The settings namespaces available to this tenant (core + enabled modules with settings).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/settings/{namespace}": {
+      "get": {
+        "operationId": "easybiz_core_api_core_routes_get_settings",
+        "summary": "Get Settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "namespace",
+            "schema": {
+              "title": "Namespace",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "A namespace's schema plus its effective values (defaults merged with overrides).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_core_api_core_routes_put_settings",
+        "summary": "Put Settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "namespace",
+            "schema": {
+              "title": "Namespace",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Validate and persist overrides for a namespace; returns the merged result.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/tools": {
       "get": {
         "operationId": "easybiz_core_api_tools_routes_list_tools",
@@ -2739,6 +2846,63 @@
           "entity_id"
         ],
         "title": "AuditOut",
+        "type": "object"
+      },
+      "SettingsNamespaceOut": {
+        "properties": {
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "label"
+        ],
+        "title": "SettingsNamespaceOut",
+        "type": "object"
+      },
+      "SettingsOut": {
+        "properties": {
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "namespace",
+          "fields",
+          "values"
+        ],
+        "title": "SettingsOut",
+        "type": "object"
+      },
+      "SettingsIn": {
+        "properties": {
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "SettingsIn",
         "type": "object"
       },
       "ToolSummaryOut": {

@@ -8,4 +8,6 @@ CORE_PERMISSIONS: list[tuple[str, str]] = [
     ("core.audit.read", "Read the tenant audit log"),
     ("core.policy.manage", "Create and edit access policies and user attributes"),
     ("core.apikey.manage", "Issue and revoke API keys"),
+    ("core.settings.read", "View settings"),
+    ("core.settings.manage", "Change settings"),
 ]

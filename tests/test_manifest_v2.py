@@ -67,16 +67,31 @@ def test_v2_rejects_bad_extension_point_and_bad_sensitive_and_bad_requires_core(
 
 
 def test_v2_accepts_and_ignores_forward_declared_keys():
-    # keys for unbuilt features (F5-F18) must not break loading; they are simply not surfaced yet
+    # keys for unbuilt features (F7-F18) must not break loading; they are simply not surfaced yet
+    # ('settings' is F5 and is now enforced -- see test_v2_settings_block below).
     m = parse_manifest(
         {
             "id": "hr",
             "name": "HR",
             "version": "1.0.0",
             "manifest_version": 2,
-            "settings": [{"key": "x"}],
             "jobs": [],
             "ui": {"menu": []},
         }
     )
     assert m.manifest_version == 2  # parsed fine, forward-declared keys ignored
+
+
+def test_v2_settings_block_is_normalised_and_enforced():
+    m = parse_manifest(
+        {
+            "id": "hr",
+            "name": "HR",
+            "version": "1.0.0",
+            "manifest_version": 2,
+            "settings": {"schema": {"max_items": {"type": "integer"}}, "defaults": {"max_items": 5}},
+        }
+    )
+    assert m.settings == {"schema": {"max_items": {"type": "integer"}}, "defaults": {"max_items": 5}}
+    with pytest.raises(ManifestError):
+        parse_manifest({"id": "hr", "name": "HR", "version": "1.0.0", "settings": [{"key": "x"}]})
