@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageHeader, Toast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
 
@@ -12,13 +12,13 @@ import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '
  */
 export function Sessions() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { data, isLoading, refetch } = useSessions()
   const deleteSession = useDeleteSession()
   const logoutAll = useLogoutAll()
 
   const [revokingFamily, setRevokingFamily] = useState<string | null>(null)
   const [loggingOutAll, setLoggingOutAll] = useState(false)
-  const [errorToastTitle, setErrorToastTitle] = useState<string | null>(null)
 
   const sessions = data ?? []
 
@@ -28,7 +28,7 @@ export function Sessions() {
       navigate('/login')
       return
     }
-    setErrorToastTitle(title)
+    toast.error(title, 'Something went wrong. Please try again.')
   }
 
   async function handleRevoke(family: string) {
@@ -123,14 +123,6 @@ export function Sessions() {
           </Button>
         }
         emptyLabel="No active sessions"
-      />
-
-      <Toast
-        open={errorToastTitle !== null}
-        onOpenChange={(open) => !open && setErrorToastTitle(null)}
-        variant="warn"
-        title={errorToastTitle ?? ''}
-        description="Something went wrong. Please try again."
       />
     </div>
   )

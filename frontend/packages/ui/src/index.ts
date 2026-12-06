@@ -51,7 +51,13 @@ export {
 export { Calendar, type CalendarProps, type DateRange } from './components/Calendar/Calendar'
 export { PasswordField, type PasswordFieldProps, type PasswordRule } from './components/PasswordField/PasswordField'
 export { TextArea, type TextAreaProps } from './components/TextArea/TextArea'
-export { Toast, ToastProvider, type ToastProps, type ToastProviderProps, type ToastVariant } from './components/Toast/Toast'
+export {
+  ToastProvider,
+  useToast,
+  type ToastProviderProps,
+  type ToastVariant,
+  type ToastContextValue,
+} from './components/Toast/Toast'
 export {
   NotificationPanel,
   type NotificationPanelProps,

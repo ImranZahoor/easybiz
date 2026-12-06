@@ -12,7 +12,7 @@ import {
   PageHeader,
   Select,
   SidePanel,
-  Toast,
+  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
 import { ApiError, type InviteOut, type UserOut } from '@easybiz/api-client'
@@ -31,11 +31,6 @@ import {
 
 const ALL_ROLES_VALUE = ''
 
-interface ErrorToastState {
-  title: string
-  description?: string
-}
-
 /**
  * Tenant Users: list (email + role chips, filterable by email search and a Role select), a
  * right SidePanel to edit a user's roles, their `approval_limit` ABAC attribute (gated on
@@ -44,6 +39,7 @@ interface ErrorToastState {
  */
 export function Users() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { hasPermission } = useAuth()
   const { data: usersData, isLoading, refetch } = useUsers()
   const { data: rolesData } = useRoles()
@@ -70,7 +66,6 @@ export function Users() {
   const [loadedApprovalLimit, setLoadedApprovalLimit] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
 
   const [addOpen, setAddOpen] = useState(false)
   const [addEmail, setAddEmail] = useState('')
@@ -114,7 +109,7 @@ export function Users() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setErrorToast({ title, description })
+    toast.error(title, description)
   }
 
   function openPanel(user: UserOut) {
@@ -205,10 +200,7 @@ export function Users() {
           navigate('/login')
           return
         }
-        setErrorToast({
-          title: 'User invited, but the approval limit couldn’t be set',
-          description: 'Open the user to set it again.',
-        })
+        toast.warning('User invited, but the approval limit couldn’t be set', 'Open the user to set it again.')
       }
     }
   }
@@ -472,14 +464,6 @@ export function Users() {
           </div>
         )}
       </SidePanel>
-
-      <Toast
-        open={errorToast !== null}
-        onOpenChange={(open) => !open && setErrorToast(null)}
-        variant="warn"
-        title={errorToast?.title ?? ''}
-        description={errorToast?.description}
-      />
     </div>
   )
 }

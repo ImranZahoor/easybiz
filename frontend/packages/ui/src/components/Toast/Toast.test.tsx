@@ -1,33 +1,85 @@
 import '@testing-library/jest-dom/vitest'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Toast, ToastProvider } from './Toast'
+import { ToastProvider, useToast } from './Toast'
+
+/** Exercises the four variants via buttons so tests can trigger them through the public API. */
+function Harness() {
+  const toast = useToast()
+  return (
+    <div>
+      <button onClick={() => toast.success('Saved', 'All good')}>fire-success</button>
+      <button onClick={() => toast.info('Heads up')}>fire-info</button>
+      <button onClick={() => toast.warning('Careful')}>fire-warning</button>
+      <button onClick={() => toast.error('Failed', 'Try again')}>fire-error</button>
+    </div>
+  )
+}
 
 afterEach(() => {
   cleanup()
 })
 
-describe('Toast', () => {
-  it('renders the title/description and closes when its close button is clicked', async () => {
-    const onOpenChange = vi.fn()
+describe('ToastProvider / useToast', () => {
+  it('renders a success toast with title, description, and success styling', async () => {
+    const user = userEvent.setup()
     render(
       <ToastProvider>
-        <Toast open onOpenChange={onOpenChange} title="Key created" description="Copy it now — it won't be shown again." />
+        <Harness />
       </ToastProvider>,
     )
-    expect(screen.getByText('Key created')).toBeInTheDocument()
-    expect(screen.getByText("Copy it now — it won't be shown again.")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /close/i }))
-    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await user.click(screen.getByText('fire-success'))
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+    expect(screen.getByText('All good')).toBeInTheDocument()
+    expect(screen.getByText('Saved').closest('li')).toHaveClass('border-success')
   })
 
-  it('does not render when closed', () => {
+  it('renders an error toast with error styling', async () => {
+    const user = userEvent.setup()
     render(
       <ToastProvider>
-        <Toast open={false} onOpenChange={vi.fn()} title="Key created" />
+        <Harness />
       </ToastProvider>,
     )
-    expect(screen.queryByText('Key created')).not.toBeInTheDocument()
+    await user.click(screen.getByText('fire-error'))
+    expect(screen.getByText('Failed')).toBeInTheDocument()
+    expect(screen.getByText('Failed').closest('li')).toHaveClass('border-error')
+  })
+
+  it('stacks multiple toasts', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToastProvider>
+        <Harness />
+      </ToastProvider>,
+    )
+    await user.click(screen.getByText('fire-success'))
+    await user.click(screen.getByText('fire-info'))
+    await user.click(screen.getByText('fire-warning'))
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+    expect(screen.getByText('Heads up')).toBeInTheDocument()
+    expect(screen.getByText('Careful')).toBeInTheDocument()
+  })
+
+  it('removes a toast from the stack when its close button is clicked', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToastProvider>
+        <Harness />
+      </ToastProvider>,
+    )
+    await user.click(screen.getByText('fire-success'))
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /close/i }))
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+  })
+
+  it('throws when useToast is used outside a ToastProvider', () => {
+    function Bare() {
+      useToast()
+      return null
+    }
+    expect(() => render(<Bare />)).toThrow(/useToast must be used within a ToastProvider/)
   })
 })

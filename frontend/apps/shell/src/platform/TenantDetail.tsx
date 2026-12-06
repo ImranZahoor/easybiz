@@ -12,7 +12,7 @@ import {
   SidePanel,
   Spinner,
   StatusChip,
-  Toast,
+  useToast,
 } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import {
@@ -39,15 +39,11 @@ const MODULE_STATUS_BADGE_CLASS: Record<string, string> = {
   available: '',
 }
 
-interface ErrorToastState {
-  title: string
-  description?: string
-}
-
 /** Tenant detail: header, Domains/Modules sections, and typed-confirm remove-data + delete-tenant flows. */
 export function TenantDetail() {
   const { slug = '' } = useParams<{ slug: string }>()
   const navigate = useNavigate()
+  const toast = useToast()
   const { data: tenant, isLoading, refetch } = useTenant(slug)
   const renameTenant = useRenameTenant()
   const suspendTenant = useSuspendTenant()
@@ -76,8 +72,6 @@ export function TenantDetail() {
   const [removeDataTarget, setRemoveDataTarget] = useState<string | null>(null)
   const [removeDataConfirmValue, setRemoveDataConfirmValue] = useState('')
 
-  const [errorToast, setErrorToast] = useState<ErrorToastState | null>(null)
-
   if (isLoading || !tenant) {
     return (
       <div className="flex items-center justify-center p-12">
@@ -96,7 +90,7 @@ export function TenantDetail() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setErrorToast({ title, description })
+    toast.error(title, description)
   }
 
   function openRename() {
@@ -448,14 +442,6 @@ export function TenantDetail() {
           </Field>
         </div>
       </SidePanel>
-
-      <Toast
-        open={errorToast !== null}
-        onOpenChange={(open) => !open && setErrorToast(null)}
-        variant="warn"
-        title={errorToast?.title ?? ''}
-        description={errorToast?.description}
-      />
     </div>
   )
 }

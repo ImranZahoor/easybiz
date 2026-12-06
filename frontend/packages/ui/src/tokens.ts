@@ -34,6 +34,14 @@ export const color = {
   warnInk: 'var(--color-warn-ink)',
   warnDeep: 'var(--color-warn-deep)',
   warnTint: 'var(--color-warn-tint)',
+
+  success: 'var(--color-success)',
+  successInk: 'var(--color-success-ink)',
+  successTint: 'var(--color-success-tint)',
+
+  error: 'var(--color-error)',
+  errorInk: 'var(--color-error-ink)',
+  errorTint: 'var(--color-error-tint)',
 } as const
 
 export const font = {

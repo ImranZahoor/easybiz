@@ -13,7 +13,7 @@ import {
   Select,
   SidePanel,
   StatusChip,
-  Toast,
+  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
 import { ApiError, type ApiKeyCreatedOut, type ApiKeyOut } from '@easybiz/api-client'
@@ -28,11 +28,6 @@ import {
   useRevokeApiKey,
 } from './apiKeyAdmin'
 
-interface ToastState {
-  title: string
-  description?: string
-}
-
 const SCOPE_OPTIONS = [
   { value: 'read', label: 'Read' },
   { value: 'write', label: 'Read/Write' },
@@ -45,6 +40,7 @@ const SCOPE_OPTIONS = [
  */
 export function ApiKeys() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { hasPermission } = useAuth()
   const canPickPermissions = hasPermission('core.role.read')
   const { data, isLoading } = useApiKeys()
@@ -54,7 +50,6 @@ export function ApiKeys() {
   const catalog = usePermissionCatalog(canPickPermissions)
 
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyOut | null>(null)
-  const [toast, setToast] = useState<ToastState | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [name, setName] = useState('')
   const [scope, setScope] = useState('read')
@@ -83,7 +78,7 @@ export function ApiKeys() {
       return
     }
     const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    setToast({ title, description })
+    toast.error(title, description)
   }
 
   async function confirmRevoke() {
@@ -300,14 +295,6 @@ export function ApiKeys() {
           Applications or agents using this key will stop working immediately.
         </Alert>
       </SidePanel>
-
-      <Toast
-        open={toast !== null}
-        onOpenChange={(open) => !open && setToast(null)}
-        variant="warn"
-        title={toast?.title ?? ''}
-        description={toast?.description}
-      />
     </div>
   )
 }
