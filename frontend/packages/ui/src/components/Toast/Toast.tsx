@@ -136,7 +136,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
             </RadixToast.Close>
           </RadixToast.Root>
         ))}
-        <RadixToast.Viewport className="fixed top-4 right-4 z-50 flex w-80 flex-col gap-2 outline-none" />
+        <RadixToast.Viewport className="fixed right-4 top-[calc(var(--size-control-lg)+0.75rem)] z-50 flex w-80 flex-col gap-2 outline-none" />
       </RadixToast.Provider>
     </ToastContext.Provider>
   )
