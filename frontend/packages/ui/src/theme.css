@@ -55,6 +55,16 @@
   --color-warn-deep: #6e2e08;
   --color-warn-tint: #ffe9dc;
 
+  /* Success (green) */
+  --color-success: #1a7f4b;
+  --color-success-ink: #13643b;
+  --color-success-tint: #e3f3ea;
+
+  /* Error (red) */
+  --color-error: #c0362c;
+  --color-error-ink: #961f17;
+  --color-error-tint: #fbe7e5;
+
   /* Fonts */
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
@@ -132,6 +142,14 @@
     --color-warn-ink: #f5a678;
     --color-warn-deep: #f8c4a4;
     --color-warn-tint: #40240f;
+
+    --color-success: #4ec08a;
+    --color-success-ink: #86d9b0;
+    --color-success-tint: #10271c;
+
+    --color-error: #f28b82;
+    --color-error-ink: #f6b3ac;
+    --color-error-tint: #3a1714;
   }
 }
 
@@ -166,6 +184,14 @@
   --color-warn-ink: #8a3a0b;
   --color-warn-deep: #6e2e08;
   --color-warn-tint: #ffe9dc;
+
+  --color-success: #1a7f4b;
+  --color-success-ink: #13643b;
+  --color-success-tint: #e3f3ea;
+
+  --color-error: #c0362c;
+  --color-error-ink: #961f17;
+  --color-error-tint: #fbe7e5;
 }
 
 :root[data-theme='dark'] {
@@ -195,6 +221,14 @@
   --color-warn-ink: #f5a678;
   --color-warn-deep: #f8c4a4;
   --color-warn-tint: #40240f;
+
+  --color-success: #4ec08a;
+  --color-success-ink: #86d9b0;
+  --color-success-tint: #10271c;
+
+  --color-error: #f28b82;
+  --color-error-ink: #f6b3ac;
+  --color-error-tint: #3a1714;
 }
 
 /* Minimal base reset */
