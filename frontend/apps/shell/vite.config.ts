@@ -8,14 +8,16 @@ export default defineConfig({
   // `text-ink`, etc. utility classes used throughout the showcase would be inert class names.
   plugins: [react(), tailwindcss()],
   server: {
-    // Proxy `/api` to the tenant backend in dev, preserving the `acme.localhost` Host header
+    // Proxy API calls to the backend in dev, preserving the `acme.localhost` Host header
     // (changeOrigin: false) — the backend resolves the tenant from Host, and the refresh
     // cookie + same-origin Origin check both depend on it matching what issued them.
-    // `/api/platform` is declared first since object key insertion order is Vite's proxy
-    // match order, and the platform host must win over the broader `/api` rule below.
+    // The keys are RegExps (leading `^`) that REQUIRE the trailing slash so only real API
+    // paths match — a bare-prefix `/api` would also swallow SPA routes like `/apikeys` on a
+    // hard refresh and proxy them to Django (404). `^/api/platform` is first so the platform
+    // host wins over the broader `^/api/` rule (object key order is Vite's proxy match order).
     proxy: {
-      '/api/platform': { target: 'http://localhost:8000', changeOrigin: false },
-      '/api': { target: 'http://acme.localhost:8000', changeOrigin: false },
+      '^/api/platform/': { target: 'http://localhost:8000', changeOrigin: false },
+      '^/api/': { target: 'http://acme.localhost:8000', changeOrigin: false },
     },
     host: true,
   },
