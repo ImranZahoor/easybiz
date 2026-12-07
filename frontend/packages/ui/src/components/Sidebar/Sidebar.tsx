@@ -97,7 +97,7 @@ export function Sidebar({
       <div className="flex w-full flex-1 flex-col gap-4 overflow-y-auto">
         {groups.map((group) => (
           <div key={group.label} className="flex w-full flex-col gap-1">
-            {!collapsed && (
+            {!collapsed && group.label && (
               <p className="px-2 pb-1 text-label font-bold uppercase text-muted">{group.label}</p>
             )}
             <ul className="flex w-full flex-col gap-0.5">

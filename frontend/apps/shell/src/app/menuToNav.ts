@@ -19,6 +19,8 @@ import {
 
 export const TIMESHEETS_GROUP_LABEL = 'TIMESHEETS'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
+// Home sits above the labelled sections as a standalone item — an empty label renders no heading.
+export const HOME_GROUP_LABEL = ''
 
 interface NavMeta {
   icon: () => SidebarItem['icon']
@@ -69,6 +71,7 @@ function metaFor(item: MenuItemOut): NavMeta {
  * everything else (`core.*` and any other module) goes under COMPANY.
  */
 function groupLabelFor(item: MenuItemOut): string {
+  if (item.route === '/') return HOME_GROUP_LABEL
   return item.module.startsWith('timesheets') ? TIMESHEETS_GROUP_LABEL : COMPANY_GROUP_LABEL
 }
 
@@ -110,7 +113,7 @@ export function menuToNav(
     buckets.set(label, bucket)
   })
 
-  const order = [TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL]
+  const order = [HOME_GROUP_LABEL, TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL]
   const labels = [...buckets.keys()].sort((a, b) => {
     const ai = order.indexOf(a)
     const bi = order.indexOf(b)

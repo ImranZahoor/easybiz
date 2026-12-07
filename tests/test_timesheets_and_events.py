@@ -131,8 +131,8 @@ def test_menu_follows_permissions(synced, provision):
 
     author_labels = {i["label"] for i in _me(author, "tsmenu")["menu"]}
     approver_labels = {i["label"] for i in _me(approver, "tsmenu")["menu"]}
-    # The author logs own time (no approve/manage) → only "My time".
-    assert author_labels == {"My time"}
+    # The author logs own time (no approve/manage) → Home (always present) + "My time".
+    assert author_labels == {"Home", "My time"}
     # The approver adds project management + review → the Review queue and Projects appear.
     assert {"My time", "Review queue", "Projects"} <= approver_labels
     assert "Review queue" not in author_labels
@@ -151,12 +151,16 @@ def test_core_menu_item_gated_by_permission(synced, provision):
     with_menu = _me(with_perm, "tscoremenu")["menu"]
     without_menu = _me(without_perm, "tscoremenu")["menu"]
 
-    # the core item is present and precedes the module's own menu items
-    assert with_menu[0] == users_item
-    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # Home is always first; the gated core item follows and precedes the module items
+    assert with_menu[0] == {"module": "core", "label": "Home", "route": "/"}
+    assert with_menu[1] == users_item
+    assert [i["module"] for i in with_menu[2:]] == ["timesheets"]
     # without the permission, the core item is absent but the module item remains
     assert users_item not in without_menu
-    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+    assert without_menu == [
+        {"module": "core", "label": "Home", "route": "/"},
+        {"module": "timesheets", "label": "My time", "route": "/timesheets"},
+    ]
 
 
 def test_core_roles_menu_item_gated_by_permission(synced, provision):
@@ -172,12 +176,16 @@ def test_core_roles_menu_item_gated_by_permission(synced, provision):
     with_menu = _me(with_perm, "tscoreroles")["menu"]
     without_menu = _me(without_perm, "tscoreroles")["menu"]
 
-    # the core item is present and precedes the module's own menu items
-    assert with_menu[0] == roles_item
-    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # Home is always first; the gated core item follows and precedes the module items
+    assert with_menu[0] == {"module": "core", "label": "Home", "route": "/"}
+    assert with_menu[1] == roles_item
+    assert [i["module"] for i in with_menu[2:]] == ["timesheets"]
     # without the permission, the core item is absent but the module item remains
     assert roles_item not in without_menu
-    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+    assert without_menu == [
+        {"module": "core", "label": "Home", "route": "/"},
+        {"module": "timesheets", "label": "My time", "route": "/timesheets"},
+    ]
 
 
 def test_core_policies_menu_item_gated_by_permission(synced, provision):
@@ -193,12 +201,16 @@ def test_core_policies_menu_item_gated_by_permission(synced, provision):
     with_menu = _me(with_perm, "tscorepolicy")["menu"]
     without_menu = _me(without_perm, "tscorepolicy")["menu"]
 
-    # the core item is present and precedes the module's own menu items
-    assert with_menu[0] == policies_item
-    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # Home is always first; the gated core item follows and precedes the module items
+    assert with_menu[0] == {"module": "core", "label": "Home", "route": "/"}
+    assert with_menu[1] == policies_item
+    assert [i["module"] for i in with_menu[2:]] == ["timesheets"]
     # without the permission, the core item is absent but the module item remains
     assert policies_item not in without_menu
-    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+    assert without_menu == [
+        {"module": "core", "label": "Home", "route": "/"},
+        {"module": "timesheets", "label": "My time", "route": "/timesheets"},
+    ]
 
 
 def test_core_apikeys_menu_item_gated_by_permission(synced, provision):
@@ -214,12 +226,16 @@ def test_core_apikeys_menu_item_gated_by_permission(synced, provision):
     with_menu = _me(with_perm, "tscoreapikey")["menu"]
     without_menu = _me(without_perm, "tscoreapikey")["menu"]
 
-    # the core item is present and precedes the module's own menu items
-    assert with_menu[0] == apikeys_item
-    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # Home is always first; the gated core item follows and precedes the module items
+    assert with_menu[0] == {"module": "core", "label": "Home", "route": "/"}
+    assert with_menu[1] == apikeys_item
+    assert [i["module"] for i in with_menu[2:]] == ["timesheets"]
     # without the permission, the core item is absent but the module item remains
     assert apikeys_item not in without_menu
-    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+    assert without_menu == [
+        {"module": "core", "label": "Home", "route": "/"},
+        {"module": "timesheets", "label": "My time", "route": "/timesheets"},
+    ]
 
 
 def test_core_auditlog_menu_item_gated_by_permission(synced, provision):
@@ -235,9 +251,13 @@ def test_core_auditlog_menu_item_gated_by_permission(synced, provision):
     with_menu = _me(with_perm, "tscoreaudit")["menu"]
     without_menu = _me(without_perm, "tscoreaudit")["menu"]
 
-    # the core item is present and precedes the module's own menu items
-    assert with_menu[0] == audit_item
-    assert [i["module"] for i in with_menu[1:]] == ["timesheets"]
+    # Home is always first; the gated core item follows and precedes the module items
+    assert with_menu[0] == {"module": "core", "label": "Home", "route": "/"}
+    assert with_menu[1] == audit_item
+    assert [i["module"] for i in with_menu[2:]] == ["timesheets"]
     # without the permission, the core item is absent but the module item remains
     assert audit_item not in without_menu
-    assert without_menu == [{"module": "timesheets", "label": "My time", "route": "/timesheets"}]
+    assert without_menu == [
+        {"module": "core", "label": "Home", "route": "/"},
+        {"module": "timesheets", "label": "My time", "route": "/timesheets"},
+    ]

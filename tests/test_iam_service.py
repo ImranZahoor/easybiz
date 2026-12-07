@@ -31,10 +31,13 @@ def test_menu_for_filters_by_permission(synced, db_tenant):
 
     lifecycle.enable_module(db_tenant, "demo")  # demo manifest menu is empty
     with tenant_context(db_tenant):
-        # no permissions at all -> neither the core item nor any module item
-        assert iam.menu_for(db_tenant, set()) == []
-        # "*" grants the core item, but the demo manifest's menu is still empty
+        # no permissions at all -> only Home (ungated), no gated core item, no module item
+        assert iam.menu_for(db_tenant, set()) == [
+            {"module": "core", "label": "Home", "route": "/"},
+        ]
+        # "*" grants the gated core items too; Home stays first; the demo manifest's menu is still empty
         assert iam.menu_for(db_tenant, {"*"}) == [
+            {"module": "core", "label": "Home", "route": "/"},
             {"module": "core", "label": "Users", "route": "/users"},
             {"module": "core", "label": "Roles", "route": "/roles"},
             {"module": "core", "label": "Policies", "route": "/policies"},
