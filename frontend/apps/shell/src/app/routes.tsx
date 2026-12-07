@@ -1,11 +1,11 @@
-import { type RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { NotFound } from './errorPages/NotFound'
 import { RequireAuth } from '../auth/RequireAuth'
 import { Modules } from '../routes/admin/Modules'
-import { Sessions } from '../routes/admin/Sessions'
 import { AcceptInvite } from '../routes/AcceptInvite'
+import { Account } from '../routes/account/Account'
 import { DesignSystem } from '../routes/DesignSystem'
 import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
@@ -38,7 +38,11 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
-  { path: 'sessions', element: <Sessions />, errorElement: <ErrorBoundary /> },
+  { path: 'account', element: <Account />, errorElement: <ErrorBoundary /> },
+  { path: 'account/sessions', element: <Account />, errorElement: <ErrorBoundary /> },
+  { path: 'account/notifications', element: <Account />, errorElement: <ErrorBoundary /> },
+  // Sessions moved under Account (Task 6) — the old standalone page just redirects.
+  { path: 'sessions', element: <Navigate to="/account/sessions" replace />, errorElement: <ErrorBoundary /> },
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
   // inside the shell rather than white-screening via the router's default error element.
   { path: '*', element: <NotFound />, errorElement: <ErrorBoundary /> },

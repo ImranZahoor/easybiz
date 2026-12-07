@@ -95,6 +95,11 @@ export function AppLayout() {
     }
   }, [userMenuOpen])
 
+  function handleAccount() {
+    setUserMenuOpen(false)
+    navigate('/account')
+  }
+
   async function handleLogout() {
     setUserMenuOpen(false)
     await logout()
@@ -129,7 +134,15 @@ export function AppLayout() {
             >
               <p className="truncate text-small text-muted">Signed in as</p>
               <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
-              <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={handleLogout}>
+              <button
+                type="button"
+                role="menuitem"
+                className="mt-3 w-full rounded-md px-2 py-1.5 text-left text-body text-ink hover:bg-canvas"
+                onClick={handleAccount}
+              >
+                Account
+              </button>
+              <Button variant="secondary" size="sm" className="mt-1 w-full" onClick={handleLogout}>
                 Logout
               </Button>
             </div>

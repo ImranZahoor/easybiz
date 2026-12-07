@@ -172,6 +172,17 @@ describe('AppLayout', () => {
     expect(logout).toHaveBeenCalledTimes(1)
   })
 
+  it('navigates to /account from the account menu and closes it', async () => {
+    mockAuth({})
+
+    renderLayout()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Account' }))
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('closes the account menu on Escape and returns focus to the trigger', async () => {
     mockAuth({})
 

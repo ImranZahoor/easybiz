@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { type MeOut, type PermissionGroupOut } from '@easybiz/api-client'
 import { ToastProvider, useTheme } from '@easybiz/ui'
 import { useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
@@ -73,9 +74,11 @@ afterEach(() => {
 describe('Account', () => {
   it('renders the header (name + email) and the Profile tab by default', () => {
     render(
-      <ToastProvider>
-        <Account />
-      </ToastProvider>,
+      <MemoryRouter initialEntries={['/account']}>
+        <ToastProvider>
+          <Account />
+        </ToastProvider>
+      </MemoryRouter>,
     )
     expect(screen.getByRole('heading', { name: 'Sam Rivera' })).toBeInTheDocument()
     expect(screen.getAllByText('sam@acme.test').length).toBeGreaterThan(0)

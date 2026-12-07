@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { MemoryRouter, Outlet, useRoutes, type RouteObject } from 'react-router-dom'
 import { appChildRoutes } from './routes'
 
 // Route-resolution test: the screens are mocked to markers so this asserts which
@@ -14,16 +14,26 @@ vi.mock('../routes/timesheets/Projects', () => ({ Projects: () => <div>PROJECTS<
 vi.mock('../routes/admin/Modules', () => ({ Modules: () => <div>MODULES</div> }))
 vi.mock('../routes/users/Users', () => ({ Users: () => <div>USERS</div> }))
 vi.mock('../routes/roles/Roles', () => ({ Roles: () => <div>ROLES</div> }))
-vi.mock('../routes/admin/Sessions', () => ({ Sessions: () => <div>SESSIONS</div> }))
+vi.mock('../routes/account/Account', () => ({ Account: () => <div>ACCOUNT</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
 
+// `useRoutes` renders the route tree inside the ambient router context without spinning
+// up a data router — `createMemoryRouter`/`RouterProvider` chokes on the `<Navigate>`
+// in the /sessions redirect in this test environment (same reason the platform route
+// tests and the tenant RequireAuth/ErrorBoundary tests use plain MemoryRouter).
+const wrapped: RouteObject[] = [{ path: '/', element: <Outlet />, children: appChildRoutes }]
+
+function RouteTree() {
+  return useRoutes(wrapped)
+}
+
 function renderAt(path: string) {
-  const router = createMemoryRouter(
-    [{ path: '/', element: <Outlet />, children: appChildRoutes }],
-    { initialEntries: [path] },
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <RouteTree />
+    </MemoryRouter>,
   )
-  return render(<RouterProvider router={router} />)
 }
 
 afterEach(cleanup)
@@ -57,6 +67,22 @@ describe('appChildRoutes', () => {
   it('resolves /roles to Roles', () => {
     renderAt('/roles')
     expect(screen.getByText('ROLES')).toBeInTheDocument()
+  })
+
+  it('resolves /account to the Account screen', () => {
+    renderAt('/account')
+    expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
+  })
+
+  it('resolves /account/notifications to the Account screen', () => {
+    renderAt('/account/notifications')
+    expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
+  })
+
+  it('redirects the old /sessions path to /account/sessions', async () => {
+    renderAt('/sessions')
+    // <Navigate> resolves asynchronously in the data router — await the redirected screen.
+    expect(await screen.findByText('ACCOUNT')).toBeInTheDocument()
   })
 
   it('renders NotFound for an unmatched path instead of white-screening', () => {
