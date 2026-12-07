@@ -92,6 +92,27 @@ def test_visibility_own_vs_all(synced, provision):
     assert len(_get(f"/api/timesheets/entries?user_id={ub.id}", tok_a, slug="tse3").json()) == 1
 
 
+def test_date_range_filter(synced, provision):
+    tenant, owner = _setup(provision, "tse5")
+    pid = _project(owner, "tse5")
+    _, tok = _add_user(tenant, "a@tse5.test", ["timesheet_user"])
+    for work_date in ("2026-10-05", "2026-10-12", "2026-10-19"):
+        _post(
+            "/api/timesheets/entries",
+            tok,
+            {"project_id": pid, "work_date": work_date, "hours": "8.0"},
+            slug="tse5",
+        )
+
+    in_range = _get(
+        "/api/timesheets/entries?from=2026-10-12&to=2026-10-18", tok, slug="tse5"
+    ).json()
+    assert [e["work_date"] for e in in_range] == ["2026-10-12"]
+
+    unranged = _get("/api/timesheets/entries", tok, slug="tse5").json()
+    assert len(unranged) == 3
+
+
 def test_submit_rules(synced, provision):
     tenant, owner = _setup(provision, "tse4")
     pid = _project(owner, "tse4")

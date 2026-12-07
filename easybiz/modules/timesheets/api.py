@@ -1,8 +1,8 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from django.utils import timezone
-from ninja import Router
+from ninja import Query, Router
 from ninja.responses import Status
 
 from easybiz.core.api.security import authenticated, perm
@@ -50,9 +50,20 @@ def create_entry(request, data: EntryIn):
 
 
 @router.get("/entries", auth=perm("timesheets.entry.read"), response=list[EntryOut])
-def list_entries(request, status: str | None = None, user_id: UUID | None = None):
-    """Own entries for a plain reader; all entries (optionally filtered by user) for an approver."""
-    return queries.entries_for(request.auth.id, _can_approve(request), status, user_id)
+def list_entries(
+    request,
+    status: str | None = None,
+    user_id: UUID | None = None,
+    from_date: date | None = Query(None, alias="from"),
+    to_date: date | None = Query(None, alias="to"),
+):
+    """Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+
+    `from`/`to` restrict results to `work_date` in that inclusive range.
+    """
+    return queries.entries_for(
+        request.auth.id, _can_approve(request), status, user_id, from_date, to_date
+    )
 
 
 @router.post("/entries/{entry_id}/submit", auth=perm("timesheets.entry.create"), response=EntryOut)
