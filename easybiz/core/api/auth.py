@@ -157,9 +157,13 @@ def me(request):
     """The caller's identity, effective permissions, and menu."""
     user = request.auth
     perms = iam.permissions_for(user.id)
+    approval_limit = iam.subject_attrs(user.id).get("approval_limit")
     return MeOut(
         id=str(user.id),
         email=user.email,
+        name=user.name,
+        roles=iam.user_role_names(user.id),
+        approval_limit=float(approval_limit) if approval_limit is not None else None,
         permissions=sorted(perms),
         menu=iam.menu_for(request.tenant, perms),
     )

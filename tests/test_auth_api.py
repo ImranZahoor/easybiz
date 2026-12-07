@@ -1,7 +1,11 @@
 from datetime import timedelta
 
 from django.test import Client
+from django_tenants.utils import tenant_context
 
+from easybiz.core.api.security import encode_tenant_token
+from easybiz.core.iam import service as iam
+from easybiz.core.users import service as users
 from easybiz.core.users.invites import mint_invite
 from easybiz.core.users.models import Membership, User
 
@@ -44,6 +48,42 @@ def test_login_and_me(synced, provision):
     body = me.json()
     assert body["email"] == "owner@acme.test"
     assert "*" in body["permissions"]  # owner role
+
+
+def test_me_includes_name_roles_and_approval_limit(synced, provision):
+    tenant = provision(slug="profme", modules=())
+    with tenant_context(tenant):
+        iam.create_role(tenant, "auditor", ["core.audit.read"], "")
+        iam.create_role(tenant, "biller", ["core.user.read"], "")
+        user = users.create_user(
+            "staff@profme.test", tenant, password="change-me-now", name="Staff Member"
+        )
+        iam.set_user_roles(user.id, ["biller", "auditor"])
+        iam.set_user_attribute(user.id, "approval_limit", 8, actor_id=None)
+        token = encode_tenant_token(user.id, tenant.schema_name)
+    me = Client().get(
+        "/api/auth/me", HTTP_HOST="profme.localhost", HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+    assert me.status_code == 200
+    body = me.json()
+    assert body["name"] == "Staff Member"
+    assert body["roles"] == ["auditor", "biller"]
+    assert body["approval_limit"] == 8.0
+
+
+def test_me_defaults_for_unnamed_user_with_no_roles_or_attributes(synced, provision):
+    tenant = provision(slug="profme2", modules=())
+    with tenant_context(tenant):
+        user = users.create_user("plain@profme2.test", tenant, password="change-me-now")
+        token = encode_tenant_token(user.id, tenant.schema_name)
+    me = Client().get(
+        "/api/auth/me", HTTP_HOST="profme2.localhost", HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+    assert me.status_code == 200
+    body = me.json()
+    assert body["name"] == ""
+    assert body["roles"] == []
+    assert body["approval_limit"] is None
 
 
 def test_uniform_login_failure(synced, provision):

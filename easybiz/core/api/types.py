@@ -39,6 +39,9 @@ class MenuItemOut(Schema):
 class MeOut(Schema):
     id: str
     email: str
+    name: str
+    roles: list[str]
+    approval_limit: float | None
     permissions: list[str]
     menu: list[MenuItemOut]
 
