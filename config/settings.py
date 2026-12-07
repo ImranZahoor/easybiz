@@ -120,6 +120,7 @@ EASYBIZ_PLATFORM_LOGIN_RATE = os.environ.get("EASYBIZ_PLATFORM_LOGIN_RATE", "10/
 # Host operators log into (the platform app, not a tenant domain); carries their invite links.
 EASYBIZ_PLATFORM_HOST = os.environ.get("EASYBIZ_PLATFORM_HOST", "app.easybiz.com")
 EASYBIZ_ACCEPT_INVITE_RATE = os.environ.get("EASYBIZ_ACCEPT_INVITE_RATE", "10/m")
+EASYBIZ_CHANGE_PASSWORD_RATE = os.environ.get("EASYBIZ_CHANGE_PASSWORD_RATE", "5/m")
 EASYBIZ_EVENT_MAX_ATTEMPTS = 5
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -16,6 +16,11 @@ class AcceptInviteIn(Schema):
     password: str
 
 
+class ChangePasswordIn(Schema):
+    current_password: str
+    new_password: str
+
+
 class TokenOut(Schema):
     access_token: str
     token_type: str = "bearer"
@@ -39,6 +44,9 @@ class MenuItemOut(Schema):
 class MeOut(Schema):
     id: str
     email: str
+    name: str
+    roles: list[str]
+    approval_limit: float | None
     permissions: list[str]
     menu: list[MenuItemOut]
 

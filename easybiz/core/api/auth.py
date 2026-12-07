@@ -4,13 +4,22 @@ import uuid
 from urllib.parse import urlparse
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from ninja import Router
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from easybiz.core.api.security import authenticated, encode_tenant_token
-from easybiz.core.api.types import AcceptInviteIn, LoginIn, MeOut, SessionOut, TokenOut
+from easybiz.core.api.types import (
+    AcceptInviteIn,
+    ChangePasswordIn,
+    LoginIn,
+    MeOut,
+    SessionOut,
+    TokenOut,
+)
+from easybiz.core.audit import service as audit
 from easybiz.core.iam import service as iam
 from easybiz.core.users import invites, refresh
 from easybiz.core.users import service as users
@@ -123,6 +132,37 @@ def logout_all(request, response: HttpResponse):
     return HttpResponse(status=204)
 
 
+@router.post(
+    "/change-password",
+    auth=authenticated,
+    throttle=[AuthRateThrottle(settings.EASYBIZ_CHANGE_PASSWORD_RATE)],
+)
+def change_password(request, data: ChangePasswordIn):
+    """Change the caller's own password and revoke every other session (this one survives)."""
+    _require_same_origin(request)
+    user = request.auth
+    if not user.check_password(data.current_password):
+        raise HttpError(400, "current password is incorrect")
+    if data.new_password == data.current_password:
+        raise HttpError(422, "new password must differ from the current password")
+    if len(data.new_password) < invites.MIN_PASSWORD_LEN:
+        raise HttpError(
+            422, f"a password of at least {invites.MIN_PASSWORD_LEN} characters is required"
+        )
+    raw = request.COOKIES.get(COOKIE_NAME)
+    # No refresh cookie (pure access-token client) → current is None → every family is revoked,
+    # the fail-safe direction (revoke all, not none).
+    current = refresh.family_of(raw) if raw else None
+    with transaction.atomic():
+        user.set_password(data.new_password)
+        user.save(update_fields=["password"])
+        for row in refresh.active_sessions(user):
+            if row.family != current:
+                refresh.revoke_family_for_user(user, row.family)
+        audit.record(user.id, "auth.password_changed", entity="user", entity_id=str(user.id))
+    return HttpResponse(status=204)
+
+
 @router.get("/sessions", auth=authenticated, response=list[SessionOut])
 def sessions(request):
     """The caller's active sessions (one per refresh family), newest first."""
@@ -152,6 +192,14 @@ def delete_session(request, family: str):
     return HttpResponse(status=204)
 
 
+def _as_float(value) -> float | None:
+    """A JSON attribute as float; None when unset or non-numeric — a malformed stored value can't 500 /me."""
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 @router.get("/me", auth=authenticated, response=MeOut)
 def me(request):
     """The caller's identity, effective permissions, and menu."""
@@ -160,6 +208,9 @@ def me(request):
     return MeOut(
         id=str(user.id),
         email=user.email,
+        name=user.name,
+        roles=iam.user_role_names(user.id),
+        approval_limit=_as_float(iam.subject_attrs(user.id).get("approval_limit")),
         permissions=sorted(perms),
         menu=iam.menu_for(request.tenant, perms),
     )
