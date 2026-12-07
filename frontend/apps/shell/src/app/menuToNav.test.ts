@@ -1,8 +1,34 @@
 import { describe, it, expect } from 'vitest'
 import type { MenuItemOut } from '@easybiz/api-client'
-import { menuShortcuts, menuToNav, TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL } from './menuToNav'
+import {
+  menuShortcuts,
+  menuToNav,
+  TIMESHEETS_GROUP_LABEL,
+  COMPANY_GROUP_LABEL,
+  HOME_GROUP_LABEL,
+} from './menuToNav'
 
 describe('menuToNav', () => {
+  it('places the Home (/) item in a headingless group before the labelled sections', () => {
+    const menu: MenuItemOut[] = [
+      { module: 'core', label: 'Users', route: '/users' },
+      { module: 'timesheets', label: 'My time', route: '/timesheets' },
+      { module: 'core', label: 'Home', route: '/' },
+    ]
+
+    const groups = menuToNav(menu)
+
+    expect(groups.map((g) => g.label)).toEqual([
+      HOME_GROUP_LABEL,
+      TIMESHEETS_GROUP_LABEL,
+      COMPANY_GROUP_LABEL,
+    ])
+    const home = groups.find((g) => g.label === HOME_GROUP_LABEL)!
+    expect(home.label).toBe('')
+    expect(home.items.map((i) => i.key)).toEqual(['/'])
+  })
+
+
   it('groups timesheets.* items under TIMESHEETS and core/other items under COMPANY', () => {
     const menu: MenuItemOut[] = [
       { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },

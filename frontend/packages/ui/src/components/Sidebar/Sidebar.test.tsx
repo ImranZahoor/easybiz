@@ -19,6 +19,20 @@ const groups: SidebarGroup[] = [
 ]
 
 describe('Sidebar', () => {
+  it('renders a group with an empty label as a standalone item with no heading', () => {
+    render(
+      <Sidebar
+        groups={[{ label: '', items: [{ key: '/', label: 'Dashboard' }] }, ...groups]}
+        activeKey="/"
+      />,
+    )
+    // The item renders...
+    expect(screen.getByRole('button', { name: 'Dashboard' })).toBeInTheDocument()
+    // ...but no empty uppercase heading paragraph is emitted for the blank label.
+    const headings = document.querySelectorAll('p.uppercase')
+    expect(Array.from(headings).map((h) => h.textContent)).toEqual(['TIMESHEETS'])
+  })
+
   it('renders grouped nav with section labels, shortcuts and badges', () => {
     render(<Sidebar groups={groups} activeKey="home" />)
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
