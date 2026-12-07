@@ -33,6 +33,9 @@ describe('Home', () => {
       me: {
         id: 'u1',
         email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
         permissions: [],
         menu: [
           { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },
@@ -59,7 +62,7 @@ describe('Home', () => {
 
   it('shows an EmptyState when the menu is empty', () => {
     mockAuth({
-      me: { id: 'u1', email: 'sam@acme.test', permissions: [], menu: [] },
+      me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
     })
 
     render(

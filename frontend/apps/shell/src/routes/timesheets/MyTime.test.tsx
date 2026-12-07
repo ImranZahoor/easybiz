@@ -55,7 +55,7 @@ const submittedEntry: EntryOut = {
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
-    me: { id: VIEWER_ID, email: 'sam@acme.test', permissions: [], menu: [] },
+    me: { id: VIEWER_ID, email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
     permissions: new Set(),
     login: vi.fn(),
     logout: vi.fn(),

@@ -33,6 +33,9 @@ function mockAuth(overrides: Partial<AuthContextValue>) {
     me: {
       id: 'u1',
       email: 'sam@acme.test',
+      name: '',
+      roles: [],
+      approval_limit: null,
       permissions: [],
       menu: [
         { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },
@@ -109,6 +112,9 @@ describe('AppLayout', () => {
       me: {
         id: 'u1',
         email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
         permissions: ['*'],
         menu: [
           { module: 'timesheets', label: 'My time', route: '/timesheets' },
@@ -128,6 +134,9 @@ describe('AppLayout', () => {
       me: {
         id: 'u1',
         email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
         permissions: ['*'],
         menu: [{ module: 'timesheets', label: 'Review queue', route: '/timesheets/review' }],
       },
