@@ -151,6 +151,14 @@ class AuditOut(Schema):
     entity_id: str
 
 
+class HomeOut(Schema):
+    users_count: int | None
+    modules_enabled: int
+    modules_total: int
+    apikeys_count: int | None
+    recent_activity: list[AuditOut]
+
+
 class PolicyIn(Schema):
     permission: str
     effect: str

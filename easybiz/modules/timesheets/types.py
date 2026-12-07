@@ -76,6 +76,58 @@ class RejectIn(Schema):
     reason: str = ""
 
 
+class TimesheetsWeekDayOut(Schema):
+    date: date
+    hours: float
+    draft: int
+    submitted: int
+    approved: int
+    rejected: int
+
+    @classmethod
+    def of(
+        cls, day: date, hours: Decimal, draft: int, submitted: int, approved: int, rejected: int
+    ) -> TimesheetsWeekDayOut:
+        return cls(
+            date=day,
+            hours=float(hours),
+            draft=draft,
+            submitted=submitted,
+            approved=approved,
+            rejected=rejected,
+        )
+
+
+class TimesheetsWeekOut(Schema):
+    start: date
+    end: date
+    total_hours: float
+    draft_count: int
+    days: list[TimesheetsWeekDayOut]
+
+    @classmethod
+    def of(cls, start: date, end: date, days: list[TimesheetsWeekDayOut]) -> TimesheetsWeekOut:
+        return cls(
+            start=start,
+            end=end,
+            total_hours=sum(d.hours for d in days),
+            draft_count=sum(d.draft for d in days),
+            days=days,
+        )
+
+
+class TimesheetsReviewOut(Schema):
+    waiting_count: int
+    waiting_hours: float
+    people: int
+
+
+class TimesheetsSummaryOut(Schema):
+    my_week: TimesheetsWeekOut
+    my_rejected_count: int
+    review: TimesheetsReviewOut | None
+
+
 class OverviewIn(Schema):
     """Composite-overview request: a date window plus how many recent entries to echo."""
 

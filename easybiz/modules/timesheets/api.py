@@ -1,9 +1,11 @@
+from datetime import timedelta
 from uuid import UUID
 
+from django.utils import timezone
 from ninja import Router
 from ninja.responses import Status
 
-from easybiz.core.api.security import perm
+from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import service as iam
 from easybiz.modules.timesheets import commands, queries
 from easybiz.modules.timesheets.types import (
@@ -16,6 +18,8 @@ from easybiz.modules.timesheets.types import (
     RejectIn,
     ReviewEntryParams,
     SubmitEntryParams,
+    TimesheetsSummaryOut,
+    TimesheetsWeekOut,
 )
 
 router = Router()
@@ -70,4 +74,18 @@ def reject_entry(request, entry_id: UUID, data: RejectIn):
     """Reject a submitted entry (not your own); publishes timesheets.entry.rejected."""
     return commands.reject_entry(
         ReviewEntryParams(reviewer_id=request.auth.id, entry_id=entry_id, review_note=data.reason)
+    )
+
+
+@router.get("/summary", auth=authenticated, response=TimesheetsSummaryOut)
+def summary(request):
+    """Caller's current Mon-Sun week, rejected count, and (for approvers) review totals."""
+    today = timezone.localdate()
+    start = today - timedelta(days=today.weekday())
+    end = start + timedelta(days=6)
+    my_week = TimesheetsWeekOut.of(start, end, queries.week_summary(request.auth.id, start, end))
+    return TimesheetsSummaryOut(
+        my_week=my_week,
+        my_rejected_count=queries.rejected_count(request.auth.id),
+        review=queries.review_totals() if _can_approve(request) else None,
     )

@@ -19,6 +19,7 @@ from easybiz.core.api.types import (
     ContextOut,
     EvaluateIn,
     EvaluateOut,
+    HomeOut,
     InviteOut,
     ModuleOut,
     PermissionGroupOut,
@@ -62,6 +63,38 @@ def context(request):
     return ContextOut(
         tenant=TenantSummary(slug=tenant.slug, name=tenant.name),
         enabled_modules=sorted(state.enabled_module_ids(tenant)),
+    )
+
+
+def _audit_view(r: AuditLog) -> AuditOut:
+    return AuditOut(
+        at=r.at.isoformat(),
+        actor_id=str(r.actor_id) if r.actor_id else None,
+        action=r.action,
+        entity=r.entity,
+        entity_id=r.entity_id,
+    )
+
+
+@router.get("/home", auth=authenticated, response=HomeOut)
+def home(request):
+    """Company counts + recent activity for the dashboard, each field gated by caller perms."""
+    perms = iam.permissions_for(request.auth.id)
+    users_count = None
+    if iam.has_permission(perms, "core.user.read"):
+        users_count = Membership.objects.filter(tenant=request.tenant, is_active=True).count()
+    apikeys_count = None
+    if iam.has_permission(perms, "core.apikey.manage"):
+        apikeys_count = len(iam.list_api_keys())
+    recent_activity = []
+    if iam.has_permission(perms, "core.audit.read"):
+        recent_activity = [_audit_view(r) for r in AuditLog.objects.order_by("-at")[:6]]
+    return HomeOut(
+        users_count=users_count,
+        modules_enabled=len(state.enabled_module_ids(request.tenant)),
+        modules_total=len(registry.module_ids()),
+        apikeys_count=apikeys_count,
+        recent_activity=recent_activity,
     )
 
 
@@ -437,16 +470,7 @@ def revoke_apikey(request, key_id: str):
 def list_audit(request, limit: int = 50):
     """The tenant audit log, newest first (limit capped at 200)."""
     rows = AuditLog.objects.order_by("-at")[: max(0, min(limit, 200))]
-    return [
-        AuditOut(
-            at=r.at.isoformat(),
-            actor_id=str(r.actor_id) if r.actor_id else None,
-            action=r.action,
-            entity=r.entity,
-            entity_id=r.entity_id,
-        )
-        for r in rows
-    ]
+    return [_audit_view(r) for r in rows]
 
 
 def _settings_view(namespace: str, result: dict) -> SettingsOut:
