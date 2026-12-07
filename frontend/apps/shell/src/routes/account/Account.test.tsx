@@ -1,0 +1,87 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import { type MeOut, type PermissionGroupOut } from '@easybiz/api-client'
+import { ToastProvider, useTheme } from '@easybiz/ui'
+import { useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
+import { Account } from './Account'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
+import { usePermissionCatalog } from '../roles/roleAdmin'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('../roles/roleAdmin', async () => {
+  const actual = await vi.importActual<typeof import('../roles/roleAdmin')>('../roles/roleAdmin')
+  return { ...actual, usePermissionCatalog: vi.fn() }
+})
+
+vi.mock('@easybiz/api-client', async () => {
+  const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
+  return { ...actual, useEasybizCoreApiAuthChangePassword: vi.fn() }
+})
+
+vi.mock('@easybiz/ui', async () => {
+  const actual = await vi.importActual<typeof import('@easybiz/ui')>('@easybiz/ui')
+  return { ...actual, useTheme: vi.fn() }
+})
+
+const catalog: PermissionGroupOut[] = [
+  { module: 'timesheets', permissions: [{ code: 'timesheets.entry.approve', description: 'Approve or reject entries' }] },
+]
+
+const me: MeOut = {
+  id: 'user-1',
+  email: 'sam@acme.test',
+  name: 'Sam Rivera',
+  roles: ['approver'],
+  approval_limit: 8,
+  permissions: ['timesheets.entry.approve'],
+  menu: [{ module: 'home', label: 'Home', route: '/' }],
+}
+
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me,
+    permissions: new Set(me.permissions),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: (code: string) => me.permissions.includes(code),
+    ...overrides,
+  })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  mockAuth()
+  vi.mocked(usePermissionCatalog).mockReturnValue({ data: catalog } as unknown as ReturnType<typeof usePermissionCatalog>)
+  vi.mocked(useTheme).mockReturnValue({ theme: 'light', preference: 'light', setPreference: vi.fn(), setTheme: vi.fn() })
+  vi.mocked(useEasybizCoreApiAuthChangePassword).mockReturnValue({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  } as unknown as ReturnType<typeof useEasybizCoreApiAuthChangePassword>)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Account', () => {
+  it('renders the header (name + email) and the Profile tab by default', () => {
+    render(
+      <ToastProvider>
+        <Account />
+      </ToastProvider>,
+    )
+    expect(screen.getByRole('heading', { name: 'Sam Rivera' })).toBeInTheDocument()
+    expect(screen.getAllByText('sam@acme.test').length).toBeGreaterThan(0)
+    expect(screen.getByRole('tab', { name: 'Profile' })).toBeInTheDocument()
+    // Profile tab body is visible without any interaction.
+    expect(screen.getByText('Your access')).toBeInTheDocument()
+    expect(screen.getByText('Approve or reject entries')).toBeInTheDocument()
+  })
+})
