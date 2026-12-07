@@ -1,9 +1,11 @@
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.test import Client
 from django_tenants.utils import tenant_context
 
 from easybiz.core.api.security import encode_tenant_token
+from easybiz.core.audit.models import AuditLog
 from easybiz.core.iam import service as iam
 from easybiz.core.users import service as users
 from easybiz.core.users.invites import mint_invite
@@ -175,7 +177,7 @@ def _change_password(client, host, token, current, new):
 
 
 def test_change_password_revokes_other_sessions_but_not_current(synced, provision):
-    provision(slug="cp1")
+    tenant = provision(slug="cp1")
     host = "cp1.localhost"
     # the current session: login with a client that keeps the refresh cookie
     client = Client()
@@ -207,10 +209,16 @@ def test_change_password_revokes_other_sessions_but_not_current(synced, provisio
     other_replay = Client()
     other_replay.cookies["refresh_token"] = other.cookies["refresh_token"].value
     assert other_replay.post("/api/auth/refresh", HTTP_HOST=host).status_code == 401
+    # a successful change is audited (no password material recorded)
+    with tenant_context(tenant):
+        row = AuditLog.objects.filter(
+            action="auth.password_changed", entity_id=str(user.id)
+        ).first()
+        assert row is not None and row.before is None and row.after is None
 
 
 def test_change_password_wrong_current_is_rejected_and_nothing_changes(synced, provision):
-    provision(slug="cp2")
+    tenant = provision(slug="cp2")
     host = "cp2.localhost"
     client = Client()
     login = client.post(
@@ -239,6 +247,9 @@ def test_change_password_wrong_current_is_rejected_and_nothing_changes(synced, p
     other_refresh = Client()
     other_refresh.cookies["refresh_token"] = other.cookies["refresh_token"].value
     assert other_refresh.post("/api/auth/refresh", HTTP_HOST=host).status_code == 200
+    # a failed attempt writes no audit row
+    with tenant_context(tenant):
+        assert not AuditLog.objects.filter(action="auth.password_changed").exists()
 
 
 def test_change_password_same_as_current_is_field_error(synced, provision):
@@ -269,3 +280,21 @@ def test_change_password_weak_new_password_is_rejected(synced, provision):
     token = login.json()["access_token"]
     resp = _change_password(client, host, token, "change-me-now", "short")
     assert resp.status_code == 422
+
+
+def test_change_password_is_throttled(synced, provision):
+    provision(slug="cp5")
+    host = "cp5.localhost"
+    client = Client()
+    login = client.post(
+        "/api/auth/login",
+        data={"email": "owner@cp5.test", "password": "change-me-now"},
+        content_type="application/json",
+        HTTP_HOST=host,
+    )
+    token = login.json()["access_token"]
+    cache.clear()  # throttle history lives in the default cache; start from a clean slate
+    # the default rate is 5/m; wrong-current attempts still consume the allowance (checked pre-view)
+    for _ in range(5):
+        assert _change_password(client, host, token, "nope", "brand-new-pw-123").status_code == 400
+    assert _change_password(client, host, token, "nope", "brand-new-pw-123").status_code == 429

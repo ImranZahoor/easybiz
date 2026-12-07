@@ -4,10 +4,11 @@ import uuid
 from urllib.parse import urlparse
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from ninja import Router
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from easybiz.core.api.security import authenticated, encode_tenant_token
 from easybiz.core.api.types import (
@@ -18,6 +19,7 @@ from easybiz.core.api.types import (
     SessionOut,
     TokenOut,
 )
+from easybiz.core.audit import service as audit
 from easybiz.core.iam import service as iam
 from easybiz.core.users import invites, refresh
 from easybiz.core.users import service as users
@@ -130,7 +132,11 @@ def logout_all(request, response: HttpResponse):
     return HttpResponse(status=204)
 
 
-@router.post("/change-password", auth=authenticated)
+@router.post(
+    "/change-password",
+    auth=authenticated,
+    throttle=[AuthRateThrottle(settings.EASYBIZ_CHANGE_PASSWORD_RATE)],
+)
 def change_password(request, data: ChangePasswordIn):
     """Change the caller's own password and revoke every other session (this one survives)."""
     _require_same_origin(request)
@@ -143,13 +149,15 @@ def change_password(request, data: ChangePasswordIn):
         raise HttpError(
             422, f"a password of at least {invites.MIN_PASSWORD_LEN} characters is required"
         )
-    user.set_password(data.new_password)
-    user.save(update_fields=["password"])
     raw = request.COOKIES.get(COOKIE_NAME)
     current = refresh.family_of(raw) if raw else None
-    for row in refresh.active_sessions(user):
-        if row.family != current:
-            refresh.revoke_family_for_user(user, row.family)
+    with transaction.atomic():
+        user.set_password(data.new_password)
+        user.save(update_fields=["password"])
+        for row in refresh.active_sessions(user):
+            if row.family != current:
+                refresh.revoke_family_for_user(user, row.family)
+        audit.record(user.id, "auth.password_changed", entity="user", entity_id=str(user.id))
     return HttpResponse(status=204)
 
 
