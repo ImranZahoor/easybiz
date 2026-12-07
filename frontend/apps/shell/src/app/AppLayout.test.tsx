@@ -33,6 +33,9 @@ function mockAuth(overrides: Partial<AuthContextValue>) {
     me: {
       id: 'u1',
       email: 'sam@acme.test',
+      name: '',
+      roles: [],
+      approval_limit: null,
       permissions: [],
       menu: [
         { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },
@@ -109,6 +112,9 @@ describe('AppLayout', () => {
       me: {
         id: 'u1',
         email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
         permissions: ['*'],
         menu: [
           { module: 'timesheets', label: 'My time', route: '/timesheets' },
@@ -128,6 +134,9 @@ describe('AppLayout', () => {
       me: {
         id: 'u1',
         email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
         permissions: ['*'],
         menu: [{ module: 'timesheets', label: 'Review queue', route: '/timesheets/review' }],
       },
@@ -158,9 +167,20 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     expect(screen.getByText('sam@acme.test')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
 
     expect(logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('navigates to /account from the account menu and closes it', async () => {
+    mockAuth({})
+
+    renderLayout()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Account' }))
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('closes the account menu on Escape and returns focus to the trigger', async () => {

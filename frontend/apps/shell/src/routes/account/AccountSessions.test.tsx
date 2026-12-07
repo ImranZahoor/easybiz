@@ -5,9 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
-import { Sessions } from './Sessions'
+import { AccountSessions } from './AccountSessions'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { useDeleteSession, useLogoutAll, useSessions } from './authSessions'
+import { useDeleteSession, useLogoutAll, useSessions } from '../admin/authSessions'
 
 const navigateMock = vi.fn()
 
@@ -21,8 +21,8 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigateMock }
 })
 
-vi.mock('./authSessions', async () => {
-  const actual = await vi.importActual<typeof import('./authSessions')>('./authSessions')
+vi.mock('../admin/authSessions', async () => {
+  const actual = await vi.importActual<typeof import('../admin/authSessions')>('../admin/authSessions')
   return {
     ...actual,
     useSessions: vi.fn(),
@@ -50,7 +50,7 @@ const otherSession: SessionOut = {
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
-    me: { id: 'viewer-1', email: 'sam@acme.test', permissions: [], menu: [] },
+    me: { id: 'viewer-1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
     permissions: new Set(),
     login: vi.fn(),
     logout: vi.fn(),
@@ -83,11 +83,11 @@ function mockLogoutAll(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
   return mutateAsync
 }
 
-// Sessions renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
-function renderSessions() {
+// AccountSessions renders a Radix Toast (for mutation failures), which needs a ToastProvider ancestor.
+function renderAccountSessions() {
   return render(
     <ToastProvider>
-      <Sessions />
+      <AccountSessions />
     </ToastProvider>,
   )
 }
@@ -99,14 +99,14 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('Sessions', () => {
+describe('AccountSessions', () => {
   it('renders a row per session with the current one marked', () => {
     mockAuth()
     mockSessions([currentSession, otherSession])
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     expect(screen.getByText(currentSession.user_agent)).toBeInTheDocument()
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     expect(screen.getByRole('button', { name: 'Device' })).toBeInTheDocument()
     const startedHeader = screen.getByRole('button', { name: /Started/ })
@@ -138,7 +138,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.type(screen.getByPlaceholderText('Filter by device or IP'), '198.51.100.9')
 
@@ -152,7 +152,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter Device' }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Filter Device' }), 'iPhone')
@@ -167,7 +167,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     expect(screen.getByText('198.51.100.9')).toBeInTheDocument()
     // created_at '2026-11-20T18:30:00Z' -> local date, formatted "<Wkd> <D> <Mon>".
@@ -189,7 +189,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
     expect(document.querySelector('img[src="x"]')).not.toBeInTheDocument()
@@ -201,7 +201,7 @@ describe('Sessions', () => {
     const deleteMutateAsync = mockDeleteSession()
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
 
@@ -216,7 +216,7 @@ describe('Sessions', () => {
     mockDeleteSession()
     const logoutAllMutateAsync = mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }))
 
@@ -231,7 +231,7 @@ describe('Sessions', () => {
     )
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
 
@@ -247,7 +247,7 @@ describe('Sessions', () => {
     )
     mockLogoutAll()
 
-    renderSessions()
+    renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
 

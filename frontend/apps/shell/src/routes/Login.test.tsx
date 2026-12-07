@@ -65,8 +65,8 @@ describe('Login', () => {
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
-  it('navigates to the intended path on a successful login', async () => {
-    const login = vi.fn().mockResolvedValue(undefined)
+  it('navigates to the start page (Home when unset) on a successful login', async () => {
+    const login = vi.fn().mockResolvedValue({ id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] })
     mockLogin(login)
 
     render(
@@ -81,6 +81,28 @@ describe('Login', () => {
 
     await waitFor(() => expect(login).toHaveBeenCalledWith('sam@acme.test', 'correct-password'))
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/', { replace: true }))
+  })
+
+  it('navigates to the stored start page when it is a current menu route', async () => {
+    localStorage.setItem('easybiz-start-page', '/timesheets')
+    const login = vi.fn().mockResolvedValue({
+      id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [],
+      menu: [{ module: 'timesheets', label: 'Timesheets', route: '/timesheets' }],
+    })
+    mockLogin(login)
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    )
+
+    await userEvent.type(screen.getByLabelText('Email'), 'sam@acme.test')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct-password')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/timesheets', { replace: true }))
+    localStorage.removeItem('easybiz-start-page')
   })
 
   it('navigates to the intended path from router state on success', async () => {

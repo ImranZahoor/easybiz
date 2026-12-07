@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageHeader, useToast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type SessionOut } from '@easybiz/api-client'
-import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from './authSessions'
+import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '../admin/authSessions'
 
 /**
  * The caller's own active sessions, one per refresh family. `user_agent` is
@@ -10,7 +10,7 @@ import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '
  * it's rendered below as plain JSX text, which React escapes automatically; it must
  * never be passed through `dangerouslySetInnerHTML`.
  */
-export function Sessions() {
+export function AccountSessions() {
   const navigate = useNavigate()
   const toast = useToast()
   const { data, isLoading, refetch } = useSessions()
@@ -108,22 +108,18 @@ export function Sessions() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Account', 'Sessions']} title="Sessions" />
-
-      <DataGrid
-        columns={columns}
-        rows={sessions}
-        rowKey={(session) => session.family}
-        loading={isLoading}
-        searchPlaceholder="Filter by device or IP"
-        actions={
-          <Button variant="danger" loading={loggingOutAll} onClick={() => void handleLogoutAll()}>
-            Log out everywhere
-          </Button>
-        }
-        emptyLabel="No active sessions"
-      />
-    </div>
+    <DataGrid
+      columns={columns}
+      rows={sessions}
+      rowKey={(session) => session.family}
+      loading={isLoading}
+      searchPlaceholder="Filter by device or IP"
+      actions={
+        <Button variant="danger" loading={loggingOutAll} onClick={() => void handleLogoutAll()}>
+          Log out everywhere
+        </Button>
+      }
+      emptyLabel="No active sessions"
+    />
   )
 }

@@ -110,6 +110,34 @@
         ]
       }
     },
+    "/api/auth/change-password": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_change_password",
+        "summary": "Change Password",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Change the caller's own password and revoke every other session (this one survives).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/auth/sessions": {
       "get": {
         "operationId": "easybiz_core_api_auth_sessions",
@@ -1780,6 +1808,24 @@
         "title": "AcceptInviteIn",
         "type": "object"
       },
+      "ChangePasswordIn": {
+        "properties": {
+          "current_password": {
+            "title": "Current Password",
+            "type": "string"
+          },
+          "new_password": {
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordIn",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "family": {
@@ -1830,6 +1876,28 @@
             "title": "Email",
             "type": "string"
           },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "approval_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Limit"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -1848,6 +1916,9 @@
         "required": [
           "id",
           "email",
+          "name",
+          "roles",
+          "approval_limit",
           "permissions",
           "menu"
         ],

@@ -133,7 +133,7 @@ function mockDeleteRole(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
-    me: { id: 'viewer-1', email: 'sam@acme.test', permissions: [], menu: [] },
+    me: { id: 'viewer-1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
     permissions: new Set(['core.role.manage']),
     login: vi.fn(),
     logout: vi.fn(),
