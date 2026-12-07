@@ -79,6 +79,16 @@ describe('appChildRoutes', () => {
     expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
   })
 
+  it('resolves /account/access to the Account screen', () => {
+    renderAt('/account/access')
+    expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
+  })
+
+  it('resolves /account/preferences to the Account screen', () => {
+    renderAt('/account/preferences')
+    expect(screen.getByText('ACCOUNT')).toBeInTheDocument()
+  })
+
   it('redirects the old /sessions path to /account/sessions', async () => {
     renderAt('/sessions')
     // <Navigate> resolves asynchronously in the data router — await the redirected screen.
