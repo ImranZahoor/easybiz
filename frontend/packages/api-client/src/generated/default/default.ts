@@ -31,6 +31,7 @@ import type {
   AttributesIn,
   AttributesOut,
   AuditOut,
+  ChangePasswordIn,
   ContextOut,
   EasybizCoreApiCoreRoutesDeleteRoleParams,
   EasybizCoreApiCoreRoutesListAuditParams,
@@ -429,6 +430,75 @@ export const useEasybizCoreApiAuthLogoutAll = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiAuthLogoutAllMutationOptions(options), queryClient);
+    }
+    /**
+ * Change the caller's own password and revoke every other session (this one survives).
+ * @summary Change Password
+ */
+export const easybizCoreApiAuthChangePassword = (
+    changePasswordIn: ChangePasswordIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/change-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: changePasswordIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthChangePasswordMutationKey = () => ['easybizCoreApiAuthChangePassword'] as const;
+
+export const getEasybizCoreApiAuthChangePasswordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>, TError,EasybizCoreApiAuthChangePasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>, TError,EasybizCoreApiAuthChangePasswordMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthChangePasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>, EasybizCoreApiAuthChangePasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiAuthChangePassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthChangePasswordMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>>
+    export type EasybizCoreApiAuthChangePasswordMutationBody = ChangePasswordIn
+    export type EasybizCoreApiAuthChangePasswordMutationError = unknown
+    export type EasybizCoreApiAuthChangePasswordMutationVariables = {data: ChangePasswordIn}
+
+    /**
+ * Change the caller's own password and revoke every other session (this one survives).
+ * @summary Change Password
+ */
+export const useEasybizCoreApiAuthChangePassword = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>, TError,EasybizCoreApiAuthChangePasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthChangePassword>>,
+        TError,
+        EasybizCoreApiAuthChangePasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthChangePasswordMutationOptions(options), queryClient);
     }
     /**
  * The caller's active sessions (one per refresh family), newest first.

@@ -20,6 +20,11 @@ export interface AcceptInviteIn {
   password: string;
 }
 
+export interface ChangePasswordIn {
+  current_password: string;
+  new_password: string;
+}
+
 export interface SessionOut {
   family: string;
   user_agent: string;
@@ -37,6 +42,9 @@ export interface MenuItemOut {
 export interface MeOut {
   id: string;
   email: string;
+  name: string;
+  roles: string[];
+  approval_limit: number | null;
   permissions: string[];
   menu: MenuItemOut[];
 }
