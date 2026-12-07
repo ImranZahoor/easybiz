@@ -10,7 +10,14 @@ from ninja.errors import HttpError
 from ninja.throttling import AnonRateThrottle
 
 from easybiz.core.api.security import authenticated, encode_tenant_token
-from easybiz.core.api.types import AcceptInviteIn, LoginIn, MeOut, SessionOut, TokenOut
+from easybiz.core.api.types import (
+    AcceptInviteIn,
+    ChangePasswordIn,
+    LoginIn,
+    MeOut,
+    SessionOut,
+    TokenOut,
+)
 from easybiz.core.iam import service as iam
 from easybiz.core.users import invites, refresh
 from easybiz.core.users import service as users
@@ -120,6 +127,29 @@ def logout_all(request, response: HttpResponse):
     """Revoke every refresh family for the caller and clear the cookie."""
     refresh.revoke_all(request.auth)
     _clear_refresh_cookie(response)
+    return HttpResponse(status=204)
+
+
+@router.post("/change-password", auth=authenticated)
+def change_password(request, data: ChangePasswordIn):
+    """Change the caller's own password and revoke every other session (this one survives)."""
+    _require_same_origin(request)
+    user = request.auth
+    if not user.check_password(data.current_password):
+        raise HttpError(400, "current password is incorrect")
+    if data.new_password == data.current_password:
+        raise HttpError(422, "new password must differ from the current password")
+    if len(data.new_password) < invites.MIN_PASSWORD_LEN:
+        raise HttpError(
+            422, f"a password of at least {invites.MIN_PASSWORD_LEN} characters is required"
+        )
+    user.set_password(data.new_password)
+    user.save(update_fields=["password"])
+    raw = request.COOKIES.get(COOKIE_NAME)
+    current = refresh.family_of(raw) if raw else None
+    for row in refresh.active_sessions(user):
+        if row.family != current:
+            refresh.revoke_family_for_user(user, row.family)
     return HttpResponse(status=204)
 
 

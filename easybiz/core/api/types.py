@@ -16,6 +16,11 @@ class AcceptInviteIn(Schema):
     password: str
 
 
+class ChangePasswordIn(Schema):
+    current_password: str
+    new_password: str
+
+
 class TokenOut(Schema):
     access_token: str
     token_type: str = "bearer"
