@@ -42,6 +42,7 @@ import type {
   EntryOut,
   EvaluateIn,
   EvaluateOut,
+  HomeOut,
   LoginIn,
   MeOut,
   ModuleOut,
@@ -61,6 +62,7 @@ import type {
   SettingsIn,
   SettingsNamespaceOut,
   SettingsOut,
+  TimesheetsSummaryOut,
   TokenOut,
   ToolDetailOut,
   ToolSummaryOut,
@@ -871,6 +873,111 @@ export function useEasybizCoreApiCoreRoutesContext<TData = Awaited<ReturnType<ty
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEasybizCoreApiCoreRoutesContextQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Company counts + recent activity for the dashboard, each field gated by caller perms.
+ * @summary Home
+ */
+export const easybizCoreApiCoreRoutesHome = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HomeOut>(
+      {url: `/api/core/home`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesHomeQueryKey = () => {
+    return [
+    `/api/core/home`
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesHomeQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesHomeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>> = ({ signal }) => easybizCoreApiCoreRoutesHome(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesHomeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>>
+export type EasybizCoreApiCoreRoutesHomeQueryError = unknown
+
+
+/**
+ * Company counts + recent activity for the dashboard, each field gated by caller perms.
+ * @summary Home
+ */
+export function useEasybizCoreApiCoreRoutesHome<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Company counts + recent activity for the dashboard, each field gated by caller perms.
+ * @summary Home
+ */
+export function useEasybizCoreApiCoreRoutesHome<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Company counts + recent activity for the dashboard, each field gated by caller perms.
+ * @summary Home
+ */
+export function useEasybizCoreApiCoreRoutesHome<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Company counts + recent activity for the dashboard, each field gated by caller perms.
+ * @summary Home
+ */
+export function useEasybizCoreApiCoreRoutesHome<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesHome>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesHomeQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -4344,3 +4451,108 @@ export const useEasybizModulesTimesheetsApiRejectEntry = <TError = unknown,
       > => {
       return useMutation(getEasybizModulesTimesheetsApiRejectEntryMutationOptions(options), queryClient);
     }
+    /**
+ * Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.
+ * @summary Summary
+ */
+export const easybizModulesTimesheetsApiSummary = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TimesheetsSummaryOut>(
+      {url: `/api/timesheets/summary`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesTimesheetsApiSummaryQueryKey = () => {
+    return [
+    `/api/timesheets/summary`
+    ] as const;
+    }
+
+
+export const getEasybizModulesTimesheetsApiSummaryQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesTimesheetsApiSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>> = ({ signal }) => easybizModulesTimesheetsApiSummary(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesTimesheetsApiSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>>
+export type EasybizModulesTimesheetsApiSummaryQueryError = unknown
+
+
+/**
+ * Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.
+ * @summary Summary
+ */
+export function useEasybizModulesTimesheetsApiSummary<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.
+ * @summary Summary
+ */
+export function useEasybizModulesTimesheetsApiSummary<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.
+ * @summary Summary
+ */
+export function useEasybizModulesTimesheetsApiSummary<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.
+ * @summary Summary
+ */
+export function useEasybizModulesTimesheetsApiSummary<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesTimesheetsApiSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
