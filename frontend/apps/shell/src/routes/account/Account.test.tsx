@@ -93,7 +93,6 @@ describe('Account', () => {
     expect(screen.getByRole('tab', { name: 'Profile' })).toBeInTheDocument()
     // Profile tab body is visible without any interaction.
     expect(screen.getByText('Your access')).toBeInTheDocument()
-    expect(screen.getByText('Approve or reject entries')).toBeInTheDocument()
   })
 
   it('selects the tab named by the route (deep link)', () => {
@@ -105,6 +104,30 @@ describe('Account', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('deep-links to the Access tab', () => {
+    render(
+      <MemoryRouter initialEntries={['/account/access']}>
+        <ToastProvider>
+          <Account />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('deep-links to the Preferences tab', () => {
+    render(
+      <MemoryRouter initialEntries={['/account/preferences']}>
+        <ToastProvider>
+          <Account />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('tab', { name: 'Preferences' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'false')
   })
 })

@@ -2,46 +2,21 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, type MeOut, type PermissionGroupOut } from '@easybiz/api-client'
-import { ToastProvider, useTheme } from '@easybiz/ui'
+import { ApiError, type MeOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
 import { useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
 import { AccountProfile } from './AccountProfile'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { usePermissionCatalog } from '../roles/roleAdmin'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
 })
 
-vi.mock('../roles/roleAdmin', async () => {
-  const actual = await vi.importActual<typeof import('../roles/roleAdmin')>('../roles/roleAdmin')
-  return { ...actual, usePermissionCatalog: vi.fn() }
-})
-
 vi.mock('@easybiz/api-client', async () => {
   const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
   return { ...actual, useEasybizCoreApiAuthChangePassword: vi.fn() }
 })
-
-vi.mock('@easybiz/ui', async () => {
-  const actual = await vi.importActual<typeof import('@easybiz/ui')>('@easybiz/ui')
-  return { ...actual, useTheme: vi.fn() }
-})
-
-const setPreferenceMock = vi.fn()
-
-const catalog: PermissionGroupOut[] = [
-  {
-    module: 'timesheets',
-    permissions: [
-      { code: 'timesheets.entry.approve', description: 'Approve or reject entries' },
-      { code: 'timesheets.entry.manage', description: 'Manage every entry' },
-    ],
-  },
-]
-
-const grantedCodes = new Set(['timesheets.entry.approve'])
 
 function buildMe(overrides: Partial<MeOut> = {}): MeOut {
   return {
@@ -50,7 +25,7 @@ function buildMe(overrides: Partial<MeOut> = {}): MeOut {
     name: 'Sam Rivera',
     roles: ['approver', 'employee'],
     approval_limit: 8,
-    permissions: Array.from(grantedCodes),
+    permissions: ['timesheets.entry.approve'],
     menu: [
       { module: 'home', label: 'Home', route: '/' },
       { module: 'timesheets', label: 'My time', route: '/my-time' },
@@ -63,10 +38,10 @@ function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
     me: buildMe(),
-    permissions: grantedCodes,
+    permissions: new Set(['timesheets.entry.approve']),
     login: vi.fn(),
     logout: vi.fn(),
-    hasPermission: (code: string) => grantedCodes.has(code),
+    hasPermission: (code: string) => code === 'timesheets.entry.approve',
     ...overrides,
   })
 }
@@ -90,13 +65,6 @@ function renderProfile() {
 beforeEach(() => {
   localStorage.clear()
   mockAuth()
-  vi.mocked(usePermissionCatalog).mockReturnValue({ data: catalog } as unknown as ReturnType<typeof usePermissionCatalog>)
-  vi.mocked(useTheme).mockReturnValue({
-    theme: 'light',
-    preference: 'light',
-    setPreference: setPreferenceMock,
-    setTheme: vi.fn(),
-  })
   mockChangePassword()
 })
 
@@ -118,27 +86,6 @@ describe('AccountProfile', () => {
     mockAuth({ me: buildMe({ approval_limit: null }) })
     renderProfile()
     expect(screen.getByText('No limit')).toBeInTheDocument()
-  })
-
-  it('lists a held permission with its label + mono code and hides one the user lacks', () => {
-    renderProfile()
-    expect(screen.getByText('Approve or reject entries')).toBeInTheDocument()
-    expect(screen.getByText('timesheets.entry.approve')).toBeInTheDocument()
-    expect(screen.queryByText('Manage every entry')).not.toBeInTheDocument()
-    expect(screen.queryByText('timesheets.entry.manage')).not.toBeInTheDocument()
-  })
-
-  it('changing the Theme radio calls setPreference', async () => {
-    renderProfile()
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
-    expect(setPreferenceMock).toHaveBeenCalledWith('dark')
-  })
-
-  it('changing the Start page persists via useStartPage', async () => {
-    renderProfile()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Start page' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'My time' }))
-    expect(localStorage.getItem('easybiz-start-page')).toBe('/my-time')
   })
 
   it('a valid change-password submit calls the mutation, toasts success, and clears the form', async () => {

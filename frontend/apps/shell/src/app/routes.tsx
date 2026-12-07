@@ -39,6 +39,8 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'account', element: <Account />, errorElement: <ErrorBoundary /> },
+  { path: 'account/access', element: <Account />, errorElement: <ErrorBoundary /> },
+  { path: 'account/preferences', element: <Account />, errorElement: <ErrorBoundary /> },
   { path: 'account/sessions', element: <Account />, errorElement: <ErrorBoundary /> },
   { path: 'account/notifications', element: <Account />, errorElement: <ErrorBoundary /> },
   // Sessions moved under Account (Task 6) — the old standalone page just redirects.
