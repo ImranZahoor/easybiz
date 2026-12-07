@@ -150,6 +150,8 @@ def change_password(request, data: ChangePasswordIn):
             422, f"a password of at least {invites.MIN_PASSWORD_LEN} characters is required"
         )
     raw = request.COOKIES.get(COOKIE_NAME)
+    # No refresh cookie (pure access-token client) → current is None → every family is revoked,
+    # the fail-safe direction (revoke all, not none).
     current = refresh.family_of(raw) if raw else None
     with transaction.atomic():
         user.set_password(data.new_password)
@@ -190,18 +192,25 @@ def delete_session(request, family: str):
     return HttpResponse(status=204)
 
 
+def _as_float(value) -> float | None:
+    """A JSON attribute as float; None when unset or non-numeric — a malformed stored value can't 500 /me."""
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 @router.get("/me", auth=authenticated, response=MeOut)
 def me(request):
     """The caller's identity, effective permissions, and menu."""
     user = request.auth
     perms = iam.permissions_for(user.id)
-    approval_limit = iam.subject_attrs(user.id).get("approval_limit")
     return MeOut(
         id=str(user.id),
         email=user.email,
         name=user.name,
         roles=iam.user_role_names(user.id),
-        approval_limit=float(approval_limit) if approval_limit is not None else None,
+        approval_limit=_as_float(iam.subject_attrs(user.id).get("approval_limit")),
         permissions=sorted(perms),
         menu=iam.menu_for(request.tenant, perms),
     )

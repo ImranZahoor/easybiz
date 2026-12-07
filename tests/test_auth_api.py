@@ -88,6 +88,19 @@ def test_me_defaults_for_unnamed_user_with_no_roles_or_attributes(synced, provis
     assert body["approval_limit"] is None
 
 
+def test_me_tolerates_non_numeric_approval_limit(synced, provision):
+    tenant = provision(slug="profme3", modules=())
+    with tenant_context(tenant):
+        user = users.create_user("odd@profme3.test", tenant, password="change-me-now")
+        iam.set_user_attribute(user.id, "approval_limit", "unlimited", actor_id=None)
+        token = encode_tenant_token(user.id, tenant.schema_name)
+    me = Client().get(
+        "/api/auth/me", HTTP_HOST="profme3.localhost", HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+    assert me.status_code == 200
+    assert me.json()["approval_limit"] is None
+
+
 def test_uniform_login_failure(synced, provision):
     provision(slug="acme")
     for email, pw in [("owner@acme.test", "wrong"), ("nobody@acme.test", "change-me-now")]:
