@@ -61,6 +61,20 @@ class CreateEntryParams(EntryFields):
     user_id: UUID
 
 
+class EntryUpdateIn(Schema):
+    """Edit-entry request body."""
+
+    hours: Decimal
+    note: str = ""
+
+
+class UpdateEntryParams(Schema):
+    user_id: UUID
+    entry_id: UUID
+    hours: Decimal
+    note: str = ""
+
+
 class SubmitEntryParams(Schema):
     user_id: UUID
     entry_id: UUID

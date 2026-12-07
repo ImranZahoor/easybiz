@@ -4,7 +4,7 @@ from django_tenants.utils import tenant_context
 from easybiz.core.api.security import encode_tenant_token
 from easybiz.core.iam import service as iam
 from easybiz.core.users import service as users
-from tests.test_timesheets_projects_api import _get, _post
+from tests.test_timesheets_projects_api import _get, _patch, _post
 
 
 def _setup(provision, slug):
@@ -133,3 +133,79 @@ def test_submit_rules(synced, provision):
     )
     # re-submitting a submitted entry -> 409
     assert _post(f"/api/timesheets/entries/{eid}/submit", tok_a, {}, slug="tse4").status_code == 409
+
+
+def _create_entry(pid, tok, slug, work_date="2026-11-03", hours="8.0"):
+    return _post(
+        "/api/timesheets/entries",
+        tok,
+        {"project_id": pid, "work_date": work_date, "hours": hours},
+        slug=slug,
+    ).json()["id"]
+
+
+def test_update_entry_own_draft(synced, provision):
+    tenant, owner = _setup(provision, "tse6")
+    pid = _project(owner, "tse6")
+    _, tok = _add_user(tenant, "a@tse6.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok, "tse6")
+    r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "4.5", "note": "updated"}, slug="tse6")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["hours"] == "4.5" and body["note"] == "updated" and body["status"] == "draft"
+
+
+def test_update_entry_own_rejected_stays_rejected(synced, provision):
+    tenant, owner = _setup(provision, "tse7")
+    pid = _project(owner, "tse7")
+    _, tok = _add_user(tenant, "a@tse7.test", ["timesheet_user"])
+    _, tok_app = _add_user(tenant, "app@tse7.test", ["timesheet_approver"])
+    eid = _create_entry(pid, tok, "tse7")
+    _post(f"/api/timesheets/entries/{eid}/submit", tok, {}, slug="tse7")
+    _post(
+        f"/api/timesheets/entries/{eid}/reject", tok_app, {"reason": "wrong project"}, slug="tse7"
+    )
+    r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "3.0", "note": "fixed"}, slug="tse7")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["hours"] == "3.0" and body["note"] == "fixed" and body["status"] == "rejected"
+
+
+def test_update_entry_not_own_404(synced, provision):
+    tenant, owner = _setup(provision, "tse8")
+    pid = _project(owner, "tse8")
+    _, tok_a = _add_user(tenant, "a@tse8.test", ["timesheet_user"])
+    _, tok_b = _add_user(tenant, "b@tse8.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok_a, "tse8")
+    r = _patch(f"/api/timesheets/entries/{eid}", tok_b, {"hours": "1.0"}, slug="tse8")
+    assert r.status_code == 404
+    unchanged = _get("/api/timesheets/entries", tok_a, slug="tse8").json()[0]
+    assert unchanged["hours"] == "8.00"
+
+
+def test_update_entry_wrong_status_409(synced, provision):
+    tenant, owner = _setup(provision, "tse9")
+    pid = _project(owner, "tse9")
+    _, tok = _add_user(tenant, "a@tse9.test", ["timesheet_user"])
+    _, tok_app = _add_user(tenant, "app@tse9.test", ["timesheet_approver"])
+    eid = _create_entry(pid, tok, "tse9")
+    _post(f"/api/timesheets/entries/{eid}/submit", tok, {}, slug="tse9")
+    r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "1.0"}, slug="tse9")
+    assert r.status_code == 409
+    _post(f"/api/timesheets/entries/{eid}/approve", tok_app, {}, slug="tse9")
+    r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "1.0"}, slug="tse9")
+    assert r.status_code == 409
+    unchanged = _get("/api/timesheets/entries", tok, slug="tse9").json()[0]
+    assert unchanged["hours"] == "8.00"
+
+
+def test_update_entry_hours_bounds_422(synced, provision):
+    tenant, owner = _setup(provision, "tse10")
+    pid = _project(owner, "tse10")
+    _, tok = _add_user(tenant, "a@tse10.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok, "tse10")
+    for bad in ("0.0", "25.0"):
+        r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": bad}, slug="tse10")
+        assert r.status_code == 422, bad
+    unchanged = _get("/api/timesheets/entries", tok, slug="tse10").json()[0]
+    assert unchanged["hours"] == "8.00"

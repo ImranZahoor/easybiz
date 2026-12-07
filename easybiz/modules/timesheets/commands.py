@@ -19,6 +19,7 @@ from easybiz.modules.timesheets.types import (
     ProjectOut,
     ReviewEntryParams,
     SubmitEntryParams,
+    UpdateEntryParams,
 )
 
 
@@ -57,6 +58,21 @@ def create_entry(params: CreateEntryParams) -> EntryOut:
         hours=params.hours,
         note=params.note,
     )
+    return EntryOut.of(entry, label_users([entry.user_id]))
+
+
+def update_entry(params: UpdateEntryParams) -> EntryOut:
+    """Edit the author's own draft or rejected entry; status is left unchanged."""
+    entry = queries.own_entry(params.user_id, params.entry_id)
+    if entry is None:
+        raise TimesheetError("entry not found", 404)
+    if entry.status not in (EntryStatus.DRAFT, EntryStatus.REJECTED):
+        raise TimesheetError(f"cannot edit a {entry.status} entry", 409)
+    if not (Decimal(0) < params.hours <= Decimal(24)):
+        raise TimesheetError("hours must be between 0 and 24", 422)
+    entry.hours = params.hours
+    entry.note = params.note
+    entry.save(update_fields=["hours", "note"])
     return EntryOut.of(entry, label_users([entry.user_id]))
 
 

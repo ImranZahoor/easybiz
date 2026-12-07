@@ -13,6 +13,7 @@ from easybiz.modules.timesheets.types import (
     CreateProjectParams,
     EntryIn,
     EntryOut,
+    EntryUpdateIn,
     ProjectIn,
     ProjectOut,
     RejectIn,
@@ -20,6 +21,7 @@ from easybiz.modules.timesheets.types import (
     SubmitEntryParams,
     TimesheetsSummaryOut,
     TimesheetsWeekOut,
+    UpdateEntryParams,
 )
 
 router = Router()
@@ -64,6 +66,13 @@ def list_entries(
     return queries.entries_for(
         request.auth.id, _can_approve(request), status, user_id, from_date, to_date
     )
+
+
+@router.patch("/entries/{entry_id}", auth=perm("timesheets.entry.create"), response=EntryOut)
+def update_entry(request, entry_id: UUID, data: EntryUpdateIn):
+    """Edit the caller's own draft or rejected entry; status is left unchanged."""
+    params = UpdateEntryParams(user_id=request.auth.id, entry_id=entry_id, **data.model_dump())
+    return commands.update_entry(params)
 
 
 @router.post("/entries/{entry_id}/submit", auth=perm("timesheets.entry.create"), response=EntryOut)
