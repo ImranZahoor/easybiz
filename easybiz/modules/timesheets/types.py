@@ -80,6 +80,11 @@ class SubmitEntryParams(Schema):
     entry_id: UUID
 
 
+class DeleteEntryParams(Schema):
+    user_id: UUID
+    entry_id: UUID
+
+
 class ReviewEntryParams(Schema):
     reviewer_id: UUID
     entry_id: UUID

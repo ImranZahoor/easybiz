@@ -11,6 +11,7 @@ from easybiz.modules.timesheets import commands, queries
 from easybiz.modules.timesheets.types import (
     CreateEntryParams,
     CreateProjectParams,
+    DeleteEntryParams,
     EntryIn,
     EntryOut,
     EntryUpdateIn,
@@ -73,6 +74,13 @@ def update_entry(request, entry_id: UUID, data: EntryUpdateIn):
     """Edit the caller's own draft or rejected entry; status is left unchanged."""
     params = UpdateEntryParams(user_id=request.auth.id, entry_id=entry_id, **data.model_dump())
     return commands.update_entry(params)
+
+
+@router.delete("/entries/{entry_id}", auth=perm("timesheets.entry.create"), response={204: None})
+def delete_entry(request, entry_id: UUID):
+    """Delete the caller's own draft entry."""
+    commands.delete_entry(DeleteEntryParams(user_id=request.auth.id, entry_id=entry_id))
+    return Status(204, None)
 
 
 @router.post("/entries/{entry_id}/submit", auth=perm("timesheets.entry.create"), response=EntryOut)

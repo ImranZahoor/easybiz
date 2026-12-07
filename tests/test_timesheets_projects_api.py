@@ -36,6 +36,12 @@ def _patch(path, token, body, slug="ts1"):
     )
 
 
+def _delete(path, token, slug="ts1"):
+    return Client().delete(
+        path, HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+
+
 def test_create_project_uppercases_code(synced, provision):
     token = _token(provision)
     r = _post("/api/timesheets/projects", token, {"code": "alpha", "name": "Alpha"})

@@ -15,6 +15,7 @@ from easybiz.modules.timesheets.models import Entry, Project
 from easybiz.modules.timesheets.types import (
     CreateEntryParams,
     CreateProjectParams,
+    DeleteEntryParams,
     EntryOut,
     ProjectOut,
     ReviewEntryParams,
@@ -74,6 +75,16 @@ def update_entry(params: UpdateEntryParams) -> EntryOut:
     entry.note = params.note
     entry.save(update_fields=["hours", "note"])
     return EntryOut.of(entry, label_users([entry.user_id]))
+
+
+def delete_entry(params: DeleteEntryParams) -> None:
+    """Delete the author's own draft entry (how a grid cell is cleared)."""
+    entry = queries.own_entry(params.user_id, params.entry_id)
+    if entry is None:
+        raise TimesheetError("entry not found", 404)
+    if entry.status != EntryStatus.DRAFT:
+        raise TimesheetError(f"cannot delete a {entry.status} entry", 409)
+    entry.delete()
 
 
 def submit_entry(params: SubmitEntryParams) -> EntryOut:

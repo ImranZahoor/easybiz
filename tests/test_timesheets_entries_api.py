@@ -4,7 +4,7 @@ from django_tenants.utils import tenant_context
 from easybiz.core.api.security import encode_tenant_token
 from easybiz.core.iam import service as iam
 from easybiz.core.users import service as users
-from tests.test_timesheets_projects_api import _get, _patch, _post
+from tests.test_timesheets_projects_api import _delete, _get, _patch, _post
 
 
 def _setup(provision, slug):
@@ -209,3 +209,47 @@ def test_update_entry_hours_bounds_422(synced, provision):
         assert r.status_code == 422, bad
     unchanged = _get("/api/timesheets/entries", tok, slug="tse10").json()[0]
     assert unchanged["hours"] == "8.00"
+
+
+def test_delete_entry_own_draft_204(synced, provision):
+    tenant, owner = _setup(provision, "tse11")
+    pid = _project(owner, "tse11")
+    _, tok = _add_user(tenant, "a@tse11.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok, "tse11")
+    r = _delete(f"/api/timesheets/entries/{eid}", tok, slug="tse11")
+    assert r.status_code == 204
+    assert _get("/api/timesheets/entries", tok, slug="tse11").json() == []
+
+
+def test_delete_entry_not_own_404(synced, provision):
+    tenant, owner = _setup(provision, "tse12")
+    pid = _project(owner, "tse12")
+    _, tok_a = _add_user(tenant, "a@tse12.test", ["timesheet_user"])
+    _, tok_b = _add_user(tenant, "b@tse12.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok_a, "tse12")
+    r = _delete(f"/api/timesheets/entries/{eid}", tok_b, slug="tse12")
+    assert r.status_code == 404
+    assert len(_get("/api/timesheets/entries", tok_a, slug="tse12").json()) == 1
+
+
+def test_delete_entry_wrong_status_409(synced, provision):
+    tenant, owner = _setup(provision, "tse13")
+    pid = _project(owner, "tse13")
+    _, tok = _add_user(tenant, "a@tse13.test", ["timesheet_user"])
+    _, tok_app = _add_user(tenant, "app@tse13.test", ["timesheet_approver"])
+
+    submitted = _create_entry(pid, tok, "tse13", work_date="2026-11-03")
+    _post(f"/api/timesheets/entries/{submitted}/submit", tok, {}, slug="tse13")
+    assert _delete(f"/api/timesheets/entries/{submitted}", tok, slug="tse13").status_code == 409
+
+    approved = _create_entry(pid, tok, "tse13", work_date="2026-11-04")
+    _post(f"/api/timesheets/entries/{approved}/submit", tok, {}, slug="tse13")
+    _post(f"/api/timesheets/entries/{approved}/approve", tok_app, {}, slug="tse13")
+    assert _delete(f"/api/timesheets/entries/{approved}", tok, slug="tse13").status_code == 409
+
+    rejected = _create_entry(pid, tok, "tse13", work_date="2026-11-05")
+    _post(f"/api/timesheets/entries/{rejected}/submit", tok, {}, slug="tse13")
+    _post(f"/api/timesheets/entries/{rejected}/reject", tok_app, {"reason": "no"}, slug="tse13")
+    assert _delete(f"/api/timesheets/entries/{rejected}", tok, slug="tse13").status_code == 409
+
+    assert len(_get("/api/timesheets/entries", tok, slug="tse13").json()) == 3
