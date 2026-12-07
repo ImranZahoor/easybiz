@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Select, useToast, type SelectOption } from '@easybiz/ui'
-import { ApiError } from '@easybiz/api-client'
+import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
+import { CellPanel } from './CellPanel'
 import { formatWorkDate, useCreateEntry, useDeleteEntry, useProjects, useSubmitEntry, useUpdateEntry, useWeekEntries } from './entries'
 import {
   buildTimeGrid,
@@ -26,19 +27,34 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+/** Tiny corner affordance opening a cell's note/detail SidePanel — omitted for empty cells. */
+function CellDetailButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Entry details"
+      onClick={onOpen}
+      className="absolute -left-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-line bg-surface text-[9px] leading-none text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-line"
+    >
+      ⋯
+    </button>
+  )
+}
+
 interface GridCellInputProps {
   project: ProjectRef
   dayISO: string
   cell: GridCell
   onSave: (project: ProjectRef, dayISO: string, cell: GridCell, text: string) => void
+  onOpenDetail: () => void
 }
 
 /**
  * A single editable hours cell — keeps its own text buffer so typing isn't clobbered by a
- * refetch, and only commits (create/update/delete) on blur. The cell-level NOTE panel is a
- * follow-up task; this wrapper div is where that affordance will attach.
+ * refetch, and only commits (create/update/delete) on blur. The note/detail SidePanel attaches
+ * via the corner `CellDetailButton`, shown once an entry exists (empty cells get none).
  */
-function GridCellInput({ project, dayISO, cell, onSave }: GridCellInputProps) {
+function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail }: GridCellInputProps) {
   const [text, setText] = useState(cell.hours > 0 ? cell.hours.toFixed(1) : '')
 
   useEffect(() => {
@@ -49,6 +65,7 @@ function GridCellInput({ project, dayISO, cell, onSave }: GridCellInputProps) {
 
   return (
     <div className="relative">
+      {cell.entry && <CellDetailButton onOpen={onOpenDetail} />}
       <input
         type="text"
         inputMode="decimal"
@@ -62,20 +79,31 @@ function GridCellInput({ project, dayISO, cell, onSave }: GridCellInputProps) {
   )
 }
 
-function LockedCell({ cell }: { cell: GridCell }) {
+function LockedCell({ cell, onOpenDetail }: { cell: GridCell; onOpenDetail: () => void }) {
   const label = cell.multiple ? `${cell.hours.toFixed(1)} (multiple entries)` : cell.hours.toFixed(1)
   return (
-    <div
-      className={`flex h-[var(--size-control-md)] items-center justify-end rounded-md px-2 text-right font-mono text-data-number ${STATE_STYLES[cell.state]}`}
-    >
-      {label}
+    <div className="relative">
+      <CellDetailButton onOpen={onOpenDetail} />
+      <div
+        className={`flex h-[var(--size-control-md)] items-center justify-end rounded-md px-2 text-right font-mono text-data-number ${STATE_STYLES[cell.state]}`}
+      >
+        {label}
+      </div>
     </div>
   )
+}
+
+interface PanelCell {
+  project: ProjectRef
+  dayISO: string
+  entry: EntryOut | null
+  entries?: EntryOut[]
 }
 
 /**
  * My time's weekly matrix: rows = projects, columns = Mon..Sun + Total. Drafts/rejected cells
  * save inline on blur (create/update/delete); submitted/approved/multiple cells are read-only.
+ * Every cell with an entry also opens a `CellPanel` (note + submit) via its corner affordance.
  */
 export function MyTimeGrid() {
   const toast = useToast()
@@ -83,6 +111,7 @@ export function MyTimeGrid() {
   const [addedProjectIds, setAddedProjectIds] = useState<string[]>([])
   const [addingRow, setAddingRow] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [panelCell, setPanelCell] = useState<PanelCell | null>(null)
 
   const days = useMemo(() => weekDays(weekStart), [weekStart])
   const { data: entriesData, isLoading, refetch } = useWeekEntries(days[0]!, days[6]!)
@@ -130,6 +159,16 @@ export function MyTimeGrid() {
   const addableOptions: SelectOption[] = projects
     .filter((project) => project.is_active && !visibleProjects.some((visible) => visible.id === project.id))
     .map((project) => ({ value: project.id, label: `${project.code} — ${project.name}` }))
+
+  /** Opens the cell's note/detail panel — a `multiple` cell lists its raw entries read-only. */
+  function openCellPanel(project: ProjectRef, dayISO: string, cell: GridCell) {
+    if (cell.multiple) {
+      const cellEntries = entries.filter((entry) => entry.project_id === project.id && entry.work_date === dayISO)
+      setPanelCell({ project, dayISO, entry: null, entries: cellEntries })
+    } else {
+      setPanelCell({ project, dayISO, entry: cell.entry ?? null })
+    }
+  }
 
   function handleMutationError(error: unknown) {
     if (error instanceof ApiError && error.status === 422) {
@@ -280,9 +319,15 @@ export function MyTimeGrid() {
                       return (
                         <td key={dayISO} className="px-2 py-1.5">
                           {cell.editable ? (
-                            <GridCellInput project={row.project} dayISO={dayISO} cell={cell} onSave={saveCell} />
+                            <GridCellInput
+                              project={row.project}
+                              dayISO={dayISO}
+                              cell={cell}
+                              onSave={saveCell}
+                              onOpenDetail={() => openCellPanel(row.project, dayISO, cell)}
+                            />
                           ) : (
-                            <LockedCell cell={cell} />
+                            <LockedCell cell={cell} onOpenDetail={() => openCellPanel(row.project, dayISO, cell)} />
                           )}
                         </td>
                       )
@@ -312,6 +357,18 @@ export function MyTimeGrid() {
           )}
         </table>
       </div>
+
+      <CellPanel
+        open={panelCell !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPanelCell(null)
+        }}
+        project={panelCell?.project ?? { id: '', label: '' }}
+        dayISO={panelCell?.dayISO ?? ''}
+        entry={panelCell?.entry ?? null}
+        entries={panelCell?.entries}
+        onSaved={() => void refetch()}
+      />
     </div>
   )
 }

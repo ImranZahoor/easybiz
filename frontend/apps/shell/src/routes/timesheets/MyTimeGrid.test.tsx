@@ -241,6 +241,32 @@ describe('MyTimeGrid', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(screen.getByText(/Wrong project code/)).toBeInTheDocument()
   })
+
+  it("clicking a draft cell's detail affordance opens its CellPanel", async () => {
+    const draft = makeEntry({ id: 'entry-draft', work_date: DAYS[1]!, hours: '3.0', note: 'Some note', status: 'draft' })
+    mockAll([draft])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+
+    expect(screen.getByLabelText('Hours')).toHaveValue('3.0')
+    expect(screen.getByLabelText('Note')).toHaveValue('Some note')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it("clicking a submitted cell's detail affordance opens a read-only CellPanel", async () => {
+    const submitted = makeEntry({ id: 'entry-sub', work_date: DAYS[1]!, hours: '7.5', note: 'Done', status: 'submitted' })
+    mockAll([submitted])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+
+    expect(screen.getByText('7.5 hours')).toBeInTheDocument()
+    expect(screen.getByText('Done')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  })
 })
 
 /** Mirrors `formatWorkDate` in entries.ts for building expected aria-labels in these tests. */
