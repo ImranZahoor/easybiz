@@ -29,6 +29,15 @@ const DAY_STATE_STYLES: Record<DayCellState, string> = {
   empty: 'border border-line text-muted',
 }
 
+// Day-cell state is also conveyed by color; this label carries it to screen readers and on hover.
+const DAY_STATE_LABELS: Record<DayCellState, string> = {
+  approved: 'Approved',
+  rejected: 'Rejected',
+  submitted: 'Submitted',
+  draft: 'Draft',
+  empty: 'No entries',
+}
+
 /** A left-aligned row that reads as a stat + link to the screen that explains it. */
 function StatLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -53,7 +62,7 @@ function NeedsYouCard({
 }) {
   return (
     <Card title="Needs you">
-      {review && (
+      {review && review.waiting_count > 0 && (
         <div className="flex items-center justify-between gap-4">
           <p className="text-body text-ink">
             {review.waiting_count} entries waiting for your review · {review.waiting_hours.toFixed(1)} h from{' '}
@@ -85,9 +94,12 @@ function YourWeekCard({ week, onNavigate }: { week: TimesheetsWeekOut; onNavigat
       <div className="grid grid-cols-7 gap-2">
         {week.days.map((day) => {
           const cell = dayCellFor(day)
+          const label = `${formatCellDate(cell.date)}: ${cell.hours.toFixed(1)}h · ${DAY_STATE_LABELS[cell.state]}`
           return (
             <div
               key={cell.date}
+              title={label}
+              aria-label={label}
               className={`flex flex-col items-center gap-1 rounded-md p-2 text-small ${DAY_STATE_STYLES[cell.state]}`}
             >
               <span className="font-medium">{formatCellDate(cell.date)}</span>
@@ -192,7 +204,7 @@ export function Home() {
   const week = timesheetsEnabled ? timesheets?.my_week : undefined
   const recentActivity = home?.recent_activity ?? []
 
-  const showNeedsYou = Boolean(review) || rejectedCount > 0
+  const showNeedsYou = (review !== null && review.waiting_count > 0) || rejectedCount > 0
   const showWeek = Boolean(week)
   const showCompany = home ? home.users_count !== null || home.apikeys_count !== null : false
   const showRecent = recentActivity.length > 0

@@ -194,6 +194,34 @@ describe('Home', () => {
     expect(screen.getByText('timesheets.entry.approve')).toBeInTheDocument()
   })
 
+  it('renders a zero count stat rather than dropping it', () => {
+    mockAuth()
+    mockContext([])
+    mockHome({ users_count: 0, modules_enabled: 0, modules_total: 6, apikeys_count: 0 })
+    mockTimesheets(undefined)
+
+    renderHome()
+
+    expect(screen.getByText('Users 0')).toBeInTheDocument()
+    expect(screen.getByText('API keys 0')).toBeInTheDocument()
+  })
+
+  it('hides the waiting line for an approver whose queue is empty', () => {
+    mockAuth()
+    mockContext(['timesheets'])
+    mockHome({})
+    mockTimesheets({
+      my_week: populatedWeek.my_week,
+      my_rejected_count: 0,
+      review: { waiting_count: 0, waiting_hours: 0, people: 0 },
+    })
+
+    renderHome()
+
+    expect(screen.queryByText(/waiting for your review/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Needs you')).not.toBeInTheDocument()
+  })
+
   it('shows a welcome EmptyState when there is nothing to show', () => {
     mockAuth({ me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] } })
     mockContext([])

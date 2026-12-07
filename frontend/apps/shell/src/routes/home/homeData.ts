@@ -4,14 +4,17 @@ import {
   type TimesheetsWeekDayOut,
 } from '@easybiz/api-client'
 
+// Home is the index route: a failed aggregate must degrade to a partial dashboard (the render
+// path already tolerates undefined data), not error-page the whole landing — hence throwOnError:false.
+
 /** Company counts + recent activity for the Home dashboard, each field gated by caller perms. */
 export function useHomeSummary() {
-  return useEasybizCoreApiCoreRoutesHome()
+  return useEasybizCoreApiCoreRoutesHome({ query: { throwOnError: false } })
 }
 
 /** The caller's current week + review totals. Fetched only when `enabled` (the timesheets module is on). */
 export function useTimesheetsSummary(enabled: boolean) {
-  return useEasybizModulesTimesheetsApiSummary({ query: { enabled } })
+  return useEasybizModulesTimesheetsApiSummary({ query: { enabled, throwOnError: false } })
 }
 
 export type DayCellState = 'approved' | 'rejected' | 'submitted' | 'draft' | 'empty'
