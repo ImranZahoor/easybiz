@@ -245,6 +245,31 @@
         ]
       }
     },
+    "/api/core/home": {
+      "get": {
+        "operationId": "easybiz_core_api_core_routes_home",
+        "summary": "Home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Company counts + recent activity for the dashboard, each field gated by caller perms.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/modules": {
       "get": {
         "operationId": "easybiz_core_api_core_routes_list_modules",
@@ -1745,6 +1770,31 @@
           }
         ]
       }
+    },
+    "/api/timesheets/summary": {
+      "get": {
+        "operationId": "easybiz_modules_timesheets_api_summary",
+        "summary": "Summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetsSummaryOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Caller's current Mon-Sun week, rejected count, and (for approvers) review totals.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1984,6 +2034,96 @@
           "name"
         ],
         "title": "TenantSummary",
+        "type": "object"
+      },
+      "AuditOut": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "entity": {
+            "title": "Entity",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "actor_id",
+          "action",
+          "entity",
+          "entity_id"
+        ],
+        "title": "AuditOut",
+        "type": "object"
+      },
+      "HomeOut": {
+        "properties": {
+          "users_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Users Count"
+          },
+          "modules_enabled": {
+            "title": "Modules Enabled",
+            "type": "integer"
+          },
+          "modules_total": {
+            "title": "Modules Total",
+            "type": "integer"
+          },
+          "apikeys_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apikeys Count"
+          },
+          "recent_activity": {
+            "items": {
+              "$ref": "#/components/schemas/AuditOut"
+            },
+            "title": "Recent Activity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "users_count",
+          "modules_enabled",
+          "modules_total",
+          "apikeys_count",
+          "recent_activity"
+        ],
+        "title": "HomeOut",
         "type": "object"
       },
       "ModuleOut": {
@@ -2879,46 +3019,6 @@
         "title": "ApiKeyIn",
         "type": "object"
       },
-      "AuditOut": {
-        "properties": {
-          "at": {
-            "title": "At",
-            "type": "string"
-          },
-          "actor_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor Id"
-          },
-          "action": {
-            "title": "Action",
-            "type": "string"
-          },
-          "entity": {
-            "title": "Entity",
-            "type": "string"
-          },
-          "entity_id": {
-            "title": "Entity Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "actor_id",
-          "action",
-          "entity",
-          "entity_id"
-        ],
-        "title": "AuditOut",
-        "type": "object"
-      },
       "SettingsNamespaceOut": {
         "properties": {
           "namespace": {
@@ -3220,6 +3320,134 @@
           }
         },
         "title": "RejectIn",
+        "type": "object"
+      },
+      "TimesheetsReviewOut": {
+        "properties": {
+          "waiting_count": {
+            "title": "Waiting Count",
+            "type": "integer"
+          },
+          "waiting_hours": {
+            "title": "Waiting Hours",
+            "type": "number"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "waiting_count",
+          "waiting_hours",
+          "people"
+        ],
+        "title": "TimesheetsReviewOut",
+        "type": "object"
+      },
+      "TimesheetsSummaryOut": {
+        "properties": {
+          "my_week": {
+            "$ref": "#/components/schemas/TimesheetsWeekOut"
+          },
+          "my_rejected_count": {
+            "title": "My Rejected Count",
+            "type": "integer"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimesheetsReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "my_week",
+          "my_rejected_count",
+          "review"
+        ],
+        "title": "TimesheetsSummaryOut",
+        "type": "object"
+      },
+      "TimesheetsWeekDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "integer"
+          },
+          "submitted": {
+            "title": "Submitted",
+            "type": "integer"
+          },
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "hours",
+          "draft",
+          "submitted",
+          "approved",
+          "rejected"
+        ],
+        "title": "TimesheetsWeekDayOut",
+        "type": "object"
+      },
+      "TimesheetsWeekOut": {
+        "properties": {
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "total_hours": {
+            "title": "Total Hours",
+            "type": "number"
+          },
+          "draft_count": {
+            "title": "Draft Count",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TimesheetsWeekDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "total_hours",
+          "draft_count",
+          "days"
+        ],
+        "title": "TimesheetsWeekOut",
         "type": "object"
       }
     },

@@ -59,6 +59,22 @@ export interface ContextOut {
   enabled_modules: string[];
 }
 
+export interface AuditOut {
+  at: string;
+  actor_id: string | null;
+  action: string;
+  entity: string;
+  entity_id: string;
+}
+
+export interface HomeOut {
+  users_count: number | null;
+  modules_enabled: number;
+  modules_total: number;
+  apikeys_count: number | null;
+  recent_activity: AuditOut[];
+}
+
 export interface ModuleOut {
   id: string;
   name: string;
@@ -244,14 +260,6 @@ export interface ApiKeyIn {
   scope?: string;
 }
 
-export interface AuditOut {
-  at: string;
-  actor_id: string | null;
-  action: string;
-  entity: string;
-  entity_id: string;
-}
-
 export interface SettingsNamespaceOut {
   namespace: string;
   label: string;
@@ -346,6 +354,35 @@ export interface EntryIn {
 
 export interface RejectIn {
   reason?: string;
+}
+
+export interface TimesheetsReviewOut {
+  waiting_count: number;
+  waiting_hours: number;
+  people: number;
+}
+
+export interface TimesheetsWeekDayOut {
+  date: string;
+  hours: number;
+  draft: number;
+  submitted: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface TimesheetsWeekOut {
+  start: string;
+  end: string;
+  total_hours: number;
+  draft_count: number;
+  days: TimesheetsWeekDayOut[];
+}
+
+export interface TimesheetsSummaryOut {
+  my_week: TimesheetsWeekOut;
+  my_rejected_count: number;
+  review: TimesheetsReviewOut | null;
 }
 
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
