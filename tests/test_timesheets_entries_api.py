@@ -155,6 +155,18 @@ def test_update_entry_own_draft(synced, provision):
     assert body["hours"] == "4.5" and body["note"] == "updated" and body["status"] == "draft"
 
 
+def test_update_entry_hours_only_preserves_note(synced, provision):
+    tenant, owner = _setup(provision, "tse6b")
+    pid = _project(owner, "tse6b")
+    _, tok = _add_user(tenant, "a@tse6b.test", ["timesheet_user"])
+    eid = _create_entry(pid, tok, "tse6b")
+    _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "4.5", "note": "keep me"}, slug="tse6b")
+    # a later hours-only PATCH (the grid's inline cell edit) must not wipe the note
+    r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "5.0"}, slug="tse6b")
+    assert r.status_code == 200
+    assert r.json()["hours"] == "5.0" and r.json()["note"] == "keep me"
+
+
 def test_update_entry_own_rejected_stays_rejected(synced, provision):
     tenant, owner = _setup(provision, "tse7")
     pid = _project(owner, "tse7")

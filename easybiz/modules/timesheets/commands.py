@@ -72,8 +72,11 @@ def update_entry(params: UpdateEntryParams) -> EntryOut:
         raise TimesheetError(f"cannot edit a {entry.status} entry", 409)
     _validate_hours(params.hours)
     entry.hours = params.hours
-    entry.note = params.note
-    entry.save(update_fields=["hours", "note"])
+    fields = ["hours"]
+    if params.note is not None:  # omitted note → leave the existing one untouched
+        entry.note = params.note
+        fields.append("note")
+    entry.save(update_fields=fields)
     return EntryOut.of(entry, label_users([entry.user_id]))
 
 
