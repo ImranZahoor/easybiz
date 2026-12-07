@@ -27,6 +27,16 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+/**
+ * A cell's hours at stored precision (the backend keeps up to 2 decimals), never lossy:
+ * 8 → "8.0", 7.5 → "7.5", 3.25 → "3.25". `0` → "" (empty cell). Rendering `toFixed(1)` here
+ * would both mis-display a 2-decimal entry and make a plain Tab-through look "changed".
+ */
+function formatCellHours(hours: number): string {
+  if (hours <= 0) return ''
+  return hours.toFixed(2).replace(/(\.\d)0$/, '$1')
+}
+
 /** Tiny corner affordance opening a cell's note/detail SidePanel — omitted for empty cells. */
 function CellDetailButton({ onOpen }: { onOpen: () => void }) {
   return (
@@ -55,10 +65,10 @@ interface GridCellInputProps {
  * via the corner `CellDetailButton`, shown once an entry exists (empty cells get none).
  */
 function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail }: GridCellInputProps) {
-  const [text, setText] = useState(cell.hours > 0 ? cell.hours.toFixed(1) : '')
+  const [text, setText] = useState(formatCellHours(cell.hours))
 
   useEffect(() => {
-    setText(cell.hours > 0 ? cell.hours.toFixed(1) : '')
+    setText(formatCellHours(cell.hours))
   }, [cell.hours, cell.entry?.id])
 
   const label = `Hours for ${project.label} on ${formatWorkDate(dayISO)}`
@@ -80,7 +90,7 @@ function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail }: GridCell
 }
 
 function LockedCell({ cell, onOpenDetail }: { cell: GridCell; onOpenDetail: () => void }) {
-  const label = cell.multiple ? `${cell.hours.toFixed(1)} (multiple entries)` : cell.hours.toFixed(1)
+  const label = cell.multiple ? `${formatCellHours(cell.hours)} (multiple entries)` : formatCellHours(cell.hours)
   return (
     <div className="relative">
       <CellDetailButton onOpen={onOpenDetail} />
@@ -185,11 +195,14 @@ export function MyTimeGrid() {
       toast.error('Enter hours as a number, e.g. 7.5')
       return
     }
-    if (parsed === cell.hours) return // unchanged — nothing to save
+    // Compare the buffer to the cell's own stored-precision display, so a plain Tab-through
+    // (or any no-op blur) never fires a mutation — and a 2-decimal entry isn't rounded away.
+    if (trimmed === formatCellHours(cell.hours)) return
 
     try {
       if (parsed <= 0) {
-        if (cell.entry) {
+        // Clearing only removes a draft; a rejected cell is editable but can't be inline-deleted.
+        if (cell.entry?.status === 'draft') {
           await deleteEntry.mutateAsync({ entryId: cell.entry.id })
           await refetch()
         }
@@ -260,7 +273,7 @@ export function MyTimeGrid() {
             )}
           </Can>
           <Button variant="primary" size="sm" loading={submitting} disabled={draftCells.length === 0} onClick={handleSubmitDrafts}>
-            Submit {draftCells.length} drafts
+            Submit {draftCells.length} {draftCells.length === 1 ? 'draft' : 'drafts'}
           </Button>
         </div>
       </div>

@@ -267,6 +267,29 @@ describe('MyTimeGrid', () => {
     expect(screen.getByText('Done')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
+
+  it('renders a 2-decimal entry at full precision and a no-op blur does not mutate it', async () => {
+    const { update } = mockAll([makeEntry({ hours: '3.25', status: 'draft' })])
+
+    renderGrid()
+
+    const cell = screen.getByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[1]!)}`)
+    expect((cell as HTMLInputElement).value).toBe('3.25') // not rounded to 3.3
+    cell.focus()
+    cell.blur()
+    await waitFor(() => expect(update).not.toHaveBeenCalled())
+  })
+
+  it('clearing a rejected cell does not attempt a delete (draft-only)', async () => {
+    const { del } = mockAll([makeEntry({ hours: '4.0', status: 'rejected' })])
+
+    renderGrid()
+
+    const cell = screen.getByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[1]!)}`)
+    await userEvent.clear(cell)
+    cell.blur()
+    await waitFor(() => expect(del).not.toHaveBeenCalled())
+  })
 })
 
 /** Mirrors `formatWorkDate` in entries.ts for building expected aria-labels in these tests. */
