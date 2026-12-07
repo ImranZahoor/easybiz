@@ -29,6 +29,14 @@ vi.mock('@easybiz/ui', async () => {
   return { ...actual, useTheme: vi.fn() }
 })
 
+// The Sessions tab body fetches via react-query; stub its hooks so the panel renders network-free.
+vi.mock('../admin/authSessions', () => ({
+  useSessions: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
+  useDeleteSession: () => ({ mutateAsync: vi.fn() }),
+  useLogoutAll: () => ({ mutateAsync: vi.fn() }),
+  formatSessionDate: (value: string) => value,
+}))
+
 const catalog: PermissionGroupOut[] = [
   { module: 'timesheets', permissions: [{ code: 'timesheets.entry.approve', description: 'Approve or reject entries' }] },
 ]
@@ -86,5 +94,17 @@ describe('Account', () => {
     // Profile tab body is visible without any interaction.
     expect(screen.getByText('Your access')).toBeInTheDocument()
     expect(screen.getByText('Approve or reject entries')).toBeInTheDocument()
+  })
+
+  it('selects the tab named by the route (deep link)', () => {
+    render(
+      <MemoryRouter initialEntries={['/account/sessions']}>
+        <ToastProvider>
+          <Account />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'false')
   })
 })

@@ -167,7 +167,7 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     expect(screen.getByText('sam@acme.test')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
 
     expect(logout).toHaveBeenCalledTimes(1)
   })

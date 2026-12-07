@@ -35,7 +35,7 @@ export function Account() {
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         <PageHeader breadcrumb={['Account']} title={me.name || me.email} />
-        <p className="text-small text-muted">{me.email}</p>
+        {me.name && <p className="text-small text-muted">{me.email}</p>}
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => navigate(pathForTab(value as AccountTab))}>

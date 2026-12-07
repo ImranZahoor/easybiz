@@ -3,6 +3,22 @@ import { useCallback, useState } from 'react'
 const START_PAGE_KEY = 'easybiz-start-page'
 const DEFAULT_START_PAGE = '/'
 
+/** The persisted start-page route, or null if unset/unreadable — read outside React (e.g. the login redirect). */
+export function getStoredStartPage(): string | null {
+  try {
+    return localStorage.getItem(START_PAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** The post-login landing route: the stored start page when it's a current menu route, else Home. */
+export function resolveStartPage(menuRoutes: string[]): string {
+  const stored = getStoredStartPage()
+  if (!stored || stored === DEFAULT_START_PAGE) return DEFAULT_START_PAGE
+  return menuRoutes.includes(stored) ? stored : DEFAULT_START_PAGE
+}
+
 /** The route the shell lands on after sign-in, persisted in localStorage. */
 export function useStartPage() {
   const [startPage, setStartPageState] = useState(

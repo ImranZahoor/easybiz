@@ -142,7 +142,7 @@ export function AppLayout() {
               >
                 Account
               </button>
-              <Button variant="secondary" size="sm" className="mt-1 w-full" onClick={handleLogout}>
+              <Button variant="secondary" size="sm" role="menuitem" className="mt-1 w-full" onClick={handleLogout}>
                 Logout
               </Button>
             </div>

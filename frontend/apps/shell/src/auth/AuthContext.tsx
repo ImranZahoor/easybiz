@@ -22,7 +22,7 @@ export interface AuthContextValue {
   status: AuthStatus
   me: MeOut | null
   permissions: Set<string>
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<MeOut>
   logout: () => Promise<void>
   hasPermission: (code: string) => boolean
 }
@@ -82,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const identity = await easybizCoreApiAuthMe()
       setMe(identity)
       setStatus('authed')
+      return identity
     },
     [loginMutation],
   )

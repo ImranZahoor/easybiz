@@ -6,6 +6,7 @@ import { useLocation, useNavigate, type Location } from 'react-router-dom'
 import { Alert, Button, Field, Input, PasswordField } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
+import { resolveStartPage } from './account/preferences'
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Enter your email').email('Enter a valid email'),
@@ -49,11 +50,11 @@ export function Login() {
   async function onSubmit(values: LoginFormValues) {
     setCredentialError(false)
     try {
-      await login(values.email, values.password)
+      const identity = await login(values.email, values.password)
       const state = location.state as LoginLocationState | null
       const redirectTo = state?.from
         ? `${state.from.pathname}${state.from.search ?? ''}`
-        : '/'
+        : resolveStartPage(identity.menu.map((item) => item.route))
       navigate(redirectTo, { replace: true })
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {

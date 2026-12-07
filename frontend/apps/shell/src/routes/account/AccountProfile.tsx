@@ -116,7 +116,8 @@ export function AccountProfile() {
       <Card title="Change password">
         <div className="flex max-w-sm flex-col gap-4">
           <PasswordField label="Current password" value={currentPassword} onChange={setCurrentPassword} />
-          <PasswordField label="New password" value={newPassword} onChange={setNewPassword} error={passwordError ?? undefined} />
+          <PasswordField label="New password" value={newPassword} onChange={setNewPassword} />
+          {passwordError && <p className="text-small text-error-ink">{passwordError}</p>}
           <div>
             <Button variant="primary" size="sm" loading={changePassword.isPending} onClick={() => void handleChangePassword()}>
               Save
