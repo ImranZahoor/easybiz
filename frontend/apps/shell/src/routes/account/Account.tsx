@@ -1,12 +1,12 @@
 import { PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
 import { useAuth } from '../../auth/AuthContext'
 import { AccountProfile } from './AccountProfile'
+import { AccountSessions } from './AccountSessions'
 
 /**
  * The tenant end-user Account area: header (name + email) and the Profile / Sessions /
- * Notifications tabs. Only Profile is built here — Sessions (Task 5) and Notifications (Task 6)
- * fill in their placeholder panels; keep the tab identities so route-driven selection can be
- * wired in later.
+ * Notifications tabs. Notifications (Task 6) still fills in a placeholder panel; keep
+ * the tab identities so route-driven selection can be wired in later.
  */
 export function Account() {
   const { me } = useAuth()
@@ -29,7 +29,7 @@ export function Account() {
           <AccountProfile />
         </TabsContent>
         <TabsContent value="sessions">
-          <p className="text-body text-muted">Sessions coming soon.</p>
+          <AccountSessions />
         </TabsContent>
         <TabsContent value="notifications">
           <p className="text-body text-muted">Notification settings coming soon.</p>
