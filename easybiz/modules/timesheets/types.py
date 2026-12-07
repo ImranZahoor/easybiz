@@ -61,7 +61,26 @@ class CreateEntryParams(EntryFields):
     user_id: UUID
 
 
+class EntryUpdateIn(Schema):
+    """Edit-entry request body; an omitted `note` leaves the existing note unchanged."""
+
+    hours: Decimal
+    note: str | None = None
+
+
+class UpdateEntryParams(Schema):
+    user_id: UUID
+    entry_id: UUID
+    hours: Decimal
+    note: str | None = None
+
+
 class SubmitEntryParams(Schema):
+    user_id: UUID
+    entry_id: UUID
+
+
+class DeleteEntryParams(Schema):
     user_id: UUID
     entry_id: UUID
 

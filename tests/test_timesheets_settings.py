@@ -4,7 +4,7 @@ from django_tenants.utils import tenant_context
 
 from easybiz.core.settings import service as settings_service
 from tests.test_timesheets_entries_api import _add_user, _project, _setup
-from tests.test_timesheets_projects_api import _post
+from tests.test_timesheets_projects_api import _patch, _post
 from tests.test_timesheets_review_api import _submitted_entry
 
 
@@ -46,6 +46,19 @@ def test_lowered_max_hours_caps_entry_creation(synced, provision):
 
     assert _create(tok, pid, "tss3", "9.00").status_code == 422
     assert _create(tok, pid, "tss3", "8.00").status_code == 201
+
+
+def test_lowered_max_hours_also_caps_entry_editing(synced, provision):
+    tenant, owner = _setup(provision, "tss3e")
+    pid = _project(owner, "tss3e")
+    _, tok = _add_user(tenant, "u@tss3e.test", ["timesheet_user"])
+    with tenant_context(tenant):
+        settings_service.put_settings("timesheets", {"max_hours_per_entry": 8}, uuid.uuid4())
+
+    eid = _create(tok, pid, "tss3e", "8.00").json()["id"]
+    # editing can't sneak past the same cap that create enforces
+    assert _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "9.00"}, slug="tss3e").status_code == 422
+    assert _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "7.50"}, slug="tss3e").status_code == 200
 
 
 def test_require_reject_reason_blocks_blank_note(synced, provision):

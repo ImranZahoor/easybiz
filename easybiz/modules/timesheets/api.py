@@ -1,8 +1,8 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from django.utils import timezone
-from ninja import Router
+from ninja import Query, Router
 from ninja.responses import Status
 
 from easybiz.core.api.security import authenticated, perm
@@ -11,8 +11,10 @@ from easybiz.modules.timesheets import commands, queries
 from easybiz.modules.timesheets.types import (
     CreateEntryParams,
     CreateProjectParams,
+    DeleteEntryParams,
     EntryIn,
     EntryOut,
+    EntryUpdateIn,
     ProjectIn,
     ProjectOut,
     RejectIn,
@@ -20,6 +22,7 @@ from easybiz.modules.timesheets.types import (
     SubmitEntryParams,
     TimesheetsSummaryOut,
     TimesheetsWeekOut,
+    UpdateEntryParams,
 )
 
 router = Router()
@@ -50,9 +53,34 @@ def create_entry(request, data: EntryIn):
 
 
 @router.get("/entries", auth=perm("timesheets.entry.read"), response=list[EntryOut])
-def list_entries(request, status: str | None = None, user_id: UUID | None = None):
-    """Own entries for a plain reader; all entries (optionally filtered by user) for an approver."""
-    return queries.entries_for(request.auth.id, _can_approve(request), status, user_id)
+def list_entries(
+    request,
+    status: str | None = None,
+    user_id: UUID | None = None,
+    from_date: date | None = Query(None, alias="from"),
+    to_date: date | None = Query(None, alias="to"),
+):
+    """Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+
+    `from`/`to` restrict results to `work_date` in that inclusive range.
+    """
+    return queries.entries_for(
+        request.auth.id, _can_approve(request), status, user_id, from_date, to_date
+    )
+
+
+@router.patch("/entries/{entry_id}", auth=perm("timesheets.entry.create"), response=EntryOut)
+def update_entry(request, entry_id: UUID, data: EntryUpdateIn):
+    """Edit the caller's own draft or rejected entry; status is left unchanged."""
+    params = UpdateEntryParams(user_id=request.auth.id, entry_id=entry_id, **data.model_dump())
+    return commands.update_entry(params)
+
+
+@router.delete("/entries/{entry_id}", auth=perm("timesheets.entry.create"), response={204: None})
+def delete_entry(request, entry_id: UUID):
+    """Delete the caller's own draft entry."""
+    commands.delete_entry(DeleteEntryParams(user_id=request.auth.id, entry_id=entry_id))
+    return Status(204, None)
 
 
 @router.post("/entries/{entry_id}/submit", auth=perm("timesheets.entry.create"), response=EntryOut)

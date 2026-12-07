@@ -26,7 +26,12 @@ def all_projects() -> list[ProjectOut]:
 
 
 def entries_queryset(
-    viewer_id: UUID, can_view_all: bool, status: str | None = None, user_id: UUID | None = None
+    viewer_id: UUID,
+    can_view_all: bool,
+    status: str | None = None,
+    user_id: UUID | None = None,
+    start: date | None = None,
+    end: date | None = None,
 ):
     """A reader sees only their own entries; an approver sees all, optionally filtered by user."""
     entries = Entry.objects.all()
@@ -37,13 +42,22 @@ def entries_queryset(
         entries = entries.filter(user_id=viewer_id)
     if status:
         entries = entries.filter(status=status)
+    if start:
+        entries = entries.filter(work_date__gte=start)
+    if end:
+        entries = entries.filter(work_date__lte=end)
     return entries
 
 
 def entries_for(
-    viewer_id: UUID, can_view_all: bool, status: str | None = None, user_id: UUID | None = None
+    viewer_id: UUID,
+    can_view_all: bool,
+    status: str | None = None,
+    user_id: UUID | None = None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> list[EntryOut]:
-    qs = entries_queryset(viewer_id, can_view_all, status, user_id)
+    qs = entries_queryset(viewer_id, can_view_all, status, user_id, start, end)
     entries = list(qs.select_related("project").order_by("-work_date"))
     user_labels = label_users({e.user_id for e in entries})
     return [EntryOut.of(e, user_labels) for e in entries]

@@ -15,10 +15,12 @@ from easybiz.modules.timesheets.models import Entry, Project
 from easybiz.modules.timesheets.types import (
     CreateEntryParams,
     CreateProjectParams,
+    DeleteEntryParams,
     EntryOut,
     ProjectOut,
     ReviewEntryParams,
     SubmitEntryParams,
+    UpdateEntryParams,
 )
 
 
@@ -38,15 +40,16 @@ def create_project(params: CreateProjectParams) -> ProjectOut:
     return ProjectOut.of(project)
 
 
+def _validate_hours(hours: Decimal) -> None:
+    """Shared hours rule for create + edit: within (0, tenant max] and at most 2 decimals."""
+    max_hours = settings.get_value("timesheets", "max_hours_per_entry")
+    if not (Decimal(0) < hours <= Decimal(str(max_hours))) or hours != hours.quantize(Decimal("0.01")):
+        raise TimesheetError(f"hours must be in (0, {max_hours}] with at most 2 decimal places", 422)
+
+
 def create_entry(params: CreateEntryParams) -> EntryOut:
     """Create a draft entry for the author against an active project."""
-    max_hours = settings.get_value("timesheets", "max_hours_per_entry")
-    if not (
-        Decimal(0) < params.hours <= Decimal(str(max_hours))
-    ) or params.hours != params.hours.quantize(Decimal("0.01")):
-        raise TimesheetError(
-            f"hours must be in (0, {max_hours}] with at most 2 decimal places", 422
-        )
+    _validate_hours(params.hours)
     project = queries.active_project(params.project_id)
     if project is None:
         raise TimesheetError("project not found or inactive", 404)
@@ -58,6 +61,33 @@ def create_entry(params: CreateEntryParams) -> EntryOut:
         note=params.note,
     )
     return EntryOut.of(entry, label_users([entry.user_id]))
+
+
+def update_entry(params: UpdateEntryParams) -> EntryOut:
+    """Edit the author's own draft or rejected entry; status is left unchanged."""
+    entry = queries.own_entry(params.user_id, params.entry_id)
+    if entry is None:
+        raise TimesheetError("entry not found", 404)
+    if entry.status not in (EntryStatus.DRAFT, EntryStatus.REJECTED):
+        raise TimesheetError(f"cannot edit a {entry.status} entry", 409)
+    _validate_hours(params.hours)
+    entry.hours = params.hours
+    fields = ["hours"]
+    if params.note is not None:  # omitted note → leave the existing one untouched
+        entry.note = params.note
+        fields.append("note")
+    entry.save(update_fields=fields)
+    return EntryOut.of(entry, label_users([entry.user_id]))
+
+
+def delete_entry(params: DeleteEntryParams) -> None:
+    """Delete the author's own draft entry (how a grid cell is cleared)."""
+    entry = queries.own_entry(params.user_id, params.entry_id)
+    if entry is None:
+        raise TimesheetError("entry not found", 404)
+    if entry.status != EntryStatus.DRAFT:
+        raise TimesheetError(f"cannot delete a {entry.status} entry", 409)
+    entry.delete()
 
 
 def submit_entry(params: SubmitEntryParams) -> EntryOut:
