@@ -3,7 +3,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Alert, Button, Field, Input, PasswordField } from '@easybiz/ui'
+import { Alert, Badge, Button, Field, Input, PasswordField } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { usePlatformAuth } from './PlatformAuthContext'
 
@@ -66,9 +66,9 @@ export function PlatformLogin() {
       >
         <div className="flex items-center gap-2">
           <span className="text-page-title font-bold text-ink">easybiz</span>
-          <span className="rounded-full border border-warn bg-warn-tint px-2 py-0.5 text-small font-bold uppercase text-warn-ink">
+          <Badge variant="warn" className="font-bold uppercase">
             Platform
-          </span>
+          </Badge>
         </div>
 
         {(location.state as PlatformLoginLocationState | null)?.message && (

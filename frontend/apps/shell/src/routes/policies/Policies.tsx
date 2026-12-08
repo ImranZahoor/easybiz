@@ -96,17 +96,8 @@ function parseJsonObject(text: string, label: string): Record<string, unknown> {
 
 /** The effect chip: deny reads as a warning (it blocks), allow is neutral. */
 function EffectChip({ effect }: { effect: string }) {
-  const warn = effectTone(effect) === 'warn'
   return (
-    <span
-      className={
-        warn
-          ? 'inline-flex items-center rounded-full border border-warn bg-warn-tint px-2 py-0.5 text-small font-medium text-warn-ink'
-          : 'inline-flex items-center rounded-full border border-line bg-surface-subtle px-2 py-0.5 text-small font-medium text-ink'
-      }
-    >
-      {effectLabel(effect)}
-    </span>
+    <Badge variant={effectTone(effect) === 'warn' ? 'warn' : 'neutral'}>{effectLabel(effect)}</Badge>
   )
 }
 
@@ -480,15 +471,9 @@ export function Policies() {
 
           {testResult && (
             <div className="flex flex-col gap-2 rounded-md border border-line p-3">
-              <span
-                className={
-                  testResult.allowed
-                    ? 'inline-flex w-fit items-center rounded-full border border-line bg-surface-subtle px-2 py-0.5 text-small font-medium text-ink'
-                    : 'inline-flex w-fit items-center rounded-full border border-warn bg-warn-tint px-2 py-0.5 text-small font-medium text-warn-ink'
-                }
-              >
+              <Badge variant={testResult.allowed ? 'neutral' : 'warn'} className="self-start">
                 {testResult.allowed ? 'Allowed' : 'Denied'}
-              </span>
+              </Badge>
               <p className="text-small text-ink">Decided by: {testResult.decided_by ?? '—'}</p>
               <p className="text-small text-muted">{testResult.reason}</p>
             </div>
