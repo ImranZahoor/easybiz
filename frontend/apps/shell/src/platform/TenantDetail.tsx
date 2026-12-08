@@ -268,16 +268,17 @@ export function TenantDetail() {
               key={domain.domain}
               className="flex items-center justify-between gap-3 rounded-md border border-line p-3"
             >
-              <div className="flex items-center gap-2">
-                <span className="text-body text-ink">{domain.domain}</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-body text-ink">{domain.domain}</span>
                 {domain.is_primary && <StatusChip status="primary" />}
               </div>
               {domain.is_primary ? (
-                <span className="text-small text-muted">Can't be removed</span>
+                <span className="shrink-0 text-small text-muted">Can't be removed</span>
               ) : (
                 <Button
                   variant="danger-link"
                   size="sm"
+                  className="shrink-0"
                   loading={removingDomain === domain.domain}
                   onClick={() => void handleRemoveDomain(domain.domain)}
                 >
@@ -295,10 +296,10 @@ export function TenantDetail() {
           {tenant.modules.map((module) => (
             <li
               key={module.module}
-              className="flex items-center justify-between gap-3 rounded-md border border-line p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3"
             >
-              <div className="flex items-center gap-3">
-                <span className="text-body text-ink">{module.module}</span>
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <span className="truncate text-body text-ink">{module.module}</span>
                 {module.installed_version && (
                   <span className="font-mono text-small text-muted">v{module.installed_version}</span>
                 )}
@@ -306,7 +307,7 @@ export function TenantDetail() {
                   {moduleStatusLabel(module.status)}
                 </Badge>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {module.status === 'disabled' && (
                   <Button variant="danger-link" size="sm" onClick={() => openRemoveData(module.module)}>
                     Remove data…

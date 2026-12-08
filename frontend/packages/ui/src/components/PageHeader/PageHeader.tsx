@@ -19,7 +19,7 @@ export interface PageHeaderProps {
 /** Breadcrumb + title + count + actions slot — the top of every list/detail screen. */
 export function PageHeader({ breadcrumb, title, count, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex items-center justify-between gap-4 border-b border-line pb-4', className)}>
+    <div className={cn('flex flex-col gap-3 border-b border-line pb-4 md:flex-row md:items-center md:justify-between md:gap-4', className)}>
       <div>
         {breadcrumb && breadcrumb.length > 0 && (
           <p className="text-small text-muted">
@@ -36,7 +36,7 @@ export function PageHeader({ breadcrumb, title, count, actions, className }: Pag
           {typeof count === 'number' && <Badge>{count}</Badge>}
         </h1>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }

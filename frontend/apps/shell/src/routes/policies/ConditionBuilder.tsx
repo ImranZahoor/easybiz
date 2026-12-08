@@ -99,7 +99,7 @@ function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var
   const listId = useId()
   const suggestions = KNOWN_PATHS[root] ?? []
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Select
         aria-label={`${label} root`}
         options={ROOT_OPTIONS}
@@ -113,6 +113,7 @@ function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var
         onChange={(event) => onChange({ var: `${root}.${event.target.value}` })}
         placeholder={suggestions[0] ?? 'attribute'}
         list={suggestions.length > 0 ? listId : undefined}
+        className="min-w-[8rem] flex-1"
       />
       {suggestions.length > 0 && (
         <datalist id={listId}>

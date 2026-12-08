@@ -215,8 +215,8 @@ export function Roles() {
 
   return (
     <PageLayout breadcrumb={['Company', 'Roles']} title="Roles" count={roles.length}>
-      <div className="flex gap-6">
-        <div className="flex w-64 shrink-0 flex-col gap-1 border-r border-line pr-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
+        <div className="flex w-full flex-col gap-1 border-b border-line pb-4 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
           {roles.map((r, index) => (
             <button
               key={r.id}
@@ -237,10 +237,10 @@ export function Roles() {
         <div className="flex flex-1 flex-col gap-6">
           {role ? (
             <>
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <h2 className="text-panel-title font-bold text-ink">{role.name}</h2>
                 {canManage && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={openClone}>
                       Clone
                     </Button>

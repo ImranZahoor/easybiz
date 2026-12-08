@@ -14,7 +14,13 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
   { className, ...props },
   ref,
 ) {
-  return <RadixTabs.List ref={ref} className={cn('flex items-center gap-4 border-b border-line', className)} {...props} />
+  return (
+    <RadixTabs.List
+      ref={ref}
+      className={cn('flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line', className)}
+      {...props}
+    />
+  )
 })
 
 export interface TabsTriggerProps extends Omit<ComponentPropsWithoutRef<typeof RadixTabs.Trigger>, 'className'> {
@@ -32,7 +38,7 @@ export const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerProps>(funct
     <RadixTabs.Trigger
       ref={ref}
       className={cn(
-        'relative flex items-center gap-1.5 border-b-2 border-transparent pb-2 text-body text-ink-soft data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-ink',
+        'relative flex shrink-0 items-center gap-1.5 border-b-2 border-transparent pb-2 text-body text-ink-soft data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-ink',
         className,
       )}
       {...props}
