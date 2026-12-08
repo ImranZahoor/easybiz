@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Button,
@@ -10,17 +9,16 @@ import {
   PageHeader,
   SidePanel,
   Spinner,
-  useToast,
 } from '@easybiz/ui'
-import { ApiError, type InviteOut } from '@easybiz/api-client'
+import { type InviteOut } from '@easybiz/api-client'
 import { usePlatformAuth } from './PlatformAuthContext'
 import { formatPlatformDate } from './tenants'
 import { useAddOperator, useInvalidateOperators, useOperators, useRemoveOperator } from './admins'
+import { useMutationErrorHandler } from '../app/useMutationErrorHandler'
 
 /** Operators: list, invite-add by email, and remove. The current operator can't remove themself. */
 export function Operators() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { me } = usePlatformAuth()
   const { data: operators, isLoading, refetch } = useOperators()
   const addOperator = useAddOperator()
@@ -35,16 +33,6 @@ export function Operators() {
   const [addedEmail, setAddedEmail] = useState('')
   const [copied, setCopied] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
-
-  /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function openAdd() {
     setEmail('')

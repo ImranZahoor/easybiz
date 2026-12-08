@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Badge,
   Button,
@@ -7,11 +6,11 @@ import {
   DialogFooter,
   PageHeader,
   SidePanel,
-  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { ApiError, type ModuleOut } from '@easybiz/api-client'
+import { type ModuleOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import {
   blockedReasonFor,
   moduleStatusLabel,
@@ -40,8 +39,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
  * `blockedReasonFor`. All mutating actions are gated behind `core.module.manage`.
  */
 export function Modules() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { data, isLoading, refetch } = useModules()
   const enableModule = useEnableModule()
   const disableModule = useDisableModule()
@@ -51,15 +49,6 @@ export function Modules() {
   const [removeTarget, setRemoveTarget] = useState<ModuleOut | null>(null)
 
   const modules = data ?? []
-
-  /** 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    toast.error(title, 'Something went wrong. Please try again.')
-  }
 
   async function handleEnable(moduleId: string) {
     setPendingId(moduleId)

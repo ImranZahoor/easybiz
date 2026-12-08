@@ -17,6 +17,7 @@ import {
 } from '@easybiz/ui'
 import { ApiError, type InviteOut, type UserOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import {
   APPROVAL_LIMIT_KEY,
   formatInviteExpiry,
@@ -40,6 +41,7 @@ const ALL_ROLES_VALUE = ''
 export function Users() {
   const navigate = useNavigate()
   const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
   const { data: usersData, isLoading, refetch } = useUsers()
   const { data: rolesData } = useRoles()
@@ -101,16 +103,6 @@ export function Users() {
     () => [{ value: ALL_ROLES_VALUE, label: 'All' }, ...roles.map((role) => ({ value: role.name, label: role.name }))],
     [roles],
   )
-
-  /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function openPanel(user: UserOut) {
     setPanelUserId(user.id)

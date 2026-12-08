@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Badge,
@@ -14,7 +13,8 @@ import {
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { ApiError, type ModuleCatalogOut } from '@easybiz/api-client'
+import { type ModuleCatalogOut } from '@easybiz/api-client'
+import { useMutationErrorHandler } from '../app/useMutationErrorHandler'
 import {
   moduleStateStatus,
   moduleVersion,
@@ -94,8 +94,8 @@ function ModuleDetail({ module }: { module: ModuleCatalogOut }) {
  * a guarded cross-tenant Upgrade all action behind a typed-confirm panel.
  */
 export function ModuleCatalog() {
-  const navigate = useNavigate()
   const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { data, isLoading } = useModuleCatalog()
   const syncModules = useSyncModules()
   const upgradeModules = useUpgradeModules()
@@ -108,16 +108,6 @@ export function ModuleCatalog() {
 
   const rows = data ?? []
   const upgradePendingCount = rows.filter((module) => module.state === 'upgrade_pending').length
-
-  /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   async function handleSync() {
     try {

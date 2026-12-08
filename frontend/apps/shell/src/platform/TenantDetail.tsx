@@ -12,9 +12,8 @@ import {
   SidePanel,
   Spinner,
   StatusChip,
-  useToast,
 } from '@easybiz/ui'
-import { ApiError } from '@easybiz/api-client'
+import { useMutationErrorHandler } from '../app/useMutationErrorHandler'
 import {
   formatPlatformDate,
   moduleStatusLabel,
@@ -43,7 +42,7 @@ const MODULE_STATUS_BADGE_CLASS: Record<string, string> = {
 export function TenantDetail() {
   const { slug = '' } = useParams<{ slug: string }>()
   const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { data: tenant, isLoading, refetch } = useTenant(slug)
   const renameTenant = useRenameTenant()
   const suspendTenant = useSuspendTenant()
@@ -82,16 +81,6 @@ export function TenantDetail() {
 
   const active = tenantIsActive(tenant)
   const tenantName = tenant.name
-
-  /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function openRename() {
     setName(tenantName)

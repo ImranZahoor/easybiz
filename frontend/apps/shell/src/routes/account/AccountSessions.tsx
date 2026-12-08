@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, useToast, type DataGridColumn } from '@easybiz/ui'
-import { ApiError, type SessionOut } from '@easybiz/api-client'
+import { Button, DataGrid, type DataGridColumn } from '@easybiz/ui'
+import { type SessionOut } from '@easybiz/api-client'
 import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '../admin/authSessions'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 
 /**
  * The caller's own active sessions, one per refresh family. `user_agent` is
@@ -11,8 +11,7 @@ import { formatSessionDate, useDeleteSession, useLogoutAll, useSessions } from '
  * never be passed through `dangerouslySetInnerHTML`.
  */
 export function AccountSessions() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { data, isLoading, refetch } = useSessions()
   const deleteSession = useDeleteSession()
   const logoutAll = useLogoutAll()
@@ -21,15 +20,6 @@ export function AccountSessions() {
   const [loggingOutAll, setLoggingOutAll] = useState(false)
 
   const sessions = data ?? []
-
-  /** 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    toast.error(title, 'Something went wrong. Please try again.')
-  }
 
   async function handleRevoke(family: string) {
     setRevokingFamily(family)
