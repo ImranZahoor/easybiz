@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageHeader, StatusChip, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageLayout, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { TenantOut } from '@easybiz/api-client'
 import { formatPlatformDate, primaryDomain, tenantIsActive, useTenantOverview, useTenants } from './tenants'
 
@@ -65,9 +65,7 @@ export function TenantsList() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Tenants" count={overview?.tenants_total} />
-
+    <PageLayout title="Tenants" count={overview?.tenants_total}>
       <DataGrid
         columns={columns}
         rows={rows}
@@ -78,6 +76,6 @@ export function TenantsList() {
         onRowClick={(tenant) => navigate(`/tenants/${tenant.slug}`)}
         emptyLabel="No tenants yet"
       />
-    </div>
+    </PageLayout>
   )
 }

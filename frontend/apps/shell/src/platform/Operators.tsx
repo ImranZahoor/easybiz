@@ -6,7 +6,7 @@ import {
   EmptyState,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   SidePanel,
   Spinner,
 } from '@easybiz/ui'
@@ -80,8 +80,7 @@ export function Operators() {
   const rows = operators ?? []
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Operators" actions={<Button onClick={openAdd}>Add operator</Button>} />
+    <PageLayout title="Operators" actions={<Button onClick={openAdd}>Add operator</Button>}>
 
       {isLoading && (
         <div className="flex items-center justify-center p-12">
@@ -179,6 +178,6 @@ export function Operators() {
           </div>
         )}
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

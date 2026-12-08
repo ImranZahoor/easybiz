@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, EmptyState, PageHeader, Skeleton } from '@easybiz/ui'
+import { Button, Card, EmptyState, PageLayout, Skeleton } from '@easybiz/ui'
 import {
   useEasybizCoreApiCoreRoutesContext,
   type AuditOut,
@@ -163,15 +163,14 @@ function RecentActivityCard({ items, onNavigate }: { items: AuditOut[]; onNaviga
 
 function LoadingSkeleton(): ReactNode {
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Home" />
+    <PageLayout title="Home">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Skeleton className="h-36" />
         <Skeleton className="h-36" />
         <Skeleton className="h-36" />
         <Skeleton className="h-36" />
       </div>
-    </div>
+    </PageLayout>
   )
 }
 
@@ -210,15 +209,11 @@ export function Home() {
   const nothingToShow = !showNeedsYou && !showWeek && !showCompany && !showRecent
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={[formatTodayLabel()]}
-        title="Home"
-        actions={
-          timesheetsEnabled ? <Button onClick={() => navigate('/timesheets')}>Log time</Button> : undefined
-        }
-      />
-
+    <PageLayout
+      breadcrumb={[formatTodayLabel()]}
+      title="Home"
+      actions={timesheetsEnabled ? <Button onClick={() => navigate('/timesheets')}>Log time</Button> : undefined}
+    >
       {nothingToShow ? (
         <EmptyState
           title="Welcome to easybiz"
@@ -232,6 +227,6 @@ export function Home() {
           {showRecent && <RecentActivityCard items={recentActivity} onNavigate={navigate} />}
         </div>
       )}
-    </div>
+    </PageLayout>
   )
 }

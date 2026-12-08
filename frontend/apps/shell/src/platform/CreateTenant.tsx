@@ -7,7 +7,7 @@ import {
   EmptyState,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   Spinner,
   Stepper,
   type StepperStep,
@@ -148,8 +148,7 @@ export function CreateTenant() {
 
   if (confirmation) {
     return (
-      <div className="flex flex-col gap-6 p-6">
-        <PageHeader title="Tenant created" />
+      <PageLayout title="Tenant created">
         <div className="flex max-w-md flex-col gap-4">
           <Alert variant="info" title="Tenant created">
             Send this link to the owner so they can set their password — it won't be shown again.
@@ -174,13 +173,12 @@ export function CreateTenant() {
           </p>
           <Button onClick={() => navigate(`/tenants/${confirmation.slug}`)}>Go to tenant</Button>
         </div>
-      </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Create tenant" />
+    <PageLayout title="Create tenant">
       <Stepper steps={STEPS} activeKey={step} />
 
       {step === 'details' && (
@@ -331,6 +329,6 @@ export function CreateTenant() {
           </div>
         </div>
       )}
-    </div>
+    </PageLayout>
   )
 }

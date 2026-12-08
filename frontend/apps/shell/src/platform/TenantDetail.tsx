@@ -8,7 +8,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   SidePanel,
   Spinner,
   StatusChip,
@@ -206,26 +206,24 @@ export function TenantDetail() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Tenants', slug]}
-        title={tenant.name}
-        actions={
-          <>
-            <Button variant="secondary" onClick={openRename}>
-              Rename
-            </Button>
-            <Button
-              variant="secondary"
-              loading={suspendTenant.isPending || resumeTenant.isPending}
-              onClick={() => void toggleSuspend()}
-            >
-              {active ? 'Suspend' : 'Resume'}
-            </Button>
-          </>
-        }
-      />
-
+    <PageLayout
+      breadcrumb={['Tenants', slug]}
+      title={tenant.name}
+      actions={
+        <>
+          <Button variant="secondary" onClick={openRename}>
+            Rename
+          </Button>
+          <Button
+            variant="secondary"
+            loading={suspendTenant.isPending || resumeTenant.isPending}
+            onClick={() => void toggleSuspend()}
+          >
+            {active ? 'Suspend' : 'Resume'}
+          </Button>
+        </>
+      }
+    >
       <div className="flex items-center gap-3">
         <StatusChip status={active ? 'active' : 'suspended'} />
         <span className="text-small text-muted">
@@ -431,6 +429,6 @@ export function TenantDetail() {
           </Field>
         </div>
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

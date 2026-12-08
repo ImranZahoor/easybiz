@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, DataGrid, PageHeader, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageLayout, type DataGridColumn } from '@easybiz/ui'
 import type { ProjectOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { NewProjectDialog } from './NewProjectDialog'
@@ -51,9 +51,7 @@ export function Projects() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Timesheets', 'Projects']} title="Projects" />
-
+    <PageLayout breadcrumb={['Timesheets', 'Projects']} title="Projects">
       <DataGrid
         columns={columns}
         rows={projects}
@@ -69,6 +67,6 @@ export function Projects() {
       />
 
       <NewProjectDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={refetch} />
-    </div>
+    </PageLayout>
   )
 }

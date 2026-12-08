@@ -1,4 +1,4 @@
-import { PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
+import { PageLayout, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { AccountAccess } from './AccountAccess'
@@ -35,12 +35,11 @@ export function Account() {
   const activeTab = tabFromPathname(location.pathname)
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex flex-col gap-1">
-        <PageHeader breadcrumb={['Account']} title={me.name || me.email} />
-        {me.name && <p className="text-small text-muted">{me.email}</p>}
-      </div>
-
+    <PageLayout
+      breadcrumb={['Account']}
+      title={me.name || me.email}
+      subtitle={me.name && <p className="text-small text-muted">{me.email}</p>}
+    >
       <Tabs value={activeTab} onValueChange={(value) => navigate(pathForTab(value as AccountTab))}>
         <TabsList aria-label="Account">
           <TabsTrigger value="profile">Profile</TabsTrigger>
@@ -65,6 +64,6 @@ export function Account() {
           <AccountNotifications />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageLayout>
   )
 }
