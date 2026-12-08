@@ -9,6 +9,7 @@ import {
   Field,
   Input,
   PageLayout,
+  SectionHeading,
   Select,
   SidePanel,
   TextArea,
@@ -386,7 +387,7 @@ export function Policies() {
           )}
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-label font-bold uppercase text-ink-soft">Condition</h2>
+            <SectionHeading>Condition</SectionHeading>
             <p className="text-small text-muted">
               A path is an attribute name the feature provides at the permission check.{' '}
               <span className="font-medium">subject</span> = the acting user&apos;s attributes (set on

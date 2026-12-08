@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   PageLayout,
+  SectionHeading,
   Select,
   SidePanel,
   useToast,
@@ -319,7 +320,7 @@ export function Users() {
         {panelUser && (
           <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-2">
-              <h2 className="text-label font-bold uppercase text-ink-soft">Roles</h2>
+              <SectionHeading>Roles</SectionHeading>
               <div className="flex flex-col gap-2">
                 {roles.map((role) => (
                   <Checkbox
@@ -335,7 +336,7 @@ export function Users() {
 
             {canManagePolicy && (
               <section className="flex flex-col gap-2">
-                <h2 className="text-label font-bold uppercase text-ink-soft">Attributes</h2>
+                <SectionHeading>Attributes</SectionHeading>
                 <Field label="Approval limit" help="Hours per entry">
                   <Input
                     type="number"
@@ -409,7 +410,7 @@ export function Users() {
               />
             </Field>
             <section className="flex flex-col gap-2">
-              <h2 className="text-label font-bold uppercase text-ink-soft">Roles</h2>
+              <SectionHeading>Roles</SectionHeading>
               <div className="flex flex-col gap-2">
                 {invitableRoles.map((role) => (
                   <Checkbox

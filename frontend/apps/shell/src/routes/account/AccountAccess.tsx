@@ -1,4 +1,4 @@
-import { Card } from '@easybiz/ui'
+import { Card, SectionHeading } from '@easybiz/ui'
 import { useAuth } from '../../auth/AuthContext'
 import { usePermissionCatalog } from '../roles/roleAdmin'
 
@@ -22,7 +22,7 @@ export function AccountAccess() {
         <div className="flex flex-col gap-4">
           {grantedGroups.map((group) => (
             <div key={group.module} className="flex flex-col gap-2">
-              <h3 className="text-label font-bold uppercase text-ink-soft">{group.module}</h3>
+              <SectionHeading as="h3">{group.module}</SectionHeading>
               <ul className="flex flex-col gap-1.5">
                 {group.permissions.map((permission) => (
                   <li key={permission.code} className="flex items-center justify-between gap-4">
