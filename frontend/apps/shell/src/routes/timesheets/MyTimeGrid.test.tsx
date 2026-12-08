@@ -390,6 +390,20 @@ describe('MyTimeGrid mobile day view', () => {
     expect(submit).toHaveBeenCalledWith({ entryId: 'entry-a' })
     expect(submit).toHaveBeenCalledWith({ entryId: 'entry-b' })
   })
+
+  it('does not crash navigating weeks (clamps the selected day to the shown week)', async () => {
+    // The mock resolves each week synchronously (like a cached week), so a stale selectedDay would
+    // index a rebuilt model and crash — the render-time clamp must prevent that.
+    mobileSetup([makeEntry({ work_date: DAYS[1]!, status: 'draft' })])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Previous week' }))
+
+    // Day view still renders (no undefined-cell throw).
+    expect(screen.getByRole('tablist')).toBeInTheDocument()
+  })
 })
 
 describe('MyTimeGrid tablet condensed grid', () => {

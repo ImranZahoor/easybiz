@@ -239,11 +239,14 @@ export function MyTimeGrid() {
   const { data: entriesData, isLoading, refetch } = useWeekEntries(days[0]!, days[6]!)
   const { data: projectsData } = useProjects()
 
-  // The selected mobile day lives in ISO form, so it never survives a week change on its own —
-  // reclamp to the new week (today-or-first) whenever `days` moves.
+  // The selected mobile day is an ISO date, so it doesn't survive a week change. Clamp it to the
+  // current week DURING render — a cached-week back-nav resolves data synchronously, so relying on
+  // the post-commit effect alone would render a stale day against the new model (undefined cell →
+  // crash). The effect only persists the clamp back into state so pill selections stick.
+  const activeDay = days.includes(selectedDay) ? selectedDay : defaultSelectedDay(days)
   useEffect(() => {
-    setSelectedDay((current) => (days.includes(current) ? current : defaultSelectedDay(days)))
-  }, [days])
+    if (activeDay !== selectedDay) setSelectedDay(activeDay)
+  }, [activeDay, selectedDay])
 
   const createEntry = useCreateEntry()
   const updateEntry = useUpdateEntry()
@@ -422,8 +425,8 @@ export function MyTimeGrid() {
           <p className="px-1 py-4 text-center text-body text-muted">Loading…</p>
         ) : (
           <div className="flex flex-col gap-3">
-            <DayPills days={model.days} model={model} selectedDay={selectedDay} onSelect={setSelectedDay} />
-            <DayCards model={model} selectedDay={selectedDay} onSave={saveCell} onOpenDetail={openCellPanel} />
+            <DayPills days={model.days} model={model} selectedDay={activeDay} onSelect={setSelectedDay} />
+            <DayCards model={model} selectedDay={activeDay} onSave={saveCell} onOpenDetail={openCellPanel} />
           </div>
         )
       ) : (
