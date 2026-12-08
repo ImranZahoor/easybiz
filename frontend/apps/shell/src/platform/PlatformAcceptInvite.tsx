@@ -3,7 +3,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, PasswordField } from '@easybiz/ui'
+import { Alert, Badge, Button, PasswordField } from '@easybiz/ui'
 import { ApiError, useEasybizCorePlatformApiAuthAcceptInvite } from '@easybiz/api-client'
 
 const acceptInviteSchema = z.object({
@@ -82,9 +82,9 @@ export function PlatformAcceptInvite() {
       >
         <div className="flex items-center gap-2">
           <span className="text-page-title font-bold text-ink">easybiz</span>
-          <span className="rounded-full border border-warn bg-warn-tint px-2 py-0.5 text-small font-bold uppercase text-warn-ink">
+          <Badge variant="warn" className="font-bold uppercase">
             Platform
-          </span>
+          </Badge>
         </div>
 
         <h1 className="text-page-title font-bold text-ink">Set your password</h1>
