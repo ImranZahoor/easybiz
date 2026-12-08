@@ -1627,6 +1627,40 @@
               "title": "User Id"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -1645,7 +1679,80 @@
             }
           }
         },
-        "description": "Own entries for a plain reader; all entries (optionally filtered by user) for an approver.",
+        "description": "Own entries for a plain reader; all entries (optionally filtered by user) for an approver.\n\n`from`/`to` restrict results to `work_date` in that inclusive range.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/timesheets/entries/{entry_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_timesheets_api_update_entry",
+        "summary": "Update Entry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Edit the caller's own draft or rejected entry; status is left unchanged.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_modules_timesheets_api_delete_entry",
+        "summary": "Delete Entry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Delete the caller's own draft entry.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -3309,6 +3416,38 @@
           "hours"
         ],
         "title": "EntryIn",
+        "type": "object"
+      },
+      "EntryUpdateIn": {
+        "description": "Edit-entry request body; an omitted `note` leaves the existing note unchanged.",
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "hours"
+        ],
+        "title": "EntryUpdateIn",
         "type": "object"
       },
       "RejectIn": {

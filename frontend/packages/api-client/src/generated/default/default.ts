@@ -40,6 +40,7 @@ import type {
   EasybizModulesTimesheetsApiListEntriesParams,
   EntryIn,
   EntryOut,
+  EntryUpdateIn,
   EvaluateIn,
   EvaluateOut,
   HomeOut,
@@ -4143,6 +4144,8 @@ export const useEasybizModulesTimesheetsApiCreateEntry = <TError = unknown,
     }
     /**
  * Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+ *
+ * `from`/`to` restrict results to `work_date` in that inclusive range.
  * @summary List Entries
  */
 export const easybizModulesTimesheetsApiListEntries = (
@@ -4192,6 +4195,8 @@ export type EasybizModulesTimesheetsApiListEntriesQueryError = unknown
 
 /**
  * Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+ *
+ * `from`/`to` restrict results to `work_date` in that inclusive range.
  * @summary List Entries
  */
 export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiListEntries>>, TError = unknown>(
@@ -4206,6 +4211,8 @@ export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<Return
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+ *
+ * `from`/`to` restrict results to `work_date` in that inclusive range.
  * @summary List Entries
  */
 export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiListEntries>>, TError = unknown>(
@@ -4220,6 +4227,8 @@ export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<Return
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+ *
+ * `from`/`to` restrict results to `work_date` in that inclusive range.
  * @summary List Entries
  */
 export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiListEntries>>, TError = unknown>(
@@ -4228,6 +4237,8 @@ export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<Return
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Own entries for a plain reader; all entries (optionally filtered by user) for an approver.
+ *
+ * `from`/`to` restrict results to `work_date` in that inclusive range.
  * @summary List Entries
  */
 export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<ReturnType<typeof easybizModulesTimesheetsApiListEntries>>, TError = unknown>(
@@ -4248,6 +4259,143 @@ export function useEasybizModulesTimesheetsApiListEntries<TData = Awaited<Return
 
 
 /**
+ * Edit the caller's own draft or rejected entry; status is left unchanged.
+ * @summary Update Entry
+ */
+export const easybizModulesTimesheetsApiUpdateEntry = (
+    entryId: string,
+    entryUpdateIn: EntryUpdateIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EntryOut>(
+      {url: `/api/timesheets/entries/${entryId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: entryUpdateIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesTimesheetsApiUpdateEntryMutationKey = () => ['easybizModulesTimesheetsApiUpdateEntry'] as const;
+
+export const getEasybizModulesTimesheetsApiUpdateEntryMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>, TError,EasybizModulesTimesheetsApiUpdateEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>, TError,EasybizModulesTimesheetsApiUpdateEntryMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesTimesheetsApiUpdateEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>, EasybizModulesTimesheetsApiUpdateEntryMutationVariables> = (props) => {
+          const {entryId,data} = props ?? {};
+
+          return  easybizModulesTimesheetsApiUpdateEntry(entryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesTimesheetsApiUpdateEntryMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>>
+    export type EasybizModulesTimesheetsApiUpdateEntryMutationBody = EntryUpdateIn
+    export type EasybizModulesTimesheetsApiUpdateEntryMutationError = unknown
+    export type EasybizModulesTimesheetsApiUpdateEntryMutationVariables = {entryId: string;data: EntryUpdateIn}
+
+    /**
+ * Edit the caller's own draft or rejected entry; status is left unchanged.
+ * @summary Update Entry
+ */
+export const useEasybizModulesTimesheetsApiUpdateEntry = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>, TError,EasybizModulesTimesheetsApiUpdateEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesTimesheetsApiUpdateEntry>>,
+        TError,
+        EasybizModulesTimesheetsApiUpdateEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesTimesheetsApiUpdateEntryMutationOptions(options), queryClient);
+    }
+    /**
+ * Delete the caller's own draft entry.
+ * @summary Delete Entry
+ */
+export const easybizModulesTimesheetsApiDeleteEntry = (
+    entryId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/timesheets/entries/${entryId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesTimesheetsApiDeleteEntryMutationKey = () => ['easybizModulesTimesheetsApiDeleteEntry'] as const;
+
+export const getEasybizModulesTimesheetsApiDeleteEntryMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>, TError,EasybizModulesTimesheetsApiDeleteEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>, TError,EasybizModulesTimesheetsApiDeleteEntryMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesTimesheetsApiDeleteEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>, EasybizModulesTimesheetsApiDeleteEntryMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  easybizModulesTimesheetsApiDeleteEntry(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesTimesheetsApiDeleteEntryMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>>
+
+    export type EasybizModulesTimesheetsApiDeleteEntryMutationError = unknown
+    export type EasybizModulesTimesheetsApiDeleteEntryMutationVariables = {entryId: string}
+
+    /**
+ * Delete the caller's own draft entry.
+ * @summary Delete Entry
+ */
+export const useEasybizModulesTimesheetsApiDeleteEntry = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>, TError,EasybizModulesTimesheetsApiDeleteEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesTimesheetsApiDeleteEntry>>,
+        TError,
+        EasybizModulesTimesheetsApiDeleteEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesTimesheetsApiDeleteEntryMutationOptions(options), queryClient);
+    }
+    /**
  * Submit the caller's own draft or rejected entry.
  * @summary Submit Entry
  */

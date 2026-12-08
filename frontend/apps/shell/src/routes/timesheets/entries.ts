@@ -2,10 +2,12 @@ import {
   useEasybizModulesTimesheetsApiApproveEntry,
   useEasybizModulesTimesheetsApiCreateEntry,
   useEasybizModulesTimesheetsApiCreateProject,
+  useEasybizModulesTimesheetsApiDeleteEntry,
   useEasybizModulesTimesheetsApiListEntries,
   useEasybizModulesTimesheetsApiListProjects,
   useEasybizModulesTimesheetsApiRejectEntry,
   useEasybizModulesTimesheetsApiSubmitEntry,
+  useEasybizModulesTimesheetsApiUpdateEntry,
   type EntryOut,
   type EntryStatus,
 } from '@easybiz/api-client'
@@ -110,6 +112,21 @@ export function useMyEntries() {
 
 export function useCreateEntry() {
   return useEasybizModulesTimesheetsApiCreateEntry()
+}
+
+/** One week's entries (`from`..`to`, inclusive ISO dates), across every status — for the TimeGrid. */
+export function useWeekEntries(fromISO: string, toISO: string) {
+  return useEasybizModulesTimesheetsApiListEntries({ from: fromISO, to: toISO })
+}
+
+/** Edits a draft or rejected entry's hours — used by a TimeGrid cell's inline save. */
+export function useUpdateEntry() {
+  return useEasybizModulesTimesheetsApiUpdateEntry()
+}
+
+/** Deletes a draft or rejected entry — used when a TimeGrid cell is cleared back to empty. */
+export function useDeleteEntry() {
+  return useEasybizModulesTimesheetsApiDeleteEntry()
 }
 
 /** Submits the viewer's own draft or rejected entry for review. */

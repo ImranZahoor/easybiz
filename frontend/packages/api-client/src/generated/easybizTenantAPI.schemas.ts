@@ -352,6 +352,14 @@ export interface EntryIn {
   note?: string;
 }
 
+/**
+ * Edit-entry request body; an omitted `note` leaves the existing note unchanged.
+ */
+export interface EntryUpdateIn {
+  hours: number | string;
+  note?: string | null;
+}
+
 export interface RejectIn {
   reason?: string;
 }
@@ -404,5 +412,7 @@ export type EasybizCoreApiToolsRoutesListToolsParams = {
 export type EasybizModulesTimesheetsApiListEntriesParams = {
   status?: string | null;
   user_id?: string | null;
+  from?: string | null;
+  to?: string | null;
 };
 
