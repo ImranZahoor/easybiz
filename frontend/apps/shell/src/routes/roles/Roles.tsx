@@ -6,7 +6,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   PermissionMatrix,
   Select,
   SidePanel,
@@ -214,9 +214,7 @@ export function Roles() {
   ]
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'Roles']} title="Roles" count={roles.length} />
-
+    <PageLayout breadcrumb={['Company', 'Roles']} title="Roles" count={roles.length}>
       <div className="flex gap-6">
         <div className="flex w-64 shrink-0 flex-col gap-1 border-r border-line pr-4">
           {roles.map((r, index) => (
@@ -362,6 +360,6 @@ export function Roles() {
           <Input value={cloneName} onChange={(event) => setCloneName(event.target.value)} />
         </Field>
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

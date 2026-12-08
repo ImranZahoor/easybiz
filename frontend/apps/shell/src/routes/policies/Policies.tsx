@@ -8,7 +8,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   Select,
   SidePanel,
   TextArea,
@@ -320,14 +320,12 @@ export function Policies() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={['Company', 'Policies']}
-        title="Policies"
-        count={policies.length}
-        actions={<Button variant="secondary" onClick={openTester}>Test decision</Button>}
-      />
-
+    <PageLayout
+      breadcrumb={['Company', 'Policies']}
+      title="Policies"
+      count={policies.length}
+      actions={<Button variant="secondary" onClick={openTester}>Test decision</Button>}
+    >
       <DataGrid
         columns={columns}
         rows={policies}
@@ -480,6 +478,6 @@ export function Policies() {
           )}
         </div>
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

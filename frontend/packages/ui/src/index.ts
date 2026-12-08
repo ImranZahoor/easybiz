@@ -26,6 +26,7 @@ export { Field, type FieldProps } from './components/Field/Field'
 export { Checkbox, type CheckboxProps } from './components/Checkbox/Checkbox'
 export { RadioGroup, RadioGroupItem, type RadioGroupProps, type RadioGroupItemProps } from './components/Radio/Radio'
 export { PageHeader, type PageHeaderProps } from './components/PageHeader/PageHeader'
+export { PageLayout, type PageLayoutProps } from './components/PageLayout/PageLayout'
 export {
   Tabs,
   TabsList,

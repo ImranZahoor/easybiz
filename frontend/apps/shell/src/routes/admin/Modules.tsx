@@ -4,7 +4,7 @@ import {
   Button,
   DataGrid,
   DialogFooter,
-  PageHeader,
+  PageLayout,
   SidePanel,
   type DataGridColumn,
 } from '@easybiz/ui'
@@ -154,9 +154,7 @@ export function Modules() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'Modules']} title="Modules" />
-
+    <PageLayout breadcrumb={['Company', 'Modules']} title="Modules">
       <DataGrid
         columns={columns}
         rows={modules}
@@ -182,6 +180,6 @@ export function Modules() {
           />
         }
       />
-    </div>
+    </PageLayout>
   )
 }

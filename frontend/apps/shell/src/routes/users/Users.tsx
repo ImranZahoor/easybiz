@@ -9,7 +9,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   Select,
   SidePanel,
   useToast,
@@ -283,9 +283,7 @@ export function Users() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'Users']} title="Users" count={users.length} />
-
+    <PageLayout breadcrumb={['Company', 'Users']} title="Users" count={users.length}>
       <DataGrid
         columns={columns}
         rows={filteredUsers}
@@ -456,6 +454,6 @@ export function Users() {
           </div>
         )}
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

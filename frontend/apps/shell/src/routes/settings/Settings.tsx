@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Spinner, useToast } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Field, Input, PageLayout, Select, Spinner, useToast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
@@ -26,8 +26,7 @@ export function Settings() {
   const namespaces = namespacesQuery.data ?? []
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'Settings']} title="Settings" />
+    <PageLayout breadcrumb={['Company', 'Settings']} title="Settings">
       <div className="flex flex-col gap-8">
         {namespacesQuery.isLoading ? (
           <Spinner size="sm" label="Loading settings" />
@@ -42,7 +41,7 @@ export function Settings() {
           ))
         )}
       </div>
-    </div>
+    </PageLayout>
   )
 }
 
