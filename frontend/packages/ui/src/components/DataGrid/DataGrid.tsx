@@ -58,6 +58,11 @@ export interface DataGridColumn<T> {
 export interface DataGridProps<T> {
   /** Keep this referentially stable (e.g. `useMemo`) — a new identity rebuilds the table's column model. */
   columns: DataGridColumn<T>[]
+  /**
+   * Keep referentially stable (react-query `data ?? []` or a `useMemo`) — a new `rows` identity
+   * resets client pagination to page 1, so an inline `rows={items.filter(...)}` with >`pageSize`
+   * rows would be stuck on page 1 across renders.
+   */
   rows: T[]
   rowKey: (row: T) => string
   loading?: boolean
@@ -86,14 +91,16 @@ export interface DataGridProps<T> {
   paginated?: boolean
   /** Client-mode page size. Ignored in server/controlled mode. Default `10`. */
   pageSize?: number
-  /** Server/controlled mode: total page count. Pass alongside `page`/`onPageChange`. */
+  /** Server/controlled mode: total page count — REQUIRED in server mode (omitting it hides the pager). */
   pageCount?: number
   /** Server/controlled mode: current page, 0-indexed. */
   page?: number
   /**
    * Presence of this prop switches DataGrid into manual (server) pagination: `rows` is rendered
    * as-is — the server's current page, never client-sliced — and Prev/Next call this with the
-   * next 0-indexed page. Sorting/global-filter still run, but only over the given page.
+   * next 0-indexed page. Sorting/global-filter still run, but only over the given page. Selection
+   * is page-scoped in this mode (the client never holds other pages), so cross-page select-all
+   * does not apply; use client mode where cross-page bulk selection matters.
    */
   onPageChange?: (page: number) => void
   /** Server/controlled mode: total row count across all pages, surfaced in the pager summary. */
@@ -362,8 +369,8 @@ export function DataGrid<T>({
   const pagerSummary = manualPagination
     ? `Page ${(page ?? 0) + 1} of ${currentPageCount}${totalRows !== undefined ? ` · ${totalRows} total` : ''}`
     : (() => {
+        // Only reached when the pager shows (currentPageCount > 1 ⇒ total > pageSize), so total ≥ pageSize+1.
         const total = table.getFilteredRowModel().rows.length
-        if (total === 0) return '0 of 0'
         const start = pageIndex * pageSize + 1
         const end = Math.min(start + pageSize - 1, total)
         return `${start}–${end} of ${total}`

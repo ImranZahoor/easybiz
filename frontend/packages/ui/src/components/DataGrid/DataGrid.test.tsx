@@ -481,6 +481,44 @@ describe('DataGrid', () => {
       expect(screen.getByText('Row 0')).toBeInTheDocument()
     })
 
+    it('selects all rows across pages and keeps selections when navigating', async () => {
+      const onSelectionChange = vi.fn()
+      render(
+        <DataGrid
+          columns={columns}
+          rows={manyRows}
+          rowKey={(r) => r.id}
+          selectable
+          onSelectionChange={onSelectionChange}
+        />,
+      )
+      // Select-all covers the whole filtered set, not just the visible page.
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }))
+      expect(onSelectionChange).toHaveBeenLastCalledWith(manyRows)
+      // Page 2's rows carry the selection forward (checkboxes stay checked).
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      for (const checkbox of screen.getAllByRole('checkbox', { name: 'Select row' })) {
+        expect(checkbox).toBeChecked()
+      }
+    })
+
+    it('resets to page 1 when a per-column filter is applied on a later page', async () => {
+      const user = userEvent.setup()
+      const filterCols: DataGridColumn<Row>[] = [
+        { id: 'name', header: 'Name', cell: (r) => r.name, filter: 'text', filterValue: (r) => r.name },
+      ]
+      render(<DataGrid columns={filterCols} rows={manyRows} rowKey={(r) => r.id} />)
+
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText('Row 10')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Filter Name' }))
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Row 12')
+      // Narrowed to one row → the page index reset to 1 (that row shows, no out-of-range empty page).
+      expect(screen.getByText('Row 12')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
+    })
+
     it('hides the pager for a dataset of 10 rows or fewer', () => {
       render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
       expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
