@@ -34,13 +34,15 @@ describe('SidePanel', () => {
     expect(chip).toBeInTheDocument()
   })
 
-  it('renders at the panel-width size token', () => {
+  it('is full-screen on mobile and the panel-width overlay at md+', () => {
     render(
       <SidePanel open onOpenChange={vi.fn()} title="Tenant details">
         <p>Body</p>
       </SidePanel>,
     )
-    expect(screen.getByRole('dialog')).toHaveClass('w-[var(--size-panel)]')
+    const panel = screen.getByRole('dialog')
+    expect(panel).toHaveClass('w-full')
+    expect(panel).toHaveClass('md:w-[var(--size-panel)]')
   })
 
   it('does not render content when closed', () => {

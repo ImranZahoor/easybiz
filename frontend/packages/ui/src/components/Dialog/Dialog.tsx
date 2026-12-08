@@ -17,8 +17,9 @@ export interface DialogProps {
 }
 
 /**
- * Centered modal (Radix Dialog): focus trap, Esc closes (`onOpenChange(false)`), scrim backdrop,
- * header with title + `×`, `shadow-overlay` on the panel. Ctrl/Cmd+Enter fires `onConfirm`.
+ * Full-screen below `md`, a centered constrained-width modal at `md`+ (Radix Dialog): focus
+ * trap, Esc closes (`onOpenChange(false)`), scrim backdrop, header with title + `×`,
+ * `shadow-overlay` on the panel. Ctrl/Cmd+Enter fires `onConfirm`.
  */
 export function Dialog({
   open,
@@ -43,7 +44,8 @@ export function Dialog({
         <RadixDialog.Content
           onKeyDown={handleKeyDown}
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-overlay focus:outline-none',
+            'fixed inset-0 z-50 flex w-full flex-col gap-4 bg-surface p-5 shadow-overlay focus:outline-none',
+            'md:inset-auto md:left-1/2 md:top-1/2 md:max-h-[85vh] md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-lg md:border md:border-line',
             className,
           )}
         >
