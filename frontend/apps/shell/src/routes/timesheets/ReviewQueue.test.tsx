@@ -225,6 +225,47 @@ describe('ReviewQueue', () => {
     expect(otherApprove).toBeEnabled()
   })
 
+  it('also disables Reject on the viewer own row (reviewing own time is blocked both ways)', () => {
+    mockAuth()
+    mockEntries([ownEntry, entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const ownRow = screen.getByText('My own entry').closest('tr') as HTMLElement
+    expect(within(ownRow).getByRole('button', { name: 'Reject' })).toBeDisabled()
+    const otherRow = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    expect(within(otherRow).getByRole('button', { name: 'Reject' })).toBeEnabled()
+  })
+
+  it('makes the viewer own row non-selectable (its checkbox is disabled)', () => {
+    mockAuth()
+    mockEntries([ownEntry, entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    const ownRow = screen.getByText('My own entry').closest('tr') as HTMLElement
+    expect(within(ownRow).getByRole('checkbox', { name: 'Select row' })).toBeDisabled()
+    const otherRow = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    expect(within(otherRow).getByRole('checkbox', { name: 'Select row' })).toBeEnabled()
+  })
+
+  it('shows the approval-limit note as a tooltip trigger, not a persistent banner', () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    expect(screen.getByRole('button', { name: 'About approval limits' })).toBeInTheDocument()
+    // the explanatory text is tooltip content (shown on hover), not a persistent banner
+    expect(screen.queryByText(/limit on how many hours/)).not.toBeInTheDocument()
+  })
+
   it('calls approve twice and clears the selection on "Approve selected"', async () => {
     mockAuth()
     mockEntries([entryA, entryB])
@@ -468,5 +509,32 @@ describe('ReviewQueue', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Reject' }))
 
     await waitFor(() => expect(screen.getByText("Couldn't reject entry")).toBeInTheDocument())
+  })
+
+  it('hides the Reject action in the detail panel for your own entry', async () => {
+    mockAuth()
+    mockEntries([ownEntry])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByText('My own entry')) // row click opens the panel
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getByText('Another approver must approve it.')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+  })
+
+  it("shows the Reject action in the detail panel for another user's entry", async () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByText('Worked on the release'))
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
   })
 })

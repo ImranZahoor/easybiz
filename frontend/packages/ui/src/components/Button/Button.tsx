@@ -16,13 +16,15 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   className?: string
 }
 
+// Hovers use the `enabled:` variant so a disabled button never highlights as if interactive —
+// combined with `disabled:opacity-50` below, disabled reads clearly inert.
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-ink',
-  secondary: 'border border-line bg-surface text-ink hover:bg-surface-subtle',
-  ghost: 'bg-transparent text-ink hover:bg-surface-subtle',
-  danger: 'bg-warn text-on-ink hover:bg-warn-ink',
-  'accent-outline': 'border border-accent-line bg-surface text-accent hover:bg-accent-tint',
-  'danger-link': 'bg-transparent text-warn hover:bg-warn-tint',
+  primary: 'bg-accent text-on-accent enabled:hover:bg-accent-ink',
+  secondary: 'border border-line bg-surface text-ink enabled:hover:bg-surface-subtle',
+  ghost: 'bg-transparent text-ink enabled:hover:bg-surface-subtle',
+  danger: 'bg-warn text-on-ink enabled:hover:bg-warn-ink',
+  'accent-outline': 'border border-accent-line bg-surface text-accent enabled:hover:bg-accent-tint',
+  'danger-link': 'bg-transparent text-warn enabled:hover:bg-warn-tint',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -52,7 +54,7 @@ export function Button({
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className,

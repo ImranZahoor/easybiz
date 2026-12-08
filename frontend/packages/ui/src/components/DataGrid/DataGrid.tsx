@@ -70,6 +70,8 @@ export interface DataGridProps<T> {
   /** Right toolbar slot — primary table actions. */
   actions?: ReactNode
   selectable?: boolean
+  /** When provided, a row is selectable only if this returns true — its checkbox is disabled otherwise and it's excluded from select-all. */
+  isRowSelectable?: (row: T) => boolean
   selectedKeys?: Set<string>
   onSelectionChange?: (rows: T[]) => void
   /** Rendered in the selection toolbar while rows are selected. */
@@ -102,6 +104,7 @@ export function DataGrid<T>({
   filters,
   actions,
   selectable = false,
+  isRowSelectable,
   selectedKeys,
   onSelectionChange,
   bulkActions,
@@ -150,8 +153,9 @@ export function DataGrid<T>({
         enableSorting: false,
         enableGlobalFilter: false,
         header: ({ table }) => {
-          // Select-all toggles only the filtered-visible rows, never filter-hidden ones.
-          const filtered = table.getFilteredRowModel().rows
+          // Select-all toggles only the filtered-visible AND selectable rows, never filter-hidden
+          // or non-selectable ones.
+          const filtered = table.getFilteredRowModel().rows.filter((row) => row.getCanSelect())
           const selectedCount = filtered.filter((row) => row.getIsSelected()).length
           const allSelected = filtered.length > 0 && selectedCount === filtered.length
           return (
@@ -175,6 +179,7 @@ export function DataGrid<T>({
           <Checkbox
             aria-label="Select row"
             checked={row.getIsSelected()}
+            disabled={!row.getCanSelect()}
             onCheckedChange={(checked) => row.toggleSelected(checked === true)}
           />
         ),
@@ -245,7 +250,7 @@ export function DataGrid<T>({
     columns: columnDefs,
     state: { sorting, rowSelection, globalFilter: resolvedFilter, columnFilters },
     getRowId: (row) => rowKey(row),
-    enableRowSelection: selectable,
+    enableRowSelection: isRowSelectable ? (row) => isRowSelectable(row.original) : selectable,
     enableSortingRemoval: false,
     globalFilterFn,
     onColumnFiltersChange: setColumnFilters,

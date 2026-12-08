@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, DataGrid, PageHeader, useToast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageHeader, Tooltip, TooltipProvider, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
@@ -180,6 +180,9 @@ export function ReviewQueue() {
         cell: (entry) => {
           const reason = blockedReasonFor(entry)
           const approving = approvingIds.has(entry.id)
+          // Reviewing your own time is blocked server-side for BOTH approve and reject,
+          // so disable reject on an own entry too (approve is also blocked when over-limit).
+          const ownEntry = Boolean(viewer) && !canApprove(entry, viewer!).ok
           return (
             // Stop the action buttons from bubbling to the row click (which opens the panel).
             <div
@@ -193,6 +196,7 @@ export function ReviewQueue() {
                 variant="secondary"
                 size="sm"
                 loading={rejectingId === entry.id}
+                disabled={ownEntry}
                 onClick={() => handleReject(entry.id)}
               >
                 Reject
@@ -219,22 +223,31 @@ export function ReviewQueue() {
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         <PageHeader breadcrumb={['Timesheets', 'Review queue']} title="Review queue" />
-        <p className="text-small text-muted">
-          {dateRange ? `${dateRange} · ` : ''}
-          {entries.length} waiting · {sumHours(entries).toFixed(1)} h
+        <p className="flex items-center gap-1.5 text-small text-muted">
+          <span>
+            {dateRange ? `${dateRange} · ` : ''}
+            {entries.length} waiting · {sumHours(entries).toFixed(1)} h
+          </span>
+          <TooltipProvider>
+            <Tooltip content="There's a limit on how many hours you can approve per entry — entries over your limit need another approver.">
+              <button
+                type="button"
+                aria-label="About approval limits"
+                className="flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] leading-none text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-line"
+              >
+                i
+              </button>
+            </Tooltip>
+          </TooltipProvider>
         </p>
       </div>
-
-      <Alert variant="info">
-        There's a limit on how many hours you can approve per entry — entries over your limit need
-        another approver.
-      </Alert>
 
       <DataGrid
         columns={columns}
         rows={entries}
         rowKey={(entry) => entry.id}
         selectable
+        isRowSelectable={(entry) => !viewer || canApprove(entry, viewer).ok}
         selectedKeys={selectedIds}
         onSelectionChange={handleSelectionChange}
         onRowClick={(entry) => openPanel(entry.id)}
@@ -259,6 +272,7 @@ export function ReviewQueue() {
         open={panelOpen && panelEntry !== null}
         onOpenChange={setPanelOpen}
         blockedReason={panelEntry ? blockedReasonFor(panelEntry) : undefined}
+        canReject={!panelEntry || !viewer || canApprove(panelEntry, viewer).ok}
         onReject={handleReject}
         rejecting={panelEntry !== null && rejectingId === panelEntry.id}
       />

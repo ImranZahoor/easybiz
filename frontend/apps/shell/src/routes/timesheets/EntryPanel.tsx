@@ -13,6 +13,8 @@ export interface EntryPanelProps {
    * Rendered as a warn box; `undefined` renders no warn box.
    */
   blockedReason?: string
+  /** False when the viewer can't reject this entry (their own time — blocked server-side); hides the reject UI. */
+  canReject?: boolean
   onReject: (entryId: string, reason: string) => void
   rejecting?: boolean
 }
@@ -27,7 +29,7 @@ export interface EntryPanelProps {
  * than invented — this shows only fields the API returns (see
  * task-3-report.md for the limitation).
  */
-export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject, rejecting }: EntryPanelProps) {
+export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject = true, onReject, rejecting }: EntryPanelProps) {
   const [reason, setReason] = useState('')
 
   if (!entry) {
@@ -42,7 +44,9 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject,
       description={entry.user.label}
     >
       <div className="flex flex-col gap-4">
-        <StatusChip status={entry.status} />
+        <div>
+          <StatusChip status={entry.status} />
+        </div>
         <DetailList
           figure={{ value: `${formatHours(entry.hours)} hours` }}
           items={[
@@ -59,26 +63,30 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, onReject,
             Another approver must approve it.
           </Alert>
         )}
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="entry-panel-reject-reason" className="text-label font-bold uppercase text-ink-soft">
-            Reason (optional)
-          </label>
-          <TextArea
-            id="entry-panel-reject-reason"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Why is this being rejected?"
-          />
-        </div>
-        <Button
-          variant="danger"
-          size="sm"
-          loading={rejecting}
-          onClick={() => onReject(entry.id, reason)}
-          className="self-start"
-        >
-          Reject
-        </Button>
+        {canReject && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="entry-panel-reject-reason" className="text-label font-bold uppercase text-ink-soft">
+                Reason (optional)
+              </label>
+              <TextArea
+                id="entry-panel-reject-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Why is this being rejected?"
+              />
+            </div>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={rejecting}
+              onClick={() => onReject(entry.id, reason)}
+              className="self-start"
+            >
+              Reject
+            </Button>
+          </>
+        )}
       </div>
     </SidePanel>
   )
