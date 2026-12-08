@@ -7,6 +7,8 @@ export interface SidePanelProps {
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
+  /** A chip/badge shown under the title (e.g. a `StatusChip`) — rendered content-width, never stretched. */
+  status?: ReactNode
   children?: ReactNode
   /** Rendered below the body, typically a `DialogFooter`. */
   footer?: ReactNode
@@ -25,6 +27,7 @@ export function SidePanel({
   onOpenChange,
   title,
   description,
+  status,
   children,
   footer,
   onConfirm,
@@ -63,6 +66,9 @@ export function SidePanel({
               </svg>
             </RadixDialog.Close>
           </div>
+          {/* A block wrapper keeps an inline-flex chip at its natural width instead of letting
+              the flex column stretch it full-width. */}
+          {status && <div className="shrink-0">{status}</div>}
           <div className="flex-1 overflow-y-auto">{children}</div>
           {footer}
         </RadixDialog.Content>

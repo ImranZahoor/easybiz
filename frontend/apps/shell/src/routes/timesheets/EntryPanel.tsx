@@ -42,11 +42,9 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject
       onOpenChange={onOpenChange}
       title={`Entry · ${formatWorkDate(entry.work_date)}`}
       description={entry.user.label}
+      status={<StatusChip status={entry.status} />}
     >
       <div className="flex flex-col gap-4">
-        <div>
-          <StatusChip status={entry.status} />
-        </div>
         <DetailList
           figure={{ value: `${formatHours(entry.hours)} hours` }}
           items={[
