@@ -2,6 +2,8 @@ import './theme.css'
 
 export const version = '0.0.0'
 
+export { useBreakpoint, useIsMobile, type Breakpoint } from './useBreakpoint'
+
 export {
   ThemeProvider,
   useTheme,

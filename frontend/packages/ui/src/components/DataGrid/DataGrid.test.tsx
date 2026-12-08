@@ -10,8 +10,27 @@ const VIEWPORT_PX = 400
 
 setupVirtualizerStub(VIEWPORT_PX, 800, ROW_PX)
 
+/**
+ * jsdom has no `matchMedia`, so `useIsMobile()` resolves to 'desktop' by default — every test
+ * outside this file's "card mode" describe hits the table path unchanged. This installs a stub
+ * for the `md`/`lg` queries `useBreakpoint` reads, fixed at the mobile tier (mirrors the shape of
+ * apps/shell's `mockMatchMedia` test helper, inlined here since ui tests don't share that file).
+ */
+function stubMobileMatchMedia() {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: false, // both `(min-width: 768px)` and `(min-width: 1024px)` are false → mobile tier
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  )
+}
+
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 interface Row {
@@ -581,6 +600,87 @@ describe('DataGrid', () => {
       )
       expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('card mode (mobile)', () => {
+    it('renders rows as cards, not a table', () => {
+      stubMobileMatchMedia()
+      render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      const cards = screen.getAllByTestId('datagrid-card')
+      expect(cards).toHaveLength(2)
+      expect(screen.getByText('Zoe')).toBeInTheDocument()
+      expect(screen.getByText('Amy')).toBeInTheDocument()
+      // Auto-built card: remaining columns show as label/value rows.
+      expect(within(cards[0]!).getByText('Amount')).toBeInTheDocument()
+      expect(within(cards[0]!).getByText('100.00')).toBeInTheDocument()
+    })
+
+    it('calls onRowClick when a card is tapped', async () => {
+      stubMobileMatchMedia()
+      const onRowClick = vi.fn()
+      render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} onRowClick={onRowClick} />)
+      await userEvent.click(screen.getByText('Zoe'))
+      expect(onRowClick).toHaveBeenCalledWith(rows[0])
+    })
+
+    it("toggles a selectable card's checkbox without triggering onRowClick", async () => {
+      stubMobileMatchMedia()
+      const onRowClick = vi.fn()
+      const onSelectionChange = vi.fn()
+      render(
+        <DataGrid
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.id}
+          selectable
+          onRowClick={onRowClick}
+          onSelectionChange={onSelectionChange}
+        />,
+      )
+      // [0] = select-all bar checkbox, [1] = first card's checkbox.
+      await userEvent.click(screen.getAllByRole('checkbox')[1]!)
+      expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0]])
+      expect(onRowClick).not.toHaveBeenCalled()
+    })
+
+    it('still shows the pager for a >10-row dataset', async () => {
+      stubMobileMatchMedia()
+      const manyRows: Row[] = Array.from({ length: 15 }, (_, i) => ({
+        id: String(i),
+        name: `Row ${i}`,
+        amount: i,
+        note: `note ${i}`,
+      }))
+      render(<DataGrid columns={columns} rows={manyRows} rowKey={(r) => r.id} />)
+      expect(screen.getAllByTestId('datagrid-card')).toHaveLength(10)
+      expect(screen.getByText('1–10 of 15')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getAllByTestId('datagrid-card')).toHaveLength(5)
+      expect(screen.getByText('11–15 of 15')).toBeInTheDocument()
+    })
+
+    it('uses the renderCard override instead of the auto-built card', () => {
+      stubMobileMatchMedia()
+      render(
+        <DataGrid
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.id}
+          renderCard={(row) => <div>Custom card: {row.name}</div>}
+        />,
+      )
+      expect(screen.getByText('Custom card: Zoe')).toBeInTheDocument()
+      expect(screen.getByText('Custom card: Amy')).toBeInTheDocument()
+    })
+
+    it('shows emptyLabel for no rows', () => {
+      stubMobileMatchMedia()
+      render(<DataGrid columns={columns} rows={[]} rowKey={(r) => r.id} emptyLabel="Nothing here" />)
+      expect(screen.getByText('Nothing here')).toBeInTheDocument()
+      expect(screen.queryAllByTestId('datagrid-card')).toHaveLength(0)
     })
   })
 })
