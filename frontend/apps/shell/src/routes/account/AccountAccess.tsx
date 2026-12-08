@@ -25,7 +25,7 @@ export function AccountAccess() {
               <SectionHeading as="h3">{group.module}</SectionHeading>
               <ul className="flex flex-col gap-1.5">
                 {group.permissions.map((permission) => (
-                  <li key={permission.code} className="flex items-center justify-between gap-4">
+                  <li key={permission.code} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-body text-ink">{permission.description ?? permission.code}</span>
                     <code className="font-mono text-small text-muted">{permission.code}</code>
                   </li>

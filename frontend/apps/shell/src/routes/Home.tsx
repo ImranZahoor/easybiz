@@ -62,7 +62,7 @@ function NeedsYouCard({
   return (
     <Card title="Needs you">
       {review && review.waiting_count > 0 && (
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body text-ink">
             {review.waiting_count} entries waiting for your review · {review.waiting_hours.toFixed(1)} h from{' '}
             {review.people} people
@@ -73,7 +73,7 @@ function NeedsYouCard({
         </div>
       )}
       {rejectedCount > 0 && (
-        <div className="flex items-center justify-between gap-4 rounded-md border border-warn bg-warn-tint p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warn bg-warn-tint p-3">
           <p className="text-body text-warn-ink">
             You have {rejectedCount} rejected {rejectedCount === 1 ? 'entry' : 'entries'}
           </p>

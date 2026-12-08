@@ -308,7 +308,7 @@ export function Roles() {
                   value={parentInput}
                   onValueChange={setParentInput}
                   disabled={role.is_system || !canManage}
-                  className="w-64"
+                  className="w-full sm:w-64"
                 />
               </Field>
 
@@ -320,11 +320,11 @@ export function Roles() {
               />
 
               {isDirty && canManage && (
-                <div className="flex items-center justify-between gap-4 rounded-md bg-ink px-4 py-3 text-on-ink">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-ink px-4 py-3 text-on-ink">
                   <span className="text-body">
                     {unsavedCount} unsaved change{unsavedCount === 1 ? '' : 's'}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={handleDiscard}>
                       Discard
                     </Button>

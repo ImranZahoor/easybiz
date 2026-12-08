@@ -367,8 +367,8 @@ export function MyTimeGrid() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" aria-label="Previous week" onClick={() => setWeekStart(previousMonday(weekStart))}>
             ‹
           </Button>
@@ -379,7 +379,7 @@ export function MyTimeGrid() {
             ›
           </Button>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {condensed && weekendEmpty && (
             <Checkbox label="Show weekend" checked={showWeekend} onCheckedChange={(checked) => setShowWeekend(checked === true)} />
           )}
@@ -393,7 +393,7 @@ export function MyTimeGrid() {
                   setAddingRow(false)
                 }}
                 placeholder="Choose a project"
-                className="w-56"
+                className="w-full sm:w-56"
               />
             ) : (
               <Button variant="secondary" size="sm" onClick={() => setAddingRow(true)} disabled={addableOptions.length === 0}>

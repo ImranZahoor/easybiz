@@ -27,7 +27,7 @@ export function AccountPreferences() {
           options={startPageOptions}
           value={startPage}
           onValueChange={setStartPage}
-          className="w-64"
+          className="w-full sm:w-64"
         />
       </Field>
       <p className="text-small text-muted">Changes save automatically.</p>
