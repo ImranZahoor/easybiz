@@ -12,6 +12,8 @@ import {
   SidePanel,
   Spinner,
   StatusChip,
+  Tooltip,
+  TooltipProvider,
 } from '@easybiz/ui'
 import { useMutationErrorHandler } from '../app/useMutationErrorHandler'
 import {
@@ -234,6 +236,22 @@ export function TenantDetail() {
           >
             {active ? 'Suspend' : 'Resume'}
           </Button>
+          {active ? (
+            // Can't delete an active tenant (backend requires it suspended first) — disabled with a reason.
+            <TooltipProvider>
+              <Tooltip content="Suspend the tenant first">
+                <span tabIndex={0}>
+                  <Button variant="danger" disabled>
+                    Delete…
+                  </Button>
+                </span>
+              </Tooltip>
+            </TooltipProvider>
+          ) : (
+            <Button variant="danger" onClick={openDelete}>
+              Delete…
+            </Button>
+          )}
         </>
       }
     >
@@ -296,7 +314,7 @@ export function TenantDetail() {
                 )}
                 {module.status === 'enabled' ? (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     loading={pendingModuleId === module.module}
                     onClick={() => void handleDisableModule(module.module)}
@@ -318,18 +336,6 @@ export function TenantDetail() {
           ))}
         </ul>
       </section>
-
-      <Alert variant="warn" title="Delete tenant">
-        <div className="flex flex-col gap-3">
-          <p>Removes the tenant, its users and all data.</p>
-          <div className="flex items-center gap-3">
-            <Button variant="danger-link" disabled={active} onClick={openDelete}>
-              Delete tenant…
-            </Button>
-            {active && <span className="text-small">Suspend the tenant first</span>}
-          </div>
-        </div>
-      </Alert>
 
       <SidePanel
         open={renameOpen}
