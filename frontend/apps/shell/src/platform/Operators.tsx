@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Alert,
   Button,
+  DataGrid,
   DialogFooter,
-  EmptyState,
   Field,
   Input,
   PageLayout,
   SidePanel,
-  Spinner,
+  type DataGridColumn,
 } from '@easybiz/ui'
-import { type InviteOut } from '@easybiz/api-client'
+import { type AdminOut, type InviteOut } from '@easybiz/api-client'
 import { usePlatformAuth } from './PlatformAuthContext'
 import { formatPlatformDate } from './tenants'
 import { useAddOperator, useInvalidateOperators, useOperators, useRemoveOperator } from './admins'
@@ -79,48 +79,53 @@ export function Operators() {
 
   const rows = operators ?? []
 
+  const columns = useMemo<DataGridColumn<AdminOut>[]>(
+    () => [
+      {
+        id: 'email',
+        header: 'Email',
+        cell: (operator) => operator.email,
+      },
+      {
+        id: 'name',
+        header: 'Name',
+        cell: (operator) => (
+          <span className="flex items-center gap-2">
+            <span>{operator.name ?? '—'}</span>
+            {operator.id === me?.id && <span className="text-small text-muted">(you)</span>}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (operator) =>
+          operator.id === me?.id ? null : (
+            <Button
+              variant="danger-link"
+              size="sm"
+              loading={removingId === operator.id}
+              onClick={() => void handleRemove(operator.id)}
+            >
+              Remove…
+            </Button>
+          ),
+      },
+    ],
+    [me?.id, removingId],
+  )
+
   return (
-    <PageLayout title="Operators" actions={<Button onClick={openAdd}>Add operator</Button>}>
-
-      {isLoading && (
-        <div className="flex items-center justify-center p-12">
-          <Spinner size="lg" label="Loading operators" />
-        </div>
-      )}
-
-      {!isLoading && rows.length === 0 && (
-        <EmptyState title="No operators yet" description="Add an operator to get started." />
-      )}
-
-      {!isLoading && rows.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {rows.map((operator) => {
-            const isSelf = operator.id === me?.id
-            return (
-              <li
-                key={operator.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-line p-3"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-body text-ink">{operator.email}</span>
-                  {operator.name && <span className="text-small text-muted">{operator.name}</span>}
-                  {isSelf && <span className="text-small text-muted">(you)</span>}
-                </div>
-                {!isSelf && (
-                  <Button
-                    variant="danger-link"
-                    size="sm"
-                    loading={removingId === operator.id}
-                    onClick={() => void handleRemove(operator.id)}
-                  >
-                    Remove…
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+    <PageLayout title="Operators">
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(operator) => operator.id}
+        loading={isLoading}
+        actions={<Button onClick={openAdd}>Add operator</Button>}
+        emptyLabel="No operators yet"
+      />
 
       <SidePanel
         open={addOpen}
