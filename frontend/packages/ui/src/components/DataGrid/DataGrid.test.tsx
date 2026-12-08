@@ -269,7 +269,7 @@ describe('DataGrid', () => {
     }))
 
     it('renders only a small window of a 5,000-row dataset, keeping the header', () => {
-      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} />)
+      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} paginated={false} />)
       const rendered = screen.getAllByTestId('datagrid-row')
       expect(rendered.length).toBeGreaterThan(0)
       expect(rendered.length).toBeLessThan(100)
@@ -280,7 +280,7 @@ describe('DataGrid', () => {
     })
 
     it('sorts the full 5,000-row set, not just the rendered window', async () => {
-      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} />)
+      render(<DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} paginated={false} />)
       // Unsorted: insertion order → first row is amount 5000 (Name 0).
       expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 0')).toBeInTheDocument()
 
@@ -293,7 +293,14 @@ describe('DataGrid', () => {
     it('keeps a row selected after it scrolls out of the rendered window', async () => {
       const onSelectionChange = vi.fn()
       render(
-        <DataGrid columns={columns} rows={bigRows} rowKey={(r) => r.id} selectable onSelectionChange={onSelectionChange} />,
+        <DataGrid
+          columns={columns}
+          rows={bigRows}
+          rowKey={(r) => r.id}
+          selectable
+          onSelectionChange={onSelectionChange}
+          paginated={false}
+        />,
       )
       // Select row 0 (Name 0) while it is in the initial window; checkbox[0] is select-all.
       await userEvent.click(screen.getAllByRole('checkbox')[1]!)
@@ -441,5 +448,101 @@ describe('DataGrid', () => {
     await userEvent.click(screen.getAllByRole('checkbox')[0]!)
     // Emits only the filtered row, never the hidden Zoe.
     expect(onSelectionChange).toHaveBeenLastCalledWith([rows[1]])
+  })
+
+  describe('pagination', () => {
+    const manyRows: Row[] = Array.from({ length: 15 }, (_, i) => ({
+      id: String(i),
+      name: `Row ${i}`,
+      amount: i,
+      note: `note ${i}`,
+    }))
+
+    it('client mode: pages a >10-row dataset, Prev/Next navigate, and the summary is correct', async () => {
+      render(<DataGrid columns={columns} rows={manyRows} rowKey={(r) => r.id} />)
+
+      // Page 1 of a 15-row set: rows 0-9, summary "1–10 of 15".
+      expect(bodyRows()).toHaveLength(10)
+      expect(screen.getByText('Row 0')).toBeInTheDocument()
+      expect(screen.queryByText('Row 10')).not.toBeInTheDocument()
+      expect(screen.getByText('1–10 of 15')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Prev' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
+
+      // Page 2: rows 10-14, summary "11–15 of 15".
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(bodyRows()).toHaveLength(5)
+      expect(screen.getByText('Row 10')).toBeInTheDocument()
+      expect(screen.queryByText('Row 0')).not.toBeInTheDocument()
+      expect(screen.getByText('11–15 of 15')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Prev' }))
+      expect(screen.getByText('Row 0')).toBeInTheDocument()
+    })
+
+    it('hides the pager for a dataset of 10 rows or fewer', () => {
+      render(<DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} />)
+      expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    })
+
+    it('resets to page 1 when the search filter changes', async () => {
+      render(<DataGrid columns={columns} rows={manyRows} rowKey={(r) => r.id} searchPlaceholder="Search…" />)
+
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText('Row 10')).toBeInTheDocument()
+
+      // Narrow to a single row — only one page remains, and it must include that row,
+      // proving the page index was reset rather than staying on the (now out-of-range) page 2.
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search…' }), 'Row 12')
+      expect(screen.getByText('Row 12')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
+    })
+
+    it('paginated={false} renders all rows with no pager (old infinite-scroll behavior)', () => {
+      render(<DataGrid columns={columns} rows={manyRows} rowKey={(r) => r.id} paginated={false} />)
+      expect(bodyRows()).toHaveLength(15)
+      expect(screen.getByText('Row 14')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    })
+
+    it('server mode: renders the given page verbatim (no client slicing) and drives Prev/Next via onPageChange', async () => {
+      const onPageChange = vi.fn()
+      const serverRows = [manyRows[5]!, manyRows[6]!] // an arbitrary 2-row "page" from the server
+      render(
+        <DataGrid
+          columns={columns}
+          rows={serverRows}
+          rowKey={(r) => r.id}
+          pageCount={3}
+          page={1}
+          onPageChange={onPageChange}
+        />,
+      )
+
+      // Exactly the given rows, not re-sliced to pageSize.
+      expect(bodyRows()).toHaveLength(2)
+      expect(screen.getByText('Row 5')).toBeInTheDocument()
+      expect(screen.getByText('Row 6')).toBeInTheDocument()
+      expect(screen.getByText('Page 2 of 3')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(onPageChange).toHaveBeenLastCalledWith(2)
+      await userEvent.click(screen.getByRole('button', { name: 'Prev' }))
+      expect(onPageChange).toHaveBeenLastCalledWith(0)
+
+      // Rows are unchanged — DataGrid never slices server-mode data itself.
+      expect(bodyRows()).toHaveLength(2)
+    })
+
+    it('server mode: hides the pager when pageCount is 1 or fewer', () => {
+      render(
+        <DataGrid columns={columns} rows={rows} rowKey={(r) => r.id} pageCount={1} page={0} onPageChange={vi.fn()} />,
+      )
+      expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    })
   })
 })
