@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Button, Sidebar, TopBar } from '@easybiz/ui'
+import { Badge, Button, Sidebar, TopBar } from '@easybiz/ui'
 import { usePlatformAuth } from './PlatformAuthContext'
 import { platformNav } from './platformNav'
 
@@ -71,9 +71,9 @@ export function PlatformLayout() {
       <div className={`flex h-full flex-col border-r border-line bg-surface ${sidebarWidthClass}`}>
         <div className={`flex items-center gap-2 pt-4 pb-2 ${collapsed ? 'justify-center px-0' : 'px-5'}`}>
           {!collapsed && <span className="text-body-strong font-bold text-ink">easybiz</span>}
-          <span className="rounded-full border border-warn bg-warn-tint px-2 py-0.5 text-small font-bold uppercase text-warn-ink">
+          <Badge variant="warn" className="font-bold uppercase">
             {collapsed ? 'P' : 'Platform'}
-          </span>
+          </Badge>
         </div>
         <div className="min-h-0 flex-1">
           <Sidebar
