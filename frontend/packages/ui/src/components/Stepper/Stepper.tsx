@@ -34,12 +34,16 @@ export function Stepper({ steps, activeKey, className }: StepperProps) {
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      <ol className="flex items-start gap-4">
+      <ol className="flex items-start gap-4 overflow-x-auto">
         {steps.map((step, index) => {
           const active = step.key === activeKey
           const complete = activeIndex >= 0 && index < activeIndex
           return (
-            <li key={step.key} aria-current={active ? 'step' : undefined} className="flex flex-1 flex-col gap-1">
+            <li
+              key={step.key}
+              aria-current={active ? 'step' : undefined}
+              className="flex shrink-0 flex-1 flex-col gap-1 whitespace-nowrap"
+            >
               <div className="flex items-center gap-2">
                 <span
                   className={cn(

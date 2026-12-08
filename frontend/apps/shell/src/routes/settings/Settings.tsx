@@ -153,7 +153,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
                   value={value === undefined || value === null ? '' : String(value)}
                   onValueChange={(next) => setValue(key, next)}
                   disabled={!canManage}
-                  className="w-64"
+                  className="w-full sm:w-64"
                 />
               </Field>
             )
@@ -169,7 +169,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
                   max={field.maximum}
                   onChange={(event) => setValue(key, event.target.value === '' ? null : Number(event.target.value))}
                   disabled={!canManage}
-                  className="w-64"
+                  className="w-full sm:w-64"
                 />
               </Field>
             )
@@ -181,7 +181,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
                 value={value === undefined || value === null ? '' : String(value)}
                 onChange={(event) => setValue(key, event.target.value)}
                 disabled={!canManage}
-                className="w-64"
+                className="w-full sm:w-64"
               />
             </Field>
           )
