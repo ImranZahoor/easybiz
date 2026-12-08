@@ -1,16 +1,19 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   flexRender,
   getCoreRowModel,
   getFacetedRowModel,
   getFacetedUniqueValues,
   getFilteredRowModel,
+  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type Column,
   type ColumnDef,
   type ColumnFiltersState,
   type FilterFn,
+  type PaginationState,
+  type Row,
   type RowData,
   type RowSelectionState,
   type SortingFn,
@@ -18,6 +21,7 @@ import {
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '../../cn'
+import { Button } from '../Button/Button'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { Input } from '../Input/Input'
@@ -54,6 +58,11 @@ export interface DataGridColumn<T> {
 export interface DataGridProps<T> {
   /** Keep this referentially stable (e.g. `useMemo`) — a new identity rebuilds the table's column model. */
   columns: DataGridColumn<T>[]
+  /**
+   * Keep referentially stable (react-query `data ?? []` or a `useMemo`) — a new `rows` identity
+   * resets client pagination to page 1, so an inline `rows={items.filter(...)}` with >`pageSize`
+   * rows would be stuck on page 1 across renders.
+   */
   rows: T[]
   rowKey: (row: T) => string
   loading?: boolean
@@ -78,6 +87,24 @@ export interface DataGridProps<T> {
   bulkActions?: ReactNode
   initialSort?: { id: string; desc: boolean }
   className?: string
+  /** Page the rows with a Prev/Next footer instead of virtualized infinite scroll. Default `true`. */
+  paginated?: boolean
+  /** Client-mode page size. Ignored in server/controlled mode. Default `10`. */
+  pageSize?: number
+  /** Server/controlled mode: total page count — REQUIRED in server mode (omitting it hides the pager). */
+  pageCount?: number
+  /** Server/controlled mode: current page, 0-indexed. */
+  page?: number
+  /**
+   * Presence of this prop switches DataGrid into manual (server) pagination: `rows` is rendered
+   * as-is — the server's current page, never client-sliced — and Prev/Next call this with the
+   * next 0-indexed page. Sorting/global-filter still run, but only over the given page. Selection
+   * is page-scoped in this mode (the client never holds other pages), so cross-page select-all
+   * does not apply; use client mode where cross-page bulk selection matters.
+   */
+  onPageChange?: (page: number) => void
+  /** Server/controlled mode: total row count across all pages, surfaced in the pager summary. */
+  totalRows?: number
 }
 
 const SELECT_COLUMN_ID = '__select__'
@@ -88,8 +115,11 @@ const ROW_HEIGHT = 32
 /**
  * Dense TanStack-backed data table: numeric-aware sorting, a case-insensitive global filter
  * across columns, row selection with an ink bulk-action toolbar, clickable + keyboard-operable
- * rows, and empty/loading states. The body is row-virtualized (TanStack Virtual) so only the
- * visible window plus overscan is in the DOM; sort/filter/selection still operate on the full set.
+ * rows, and empty/loading states. Paginated (default): a Prev/Next footer pages the rows,
+ * client-side by default or server-side when `onPageChange` is passed. With `paginated={false}`
+ * the body is row-virtualized (TanStack Virtual) instead, so only the visible window plus
+ * overscan is in the DOM. Sort/filter/selection operate on the full set in every mode except
+ * server pagination, where they're scoped to the given page.
  */
 export function DataGrid<T>({
   columns,
@@ -110,6 +140,12 @@ export function DataGrid<T>({
   bulkActions,
   initialSort,
   className,
+  paginated = true,
+  pageSize = 10,
+  pageCount,
+  page,
+  onPageChange,
+  totalRows,
 }: DataGridProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(() =>
     initialSort ? [{ id: initialSort.id, desc: initialSort.desc }] : [],
@@ -117,6 +153,13 @@ export function DataGrid<T>({
   const [internalSelection, setInternalSelection] = useState<RowSelectionState>({})
   const [internalFilter, setInternalFilter] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [pageIndex, setPageIndex] = useState(0)
+
+  // Manual (server) mode kicks in once a page-change callback is supplied; otherwise, when
+  // paginated, DataGrid pages the rows itself.
+  const manualPagination = paginated && onPageChange !== undefined
+  const clientPagination = paginated && !manualPagination
+  const paginationState = useMemo<PaginationState>(() => ({ pageIndex, pageSize }), [pageIndex, pageSize])
 
   // Controlled `globalFilter` wins; otherwise DataGrid owns the filter for its toolbar search.
   const resolvedFilter = globalFilter ?? internalFilter
@@ -124,6 +167,11 @@ export function DataGrid<T>({
     if (onGlobalFilterChange) onGlobalFilterChange(value)
     else setInternalFilter(value)
   }
+
+  // A new search/filter narrows (or widens) the result set — always land back on page 1.
+  useEffect(() => {
+    setPageIndex(0)
+  }, [resolvedFilter])
 
   const isControlledSelection = selectedKeys !== undefined
   const rowSelection = useMemo<RowSelectionState>(() => {
@@ -248,13 +296,19 @@ export function DataGrid<T>({
   const table = useReactTable<T>({
     data: rows,
     columns: columnDefs,
-    state: { sorting, rowSelection, globalFilter: resolvedFilter, columnFilters },
+    state: { sorting, rowSelection, globalFilter: resolvedFilter, columnFilters, pagination: paginationState },
     getRowId: (row) => rowKey(row),
     enableRowSelection: isRowSelectable ? (row) => isRowSelectable(row.original) : selectable,
     enableSortingRemoval: false,
     globalFilterFn,
+    manualPagination,
+    pageCount: manualPagination ? pageCount ?? -1 : undefined,
     onColumnFiltersChange: setColumnFilters,
     onSortingChange: setSorting,
+    onPaginationChange: (updater) => {
+      const next = typeof updater === 'function' ? updater(paginationState) : updater
+      setPageIndex(next.pageIndex)
+    },
     onRowSelectionChange: (updater) => {
       const next = typeof updater === 'function' ? updater(rowSelection) : updater
       if (!isControlledSelection) setInternalSelection(next)
@@ -265,16 +319,20 @@ export function DataGrid<T>({
     getFilteredRowModel: getFilteredRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
+    getPaginationRowModel: clientPagination ? getPaginationRowModel() : undefined,
   })
 
+  // Client mode: the current page's rows. Server mode: `rows` as given (no client slicing, since
+  // getPaginationRowModel is never added). `paginated={false}`: the full filtered+sorted set.
   const modelRows = table.getRowModel().rows
   const selectedCount = Object.values(rowSelection).filter(Boolean).length
   const colSpan = columnDefs.length
 
   // Virtualize the FILTERED + SORTED row model; sort/filter run over the full dataset upstream.
+  // Only active on the `paginated={false}` path — a page's worth of rows is rendered directly.
   const scrollRef = useRef<HTMLDivElement>(null)
   const rowVirtualizer = useVirtualizer({
-    count: modelRows.length,
+    count: paginated ? 0 : modelRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 8,
@@ -287,6 +345,92 @@ export function DataGrid<T>({
       : 0
 
   const hasToolbar = searchPlaceholder !== undefined || filters !== undefined || actions !== undefined
+
+  // Pager: client mode derives page count from the filtered row model; server mode trusts the
+  // caller's `pageCount`. Hidden whenever there's at most one page.
+  const currentPageCount = !paginated ? 0 : manualPagination ? pageCount ?? 0 : table.getPageCount()
+  const showPager = paginated && !loading && currentPageCount > 1
+  const canGoPrev = !paginated ? false : manualPagination ? (page ?? 0) > 0 : table.getCanPreviousPage()
+  const canGoNext = !paginated
+    ? false
+    : manualPagination
+      ? (page ?? 0) < currentPageCount - 1
+      : table.getCanNextPage()
+
+  function goPrev() {
+    if (manualPagination) onPageChange?.((page ?? 0) - 1)
+    else table.previousPage()
+  }
+  function goNext() {
+    if (manualPagination) onPageChange?.((page ?? 0) + 1)
+    else table.nextPage()
+  }
+
+  const pagerSummary = manualPagination
+    ? `Page ${(page ?? 0) + 1} of ${currentPageCount}${totalRows !== undefined ? ` · ${totalRows} total` : ''}`
+    : (() => {
+        // Only reached when the pager shows (currentPageCount > 1 ⇒ total > pageSize), so total ≥ pageSize+1.
+        const total = table.getFilteredRowModel().rows.length
+        const start = pageIndex * pageSize + 1
+        const end = Math.min(start + pageSize - 1, total)
+        return `${start}–${end} of ${total}`
+      })()
+
+  /** Shared <tr> renderer for both the paginated (direct) and virtualized row paths. */
+  function renderRow(row: Row<T>, index: number, measure: boolean) {
+    const selected = row.getIsSelected()
+    return (
+      <tr
+        key={row.id}
+        data-testid="datagrid-row"
+        data-index={index}
+        ref={measure ? rowVirtualizer.measureElement : undefined}
+        data-selected={selected || undefined}
+        onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+        // Keyboard operability (WCAG 2.1.1): a clickable row is Tab-reachable and
+        // activates on Enter/Space. Keys bubbling up from an inner control (the
+        // checkbox) are ignored so only the row itself activates.
+        role={onRowClick ? 'button' : undefined}
+        tabIndex={onRowClick ? 0 : undefined}
+        onKeyDown={
+          onRowClick
+            ? (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  if (event.currentTarget !== event.target) return
+                  event.preventDefault()
+                  onRowClick(row.original)
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          'h-[var(--size-row-min)] border-b border-line',
+          selected && 'bg-accent-wash',
+          onRowClick && 'cursor-pointer hover:bg-surface-subtle',
+        )}
+      >
+        {row.getVisibleCells().map((cell) => {
+          const meta = cell.column.columnDef.meta
+          const isSelect = cell.column.id === SELECT_COLUMN_ID
+          return (
+            <td
+              key={cell.id}
+              // The selection cell must not trigger the row click.
+              onClick={isSelect ? (event) => event.stopPropagation() : undefined}
+              style={meta?.width !== undefined ? { width: meta.width } : undefined}
+              className={cn(
+                'px-2 py-1.5 text-body text-ink',
+                meta?.mono && 'font-mono text-data-number',
+                meta?.align === 'right' && 'text-right',
+              )}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </td>
+          )
+        })}
+      </tr>
+    )
+  }
 
   return (
     <div className={cn('w-full', className)}>
@@ -315,7 +459,7 @@ export function DataGrid<T>({
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       ) : null}
-      <div ref={scrollRef} className="max-h-[32rem] w-full overflow-auto">
+      <div ref={scrollRef} className={cn('w-full overflow-x-auto', !paginated && 'max-h-[32rem] overflow-y-auto')}>
         <table className="w-full border-collapse text-body">
           <thead className="sticky top-0 z-10 bg-surface">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -357,6 +501,8 @@ export function DataGrid<T>({
                   <EmptyState title={emptyLabel} />
                 </td>
               </tr>
+            ) : paginated ? (
+              modelRows.map((row, index) => renderRow(row, index, false))
             ) : (
               <>
                 {paddingTop > 0 && (
@@ -364,61 +510,7 @@ export function DataGrid<T>({
                     <td colSpan={colSpan} style={{ height: paddingTop }} />
                   </tr>
                 )}
-                {virtualRows.map((virtualRow) => {
-                  const row = modelRows[virtualRow.index]!
-                  const selected = row.getIsSelected()
-                  return (
-                  <tr
-                    key={row.id}
-                    data-testid="datagrid-row"
-                    data-index={virtualRow.index}
-                    ref={rowVirtualizer.measureElement}
-                    data-selected={selected || undefined}
-                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                    // Keyboard operability (WCAG 2.1.1): a clickable row is Tab-reachable and
-                    // activates on Enter/Space. Keys bubbling up from an inner control (the
-                    // checkbox) are ignored so only the row itself activates.
-                    role={onRowClick ? 'button' : undefined}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    onKeyDown={
-                      onRowClick
-                        ? (event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              if (event.currentTarget !== event.target) return
-                              event.preventDefault()
-                              onRowClick(row.original)
-                            }
-                          }
-                        : undefined
-                    }
-                    className={cn(
-                      'h-[var(--size-row-min)] border-b border-line',
-                      selected && 'bg-accent-wash',
-                      onRowClick && 'cursor-pointer hover:bg-surface-subtle',
-                    )}
-                  >
-                    {row.getVisibleCells().map((cell) => {
-                      const meta = cell.column.columnDef.meta
-                      const isSelect = cell.column.id === SELECT_COLUMN_ID
-                      return (
-                        <td
-                          key={cell.id}
-                          // The selection cell must not trigger the row click.
-                          onClick={isSelect ? (event) => event.stopPropagation() : undefined}
-                          style={meta?.width !== undefined ? { width: meta.width } : undefined}
-                          className={cn(
-                            'px-2 py-1.5 text-body text-ink',
-                            meta?.mono && 'font-mono text-data-number',
-                            meta?.align === 'right' && 'text-right',
-                          )}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                  )
-                })}
+                {virtualRows.map((virtualRow) => renderRow(modelRows[virtualRow.index]!, virtualRow.index, true))}
                 {paddingBottom > 0 && (
                   <tr aria-hidden="true">
                     <td colSpan={colSpan} style={{ height: paddingBottom }} />
@@ -429,6 +521,19 @@ export function DataGrid<T>({
           </tbody>
         </table>
       </div>
+      {showPager && (
+        <div className="mt-2 flex items-center justify-between gap-3 text-small text-muted">
+          <span>{pagerSummary}</span>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={goPrev} disabled={!canGoPrev}>
+              Prev
+            </Button>
+            <Button variant="secondary" size="sm" onClick={goNext} disabled={!canGoNext}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
