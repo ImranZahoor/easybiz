@@ -510,13 +510,13 @@ export function DataGrid<T>({
       {/* One bar at a time in the same slot: the ink selection bar while rows are selected,
           otherwise the normal filters/search/actions toolbar. */}
       {selectedCount > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-ink px-3 py-2 text-on-ink">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-md bg-ink px-3 py-2 text-on-ink">
           <p className="text-body font-medium">{selectedCount} selected</p>
-          {bulkActions && <div className="flex items-center gap-2">{bulkActions}</div>}
+          {bulkActions && <div className="flex flex-wrap items-center gap-2">{bulkActions}</div>}
         </div>
       ) : hasToolbar ? (
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="mb-2 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             {filters}
             {searchPlaceholder !== undefined && (
               <Input
@@ -525,11 +525,11 @@ export function DataGrid<T>({
                 placeholder={searchPlaceholder}
                 value={resolvedFilter}
                 onChange={(event) => handleFilterChange(event.target.value)}
-                className="h-[var(--size-control-sm)] w-56"
+                className="h-[var(--size-control-sm)] w-full sm:w-56"
               />
             )}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       ) : null}
       {isMobile ? (

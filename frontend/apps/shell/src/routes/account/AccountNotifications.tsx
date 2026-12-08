@@ -14,57 +14,59 @@ export function AccountNotifications() {
       <Alert variant="info">Sample — notifications aren&apos;t delivered yet.</Alert>
 
       <Card title="Notify me when">
-        <table className="w-full text-left text-body text-ink">
-          <thead>
-            <tr className="text-label font-bold uppercase text-ink-soft">
-              <th className="py-2" scope="col">
-                Event
-              </th>
-              <th className="w-20 py-2" scope="col">
-                In app
-              </th>
-              <th className="w-20 py-2" scope="col">
-                Email
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {NOTIFICATION_EVENTS.map((event) => {
-              const channels = prefs.events[event]
-              return (
-                <tr key={event} className="border-t border-line">
-                  <td className="py-2">{NOTIFICATION_EVENT_LABELS[event]}</td>
-                  <td className="py-2">
-                    <Checkbox
-                      aria-label={`${NOTIFICATION_EVENT_LABELS[event]} — in app`}
-                      checked={channels.inApp}
-                      onCheckedChange={(checked) => setEventChannel(event, 'inApp', checked === true)}
-                    />
-                  </td>
-                  <td className="py-2">
-                    <Checkbox
-                      aria-label={`${NOTIFICATION_EVENT_LABELS[event]} — email`}
-                      checked={channels.email}
-                      onCheckedChange={(checked) => setEventChannel(event, 'email', checked === true)}
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-            <tr className="border-t border-line">
-              <td className="py-2">
-                New sign-in
-                <span className="ml-2 text-small text-muted">Always on</span>
-              </td>
-              <td className="py-2">
-                <Checkbox aria-label="New sign-in — in app" checked disabled />
-              </td>
-              <td className="py-2">
-                <Checkbox aria-label="New sign-in — email" checked disabled />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left text-body text-ink">
+            <thead>
+              <tr className="text-label font-bold uppercase text-ink-soft">
+                <th className="py-2" scope="col">
+                  Event
+                </th>
+                <th className="w-20 py-2" scope="col">
+                  In app
+                </th>
+                <th className="w-20 py-2" scope="col">
+                  Email
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {NOTIFICATION_EVENTS.map((event) => {
+                const channels = prefs.events[event]
+                return (
+                  <tr key={event} className="border-t border-line">
+                    <td className="py-2">{NOTIFICATION_EVENT_LABELS[event]}</td>
+                    <td className="py-2">
+                      <Checkbox
+                        aria-label={`${NOTIFICATION_EVENT_LABELS[event]} — in app`}
+                        checked={channels.inApp}
+                        onCheckedChange={(checked) => setEventChannel(event, 'inApp', checked === true)}
+                      />
+                    </td>
+                    <td className="py-2">
+                      <Checkbox
+                        aria-label={`${NOTIFICATION_EVENT_LABELS[event]} — email`}
+                        checked={channels.email}
+                        onCheckedChange={(checked) => setEventChannel(event, 'email', checked === true)}
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+              <tr className="border-t border-line">
+                <td className="py-2">
+                  New sign-in
+                  <span className="ml-2 text-small text-muted">Always on</span>
+                </td>
+                <td className="py-2">
+                  <Checkbox aria-label="New sign-in — in app" checked disabled />
+                </td>
+                <td className="py-2">
+                  <Checkbox aria-label="New sign-in — email" checked disabled />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card title="Panel and keyboard">
