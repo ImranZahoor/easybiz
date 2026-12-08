@@ -1,6 +1,5 @@
-import { Field, RadioGroup, RadioGroupItem, Select, useTheme, type ThemePreference } from '@easybiz/ui'
+import { Card, Field, RadioGroup, RadioGroupItem, Select, useTheme, type ThemePreference } from '@easybiz/ui'
 import { useAuth } from '../../auth/AuthContext'
-import { Card } from './Card'
 import { useStartPage } from './preferences'
 
 /** The Account Preferences tab: local display preferences (theme, start page). */
