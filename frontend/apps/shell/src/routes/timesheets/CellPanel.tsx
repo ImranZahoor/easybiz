@@ -97,14 +97,16 @@ export function CellPanel({ open, onOpenChange, project, dayISO, entry, entries,
 
   if (!editable) {
     return (
-      <SidePanel open={open} onOpenChange={onOpenChange} title={title}>
-        <div className="flex flex-col gap-4">
-          <StatusChip status={entry.status} />
-          <DetailList
-            figure={{ value: `${formatHours(entry.hours)} hours` }}
-            items={[{ key: 'note', label: 'Note', value: entry.note || 'No note' }]}
-          />
-        </div>
+      <SidePanel
+        open={open}
+        onOpenChange={onOpenChange}
+        title={title}
+        status={<StatusChip status={entry.status} />}
+      >
+        <DetailList
+          figure={{ value: `${formatHours(entry.hours)} hours` }}
+          items={[{ key: 'note', label: 'Note', value: entry.note || 'No note' }]}
+        />
       </SidePanel>
     )
   }
@@ -114,6 +116,7 @@ export function CellPanel({ open, onOpenChange, project, dayISO, entry, entries,
       open={open}
       onOpenChange={onOpenChange}
       title={title}
+      status={<StatusChip status={entry.status} />}
       onConfirm={() => void handleSave()}
       footer={
         <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
@@ -127,7 +130,6 @@ export function CellPanel({ open, onOpenChange, project, dayISO, entry, entries,
       }
     >
       <div className="flex flex-col gap-4">
-        <StatusChip status={entry.status} />
         {formError && <Alert variant="warn">{formError}</Alert>}
         <Field label="Hours" help="One decimal place, e.g. 7.5">
           <Input type="text" inputMode="decimal" value={hours} onChange={(event) => setHours(event.target.value)} />

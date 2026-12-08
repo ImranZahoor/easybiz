@@ -22,6 +22,18 @@ describe('SidePanel', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
+  it('renders the status slot content-width (not stretched) under the title', () => {
+    render(
+      <SidePanel open onOpenChange={vi.fn()} title="Entry" status={<span className="inline-flex">Submitted</span>}>
+        <p>Body</p>
+      </SidePanel>,
+    )
+    const chip = screen.getByText('Submitted')
+    // Wrapped in a non-stretching block so an inline-flex chip keeps its natural width.
+    expect(chip.parentElement).toHaveClass('shrink-0')
+    expect(chip).toBeInTheDocument()
+  })
+
   it('renders at the panel-width size token', () => {
     render(
       <SidePanel open onOpenChange={vi.fn()} title="Tenant details">
