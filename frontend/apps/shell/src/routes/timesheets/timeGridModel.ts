@@ -122,3 +122,21 @@ export function buildTimeGrid(entries: EntryOut[], projects: ProjectRef[], monda
 
   return { days, rows, dayTotals, weekTotal }
 }
+
+/** A day's dominant cell state across every row, same precedence as a multi-entry cell. */
+export function dayDominantState(model: TimeGridModel, dayISO: string): CellState {
+  const states = model.rows.map((row) => row.cells[dayISO]?.state).filter((state): state is CellState => state !== undefined)
+  for (const candidate of STATE_PRECEDENCE) {
+    if (states.includes(candidate)) return candidate
+  }
+  return 'empty'
+}
+
+/** True iff Saturday and Sunday (the week's last two days) have no entries for any project. */
+export function isWeekendEmpty(model: TimeGridModel): boolean {
+  const saturday = model.days[5]
+  const sunday = model.days[6]
+  if (!saturday || !sunday) return false
+  const isDayEmpty = (dayISO: string) => model.rows.every((row) => row.cells[dayISO]?.state === 'empty')
+  return isDayEmpty(saturday) && isDayEmpty(sunday)
+}

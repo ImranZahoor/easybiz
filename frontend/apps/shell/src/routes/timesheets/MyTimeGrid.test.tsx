@@ -15,6 +15,7 @@ import {
   useWeekEntries,
 } from './entries'
 import { mondayOf, nextMonday, weekDays } from './timeGridModel'
+import { mockBreakpoint } from '../../testing/mockMatchMedia'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -125,6 +126,7 @@ function renderGrid() {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('MyTimeGrid', () => {
@@ -289,6 +291,162 @@ describe('MyTimeGrid', () => {
     await userEvent.clear(cell)
     cell.blur()
     await waitFor(() => expect(del).not.toHaveBeenCalled())
+  })
+})
+
+describe('MyTimeGrid mobile day view', () => {
+  function mobileSetup(entries: EntryOut[]) {
+    mockBreakpoint('mobile')
+    return mockAll(entries)
+  }
+
+  it('renders a pill per day with per-day totals and today selected', () => {
+    const todayISO = new Date().toISOString().slice(0, 10)
+    mobileSetup([makeEntry({ work_date: todayISO, hours: '4.0' })])
+
+    renderGrid()
+
+    for (const dayISO of DAYS) {
+      expect(screen.getByRole('tab', { name: `Select ${formatHeaderDay(dayISO)}` })).toBeInTheDocument()
+    }
+    const todayTab = screen.getByRole('tab', { name: `Select ${formatHeaderDay(todayISO)}` })
+    expect(todayTab).toHaveAttribute('aria-selected', 'true')
+    expect(todayTab).toHaveTextContent('4.0')
+  })
+
+  it("selecting a day pill shows that day's project card with its hours", async () => {
+    const entryWed = makeEntry({ id: 'entry-wed', work_date: DAYS[2]!, hours: '5.0', status: 'draft' })
+    mobileSetup([entryWed])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('tab', { name: `Select ${formatHeaderDay(DAYS[2]!)}` }))
+
+    expect(screen.getByText('OPS-2026 — Operations 2026')).toBeInTheDocument()
+    const input = screen.getByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[2]!)}`)
+    expect((input as HTMLInputElement).value).toBe('5.0')
+  })
+
+  it('typing a value into a day card and blurring calls create with project_id/work_date/hours', async () => {
+    const { create } = mobileSetup([makeEntry({ work_date: DAYS[1]! })])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('tab', { name: `Select ${formatHeaderDay(DAYS[2]!)}` }))
+    const input = screen.getByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[2]!)}`)
+    await userEvent.type(input, '5')
+    await userEvent.tab()
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ project_id: 'proj-1', work_date: DAYS[2], hours: 5 }),
+      }),
+    )
+  })
+
+  it('editing a draft day card calls update, and clearing it calls delete', async () => {
+    const draft = makeEntry({ id: 'entry-draft', work_date: DAYS[1]!, hours: '3.0', status: 'draft' })
+    const { update, del } = mobileSetup([draft])
+
+    renderGrid()
+    // Today-or-first default may not be Tuesday — select it explicitly.
+    await userEvent.click(screen.getByRole('tab', { name: `Select ${formatHeaderDay(DAYS[1]!)}` }))
+
+    const input = screen.getByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[1]!)}`)
+    await userEvent.clear(input)
+    await userEvent.type(input, '6')
+    await userEvent.tab()
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ entryId: 'entry-draft', data: { hours: 6 } }))
+
+    await userEvent.clear(input)
+    await userEvent.tab()
+    await waitFor(() => expect(del).toHaveBeenCalledWith({ entryId: 'entry-draft' }))
+  })
+
+  it('renders a locked (submitted) day card read-only, with its detail affordance', async () => {
+    const submitted = makeEntry({ id: 'entry-sub', work_date: DAYS[1]!, hours: '7.5', status: 'submitted' })
+    mobileSetup([submitted])
+
+    renderGrid()
+    await userEvent.click(screen.getByRole('tab', { name: `Select ${formatHeaderDay(DAYS[1]!)}` }))
+
+    expect(
+      screen.queryByLabelText(`Hours for OPS-2026 — Operations 2026 on ${formatHeaderDay(DAYS[1]!)}`),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByText('7.5').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Entry details' })).toBeInTheDocument()
+  })
+
+  it('"Submit N drafts" still submits every draft in the week from mobile view', async () => {
+    const draftA = makeEntry({ id: 'entry-a', work_date: DAYS[1]!, status: 'draft' })
+    const draftB = makeEntry({ id: 'entry-b', work_date: DAYS[2]!, status: 'draft' })
+    const { submit } = mobileSetup([draftA, draftB])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Submit 2 drafts' }))
+
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2))
+    expect(submit).toHaveBeenCalledWith({ entryId: 'entry-a' })
+    expect(submit).toHaveBeenCalledWith({ entryId: 'entry-b' })
+  })
+
+  it('does not crash navigating weeks (clamps the selected day to the shown week)', async () => {
+    // The mock resolves each week synchronously (like a cached week), so a stale selectedDay would
+    // index a rebuilt model and crash — the render-time clamp must prevent that.
+    mobileSetup([makeEntry({ work_date: DAYS[1]!, status: 'draft' })])
+
+    renderGrid()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Previous week' }))
+
+    // Day view still renders (no undefined-cell throw).
+    expect(screen.getByRole('tablist')).toBeInTheDocument()
+  })
+})
+
+describe('MyTimeGrid tablet condensed grid', () => {
+  function tabletSetup(entries: EntryOut[]) {
+    mockBreakpoint('tablet')
+    return mockAll(entries)
+  }
+
+  it('hides empty Sat/Sun columns, revealed by "Show weekend"', async () => {
+    tabletSetup([makeEntry({ work_date: DAYS[1]! })]) // Tuesday only — weekend is empty
+
+    renderGrid()
+
+    expect(screen.queryByRole('columnheader', { name: 'Sat' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Sun' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show weekend' }))
+
+    expect(screen.getByRole('columnheader', { name: 'Sat' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Sun' })).toBeInTheDocument()
+  })
+
+  it('never hides a non-empty weekend, and shows no toggle', () => {
+    tabletSetup([makeEntry({ work_date: DAYS[5]!, status: 'draft' })]) // Saturday has an entry
+
+    renderGrid()
+
+    expect(screen.getByRole('columnheader', { name: 'Sat' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Sun' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Show weekend' })).not.toBeInTheDocument()
+  })
+
+  it('still renders the full week total footer while weekend columns are hidden', () => {
+    const entries = [
+      makeEntry({ id: 'a', work_date: DAYS[1]!, hours: '3.0' }),
+      makeEntry({ id: 'b', work_date: DAYS[2]!, hours: '4.0' }),
+    ]
+    tabletSetup(entries)
+
+    renderGrid()
+
+    expect(screen.getByRole('columnheader', { name: 'Total' })).toBeInTheDocument()
+    expect(screen.getAllByText('7.0').length).toBeGreaterThan(0) // week total unaffected by hidden columns
   })
 })
 
