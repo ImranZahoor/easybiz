@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   Alert,
@@ -11,9 +10,9 @@ import {
   PermissionMatrix,
   Select,
   SidePanel,
-  useToast,
 } from '@easybiz/ui'
 import { ApiError, type RoleDetailOut, type RoleUpdateIn } from '@easybiz/api-client'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import {
   buildMatrix,
   deriveColumns,
@@ -39,8 +38,7 @@ const NONE_VALUE = ''
  * Delete… header actions and a bottom unsaved-change bar (Discard / Save).
  */
 export function Roles() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
   // The nav entry + this screen are reachable with only `core.role.read`, but every mutation
   // (PATCH/clone/delete) needs `core.role.manage`. Without it the viewer sees roles + the matrix
@@ -89,15 +87,6 @@ export function Roles() {
     setLoadedParent(role.parent ?? NONE_VALUE)
     setToggles({})
   }, [role])
-
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function selectRole(id: string) {
     setSelectedRoleId(id)

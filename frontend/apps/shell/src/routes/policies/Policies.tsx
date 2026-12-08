@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Badge,
@@ -13,10 +12,10 @@ import {
   Select,
   SidePanel,
   TextArea,
-  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { ApiError, type EvaluateOut, type PolicyOut, type PolicyPatch } from '@easybiz/api-client'
+import { type EvaluateOut, type PolicyOut, type PolicyPatch } from '@easybiz/api-client'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { ConditionBuilder } from './ConditionBuilder'
 import { emptyLeaf, formatCondition, validateCondition, type ConditionNode } from './condition'
 import {
@@ -117,8 +116,7 @@ function EffectChip({ effect }: { effect: string }) {
  * EvaluatePolicy against a typed-in subject/resource/context.
  */
 export function Policies() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const policiesQuery = usePolicies()
   const createPolicy = useCreatePolicy()
   const updatePolicy = useUpdatePolicy()
@@ -166,16 +164,6 @@ export function Policies() {
   const [testContextText, setTestContextText] = useState('{}')
   const [testParseError, setTestParseError] = useState<string | null>(null)
   const [testResult, setTestResult] = useState<EvaluateOut | null>(null)
-
-  /** A 401 means the session died mid-visit — send the user to login; anything else surfaces a toast. */
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function openCreate() {
     setPanelMode('create')

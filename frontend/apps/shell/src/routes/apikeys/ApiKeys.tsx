@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import {
   Alert,
@@ -13,10 +12,10 @@ import {
   Select,
   SidePanel,
   StatusChip,
-  useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { ApiError, type ApiKeyCreatedOut, type ApiKeyOut } from '@easybiz/api-client'
+import { type ApiKeyCreatedOut, type ApiKeyOut } from '@easybiz/api-client'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import {
   formatApiKeyDate,
   keyStatus,
@@ -39,8 +38,7 @@ const SCOPE_OPTIONS = [
  * be minted with no permissions.
  */
 export function ApiKeys() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
   const canPickPermissions = hasPermission('core.role.read')
   const { data, isLoading } = useApiKeys()
@@ -71,15 +69,6 @@ export function ApiKeys() {
         .filter((group) => group.permissions.length > 0),
     [catalog.data, hasPermission],
   )
-
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   async function confirmRevoke() {
     if (!revokeTarget) return

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Spinner, useToast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import {
   controlKind,
   useInvalidateSettings,
@@ -53,11 +53,11 @@ interface SettingsSectionProps {
 }
 
 function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) {
-  const navigate = useNavigate()
   const query = useSettings(namespace)
   const updateSettings = useUpdateSettings()
   const invalidateSettings = useInvalidateSettings()
   const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
 
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -70,15 +70,6 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
     setValues(query.data.values)
     setFieldErrors({})
   }, [query.data])
-
-  function handleMutationError(error: unknown, title: string) {
-    if (error instanceof ApiError && error.status === 401) {
-      navigate('/login')
-      return
-    }
-    const description = error instanceof ApiError ? error.detail : 'Something went wrong. Please try again.'
-    toast.error(title, description)
-  }
 
   function setValue(key: string, value: unknown) {
     setValues((prev) => ({ ...prev, [key]: value }))
