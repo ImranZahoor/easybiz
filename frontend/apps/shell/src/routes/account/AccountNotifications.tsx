@@ -1,16 +1,5 @@
-import type { ReactNode } from 'react'
-import { Alert, Checkbox } from '@easybiz/ui'
+import { Alert, Card, Checkbox } from '@easybiz/ui'
 import { NOTIFICATION_EVENTS, NOTIFICATION_EVENT_LABELS, useNotificationPrefs } from './preferences'
-
-/** A titled card — the house container for each Notifications section. */
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border border-line p-6">
-      <h2 className="text-panel-title font-bold text-ink">{title}</h2>
-      {children}
-    </section>
-  )
-}
 
 /**
  * The Account Notifications tab — a sample preview only: notifications have no backend

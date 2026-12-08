@@ -1,6 +1,6 @@
+import { Card } from '@easybiz/ui'
 import { useAuth } from '../../auth/AuthContext'
 import { usePermissionCatalog } from '../roles/roleAdmin'
-import { Card } from './Card'
 
 /** The Account Access tab: the concrete permissions the user's roles resolve to. */
 export function AccountAccess() {
