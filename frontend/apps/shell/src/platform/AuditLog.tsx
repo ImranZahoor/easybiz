@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { DataGrid, PageHeader, type DataGridColumn } from '@easybiz/ui'
+import { DataGrid, PageLayout, type DataGridColumn } from '@easybiz/ui'
 import type { PlatformAuditOut } from '@easybiz/api-client'
 import { auditDetailSummary, formatAuditTime, useAuditLog } from './audit'
 
@@ -53,9 +53,7 @@ export function AuditLog() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Platform audit log" />
-
+    <PageLayout title="Platform audit log">
       <DataGrid
         columns={columns}
         rows={rows}
@@ -64,6 +62,6 @@ export function AuditLog() {
         searchPlaceholder="Filter by operator, action, target"
         emptyLabel="No audit events"
       />
-    </div>
+    </PageLayout>
   )
 }

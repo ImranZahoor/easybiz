@@ -5,7 +5,7 @@ import {
   DataGrid,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   SidePanel,
   type DataGridColumn,
 } from '@easybiz/ui'
@@ -78,9 +78,7 @@ export function AuditLog() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'Audit log']} title="Audit log" count={rows.length} />
-
+    <PageLayout breadcrumb={['Company', 'Audit log']} title="Audit log" count={rows.length}>
       <DataGrid
         columns={columns}
         rows={rows}
@@ -122,6 +120,6 @@ export function AuditLog() {
           </div>
         )}
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

@@ -7,7 +7,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   SidePanel,
   StatusChip,
   useToast,
@@ -181,9 +181,7 @@ export function ModuleCatalog() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader title="Module catalog" count={upgradePendingCount > 0 ? upgradePendingCount : undefined} />
-
+    <PageLayout title="Module catalog" count={upgradePendingCount > 0 ? upgradePendingCount : undefined}>
       <DataGrid
         columns={columns}
         rows={rows}
@@ -238,6 +236,6 @@ export function ModuleCatalog() {
           </Field>
         </div>
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }

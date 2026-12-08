@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageHeader, Tooltip, TooltipProvider, useToast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageLayout, Tooltip, TooltipProvider, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { EntryPanel } from './EntryPanel'
@@ -220,9 +220,10 @@ export function ReviewQueue() {
   const dateRange = formatWorkDateRange(entries)
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex flex-col gap-1">
-        <PageHeader breadcrumb={['Timesheets', 'Review queue']} title="Review queue" />
+    <PageLayout
+      breadcrumb={['Timesheets', 'Review queue']}
+      title="Review queue"
+      subtitle={
         <p className="flex items-center gap-1.5 text-small text-muted">
           <span>
             {dateRange ? `${dateRange} · ` : ''}
@@ -240,8 +241,8 @@ export function ReviewQueue() {
             </Tooltip>
           </TooltipProvider>
         </p>
-      </div>
-
+      }
+    >
       <DataGrid
         columns={columns}
         rows={entries}
@@ -276,6 +277,6 @@ export function ReviewQueue() {
         onReject={handleReject}
         rejecting={panelEntry !== null && rejectingId === panelEntry.id}
       />
-    </div>
+    </PageLayout>
   )
 }

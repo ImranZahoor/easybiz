@@ -8,7 +8,7 @@ import {
   DialogFooter,
   Field,
   Input,
-  PageHeader,
+  PageLayout,
   Select,
   SidePanel,
   StatusChip,
@@ -175,9 +175,7 @@ export function ApiKeys() {
   )
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <PageHeader breadcrumb={['Company', 'API keys']} title="API keys" count={keys.length} />
-
+    <PageLayout breadcrumb={['Company', 'API keys']} title="API keys" count={keys.length}>
       <DataGrid
         columns={columns}
         rows={keys}
@@ -284,6 +282,6 @@ export function ApiKeys() {
           Applications or agents using this key will stop working immediately.
         </Alert>
       </SidePanel>
-    </div>
+    </PageLayout>
   )
 }
