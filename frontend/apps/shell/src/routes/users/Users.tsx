@@ -35,7 +35,7 @@ const ALL_ROLES_VALUE = ''
 /**
  * Tenant Users: list (email + role chips, filterable by email search and a Role select), a
  * right SidePanel to edit a user's roles, their `approval_limit` ABAC attribute (gated on
- * `core.policy.manage`), and remove the user, plus a centered Add-user Dialog (email-only
+ * `core.policy.manage`), and remove the user, plus a right Add-user SidePanel (email-only
  * create via the invite flow — see `handleAddUser`).
  */
 export function Users() {
@@ -128,7 +128,7 @@ export function Users() {
     })
   }
 
-  function openAddDialog() {
+  function openAddPanel() {
     setAddEmail('')
     setAddRoles(new Set())
     setAddApprovalLimitInput('')
@@ -163,7 +163,7 @@ export function Users() {
         data: { email: addEmail.trim(), roles: Array.from(addRoles) },
       })
     } catch (error) {
-      // Dialog stays open on failure so the admin can retry.
+      // Panel stays open on failure so the admin can retry.
       handleMutationError(error, "Couldn't add user")
       return
     }
@@ -294,7 +294,7 @@ export function Users() {
         filters={
           <Select aria-label="Role" options={roleOptions} value={roleFilter} onValueChange={setRoleFilter} className="w-40" />
         }
-        actions={<Button onClick={openAddDialog}>Add user</Button>}
+        actions={<Button onClick={openAddPanel}>Add user</Button>}
         emptyLabel="No users yet"
       />
 

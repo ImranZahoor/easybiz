@@ -49,7 +49,7 @@ export function Operators() {
       setAddedEmail(created.admin.email)
       setAddedInvite(created.invite ?? null)
     } catch (error) {
-      // Dialog stays open on failure so the user can retry.
+      // Panel stays open on failure so the user can retry.
       handleMutationError(error, "Couldn't add operator")
     }
   }

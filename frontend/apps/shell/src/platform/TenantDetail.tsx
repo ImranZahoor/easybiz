@@ -93,7 +93,7 @@ export function TenantDetail() {
       await refetch()
       setRenameOpen(false)
     } catch (error) {
-      // Dialog stays open on failure so the user can retry.
+      // Panel stays open on failure so the user can retry.
       handleMutationError(error, "Couldn't rename tenant")
     }
   }
@@ -125,7 +125,7 @@ export function TenantDetail() {
       await refetch()
       setAddDomainOpen(false)
     } catch (error) {
-      // Dialog stays open on failure so the user can retry.
+      // Panel stays open on failure so the user can retry.
       handleMutationError(error, "Couldn't add domain")
     }
   }
