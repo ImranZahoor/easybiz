@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  DetailList,
   EmptyState,
   Field,
   Input,
@@ -295,30 +296,19 @@ export function CreateTenant() {
               {reviewError}
             </Alert>
           )}
-          <dl className="flex flex-col gap-3">
-            <div>
-              <dt className="text-small text-muted">Company name</dt>
-              <dd className="text-body text-ink">{form.name}</dd>
-            </div>
-            <div>
-              <dt className="text-small text-muted">Slug</dt>
-              <dd className="text-body text-ink">{form.slug}.easybiz.com</dd>
-            </div>
-            <div>
-              <dt className="text-small text-muted">Owner email</dt>
-              <dd className="text-body text-ink">{form.owner_email}</dd>
-            </div>
-            <div>
-              <dt className="text-small text-muted">Domain</dt>
-              <dd className="text-body text-ink">{form.domain}</dd>
-            </div>
-            <div>
-              <dt className="text-small text-muted">Modules</dt>
-              <dd className="text-body text-ink">
-                {selectedModuleNames.length > 0 ? selectedModuleNames.join(', ') : 'None'}
-              </dd>
-            </div>
-          </dl>
+          <DetailList
+            items={[
+              { key: 'name', label: 'Company name', value: form.name },
+              { key: 'slug', label: 'Slug', value: `${form.slug}.easybiz.com` },
+              { key: 'owner_email', label: 'Owner email', value: form.owner_email },
+              { key: 'domain', label: 'Domain', value: form.domain },
+              {
+                key: 'modules',
+                label: 'Modules',
+                value: selectedModuleNames.length > 0 ? selectedModuleNames.join(', ') : 'None',
+              },
+            ]}
+          />
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={() => setStep('modules')}>
               Back

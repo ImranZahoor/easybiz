@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Checkbox, Field, Input, PageLayout, Select, Spinner, useToast } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Field, Input, PageLayout, Select, Skeleton, useToast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
@@ -29,7 +29,7 @@ export function Settings() {
     <PageLayout breadcrumb={['Company', 'Settings']} title="Settings">
       <div className="flex flex-col gap-8">
         {namespacesQuery.isLoading ? (
-          <Spinner size="sm" label="Loading settings" />
+          <Skeleton className="h-24 w-full" />
         ) : (
           namespaces.map((namespace) => (
             <SettingsSection
@@ -100,7 +100,7 @@ function SettingsSection({ namespace, label, canManage }: SettingsSectionProps) 
     return (
       <section className="flex flex-col gap-4">
         <h2 className="text-panel-title font-bold text-ink">{label}</h2>
-        <Spinner size="sm" label={`Loading ${label} settings`} />
+        <Skeleton className="h-24 w-full" />
       </section>
     )
   }

@@ -1,13 +1,16 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ApiError, type AdminCreatedOut, type AdminOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Operators } from './Operators'
 import { usePlatformAuth, type PlatformAuthContextValue } from './PlatformAuthContext'
 import { useAddOperator, useInvalidateOperators, useOperators, useRemoveOperator } from './admins'
+
+setupVirtualizerStub()
 
 const navigateMock = vi.fn()
 
@@ -98,20 +101,35 @@ describe('Operators', () => {
 
     renderOperators()
 
-    expect(screen.getByText('sam@acme.test')).toBeInTheDocument()
-    expect(screen.getByText('jo@acme.test')).toBeInTheDocument()
-    expect(screen.getByText('(you)')).toBeInTheDocument()
+    const rows = screen.getAllByTestId('datagrid-row')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('sam@acme.test')).toBeInTheDocument()
+    expect(within(rows[0]!).getByText('(you)')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('jo@acme.test')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Remove…' })).toHaveLength(1)
   })
 
-  it('shows a loading spinner while operators are loading', () => {
+  it('shows "—" for an operator with no name', () => {
+    mockAuth()
+    mockOperators([ME, OTHER])
+    mockMutations()
+
+    renderOperators()
+
+    const rows = screen.getAllByTestId('datagrid-row')
+    expect(within(rows[0]!).getByText('Sam')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('—')).toBeInTheDocument()
+  })
+
+  it('shows loading skeleton rows while operators are loading', () => {
     mockAuth()
     mockOperators(undefined, true)
     mockMutations()
 
     renderOperators()
 
-    expect(screen.getByRole('status', { name: 'Loading operators' })).toBeInTheDocument()
+    expect(screen.queryByText('sam@acme.test')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
   })
 
   it('shows an empty state when there are no operators', () => {
