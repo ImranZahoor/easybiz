@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Badge, Button, Sidebar, TopBar } from '@easybiz/ui'
+import { Badge, Button, NavDrawer, Sidebar, TopBar } from '@easybiz/ui'
 import { usePlatformAuth } from './PlatformAuthContext'
 import { platformNav } from './platformNav'
+import { useBreakpoint } from '../app/useBreakpoint'
 
 /**
  * The longest nav route that is a prefix of `pathname` — mirrors the tenant
@@ -20,6 +21,11 @@ function activeKeyFor(pathname: string, routes: string[]): string | undefined {
  * `platformNav` Sidebar (collapsible to a rail) badged PLATFORM, a `TopBar`
  * with a user menu (identity + Logout), and the routed page via `Outlet`.
  *
+ * Responsive: desktop (>=lg) shows the full Sidebar; tablet (md..<lg)
+ * defaults it collapsed to the icon rail; mobile (<md) hides the static
+ * sidebar and swaps in a `TopBar` hamburger that opens an off-canvas
+ * `NavDrawer` with the same nav plus the operator identity/Logout.
+ *
  * Mounted under `RequirePlatformAuth`, so `me` is always set here. Unlike
  * the tenant `AppLayout` there is no server menu and no tenant context fetch.
  */
@@ -27,8 +33,10 @@ export function PlatformLayout() {
   const { me, logout } = usePlatformAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
+  const breakpoint = useBreakpoint()
+  const [collapsed, setCollapsed] = useState(() => breakpoint === 'tablet')
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -68,28 +76,31 @@ export function PlatformLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas">
-      <div className={`flex h-full flex-col border-r border-line bg-surface ${sidebarWidthClass}`}>
-        <div className={`flex items-center gap-2 pt-4 pb-2 ${collapsed ? 'justify-center px-0' : 'px-5'}`}>
-          {!collapsed && <span className="text-body-strong font-bold text-ink">easybiz</span>}
-          <Badge variant="warn" className="font-bold uppercase">
-            {collapsed ? 'P' : 'Platform'}
-          </Badge>
+      {breakpoint !== 'mobile' && (
+        <div className={`flex h-full flex-col border-r border-line bg-surface ${sidebarWidthClass}`}>
+          <div className={`flex items-center gap-2 pt-4 pb-2 ${collapsed ? 'justify-center px-0' : 'px-5'}`}>
+            {!collapsed && <span className="text-body-strong font-bold text-ink">easybiz</span>}
+            <Badge variant="warn" className="font-bold uppercase">
+              {collapsed ? 'P' : 'Platform'}
+            </Badge>
+          </div>
+          <div className="min-h-0 flex-1">
+            <Sidebar
+              groups={platformNav}
+              activeKey={activeKey}
+              collapsed={collapsed}
+              onSelect={(key) => navigate(key)}
+              onToggleCollapse={() => setCollapsed((c) => !c)}
+              className="h-full border-0 py-2"
+            />
+          </div>
         </div>
-        <div className="min-h-0 flex-1">
-          <Sidebar
-            groups={platformNav}
-            activeKey={activeKey}
-            collapsed={collapsed}
-            onSelect={(key) => navigate(key)}
-            onToggleCollapse={() => setCollapsed((c) => !c)}
-            className="h-full border-0 py-2"
-          />
-        </div>
-      </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative">
           <TopBar
             user={{ name: me?.email ?? '' }}
+            onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onUserMenuOpen={() => setUserMenuOpen((open) => !open)}
             userMenuOpen={userMenuOpen}
             userMenuTriggerRef={triggerRef}
@@ -112,6 +123,38 @@ export function PlatformLayout() {
           <Outlet />
         </main>
       </div>
+      <NavDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        groups={platformNav}
+        activeKey={activeKey}
+        onSelect={(key) => navigate(key)}
+        header={
+          <div className="flex items-center gap-2 px-5 pt-4 pb-2">
+            <span className="text-body-strong font-bold text-ink">easybiz</span>
+            <Badge variant="warn" className="font-bold uppercase">
+              Platform
+            </Badge>
+          </div>
+        }
+        footer={
+          <>
+            <p className="truncate text-small text-muted">Signed in as</p>
+            <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3 w-full"
+              onClick={() => {
+                setDrawerOpen(false)
+                handleLogout()
+              }}
+            >
+              Logout
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }

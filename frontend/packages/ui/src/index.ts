@@ -99,6 +99,7 @@ export {
   type SidebarTenant,
 } from './components/Sidebar/Sidebar'
 export { TopBar, type TopBarProps, type TopBarUser } from './components/TopBar/TopBar'
+export { NavDrawer, type NavDrawerProps } from './components/NavDrawer/NavDrawer'
 export { FilterBar, type FilterBarProps, type FilterChipItem } from './components/FilterBar/FilterBar'
 export {
   Stepper,

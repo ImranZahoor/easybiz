@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Button, Sidebar, TopBar } from '@easybiz/ui'
+import { Button, NavDrawer, Sidebar, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
+import { useBreakpoint } from './useBreakpoint'
 import { useWaitingCount } from '../routes/timesheets/entries'
 
 const REVIEW_QUEUE_ROUTE = '/timesheets/review'
@@ -27,6 +28,11 @@ function activeKeyFor(pathname: string, routes: string[]): string | undefined {
  * built from `me.menu` (collapsible to a 56px rail), a `TopBar` with a user
  * menu (identity + Logout), and the routed page via `Outlet`.
  *
+ * Responsive: desktop (>=lg) shows the full `Sidebar`; tablet (md..<lg)
+ * defaults it collapsed to the icon rail; mobile (<md) hides the static
+ * sidebar and swaps in a `TopBar` hamburger that opens an off-canvas
+ * `NavDrawer` with the same nav plus the account identity/Logout.
+ *
  * Mounted under `RequireAuth`, so `me` is always set here — `RequireAuth`
  * only renders its children once `status === 'authed'`.
  */
@@ -34,10 +40,12 @@ export function AppLayout() {
   const { me, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
+  const breakpoint = useBreakpoint()
+  const [collapsed, setCollapsed] = useState(() => breakpoint === 'tablet')
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -107,19 +115,22 @@ export function AppLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas">
-      <Sidebar
-        groups={groups}
-        activeKey={activeKey}
-        collapsed={collapsed}
-        onSelect={(key) => navigate(key)}
-        brand="easybiz"
-        tenant={tenant}
-        onToggleCollapse={() => setCollapsed((c) => !c)}
-      />
+      {breakpoint !== 'mobile' && (
+        <Sidebar
+          groups={groups}
+          activeKey={activeKey}
+          collapsed={collapsed}
+          onSelect={(key) => navigate(key)}
+          brand="easybiz"
+          tenant={tenant}
+          onToggleCollapse={() => setCollapsed((c) => !c)}
+        />
+      )}
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative">
           <TopBar
             user={{ name: me?.email ?? '' }}
+            onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}
             onUserMenuOpen={() => setUserMenuOpen((open) => !open)}
@@ -152,6 +163,42 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <NavDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        groups={groups}
+        activeKey={activeKey}
+        onSelect={navigateTo}
+        brand="easybiz"
+        tenant={tenant}
+        footer={
+          <>
+            <p className="truncate text-small text-muted">Signed in as</p>
+            <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
+            <button
+              type="button"
+              className="mt-3 w-full rounded-md px-2 py-1.5 text-left text-body text-ink hover:bg-canvas"
+              onClick={() => {
+                setDrawerOpen(false)
+                navigate('/account')
+              }}
+            >
+              Account
+            </button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-1 w-full"
+              onClick={() => {
+                setDrawerOpen(false)
+                logoutNow()
+              }}
+            >
+              Logout
+            </Button>
+          </>
+        }
+      />
       <ShortcutsOverlay open={shortcutsOpen} onOpenChange={setShortcutsOpen} navShortcuts={shortcuts} />
       <CommandMenu
         open={paletteOpen}
