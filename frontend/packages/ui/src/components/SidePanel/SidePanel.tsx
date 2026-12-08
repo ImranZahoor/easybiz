@@ -18,8 +18,9 @@ export interface SidePanelProps {
 }
 
 /**
- * Right slide-over at the `--size-panel` (340px) width — a Radix Dialog variant. Same focus
- * trap / Esc / scrim / `shadow-overlay` guarantees as `Dialog`, anchored to the right edge.
+ * Full-screen below `md`, a right slide-over at the `--size-panel` (340px) width at `md`+ — a
+ * Radix Dialog variant. Same focus trap / Esc / scrim / `shadow-overlay` guarantees as `Dialog`.
+ * On mobile the footer sits at the bottom of the screen as a bottom action bar.
  * Ctrl/Cmd+Enter fires `onConfirm`.
  */
 export function SidePanel({
@@ -46,7 +47,8 @@ export function SidePanel({
         <RadixDialog.Content
           onKeyDown={handleKeyDown}
           className={cn(
-            'fixed inset-y-0 right-0 z-50 flex w-[var(--size-panel)] flex-col gap-4 border-l border-line bg-surface p-5 shadow-overlay focus:outline-none',
+            'fixed inset-0 z-50 flex w-full flex-col gap-4 bg-surface p-5 shadow-overlay focus:outline-none',
+            'md:inset-y-0 md:left-auto md:right-0 md:w-[var(--size-panel)] md:border-l md:border-line',
             className,
           )}
         >
@@ -70,7 +72,7 @@ export function SidePanel({
               the flex column stretch it full-width. */}
           {status && <div className="shrink-0">{status}</div>}
           <div className="flex-1 overflow-y-auto">{children}</div>
-          {footer}
+          {footer && <div className="max-md:border-t max-md:border-line max-md:pt-4">{footer}</div>}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

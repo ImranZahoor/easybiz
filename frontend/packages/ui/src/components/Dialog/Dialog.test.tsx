@@ -58,6 +58,18 @@ describe('Dialog', () => {
     )
     expect(screen.queryByText('Add user')).not.toBeInTheDocument()
   })
+
+  it('is full-screen on mobile and a centered constrained modal at md+', () => {
+    render(
+      <Dialog open onOpenChange={vi.fn()} title="Add user">
+        <p>Body</p>
+      </Dialog>,
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveClass('inset-0')
+    expect(dialog).toHaveClass('w-full')
+    expect(dialog).toHaveClass('md:max-w-md')
+  })
 })
 
 describe('DialogFooter', () => {
