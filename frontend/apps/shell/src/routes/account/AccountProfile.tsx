@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Badge, Button, PasswordField, useToast } from '@easybiz/ui'
+import { Badge, Button, Card, PasswordField, useToast } from '@easybiz/ui'
 import { ApiError, useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
-import { Card } from './Card'
 
 /** The Account Profile tab: the user's (admin-managed) access and a self-service change-password form. */
 export function AccountProfile() {

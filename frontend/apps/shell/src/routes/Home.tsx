@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, EmptyState, PageHeader, Skeleton } from '@easybiz/ui'
+import { Button, Card, EmptyState, PageHeader, Skeleton } from '@easybiz/ui'
 import {
   useEasybizCoreApiCoreRoutesContext,
   type AuditOut,
@@ -9,7 +9,6 @@ import {
   type TimesheetsWeekOut,
 } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
-import { Card } from './account/Card'
 import {
   dayCellFor,
   formatCellDate,
