@@ -3,7 +3,7 @@ import { cn } from '../../cn'
 import { PageHeader } from '../PageHeader/PageHeader'
 
 export interface PageLayoutProps {
-  breadcrumb?: string[]
+  breadcrumb?: ReactNode[]
   title: string
   count?: number | string
   actions?: ReactNode

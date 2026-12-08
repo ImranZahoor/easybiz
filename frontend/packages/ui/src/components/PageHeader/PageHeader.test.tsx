@@ -17,9 +17,15 @@ describe('PageHeader', () => {
         actions={<button>Add user</button>}
       />,
     )
-    expect(screen.getByText('Company / Users')).toBeInTheDocument()
+    expect(screen.getByText('Company')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Users/ })).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add user' })).toBeInTheDocument()
+  })
+
+  it('renders a clickable breadcrumb segment when given a node (e.g. a link)', () => {
+    render(<PageHeader breadcrumb={[<a key="t" href="/tenants">Tenants</a>, 'acme']} title="Acme" />)
+    expect(screen.getByRole('link', { name: 'Tenants' })).toHaveAttribute('href', '/tenants')
+    expect(screen.getByText('acme')).toBeInTheDocument()
   })
 })

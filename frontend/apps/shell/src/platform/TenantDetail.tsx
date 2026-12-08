@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
   Badge,
@@ -207,8 +207,21 @@ export function TenantDetail() {
 
   return (
     <PageLayout
-      breadcrumb={['Tenants', slug]}
+      breadcrumb={[
+        <Link key="tenants" to="/tenants" className="hover:text-ink hover:underline">
+          Tenants
+        </Link>,
+        slug,
+      ]}
       title={tenant.name}
+      subtitle={
+        <div className="flex items-center gap-3">
+          <StatusChip status={active ? 'active' : 'suspended'} />
+          <span className="text-small text-muted">
+            {slug} · created {formatPlatformDate(tenant.created_at)}
+          </span>
+        </div>
+      }
       actions={
         <>
           <Button variant="secondary" onClick={openRename}>
@@ -224,13 +237,6 @@ export function TenantDetail() {
         </>
       }
     >
-      <div className="flex items-center gap-3">
-        <StatusChip status={active ? 'active' : 'suspended'} />
-        <span className="text-small text-muted">
-          {slug} · created {formatPlatformDate(tenant.created_at)}
-        </span>
-      </div>
-
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-panel-title font-bold text-ink">Domains</h2>

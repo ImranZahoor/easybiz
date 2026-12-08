@@ -14,7 +14,7 @@ describe('PageLayout', () => {
         <div>body</div>
       </PageLayout>,
     )
-    expect(screen.getByText('Company / Users')).toBeInTheDocument()
+    expect(screen.getByText('Company')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Users/ })).toBeInTheDocument()
   })
 

@@ -154,7 +154,8 @@ describe('TenantDetail', () => {
 
     renderAtAcme()
 
-    expect(screen.getByText('Tenants / acme')).toBeInTheDocument()
+    const tenantsCrumb = screen.getByRole('link', { name: 'Tenants' })
+    expect(tenantsCrumb).toHaveAttribute('href', '/tenants')
     expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('acme · created 02 Sep 2026')).toBeInTheDocument()
