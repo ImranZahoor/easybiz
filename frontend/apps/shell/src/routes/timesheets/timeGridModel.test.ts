@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { EntryOut } from '@easybiz/api-client'
-import { buildTimeGrid, mondayOf, nextMonday, previousMonday, weekDays } from './timeGridModel'
+import { buildTimeGrid, dayDominantState, isWeekendEmpty, mondayOf, nextMonday, previousMonday, weekDays } from './timeGridModel'
 
 function makeEntry(overrides: Partial<EntryOut> = {}): EntryOut {
   return {
@@ -135,5 +135,57 @@ describe('buildTimeGrid', () => {
     expect(model.dayTotals['2026-11-24']).toBe(5)
     expect(model.dayTotals['2026-11-25']).toBe(4)
     expect(model.weekTotal).toBe(9)
+  })
+})
+
+describe('dayDominantState', () => {
+  it('returns empty for a day with no entries', () => {
+    const model = buildTimeGrid([], [PROJECT], MONDAY)
+    expect(dayDominantState(model, '2026-11-24')).toBe('empty')
+  })
+
+  it('returns the only state present when a single row has an entry', () => {
+    const entry = makeEntry({ work_date: '2026-11-24', status: 'draft' })
+    const model = buildTimeGrid([entry], [PROJECT], MONDAY)
+    expect(dayDominantState(model, '2026-11-24')).toBe('draft')
+  })
+
+  it('applies rejected > submitted > draft > approved precedence across rows', () => {
+    const otherProject = { id: 'proj-2', label: 'OPS-2027 — Ops platform' }
+    const entries = [
+      makeEntry({ id: 'a', project_id: 'proj-1', work_date: '2026-11-24', status: 'approved' }),
+      makeEntry({ id: 'b', project_id: 'proj-2', work_date: '2026-11-24', status: 'submitted' }),
+    ]
+    const model = buildTimeGrid(entries, [PROJECT, otherProject], MONDAY)
+    expect(dayDominantState(model, '2026-11-24')).toBe('submitted')
+
+    const withRejected = buildTimeGrid(
+      [...entries, makeEntry({ id: 'c', project_id: 'proj-1', work_date: '2026-11-24', status: 'rejected' })],
+      [PROJECT, otherProject],
+      MONDAY,
+    )
+    // proj-1's cell is now `multiple` (approved + rejected) so its own state is 'rejected';
+    // combined with proj-2's 'submitted', rejected still wins.
+    expect(dayDominantState(withRejected, '2026-11-24')).toBe('rejected')
+  })
+})
+
+describe('isWeekendEmpty', () => {
+  it('is true when neither Saturday nor Sunday has an entry', () => {
+    const entry = makeEntry({ work_date: '2026-11-24' }) // Tuesday
+    const model = buildTimeGrid([entry], [PROJECT], MONDAY)
+    expect(isWeekendEmpty(model)).toBe(true)
+  })
+
+  it('is false when Saturday has an entry', () => {
+    const entry = makeEntry({ work_date: '2026-11-28' }) // Saturday
+    const model = buildTimeGrid([entry], [PROJECT], MONDAY)
+    expect(isWeekendEmpty(model)).toBe(false)
+  })
+
+  it('is false when Sunday has an entry', () => {
+    const entry = makeEntry({ work_date: '2026-11-29' }) // Sunday
+    const model = buildTimeGrid([entry], [PROJECT], MONDAY)
+    expect(isWeekendEmpty(model)).toBe(false)
   })
 })

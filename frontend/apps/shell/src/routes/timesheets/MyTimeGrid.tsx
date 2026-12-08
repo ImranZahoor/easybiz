@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Select, useToast, type SelectOption } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Select, useBreakpoint, useToast, type SelectOption } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { Can } from '../../auth/Can'
 import { CellPanel } from './CellPanel'
 import { formatWorkDate, useCreateEntry, useDeleteEntry, useProjects, useSubmitEntry, useUpdateEntry, useWeekEntries } from './entries'
 import {
   buildTimeGrid,
+  dayDominantState,
+  isWeekendEmpty,
   mondayOf,
   nextMonday,
   previousMonday,
@@ -13,6 +15,7 @@ import {
   type CellState,
   type GridCell,
   type ProjectRef,
+  type TimeGridModel,
 } from './timeGridModel'
 
 const STATE_STYLES: Record<CellState, string> = {
@@ -25,6 +28,20 @@ const STATE_STYLES: Record<CellState, string> = {
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
+}
+
+/** Today if it falls within `days`, else the first day — used to (re)pick the mobile selected day. */
+function defaultSelectedDay(days: string[]): string {
+  const today = todayIso()
+  return days.includes(today) ? today : days[0]!
+}
+
+const STATE_DOT_STYLES: Record<CellState, string> = {
+  approved: 'bg-ink',
+  rejected: 'bg-warn',
+  submitted: 'bg-accent-line',
+  draft: 'bg-line-strong',
+  empty: 'bg-line',
 }
 
 /**
@@ -57,6 +74,8 @@ interface GridCellInputProps {
   cell: GridCell
   onSave: (project: ProjectRef, dayISO: string, cell: GridCell, text: string) => void
   onOpenDetail: () => void
+  /** Tablet condensed matrix: tighter padding/text. Default false (desktop + mobile cards). */
+  condensed?: boolean
 }
 
 /**
@@ -64,7 +83,7 @@ interface GridCellInputProps {
  * refetch, and only commits (create/update/delete) on blur. The note/detail SidePanel attaches
  * via the corner `CellDetailButton`, shown once an entry exists (empty cells get none).
  */
-function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail }: GridCellInputProps) {
+function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail, condensed = false }: GridCellInputProps) {
   const [text, setText] = useState(formatCellHours(cell.hours))
 
   useEffect(() => {
@@ -83,22 +102,111 @@ function GridCellInput({ project, dayISO, cell, onSave, onOpenDetail }: GridCell
         value={text}
         onChange={(event) => setText(event.target.value)}
         onBlur={() => onSave(project, dayISO, cell, text)}
-        className={`w-full rounded-md px-2 py-1.5 text-right font-mono text-data-number focus:outline-none focus:ring-2 focus:ring-accent-line ${STATE_STYLES[cell.state]}`}
+        className={`w-full rounded-md text-right font-mono text-data-number focus:outline-none focus:ring-2 focus:ring-accent-line ${condensed ? 'px-1.5 py-1 text-small' : 'px-2 py-1.5'} ${STATE_STYLES[cell.state]}`}
       />
     </div>
   )
 }
 
-function LockedCell({ cell, onOpenDetail }: { cell: GridCell; onOpenDetail: () => void }) {
+function LockedCell({
+  cell,
+  onOpenDetail,
+  condensed = false,
+}: {
+  cell: GridCell
+  onOpenDetail: () => void
+  condensed?: boolean
+}) {
   const label = cell.multiple ? `${formatCellHours(cell.hours)} (multiple entries)` : formatCellHours(cell.hours)
   return (
     <div className="relative">
       <CellDetailButton onOpen={onOpenDetail} />
       <div
-        className={`flex h-[var(--size-control-md)] items-center justify-end rounded-md px-2 text-right font-mono text-data-number ${STATE_STYLES[cell.state]}`}
+        className={`flex items-center justify-end rounded-md text-right font-mono text-data-number ${
+          condensed ? 'h-[var(--size-control-sm)] px-1.5 text-small' : 'h-[var(--size-control-md)] px-2'
+        } ${STATE_STYLES[cell.state]}`}
       >
         {label}
       </div>
+    </div>
+  )
+}
+
+interface DayPillsProps {
+  days: string[]
+  model: TimeGridModel
+  selectedDay: string
+  onSelect: (dayISO: string) => void
+}
+
+/** Mobile week nav: one pill per day — weekday, date, day total, and a dominant-state dot. */
+function DayPills({ days, model, selectedDay, onSelect }: DayPillsProps) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Day">
+      {days.map((dayISO) => {
+        const active = dayISO === selectedDay
+        const [weekday, date] = formatWorkDate(dayISO).split(' ')
+        const total = model.dayTotals[dayISO] ?? 0
+        const dominant = dayDominantState(model, dayISO)
+        return (
+          <button
+            key={dayISO}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-label={`Select ${formatWorkDate(dayISO)}`}
+            onClick={() => onSelect(dayISO)}
+            className={`flex min-w-[3.5rem] flex-col items-center gap-1 rounded-md border px-2 py-1.5 ${
+              active ? 'border-accent-line bg-accent-wash text-ink' : 'border-line text-muted'
+            }`}
+          >
+            <span className="text-label font-bold uppercase">{weekday}</span>
+            <span className="text-body-strong font-semibold text-ink">{date}</span>
+            <span className="font-mono text-data-number">{total > 0 ? total.toFixed(1) : '–'}</span>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_DOT_STYLES[dominant]}`} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+interface DayCardsProps {
+  model: TimeGridModel
+  selectedDay: string
+  onSave: (project: ProjectRef, dayISO: string, cell: GridCell, text: string) => void
+  onOpenDetail: (project: ProjectRef, dayISO: string, cell: GridCell) => void
+}
+
+/** Mobile detail: one card per visible project for the selected day — the same hours input/lock as the grid. */
+function DayCards({ model, selectedDay, onSave, onOpenDetail }: DayCardsProps) {
+  if (model.rows.length === 0) {
+    return <p className="px-1 py-4 text-center text-body text-muted">No projects logged this week — add one above.</p>
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {model.rows.map((row) => {
+        const cell = row.cells[selectedDay]!
+        return (
+          <div key={row.project.id} className="flex items-center justify-between gap-3 rounded-md border border-line p-3">
+            <span className="min-w-0 flex-1 truncate font-mono text-data-number text-ink">{row.project.label}</span>
+            <div className="w-24 shrink-0">
+              {cell.editable ? (
+                <GridCellInput
+                  project={row.project}
+                  dayISO={selectedDay}
+                  cell={cell}
+                  onSave={onSave}
+                  onOpenDetail={() => onOpenDetail(row.project, selectedDay, cell)}
+                />
+              ) : (
+                <LockedCell cell={cell} onOpenDetail={() => onOpenDetail(row.project, selectedDay, cell)} />
+              )}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -117,15 +225,25 @@ interface PanelCell {
  */
 export function MyTimeGrid() {
   const toast = useToast()
+  const breakpoint = useBreakpoint()
+  const condensed = breakpoint === 'tablet'
   const [weekStart, setWeekStart] = useState(() => mondayOf(todayIso()))
   const [addedProjectIds, setAddedProjectIds] = useState<string[]>([])
   const [addingRow, setAddingRow] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [panelCell, setPanelCell] = useState<PanelCell | null>(null)
+  const [selectedDay, setSelectedDay] = useState<string>(() => defaultSelectedDay(weekDays(mondayOf(todayIso()))))
+  const [showWeekend, setShowWeekend] = useState(false)
 
   const days = useMemo(() => weekDays(weekStart), [weekStart])
   const { data: entriesData, isLoading, refetch } = useWeekEntries(days[0]!, days[6]!)
   const { data: projectsData } = useProjects()
+
+  // The selected mobile day lives in ISO form, so it never survives a week change on its own —
+  // reclamp to the new week (today-or-first) whenever `days` moves.
+  useEffect(() => {
+    setSelectedDay((current) => (days.includes(current) ? current : defaultSelectedDay(days)))
+  }, [days])
 
   const createEntry = useCreateEntry()
   const updateEntry = useUpdateEntry()
@@ -149,6 +267,11 @@ export function MyTimeGrid() {
   }, [entries, addedProjectIds, projects])
 
   const model = useMemo(() => buildTimeGrid(entries, visibleProjects, weekStart), [entries, visibleProjects, weekStart])
+
+  // Tablet condensed matrix only: hide an all-empty Sat+Sun pair behind "Show weekend" — a
+  // non-empty weekend is never hidden, and desktop/mobile always see every day.
+  const weekendEmpty = useMemo(() => isWeekendEmpty(model), [model])
+  const visibleDays = condensed && weekendEmpty && !showWeekend ? model.days.slice(0, 5) : model.days
 
   const draftCells = useMemo(
     () =>
@@ -254,6 +377,9 @@ export function MyTimeGrid() {
           </Button>
         </div>
         <div className="flex items-center gap-2">
+          {condensed && weekendEmpty && (
+            <Checkbox label="Show weekend" checked={showWeekend} onCheckedChange={(checked) => setShowWeekend(checked === true)} />
+          )}
           <Can permission="timesheets.entry.create">
             {addingRow ? (
               <Select
@@ -291,85 +417,120 @@ export function MyTimeGrid() {
         </Alert>
       )}
 
-      <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse text-body">
-          <thead>
-            <tr className="border-b border-line text-left">
-              <th scope="col" className="h-[var(--size-row-min)] px-2 text-label font-bold uppercase text-muted">
-                Project
-              </th>
-              {days.map((dayISO) => (
-                <th key={dayISO} scope="col" className="h-[var(--size-row-min)] px-2 text-right text-label font-bold uppercase text-muted">
-                  {formatWorkDate(dayISO).slice(0, 3)}
+      {breakpoint === 'mobile' ? (
+        isLoading ? (
+          <p className="px-1 py-4 text-center text-body text-muted">Loading…</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <DayPills days={model.days} model={model} selectedDay={selectedDay} onSelect={setSelectedDay} />
+            <DayCards model={model} selectedDay={selectedDay} onSave={saveCell} onOpenDetail={openCellPanel} />
+          </div>
+        )
+      ) : (
+        <div className="w-full overflow-x-auto">
+          <table className="w-full border-collapse text-body">
+            <thead>
+              <tr className="border-b border-line text-left">
+                <th
+                  scope="col"
+                  className={`h-[var(--size-row-min)] font-bold uppercase text-muted ${condensed ? 'px-1 text-small' : 'px-2 text-label'}`}
+                >
+                  Project
                 </th>
-              ))}
-              <th scope="col" className="h-[var(--size-row-min)] px-2 text-right text-label font-bold uppercase text-muted">
-                Total
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={days.length + 2} className="px-2 py-4 text-center text-body text-muted">
-                  Loading…
-                </td>
-              </tr>
-            ) : model.rows.length === 0 ? (
-              <tr>
-                <td colSpan={days.length + 2} className="px-2 py-4 text-center text-body text-muted">
-                  No projects logged this week — add one above.
-                </td>
-              </tr>
-            ) : (
-              model.rows.map((row) => {
-                const rowTotal = model.days.reduce((total, dayISO) => total + row.cells[dayISO]!.hours, 0)
-                return (
-                  <tr key={row.project.id} className="h-[var(--size-row-min)]">
-                    <td className="px-2 py-1.5 font-mono text-data-number text-ink">{row.project.label}</td>
-                    {model.days.map((dayISO) => {
-                      const cell = row.cells[dayISO]!
-                      return (
-                        <td key={dayISO} className="px-2 py-1.5">
-                          {cell.editable ? (
-                            <GridCellInput
-                              project={row.project}
-                              dayISO={dayISO}
-                              cell={cell}
-                              onSave={saveCell}
-                              onOpenDetail={() => openCellPanel(row.project, dayISO, cell)}
-                            />
-                          ) : (
-                            <LockedCell cell={cell} onOpenDetail={() => openCellPanel(row.project, dayISO, cell)} />
-                          )}
-                        </td>
-                      )
-                    })}
-                    <td className="px-2 py-1.5 text-right font-mono text-data-number font-semibold text-ink">
-                      {rowTotal.toFixed(1)}
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-          {model.rows.length > 0 && (
-            <tfoot>
-              <tr className="h-[var(--size-row-min)] border-t border-line">
-                <td className="px-2 py-1.5 text-label font-bold uppercase text-muted">Day total</td>
-                {model.days.map((dayISO) => (
-                  <td key={dayISO} className="px-2 py-1.5 text-right font-mono text-data-number font-semibold text-ink">
-                    {model.dayTotals[dayISO]!.toFixed(1)}
-                  </td>
+                {visibleDays.map((dayISO) => (
+                  <th
+                    key={dayISO}
+                    scope="col"
+                    className={`h-[var(--size-row-min)] text-right font-bold uppercase text-muted ${condensed ? 'px-1 text-small' : 'px-2 text-label'}`}
+                  >
+                    {formatWorkDate(dayISO).slice(0, 3)}
+                  </th>
                 ))}
-                <td className="px-2 py-1.5 text-right font-mono text-data-number font-bold text-ink">
-                  {model.weekTotal.toFixed(1)}
-                </td>
+                <th
+                  scope="col"
+                  className={`h-[var(--size-row-min)] text-right font-bold uppercase text-muted ${condensed ? 'px-1 text-small' : 'px-2 text-label'}`}
+                >
+                  Total
+                </th>
               </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={visibleDays.length + 2} className="px-2 py-4 text-center text-body text-muted">
+                    Loading…
+                  </td>
+                </tr>
+              ) : model.rows.length === 0 ? (
+                <tr>
+                  <td colSpan={visibleDays.length + 2} className="px-2 py-4 text-center text-body text-muted">
+                    No projects logged this week — add one above.
+                  </td>
+                </tr>
+              ) : (
+                model.rows.map((row) => {
+                  const rowTotal = model.days.reduce((total, dayISO) => total + row.cells[dayISO]!.hours, 0)
+                  return (
+                    <tr key={row.project.id} className="h-[var(--size-row-min)]">
+                      <td className={`font-mono text-data-number text-ink ${condensed ? 'px-1 py-1 text-small' : 'px-2 py-1.5'}`}>
+                        {row.project.label}
+                      </td>
+                      {visibleDays.map((dayISO) => {
+                        const cell = row.cells[dayISO]!
+                        return (
+                          <td key={dayISO} className={condensed ? 'px-1 py-1' : 'px-2 py-1.5'}>
+                            {cell.editable ? (
+                              <GridCellInput
+                                project={row.project}
+                                dayISO={dayISO}
+                                cell={cell}
+                                onSave={saveCell}
+                                onOpenDetail={() => openCellPanel(row.project, dayISO, cell)}
+                                condensed={condensed}
+                              />
+                            ) : (
+                              <LockedCell
+                                cell={cell}
+                                onOpenDetail={() => openCellPanel(row.project, dayISO, cell)}
+                                condensed={condensed}
+                              />
+                            )}
+                          </td>
+                        )
+                      })}
+                      <td
+                        className={`text-right font-mono text-data-number font-semibold text-ink ${condensed ? 'px-1 py-1 text-small' : 'px-2 py-1.5'}`}
+                      >
+                        {rowTotal.toFixed(1)}
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+            {model.rows.length > 0 && (
+              <tfoot>
+                <tr className="h-[var(--size-row-min)] border-t border-line">
+                  <td className={`font-bold uppercase text-muted ${condensed ? 'px-1 text-small' : 'px-2 text-label'}`}>Day total</td>
+                  {visibleDays.map((dayISO) => (
+                    <td
+                      key={dayISO}
+                      className={`text-right font-mono text-data-number font-semibold text-ink ${condensed ? 'px-1 py-1 text-small' : 'px-2 py-1.5'}`}
+                    >
+                      {model.dayTotals[dayISO]!.toFixed(1)}
+                    </td>
+                  ))}
+                  <td
+                    className={`text-right font-mono text-data-number font-bold text-ink ${condensed ? 'px-1 py-1 text-small' : 'px-2 py-1.5'}`}
+                  >
+                    {model.weekTotal.toFixed(1)}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      )}
 
       <CellPanel
         open={panelCell !== null}
