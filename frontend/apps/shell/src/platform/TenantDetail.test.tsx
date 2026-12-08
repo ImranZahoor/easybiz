@@ -154,7 +154,8 @@ describe('TenantDetail', () => {
 
     renderAtAcme()
 
-    expect(screen.getByText('Tenants / acme')).toBeInTheDocument()
+    const tenantsCrumb = screen.getByRole('link', { name: 'Tenants' })
+    expect(tenantsCrumb).toHaveAttribute('href', '/tenants')
     expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('acme · created 02 Sep 2026')).toBeInTheDocument()
@@ -420,9 +421,9 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      expect(screen.getByText('Removes the tenant, its users and all data.')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Delete tenant…' })).toBeDisabled()
-      expect(screen.getByText('Suspend the tenant first')).toBeInTheDocument()
+      // The Delete action lives in the header, disabled while Active (the suspend-first reason
+      // is a tooltip on the disabled button).
+      expect(screen.getByRole('button', { name: 'Delete…' })).toBeDisabled()
     })
 
     it('enables Delete tenant… once the tenant is Suspended', () => {
@@ -431,7 +432,7 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      expect(screen.getByRole('button', { name: 'Delete tenant…' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Delete…' })).toBeEnabled()
       expect(screen.queryByText('Suspend the tenant first')).not.toBeInTheDocument()
     })
 
@@ -441,7 +442,7 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
 
       expect(screen.getByText('10 users, 2 modules and 2 domains are deleted.')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Delete tenant' })).toBeDisabled()
@@ -455,7 +456,7 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
       const confirmButton = screen.getByRole('button', { name: 'Delete tenant' })
       const input = screen.getByLabelText('Type acme to confirm')
 
@@ -482,7 +483,7 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
       await userEvent.type(screen.getByLabelText('Type acme to confirm'), 'acme')
       await userEvent.click(screen.getByRole('button', { name: 'Delete tenant' }))
 
@@ -498,7 +499,7 @@ describe('TenantDetail', () => {
 
       renderAtAcme()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Delete tenant…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
       const input = screen.getByLabelText('Type acme to confirm')
       input.focus()
       await userEvent.keyboard('{Control>}{Enter}{/Control}')

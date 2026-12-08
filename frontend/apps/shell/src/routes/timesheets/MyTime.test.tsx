@@ -18,7 +18,7 @@ describe('MyTime', () => {
   it('renders the page header and the TimeGrid', () => {
     render(<MyTime />)
 
-    expect(screen.getByText('Timesheets / My time')).toBeInTheDocument()
+    expect(screen.getByText('Timesheets')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'My time' })).toBeInTheDocument()
     expect(screen.getByTestId('my-time-grid-stub')).toBeInTheDocument()
   })

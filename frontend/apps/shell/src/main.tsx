@@ -23,15 +23,17 @@ if (resolvePlatformMode(window.location.hostname) === 'platform') {
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <Suspense
-            fallback={
-              <div className="flex h-screen items-center justify-center">
-                <Spinner size="lg" />
-              </div>
-            }
-          >
-            <PlatformApp />
-          </Suspense>
+          <ToastProvider>
+            <Suspense
+              fallback={
+                <div className="flex h-screen items-center justify-center">
+                  <Spinner size="lg" />
+                </div>
+              }
+            >
+              <PlatformApp />
+            </Suspense>
+          </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </React.StrictMode>,
