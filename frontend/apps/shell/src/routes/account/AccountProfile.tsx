@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Badge, Button, Card, PasswordField, useToast } from '@easybiz/ui'
+import { Badge, Button, Card, DetailList, PasswordField, useToast } from '@easybiz/ui'
 import { ApiError, useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 
@@ -37,24 +37,23 @@ export function AccountProfile() {
   return (
     <div className="flex flex-col gap-6">
       <Card title="Your access">
-        <dl className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <dt className="text-label font-bold uppercase text-ink-soft">Email</dt>
-            <dd className="text-body text-ink">{me.email}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-label font-bold uppercase text-ink-soft">Roles</dt>
-            <dd className="flex flex-wrap items-center gap-1">
-              {me.roles.map((role) => (
-                <Badge key={role}>{role}</Badge>
-              ))}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-label font-bold uppercase text-ink-soft">Approval limit</dt>
-            <dd className="text-body text-ink">{approvalLimit}</dd>
-          </div>
-        </dl>
+        <DetailList
+          items={[
+            { key: 'email', label: 'Email', value: me.email },
+            {
+              key: 'roles',
+              label: 'Roles',
+              value: (
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                  {me.roles.map((role) => (
+                    <Badge key={role}>{role}</Badge>
+                  ))}
+                </div>
+              ),
+            },
+            { key: 'approval_limit', label: 'Approval limit', value: approvalLimit },
+          ]}
+        />
         <p className="text-small text-muted">Managed by your company admin.</p>
       </Card>
 
