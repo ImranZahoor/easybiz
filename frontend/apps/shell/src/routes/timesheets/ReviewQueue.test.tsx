@@ -510,4 +510,31 @@ describe('ReviewQueue', () => {
 
     await waitFor(() => expect(screen.getByText("Couldn't reject entry")).toBeInTheDocument())
   })
+
+  it('hides the Reject action in the detail panel for your own entry', async () => {
+    mockAuth()
+    mockEntries([ownEntry])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByText('My own entry')) // row click opens the panel
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getByText('Another approver must approve it.')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+  })
+
+  it("shows the Reject action in the detail panel for another user's entry", async () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByText('Worked on the release'))
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+  })
 })

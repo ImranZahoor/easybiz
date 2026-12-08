@@ -272,6 +272,7 @@ export function ReviewQueue() {
         open={panelOpen && panelEntry !== null}
         onOpenChange={setPanelOpen}
         blockedReason={panelEntry ? blockedReasonFor(panelEntry) : undefined}
+        canReject={!panelEntry || !viewer || canApprove(panelEntry, viewer).ok}
         onReject={handleReject}
         rejecting={panelEntry !== null && rejectingId === panelEntry.id}
       />
