@@ -21,6 +21,7 @@ import {
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '../../cn'
+import { useIsMobile } from '../../useBreakpoint'
 import { Button } from '../Button/Button'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -68,6 +69,8 @@ export interface DataGridProps<T> {
   loading?: boolean
   emptyLabel?: string
   onRowClick?: (row: T) => void
+  /** Mobile (`<md`) card body override. Omit to auto-build a card from `columns` (first column as title, rest as label/value rows). */
+  renderCard?: (row: T) => ReactNode
   /** Controlled search string — the screen owns the input. Overrides the internal toolbar search. */
   globalFilter?: string
   /** Pair with `globalFilter` to receive edits from the toolbar search input. */
@@ -119,7 +122,8 @@ const ROW_HEIGHT = 32
  * client-side by default or server-side when `onPageChange` is passed. With `paginated={false}`
  * the body is row-virtualized (TanStack Virtual) instead, so only the visible window plus
  * overscan is in the DOM. Sort/filter/selection operate on the full set in every mode except
- * server pagination, where they're scoped to the given page.
+ * server pagination, where they're scoped to the given page. Below `md`, rows render as a
+ * stacked card list instead of the table (see `renderCard`); the table path is untouched at `md`+.
  */
 export function DataGrid<T>({
   columns,
@@ -128,6 +132,7 @@ export function DataGrid<T>({
   loading = false,
   emptyLabel = 'No records',
   onRowClick,
+  renderCard,
   globalFilter,
   onGlobalFilterChange,
   searchPlaceholder,
@@ -154,6 +159,7 @@ export function DataGrid<T>({
   const [internalFilter, setInternalFilter] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [pageIndex, setPageIndex] = useState(0)
+  const isMobile = useIsMobile()
 
   // Manual (server) mode kicks in once a page-change callback is supplied; otherwise, when
   // paginated, DataGrid pages the rows itself.
@@ -328,6 +334,20 @@ export function DataGrid<T>({
   const selectedCount = Object.values(rowSelection).filter(Boolean).length
   const colSpan = columnDefs.length
 
+  // Select-all toggles only the filtered-visible AND selectable rows, never filter-hidden or
+  // non-selectable ones. Shared by the table's header checkbox and the card list's select-all bar.
+  function toggleSelectAll(checked: boolean | 'indeterminate') {
+    const filtered = table.getFilteredRowModel().rows.filter((row) => row.getCanSelect())
+    table.setRowSelection((prev) => {
+      const next = { ...prev }
+      for (const row of filtered) {
+        if (checked === true) next[row.id] = true
+        else delete next[row.id]
+      }
+      return next
+    })
+  }
+
   // Virtualize the FILTERED + SORTED row model; sort/filter run over the full dataset upstream.
   // Only active on the `paginated={false}` path — a page's worth of rows is rendered directly.
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -432,6 +452,59 @@ export function DataGrid<T>({
     )
   }
 
+  // Mobile select-all state, mirroring the table header checkbox's logic above.
+  const filteredSelectableRows = table.getFilteredRowModel().rows.filter((row) => row.getCanSelect())
+  const filteredSelectedCount = filteredSelectableRows.filter((row) => row.getIsSelected()).length
+  const allFilteredSelected = filteredSelectableRows.length > 0 && filteredSelectedCount === filteredSelectableRows.length
+
+  /** Card renderer for the mobile list — same row model as the table, no virtualization. */
+  function renderCardItem(row: Row<T>) {
+    const original = row.original
+    const selected = row.getIsSelected()
+    const clickable = onRowClick !== undefined
+    return (
+      <div
+        key={row.id}
+        data-testid="datagrid-card"
+        data-selected={selected || undefined}
+        className={cn('flex items-start gap-3 rounded-md border border-line p-3', selected && 'bg-accent-wash')}
+      >
+        {selectable && (
+          <div className="pt-0.5" onClick={(event) => event.stopPropagation()}>
+            <Checkbox
+              aria-label="Select row"
+              checked={selected}
+              disabled={!row.getCanSelect()}
+              onCheckedChange={(checked) => row.toggleSelected(checked === true)}
+            />
+          </div>
+        )}
+        <div
+          className={cn('flex min-w-0 flex-1 items-center justify-between gap-2', clickable && 'cursor-pointer')}
+          onClick={clickable ? () => onRowClick(original) : undefined}
+          role={clickable ? 'button' : undefined}
+          tabIndex={clickable ? 0 : undefined}
+          onKeyDown={
+            clickable
+              ? (event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    if (event.currentTarget !== event.target) return
+                    event.preventDefault()
+                    onRowClick(original)
+                  }
+                }
+              : undefined
+          }
+        >
+          <div className="min-w-0 flex-1">
+            {renderCard ? renderCard(original) : <DefaultCard row={original} columns={columns} />}
+          </div>
+          {clickable && <ChevronIcon />}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={cn('w-full', className)}>
       {/* One bar at a time in the same slot: the ink selection bar while rows are selected,
@@ -459,68 +532,95 @@ export function DataGrid<T>({
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       ) : null}
-      <div ref={scrollRef} className={cn('w-full overflow-x-auto', !paginated && 'max-h-[32rem] overflow-y-auto')}>
-        <table className="w-full border-collapse text-body">
-          <thead className="sticky top-0 z-10 bg-surface">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id} className="border-b border-line text-left">
-                {headerGroup.headers.map((header) => {
-                  const meta = header.column.columnDef.meta
-                  return (
-                    <th
-                      key={header.id}
-                      scope="col"
-                      style={meta?.width !== undefined ? { width: meta.width } : undefined}
-                      className={cn(
-                        'h-[var(--size-row-min)] px-2 align-middle',
-                        header.column.id === SELECT_COLUMN_ID && 'w-8',
-                        meta?.align === 'right' && 'text-right',
-                      )}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
-                  )
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {loading ? (
-              Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
-                <tr key={`skeleton-${index}`} className="h-[var(--size-row-min)] border-b border-line">
-                  <td colSpan={colSpan} className="px-2 py-1.5">
-                    <Skeleton className="h-4 w-full" />
+      {isMobile ? (
+        <div className="flex flex-col gap-2">
+          {selectable && !loading && modelRows.length > 0 && (
+            <div className="flex items-center gap-2 px-1">
+              <Checkbox
+                aria-label="Select all rows"
+                checked={allFilteredSelected ? true : filteredSelectedCount > 0 ? 'indeterminate' : false}
+                onCheckedChange={toggleSelectAll}
+              />
+              <span className="text-small text-muted">Select all</span>
+            </div>
+          )}
+          {loading ? (
+            Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
+              <div key={`skeleton-${index}`} className="rounded-md border border-line p-3">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="mt-2 h-3 w-full" />
+              </div>
+            ))
+          ) : modelRows.length === 0 ? (
+            <EmptyState title={emptyLabel} />
+          ) : (
+            modelRows.map((row) => renderCardItem(row))
+          )}
+        </div>
+      ) : (
+        <div ref={scrollRef} className={cn('w-full overflow-x-auto', !paginated && 'max-h-[32rem] overflow-y-auto')}>
+          <table className="w-full border-collapse text-body">
+            <thead className="sticky top-0 z-10 bg-surface">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id} className="border-b border-line text-left">
+                  {headerGroup.headers.map((header) => {
+                    const meta = header.column.columnDef.meta
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        style={meta?.width !== undefined ? { width: meta.width } : undefined}
+                        className={cn(
+                          'h-[var(--size-row-min)] px-2 align-middle',
+                          header.column.id === SELECT_COLUMN_ID && 'w-8',
+                          meta?.align === 'right' && 'text-right',
+                        )}
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(header.column.columnDef.header, header.getContext())}
+                      </th>
+                    )
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
+                  <tr key={`skeleton-${index}`} className="h-[var(--size-row-min)] border-b border-line">
+                    <td colSpan={colSpan} className="px-2 py-1.5">
+                      <Skeleton className="h-4 w-full" />
+                    </td>
+                  </tr>
+                ))
+              ) : modelRows.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} className="p-6">
+                    <EmptyState title={emptyLabel} />
                   </td>
                 </tr>
-              ))
-            ) : modelRows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="p-6">
-                  <EmptyState title={emptyLabel} />
-                </td>
-              </tr>
-            ) : paginated ? (
-              modelRows.map((row, index) => renderRow(row, index, false))
-            ) : (
-              <>
-                {paddingTop > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={colSpan} style={{ height: paddingTop }} />
-                  </tr>
-                )}
-                {virtualRows.map((virtualRow) => renderRow(modelRows[virtualRow.index]!, virtualRow.index, true))}
-                {paddingBottom > 0 && (
-                  <tr aria-hidden="true">
-                    <td colSpan={colSpan} style={{ height: paddingBottom }} />
-                  </tr>
-                )}
-              </>
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : paginated ? (
+                modelRows.map((row, index) => renderRow(row, index, false))
+              ) : (
+                <>
+                  {paddingTop > 0 && (
+                    <tr aria-hidden="true">
+                      <td colSpan={colSpan} style={{ height: paddingTop }} />
+                    </tr>
+                  )}
+                  {virtualRows.map((virtualRow) => renderRow(modelRows[virtualRow.index]!, virtualRow.index, true))}
+                  {paddingBottom > 0 && (
+                    <tr aria-hidden="true">
+                      <td colSpan={colSpan} style={{ height: paddingBottom }} />
+                    </tr>
+                  )}
+                </>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
       {showPager && (
         <div className="mt-2 flex items-center justify-between gap-3 text-small text-muted">
           <span>{pagerSummary}</span>
@@ -535,6 +635,50 @@ export function DataGrid<T>({
         </div>
       )}
     </div>
+  )
+}
+
+interface DefaultCardProps<T> {
+  row: T
+  columns: DataGridColumn<T>[]
+}
+
+/** Auto-built mobile card body when no `renderCard` override is given: first column as the
+ *  prominent title, the rest as `label: value` rows. */
+function DefaultCard<T>({ row, columns }: DefaultCardProps<T>) {
+  const [title, ...rest] = columns
+  if (!title) return null
+  return (
+    <div>
+      <p className="truncate text-body-strong font-semibold text-ink">{title.cell(row)}</p>
+      {rest.length > 0 && (
+        <dl className="mt-1 flex flex-col gap-0.5">
+          {rest.map((column) => (
+            <div key={column.id} className="flex items-baseline justify-between gap-2 text-small">
+              <dt className="text-muted">{column.header}</dt>
+              <dd
+                className={cn(
+                  'text-ink',
+                  column.mono && 'font-mono text-data-number',
+                  column.align === 'right' && 'text-right',
+                )}
+              >
+                {column.cell(row)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  )
+}
+
+/** Trailing chevron on a clickable mobile card, signaling it opens. */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true" className="shrink-0 text-muted">
+      <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
 
