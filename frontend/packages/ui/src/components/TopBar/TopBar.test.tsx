@@ -53,4 +53,18 @@ describe('TopBar', () => {
     await userEvent.click(trigger)
     expect(onUserMenuOpen).toHaveBeenCalled()
   })
+
+  it('omits the hamburger when onMenuOpen is not passed', () => {
+    render(<TopBar user={{ name: 'Sam Malik' }} />)
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+  })
+
+  it('renders a hamburger that fires onMenuOpen when passed', async () => {
+    const onMenuOpen = vi.fn()
+    render(<TopBar user={{ name: 'Sam Malik' }} onMenuOpen={onMenuOpen} />)
+    const trigger = screen.getByRole('button', { name: 'Open navigation' })
+    expect(trigger).toHaveClass('md:hidden')
+    await userEvent.click(trigger)
+    expect(onMenuOpen).toHaveBeenCalled()
+  })
 })

@@ -9,6 +9,8 @@ export interface TopBarUser {
 }
 
 export interface TopBarProps {
+  /** When provided, shows a leading hamburger button (mobile only, `md:hidden`) that opens the off-canvas nav drawer. */
+  onMenuOpen?: () => void
   onSearchOpen?: () => void
   onShortcutsOpen?: () => void
   onNotificationsOpen?: () => void
@@ -21,8 +23,18 @@ export interface TopBarProps {
   className?: string
 }
 
-/** Global search (Ctrl K) + Shortcuts (?) + notification bell (badge) + user avatar (account-menu trigger). */
+/** Leading hamburger (menu) icon, mobile-only. */
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Leading hamburger (mobile) + global search (Ctrl K) + Shortcuts (?) + notification bell (badge) + user avatar (account-menu trigger). */
 export function TopBar({
+  onMenuOpen,
   onSearchOpen,
   onShortcutsOpen,
   onNotificationsOpen,
@@ -40,6 +52,16 @@ export function TopBar({
         className,
       )}
     >
+      {onMenuOpen && (
+        <button
+          type="button"
+          onClick={onMenuOpen}
+          aria-label="Open navigation"
+          className="flex h-[var(--size-control-sm)] w-[var(--size-control-sm)] shrink-0 items-center justify-center rounded-md text-ink-soft hover:bg-surface-subtle md:hidden"
+        >
+          <MenuIcon />
+        </button>
+      )}
       <button
         type="button"
         onClick={onSearchOpen}

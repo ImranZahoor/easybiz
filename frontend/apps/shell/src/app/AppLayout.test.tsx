@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, within, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, createMemoryRouter, RouterProvider } from 'react-router-dom'
 import {
@@ -12,6 +12,7 @@ import {
 import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
+import { mockBreakpoint } from '../testing/mockMatchMedia'
 
 vi.mock('../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../auth/AuthContext')>('../auth/AuthContext')
@@ -72,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 function renderLayout(initialPath = '/timesheets') {
@@ -265,5 +267,80 @@ describe('AppLayout', () => {
     expect(screen.getByText("This isn't here anymore")).toBeInTheDocument()
     // ...while the shell's sidebar nav is still mounted.
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+  })
+})
+
+describe('AppLayout responsive shell', () => {
+  it('renders the full static sidebar and no hamburger on desktop (existing behavior, unaffected by the mock)', () => {
+    mockBreakpoint('desktop')
+    mockAuth({})
+
+    renderLayout()
+
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+  })
+
+  it('defaults the sidebar to the collapsed icon rail on tablet', () => {
+    mockBreakpoint('tablet')
+    mockAuth({})
+
+    renderLayout()
+
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+    // Collapsed renders no uppercase group-label headings.
+    expect(document.querySelectorAll('p.uppercase').length).toBe(0)
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+  })
+
+  it('hides the static sidebar and shows the hamburger on mobile', () => {
+    mockBreakpoint('mobile')
+    mockAuth({})
+
+    renderLayout()
+
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open navigation' })).toBeInTheDocument()
+  })
+
+  it('opens the drawer from the hamburger, showing nav items and Logout', async () => {
+    mockBreakpoint('mobile')
+    mockAuth({})
+
+    renderLayout()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Navigation' })
+    expect(within(dialog).getByRole('button', { name: /^Users/ })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
+  })
+
+  it('closes the drawer on Escape', async () => {
+    mockBreakpoint('mobile')
+    mockAuth({})
+
+    renderLayout()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('navigates and closes the drawer when a nav item is selected', async () => {
+    mockBreakpoint('mobile')
+    mockAuth({})
+
+    renderLayout('/timesheets')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    const dialog = screen.getByRole('dialog', { name: 'Navigation' })
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Users/ }))
+
+    expect(screen.getByText('Users page')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
