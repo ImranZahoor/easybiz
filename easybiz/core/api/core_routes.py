@@ -8,6 +8,7 @@ from ninja import Router
 from ninja.errors import HttpError
 from ninja.responses import Status
 
+from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.core.api.types import (
     ApiKeyCreatedOut,
@@ -22,10 +23,15 @@ from easybiz.core.api.types import (
     HomeOut,
     InviteOut,
     ModuleOut,
+    OrgMembersIn,
+    OrgUnitIn,
+    OrgUnitOut,
+    OrgUnitPatch,
     PermissionGroupOut,
     PolicyIn,
     PolicyOut,
     PolicyPatch,
+    Ref,
     RoleCloneIn,
     RoleDetailOut,
     RoleIn,
@@ -48,6 +54,8 @@ from easybiz.core.iam import service as iam
 from easybiz.core.iam.models import UserRole
 from easybiz.core.kernel import lifecycle, state
 from easybiz.core.kernel.registry import registry
+from easybiz.core.org import service as org
+from easybiz.core.org.models import OrgUnitMember
 from easybiz.core.settings import service as settings
 from easybiz.core.users import invites
 from easybiz.core.users import service as users
@@ -494,3 +502,102 @@ def put_settings(request, namespace: str, data: SettingsIn):
     """Validate and persist overrides for a namespace; returns the merged result."""
     settings.put_settings(namespace, data.values, request.auth.id)
     return _settings_view(namespace, settings.get_settings(namespace))
+
+
+def _members_by_unit() -> dict:
+    members_by_unit: dict = {}
+    for m in OrgUnitMember.objects.order_by("user_id"):
+        members_by_unit.setdefault(m.org_unit_id, []).append(m.user_id)
+    return members_by_unit
+
+
+def _collect_ids(node: dict, members_by_unit: dict) -> set:
+    ids = set(members_by_unit.get(node["id"], []))
+    if node["manager_id"]:
+        ids.add(node["manager_id"])
+    for child in node["children"]:
+        ids |= _collect_ids(child, members_by_unit)
+    return ids
+
+
+def _org_unit_view(node: dict, labels: dict[str, str], members_by_unit: dict) -> OrgUnitOut:
+    manager = None
+    if node["manager_id"]:
+        mid = str(node["manager_id"])
+        manager = Ref(id=mid, label=labels.get(mid, mid))
+    members = [
+        Ref(id=str(uid), label=labels.get(str(uid), str(uid)))
+        for uid in members_by_unit.get(node["id"], [])
+    ]
+    return OrgUnitOut(
+        id=str(node["id"]),
+        name=node["name"],
+        parent_id=str(node["parent_id"]) if node["parent_id"] else None,
+        manager=manager,
+        member_count=node["member_count"],
+        members=members,
+        children=[_org_unit_view(c, labels, members_by_unit) for c in node["children"]],
+    )
+
+
+def _find_node(nodes: list[dict], unit_id) -> dict | None:
+    for node in nodes:
+        if node["id"] == unit_id:
+            return node
+        found = _find_node(node["children"], unit_id)
+        if found is not None:
+            return found
+    return None
+
+
+def _unit_out(unit_id) -> OrgUnitOut:
+    """The OrgUnitOut for one unit (with its subtree), built from a fresh tree read."""
+    node = _find_node(org.tree(), unit_id)
+    if node is None:
+        raise HttpError(404, "org unit not found")
+    members_by_unit = _members_by_unit()
+    labels = label_users(_collect_ids(node, members_by_unit))
+    return _org_unit_view(node, labels, members_by_unit)
+
+
+@router.get("/org-units", auth=perm("core.org.read"), response=list[OrgUnitOut])
+def list_org_units(request):
+    """The full org tree, roots first, each node nested with its children."""
+    nodes = org.tree()
+    members_by_unit = _members_by_unit()
+    ids: set = set()
+    for n in nodes:
+        ids |= _collect_ids(n, members_by_unit)
+    labels = label_users(ids)
+    return [_org_unit_view(n, labels, members_by_unit) for n in nodes]
+
+
+@router.post("/org-units", auth=perm("core.org.manage"), response={201: OrgUnitOut})
+def create_org_unit(request, data: OrgUnitIn):
+    unit = org.create_unit(data.name, parent_id=data.parent_id, actor_id=request.auth.id)
+    return Status(201, _unit_out(unit.id))
+
+
+@router.patch("/org-units/{unit_id}", auth=perm("core.org.manage"), response=OrgUnitOut)
+def update_org_unit(request, unit_id: UUID, data: OrgUnitPatch):
+    """Partial update: only the fields present in the payload are applied."""
+    changes = data.model_dump(exclude_unset=True)
+    if "name" in changes:
+        org.rename_unit(unit_id, changes["name"], actor_id=request.auth.id)
+    if "parent_id" in changes:
+        org.reparent_unit(unit_id, changes["parent_id"], actor_id=request.auth.id)
+    if "manager_id" in changes:
+        org.set_manager(unit_id, changes["manager_id"], actor_id=request.auth.id)
+    return _unit_out(unit_id)
+
+
+@router.delete("/org-units/{unit_id}", auth=perm("core.org.manage"), response={204: None})
+def delete_org_unit(request, unit_id: UUID):
+    org.delete_unit(unit_id, actor_id=request.auth.id)
+    return Status(204, None)
+
+
+@router.put("/org-units/{unit_id}/members", auth=perm("core.org.manage"), response=OrgUnitOut)
+def set_org_unit_members(request, unit_id: UUID, data: OrgMembersIn):
+    org.set_members(unit_id, data.user_ids, actor_id=request.auth.id)
+    return _unit_out(unit_id)
