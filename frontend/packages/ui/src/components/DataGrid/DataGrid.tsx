@@ -69,6 +69,12 @@ export interface DataGridProps<T> {
   loading?: boolean
   emptyLabel?: string
   onRowClick?: (row: T) => void
+  /**
+   * The row (by `rowKey`) to paint as the active row — accent-wash fill, the design's
+   * `aria-selected` treatment — e.g. the row whose detail panel is open. Controlled; omit it
+   * and the grid tracks the last-clicked row itself, so a row-click screen highlights for free.
+   */
+  activeRowKey?: string
   /** Mobile (`<md`) card body override. Omit to auto-build a card from `columns` (first column as title, rest as label/value rows). */
   renderCard?: (row: T) => ReactNode
   /** Controlled search string — the screen owns the input. Overrides the internal toolbar search. */
@@ -129,6 +135,7 @@ export function DataGrid<T>({
   columns,
   rows,
   rowKey,
+  activeRowKey,
   loading = false,
   emptyLabel = 'No records',
   onRowClick,
@@ -158,6 +165,15 @@ export function DataGrid<T>({
   const [internalSelection, setInternalSelection] = useState<RowSelectionState>({})
   const [internalFilter, setInternalFilter] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  // Uncontrolled active row (the last-clicked). A screen can take control via `activeRowKey`
+  // (e.g. clear it when the detail panel closes); otherwise the grid highlights on its own.
+  const [internalActiveKey, setInternalActiveKey] = useState<string | undefined>(undefined)
+  const resolvedActiveKey = activeRowKey ?? internalActiveKey
+
+  function activateRow(row: T) {
+    setInternalActiveKey(rowKey(row))
+    onRowClick?.(row)
+  }
   const [pageIndex, setPageIndex] = useState(0)
   const isMobile = useIsMobile()
 
@@ -399,6 +415,7 @@ export function DataGrid<T>({
   /** Shared <tr> renderer for both the paginated (direct) and virtualized row paths. */
   function renderRow(row: Row<T>, index: number, measure: boolean) {
     const selected = row.getIsSelected()
+    const active = row.id === resolvedActiveKey
     return (
       <tr
         key={row.id}
@@ -406,7 +423,8 @@ export function DataGrid<T>({
         data-index={index}
         ref={measure ? rowVirtualizer.measureElement : undefined}
         data-selected={selected || undefined}
-        onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+        data-active={active || undefined}
+        onClick={onRowClick ? () => activateRow(row.original) : undefined}
         // Keyboard operability (WCAG 2.1.1): a clickable row is Tab-reachable and
         // activates on Enter/Space. Keys bubbling up from an inner control (the
         // checkbox) are ignored so only the row itself activates.
@@ -418,14 +436,15 @@ export function DataGrid<T>({
                 if (event.key === 'Enter' || event.key === ' ') {
                   if (event.currentTarget !== event.target) return
                   event.preventDefault()
-                  onRowClick(row.original)
+                  activateRow(row.original)
                 }
               }
             : undefined
         }
         className={cn(
           'h-[var(--size-row-min)] border-b border-line',
-          selected && 'bg-accent-wash',
+          (selected || active) && 'bg-accent-wash',
+          active && 'ring-1 ring-inset ring-accent',
           onRowClick && 'cursor-pointer hover:bg-surface-subtle',
         )}
       >
@@ -461,13 +480,19 @@ export function DataGrid<T>({
   function renderCardItem(row: Row<T>) {
     const original = row.original
     const selected = row.getIsSelected()
+    const active = row.id === resolvedActiveKey
     const clickable = onRowClick !== undefined
     return (
       <div
         key={row.id}
         data-testid="datagrid-card"
         data-selected={selected || undefined}
-        className={cn('flex items-start gap-3 rounded-md border border-line p-3', selected && 'bg-accent-wash')}
+        data-active={active || undefined}
+        className={cn(
+          'flex items-start gap-3 rounded-md border border-line p-3',
+          (selected || active) && 'bg-accent-wash',
+          active && 'ring-1 ring-inset ring-accent',
+        )}
       >
         {selectable && (
           <div className="pt-0.5" onClick={(event) => event.stopPropagation()}>
@@ -481,7 +506,7 @@ export function DataGrid<T>({
         )}
         <div
           className={cn('flex min-w-0 flex-1 items-center justify-between gap-2', clickable && 'cursor-pointer')}
-          onClick={clickable ? () => onRowClick(original) : undefined}
+          onClick={clickable ? () => activateRow(original) : undefined}
           role={clickable ? 'button' : undefined}
           tabIndex={clickable ? 0 : undefined}
           onKeyDown={
@@ -490,7 +515,7 @@ export function DataGrid<T>({
                   if (event.key === 'Enter' || event.key === ' ') {
                     if (event.currentTarget !== event.target) return
                     event.preventDefault()
-                    onRowClick(original)
+                    activateRow(original)
                   }
                 }
               : undefined

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
-import { Badge } from '../Badge/Badge'
 
 export interface SidebarItem {
   key: string
@@ -134,7 +133,11 @@ export function Sidebar({
                     {item.icon && <span aria-hidden="true">{item.icon}</span>}
                     <span className="flex-1 truncate text-left">{item.label}</span>
                     {item.shortcut && <span className="font-mono text-[11px] text-muted">{item.shortcut}</span>}
-                    {item.badge !== undefined && <Badge>{item.badge}</Badge>}
+                    {item.badge !== undefined && (
+                      <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-ink px-1.5 font-mono text-[11px] font-medium text-on-accent">
+                        {item.badge}
+                      </span>
+                    )}
                   </>
                 )
                 const handleClick = () => onSelect?.(item.key)
