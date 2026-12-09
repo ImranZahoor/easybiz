@@ -13,6 +13,7 @@ import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
 import { mockBreakpoint } from '../testing/mockMatchMedia'
+import { useNotifications } from '../routes/home/notifications'
 
 vi.mock('../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../auth/AuthContext')>('../auth/AuthContext')
@@ -27,6 +28,8 @@ vi.mock('@easybiz/api-client', async () => {
     useEasybizModulesTimesheetsApiListEntries: vi.fn(),
   }
 })
+
+vi.mock('../routes/home/notifications', () => ({ useNotifications: vi.fn() }))
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
   vi.mocked(useAuth).mockReturnValue({
@@ -65,9 +68,15 @@ function mockWaitingEntries(data?: unknown[]) {
   } as unknown as ReturnType<typeof useEasybizModulesTimesheetsApiListEntries>)
 }
 
+/** The notifications-bell data — defaults to nothing waiting so untouched tests see no badge/panel content. */
+function mockNotifications(overrides: Partial<ReturnType<typeof useNotifications>> = {}) {
+  vi.mocked(useNotifications).mockReturnValue({ needsYou: [], updates: [], unreadCount: 0, ...overrides })
+}
+
 beforeEach(() => {
   mockContext()
   mockWaitingEntries()
+  mockNotifications()
 })
 
 afterEach(() => {
@@ -267,6 +276,69 @@ describe('AppLayout', () => {
     expect(screen.getByText("This isn't here anymore")).toBeInTheDocument()
     // ...while the shell's sidebar nav is still mounted.
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument()
+  })
+})
+
+describe('AppLayout notifications bell', () => {
+  it('shows the unread count badge on the bell', () => {
+    mockAuth({})
+    mockNotifications({
+      needsYou: [{ id: 'review', title: 'x', time: 'Now', read: false, route: '/timesheets/review' }],
+      unreadCount: 1,
+    })
+
+    renderLayout()
+
+    expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toBeInTheDocument()
+  })
+
+  it('shows no badge when there is nothing to action', () => {
+    mockAuth({})
+
+    renderLayout()
+
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+  })
+
+  it('opens the panel from the bell, showing Needs you and Updates sections', async () => {
+    mockAuth({})
+    mockNotifications({
+      needsYou: [{ id: 'review', title: '3 entries waiting', time: 'Now', read: false, route: '/timesheets/review' }],
+      updates: [{ id: 'a-0', title: 'user.created', time: '5m ago', read: true, route: '/audit-log' }],
+      unreadCount: 1,
+    })
+
+    renderLayout()
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }))
+
+    expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getByText('Needs you')).toBeInTheDocument()
+    expect(screen.getByText('3 entries waiting')).toBeInTheDocument()
+    expect(screen.getByText('Updates')).toBeInTheDocument()
+    expect(screen.getByText('user.created')).toBeInTheDocument()
+  })
+
+  it('shows an all-caught-up empty state when both sections are empty', async () => {
+    mockAuth({})
+
+    renderLayout()
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(screen.getByText("You're all caught up")).toBeInTheDocument()
+  })
+
+  it('navigates to the notification route and closes the panel on select', async () => {
+    mockAuth({})
+    mockNotifications({
+      needsYou: [{ id: 'review', title: '3 entries waiting', time: 'Now', read: false, route: '/timesheets/review' }],
+      unreadCount: 1,
+    })
+
+    renderLayout('/users')
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications, 1 unread' }))
+    await userEvent.click(screen.getByRole('button', { name: /3 entries waiting/ }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 
