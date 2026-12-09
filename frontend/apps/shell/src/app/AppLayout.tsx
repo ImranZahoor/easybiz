@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Button, NavDrawer, Sidebar, TopBar } from '@easybiz/ui'
+import { Button, EmptyState, NavDrawer, NotificationPanel, Sidebar, SidePanel, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
@@ -9,6 +9,7 @@ import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useBreakpoint } from './useBreakpoint'
 import { useWaitingCount } from '../routes/timesheets/entries'
+import { useNotifications } from '../routes/home/notifications'
 
 const REVIEW_QUEUE_ROUTE = '/timesheets/review'
 
@@ -46,6 +47,7 @@ export function AppLayout() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -67,10 +69,23 @@ export function AppLayout() {
   const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
+  const { needsYou, updates, unreadCount } = useNotifications()
+  const notificationRoutes = useMemo(
+    () => new Map([...needsYou, ...updates].map((item) => [item.id, item.route])),
+    [needsYou, updates],
+  )
 
   const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
   const openPalette = useCallback(() => setPaletteOpen(true), [])
   const navigateTo = useCallback((route: string) => navigate(route), [navigate])
+  const selectNotification = useCallback(
+    (id: string) => {
+      const route = notificationRoutes.get(id)
+      setNotificationsOpen(false)
+      if (route) navigate(route)
+    },
+    [navigate, notificationRoutes],
+  )
   const logoutNow = useCallback(() => {
     void logout()
   }, [logout])
@@ -133,6 +148,8 @@ export function AppLayout() {
             onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}
+            onNotificationsOpen={() => setNotificationsOpen(true)}
+            notificationCount={unreadCount}
             onUserMenuOpen={() => setUserMenuOpen((open) => !open)}
             userMenuOpen={userMenuOpen}
             userMenuTriggerRef={triggerRef}
@@ -199,6 +216,26 @@ export function AppLayout() {
           </>
         }
       />
+      <SidePanel open={notificationsOpen} onOpenChange={setNotificationsOpen} title="Notifications">
+        {needsYou.length === 0 && updates.length === 0 ? (
+          <EmptyState title="You're all caught up" />
+        ) : (
+          <div className="flex flex-col gap-4">
+            {needsYou.length > 0 && (
+              <div>
+                <p className="px-3 text-small font-semibold uppercase text-muted">Needs you</p>
+                <NotificationPanel notifications={needsYou} onSelect={selectNotification} />
+              </div>
+            )}
+            {updates.length > 0 && (
+              <div>
+                <p className="px-3 text-small font-semibold uppercase text-muted">Updates</p>
+                <NotificationPanel notifications={updates} onSelect={selectNotification} />
+              </div>
+            )}
+          </div>
+        )}
+      </SidePanel>
       <ShortcutsOverlay open={shortcutsOpen} onOpenChange={setShortcutsOpen} navShortcuts={shortcuts} />
       <CommandMenu
         open={paletteOpen}
