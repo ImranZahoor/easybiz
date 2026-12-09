@@ -133,7 +133,7 @@ describe('Projects', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
     await userEvent.type(screen.getByLabelText('Code'), 'ops-2027')
     await userEvent.type(screen.getByLabelText('Name'), 'Operations 2027')
-    await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add project/ }))
 
     await waitFor(() =>
       expect(createMutateAsync).toHaveBeenCalledWith({
@@ -161,7 +161,7 @@ describe('Projects', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
     await userEvent.type(screen.getByLabelText('Code'), 'ops-2026')
     await userEvent.type(screen.getByLabelText('Name'), 'Operations 2026')
-    await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add project/ }))
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalled())
     expect(await screen.findByText("project 'OPS-2026' already exists")).toBeInTheDocument()
@@ -188,7 +188,7 @@ describe('Projects', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
     await userEvent.type(screen.getByLabelText('Code'), 'o')
     await userEvent.type(screen.getByLabelText('Name'), 'Operations')
-    await userEvent.click(screen.getByRole('button', { name: /^Add project/ }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add project/ }))
 
     expect(await screen.findByText('Code must be at least 2 characters')).toBeInTheDocument()
   })
