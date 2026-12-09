@@ -1,7 +1,6 @@
 import type { Ref } from 'react'
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
-import { Badge } from '../Badge/Badge'
 import { Kbd } from '../Kbd/Kbd'
 
 export interface TopBarUser {
@@ -95,8 +94,8 @@ export function TopBar({
             <path d="M6.5 13.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
           {notificationCount > 0 && (
-            <span className="absolute -right-1 -top-1">
-              <Badge>{notificationCount}</Badge>
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-surface bg-warn px-1 font-mono text-[10.5px] font-medium leading-none text-on-accent">
+              {notificationCount}
             </span>
           )}
         </button>
