@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Button, EmptyState, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
+import { Button, EmptyState, Kbd, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
@@ -48,6 +48,7 @@ export function AppLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [notificationsPinned, setNotificationsPinned] = useState(false)
   const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -82,11 +83,16 @@ export function AppLayout() {
   const selectNotification = useCallback(
     (id: string) => {
       const route = notificationRoutes.get(id)
-      setNotificationsOpen(false)
+      // When pinned, the panel stays open so you can work through several items.
+      if (!notificationsPinned) setNotificationsOpen(false)
       if (route) navigate(route)
     },
-    [navigate, notificationRoutes],
+    [navigate, notificationRoutes, notificationsPinned],
   )
+  const openNotificationSettings = useCallback(() => {
+    if (!notificationsPinned) setNotificationsOpen(false)
+    navigate('/account/notifications')
+  }, [navigate, notificationsPinned])
   const logoutNow = useCallback(() => {
     void logout()
   }, [logout])
@@ -232,7 +238,36 @@ export function AppLayout() {
           </>
         }
       />
-      <SidePanel open={notificationsOpen} onOpenChange={setNotificationsOpen} title="Notifications">
+      <SidePanel
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        title="Notifications"
+        status={
+          <Button
+            variant={notificationsPinned ? 'accent-outline' : 'ghost'}
+            size="sm"
+            aria-pressed={notificationsPinned}
+            onClick={() => setNotificationsPinned((pinned) => !pinned)}
+          >
+            Pinned
+          </Button>
+        }
+        bottomActions={
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={openNotificationSettings}
+              className="text-small font-medium text-accent hover:underline"
+            >
+              Notification settings
+            </button>
+            <span className="flex items-center gap-1 text-small text-muted">
+              Toggle <Kbd>G</Kbd>
+              <Kbd>N</Kbd>
+            </span>
+          </div>
+        }
+      >
         {needsYou.length === 0 && updates.length === 0 ? (
           <EmptyState title="You're all caught up" />
         ) : (
