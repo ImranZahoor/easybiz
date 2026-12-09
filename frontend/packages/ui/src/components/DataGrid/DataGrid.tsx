@@ -444,7 +444,9 @@ export function DataGrid<T>({
         className={cn(
           'h-[var(--size-row-min)] border-b border-line',
           (selected || active) && 'bg-accent-wash',
-          active && 'ring-1 ring-inset ring-accent',
+          // The ring draws the top/side accent outline; the row's own border-b (grey) would
+          // otherwise cover the ring's bottom edge, so recolor it to accent when active.
+          active && 'border-accent ring-1 ring-inset ring-accent',
           onRowClick && 'cursor-pointer hover:bg-surface-subtle',
         )}
       >
