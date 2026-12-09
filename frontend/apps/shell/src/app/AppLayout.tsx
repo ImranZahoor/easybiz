@@ -89,7 +89,16 @@ export function AppLayout() {
   const logoutNow = useCallback(() => {
     void logout()
   }, [logout])
-  useShellShortcuts(shortcuts, navigateTo, openShortcuts, openPalette)
+  const toggleSidebar = useCallback(() => setCollapsed((c) => !c), [])
+  // The `[` collapse shortcut applies only when the static sidebar is shown (desktop/tablet);
+  // on mobile the nav is an off-canvas drawer with no collapsed rail to toggle.
+  useShellShortcuts(
+    shortcuts,
+    navigateTo,
+    openShortcuts,
+    openPalette,
+    breakpoint === 'mobile' ? undefined : toggleSidebar,
+  )
 
   // While the account menu is open, dismiss it on Escape (returning focus to
   // the trigger) or on a mousedown anywhere outside the menu and its trigger.
@@ -138,7 +147,7 @@ export function AppLayout() {
           onSelect={(key) => navigate(key)}
           brand="easybiz"
           tenant={tenant}
-          onToggleCollapse={() => setCollapsed((c) => !c)}
+          onToggleCollapse={toggleSidebar}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col">
