@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
 import {
   Button,
-  Card,
   DialogFooter,
   EmptyState,
   Field,
   Input,
-  MultiSelect,
   PageLayout,
-  SectionHeading,
   Select,
   SidePanel,
   Spinner,
+  TagInput,
   type SelectOption,
 } from '@easybiz/ui'
 import { type OrgUnitOut } from '@easybiz/api-client'
@@ -57,7 +55,12 @@ export function OrgTree() {
     () => users.map((user) => ({ value: user.id, label: user.email })),
     [users],
   )
+  // People is a tag input over user emails (unique) — map back to ids for the members API.
+  const userEmails = useMemo(() => users.map((user) => user.email), [users])
+  const emailToId = useMemo(() => new Map(users.map((user) => [user.email, user.id])), [users])
+  const idToEmail = useMemo(() => new Map(users.map((user) => [user.id, user.email])), [users])
 
+  const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -169,6 +172,26 @@ export function OrgTree() {
   }
 
   const visibleRows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (q) {
+      // Search by unit name, manager, or a member — show every match plus its ancestors so the
+      // path to each is visible. Collapse state is ignored while searching.
+      const keep = new Set<string>()
+      for (const { unit } of flat) {
+        const hit =
+          unit.name.toLowerCase().includes(q) ||
+          (unit.manager?.label ?? '').toLowerCase().includes(q) ||
+          unit.members.some((member) => member.label.toLowerCase().includes(q))
+        if (!hit) continue
+        keep.add(unit.id)
+        let parent = unit.parent_id
+        while (parent && !keep.has(parent)) {
+          keep.add(parent)
+          parent = byId.get(parent)?.parent_id ?? null
+        }
+      }
+      return flat.filter(({ unit }) => keep.has(unit.id))
+    }
     // Hide a row when any ancestor is collapsed; a collapsed unit still shows (just not its kids).
     const hiddenRoots = new Set<string>()
     return flat.filter(({ unit }) => {
@@ -179,16 +202,22 @@ export function OrgTree() {
       if (collapsed.has(unit.id)) hiddenRoots.add(unit.id)
       return true
     })
-  }, [flat, collapsed])
+  }, [flat, collapsed, query, byId])
 
   return (
-    <PageLayout breadcrumb={['Company', 'Org tree']} title="Org tree" count={flat.length}>
-      <Card>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <SectionHeading>Units</SectionHeading>
-          {canManage && <Button onClick={() => openAdd(NO_PARENT)}>Add unit</Button>}
-        </div>
-
+    <PageLayout
+      breadcrumb={['Company', 'Org tree']}
+      title="Org tree"
+      count={flat.length}
+      actions={canManage ? <Button onClick={() => openAdd(NO_PARENT)}>Add unit</Button> : undefined}
+    >
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Find a unit or person"
+        className="max-w-sm"
+      />
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner />
@@ -203,7 +232,7 @@ export function OrgTree() {
           <div role="table" className="w-full">
             <div
               role="row"
-              className="grid grid-cols-[1fr_12rem_6rem] gap-3 border-b border-line px-4 py-2 text-small font-medium text-muted"
+              className="grid grid-cols-[1fr_12rem_6rem] gap-3 border-b border-line bg-surface-subtle px-4 py-2 text-label font-bold uppercase text-muted"
             >
               <span role="columnheader">Unit</span>
               <span role="columnheader">Manager</span>
@@ -219,8 +248,13 @@ export function OrgTree() {
                   key={unit.id}
                   type="button"
                   role="row"
+                  aria-selected={unit.id === selectedId}
                   onClick={() => openPanel(unit)}
-                  className="grid w-full grid-cols-[1fr_12rem_6rem] items-center gap-3 border-b border-line px-4 py-2.5 text-left hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-line"
+                  className={`grid w-full grid-cols-[1fr_12rem_6rem] items-center gap-3 border-b px-4 py-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-line ${
+                    unit.id === selectedId
+                      ? 'border-accent bg-accent-wash ring-1 ring-inset ring-accent'
+                      : 'border-line hover:bg-surface-subtle'
+                  }`}
                 >
                   <span role="cell" className="flex items-center gap-1 text-body text-ink">
                     <span style={{ width: `${depth * 1.25}rem` }} aria-hidden />
@@ -261,49 +295,16 @@ export function OrgTree() {
             })}
           </div>
         )}
-      </Card>
+      </div>
 
       <SidePanel
         open={selected !== null}
         onOpenChange={(open) => !open && closePanel()}
         title={selected?.name ?? 'Unit'}
         onConfirm={canManage && !confirmRemove ? () => void handleSave() : undefined}
-        footer={
-          !canManage ? (
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button onClick={closePanel}>Done</Button>
-            </div>
-          ) : confirmRemove ? (
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-              <p className="text-small text-muted">Remove this unit? Can't be undone.</p>
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={() => setConfirmRemove(false)}>
-                  Cancel
-                </Button>
-                <Button variant="danger" loading={deleteUnit.isPending} onClick={() => void handleRemove()}>
-                  Confirm remove
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-              <Button variant="danger-link" onClick={() => setConfirmRemove(true)}>
-                Remove unit…
-              </Button>
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={closePanel}>
-                  Discard
-                </Button>
-                <Button variant="primary" loading={saving} disabled={name.trim().length === 0} onClick={() => void handleSave()}>
-                  Save
-                </Button>
-              </div>
-            </div>
-          )
-        }
       >
         {selected && (
-          <div className="flex flex-col gap-6">
+          <div className="flex min-h-full flex-col gap-6">
             <Field label="Name">
               <Input value={name} onChange={(event) => setName(event.target.value)} disabled={!canManage} />
             </Field>
@@ -320,17 +321,34 @@ export function OrgTree() {
 
             <Field label="People" help="A person belongs to one unit — adding them here moves them off any other.">
               {canManage ? (
-                <MultiSelect
+                <TagInput
                   aria-label="People"
-                  options={userOptions}
-                  value={memberIds}
-                  onChange={setMemberIds}
-                  placeholder="Add people…"
+                  value={memberIds
+                    .map((id) => idToEmail.get(id))
+                    .filter((email): email is string => email !== undefined)}
+                  onChange={(emails) =>
+                    setMemberIds(
+                      emails.map((email) => emailToId.get(email)).filter((id): id is string => id !== undefined),
+                    )
+                  }
+                  suggestions={userEmails}
+                  placeholder="Add a person"
                 />
               ) : (
-                <p className="text-small text-muted">
-                  {selected.members.length > 0 ? selected.members.map((member) => member.label).join(', ') : '—'}
-                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {selected.members.length > 0 ? (
+                    selected.members.map((member) => (
+                      <span
+                        key={member.id}
+                        className="inline-flex rounded-full bg-accent-tint px-2 py-0.5 text-small text-accent-ink"
+                      >
+                        {member.label}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-small text-muted">—</span>
+                  )}
+                </div>
               )}
             </Field>
 
@@ -345,12 +363,50 @@ export function OrgTree() {
             </Field>
 
             {canManage && (
-              <div className="border-t border-line pt-4">
-                <Button variant="secondary" className="w-full" onClick={() => openAdd(selected.id)}>
-                  Add sub-unit
+              <div className="flex items-center justify-end gap-2">
+                <Button variant="secondary" onClick={closePanel}>
+                  Discard
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  disabled={name.trim().length === 0}
+                  onClick={() => void handleSave()}
+                >
+                  Save
                 </Button>
               </div>
             )}
+
+            {/* Unit actions pinned to the panel bottom (mt-auto). */}
+            <div className="mt-auto border-t border-line pt-4">
+              {!canManage ? (
+                <div className="flex justify-end">
+                  <Button onClick={closePanel}>Done</Button>
+                </div>
+              ) : confirmRemove ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-small text-muted">Remove this unit? Can't be undone.</p>
+                  <div className="flex items-center gap-2">
+                    <Button variant="secondary" onClick={() => setConfirmRemove(false)}>
+                      Cancel
+                    </Button>
+                    <Button variant="danger" loading={deleteUnit.isPending} onClick={() => void handleRemove()}>
+                      Confirm remove
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Button variant="secondary" onClick={() => openAdd(selected.id)}>
+                    Add sub-unit
+                  </Button>
+                  <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
+                    Remove unit…
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </SidePanel>

@@ -155,8 +155,9 @@ describe('OrgTree', () => {
     renderTree()
 
     await userEvent.click(screen.getByText('Sales'))
-    await userEvent.click(screen.getByRole('button', { name: 'People' }))
-    await userEvent.click(screen.getByText('bob@acme.test'))
+    // People is a TagInput: type to search, pick the suggestion to add the chip.
+    await userEvent.type(screen.getByRole('combobox', { name: 'People' }), 'bob')
+    await userEvent.click(screen.getByRole('option', { name: 'bob@acme.test' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(setMembers).toHaveBeenCalled())
