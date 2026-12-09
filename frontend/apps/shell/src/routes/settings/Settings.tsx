@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Field, Input, PageLayout, Select, Skeleton, useToast } from '@easybiz/ui'
+import { Alert, Button, Checkbox, Field, Input, Select, Skeleton, useToast } from '@easybiz/ui'
 import { ApiError } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
@@ -103,13 +103,13 @@ export function Settings() {
       : (navNamespaces[0]?.namespace ?? null)
 
   return (
-    <PageLayout breadcrumb={['Company', 'Settings']} title="Settings">
-      <div className="flex flex-col gap-6 pb-20 lg:flex-row lg:gap-8">
+    // Full-height two-pane: a white left rail (the sub-nav) flush to the app sidebar, beside a grey
+    // content column. The rail and column both run the full height of the scroll area.
+    <div className="flex min-h-full flex-col bg-canvas lg:flex-row">
+      <div className="shrink-0 border-b border-line bg-surface p-6 lg:w-60 lg:border-b-0 lg:border-r">
+        <h1 className="text-page-title font-bold text-ink">Settings</h1>
         {!namespacesQuery.isLoading && navNamespaces.length > 0 && (
-          <nav
-            className="flex shrink-0 flex-col gap-4 border-b border-line pb-4 lg:w-48 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6"
-            aria-label="Settings sections"
-          >
+          <nav className="mt-6 flex flex-col gap-4" aria-label="Settings sections">
             {companyNamespaces.length > 0 && (
               <NavGroup label="Company" items={companyNamespaces} active={activeSection} onSelect={setActiveNamespace} />
             )}
@@ -118,8 +118,13 @@ export function Settings() {
             )}
           </nav>
         )}
+      </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex flex-1 flex-col gap-6 p-6">
+          <p className="text-small text-muted">
+            Company<span className="px-1 text-muted">/</span>Settings
+          </p>
           {namespacesQuery.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : (
@@ -139,22 +144,22 @@ export function Settings() {
             ))
           )}
         </div>
-      </div>
 
-      {canManage && totalChanges > 0 && (
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-between gap-3 border-t border-line bg-ink px-6 py-3 text-on-ink">
-          <span className="text-body">{summary}</span>
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={handleDiscardAll}>
-              Discard
-            </Button>
-            <Button variant="primary" size="sm" loading={savingAll} onClick={() => void handleSaveAll()}>
-              Save
-            </Button>
+        {canManage && totalChanges > 0 && (
+          <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-ink px-6 py-3 text-on-ink">
+            <span className="text-body">{summary}</span>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={handleDiscardAll}>
+                Discard
+              </Button>
+              <Button variant="primary" size="sm" loading={savingAll} onClick={() => void handleSaveAll()}>
+                Save
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-    </PageLayout>
+        )}
+      </div>
+    </div>
   )
 }
 
