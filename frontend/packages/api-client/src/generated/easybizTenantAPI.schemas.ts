@@ -281,6 +281,36 @@ export interface SettingsIn {
   values: SettingsInValues;
 }
 
+export interface Ref {
+  id: string;
+  label: string;
+}
+
+export interface OrgUnitOut {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  manager: Ref | null;
+  member_count: number;
+  members: Ref[];
+  children?: OrgUnitOut[];
+}
+
+export interface OrgUnitIn {
+  name: string;
+  parent_id?: string | null;
+}
+
+export interface OrgUnitPatch {
+  name?: string | null;
+  parent_id?: string | null;
+  manager_id?: string | null;
+}
+
+export interface OrgMembersIn {
+  user_ids: string[];
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;
@@ -310,11 +340,6 @@ export interface ProjectOut {
 export interface ProjectIn {
   code: string;
   name: string;
-}
-
-export interface Ref {
-  id: string;
-  label: string;
 }
 
 /**
@@ -403,6 +428,14 @@ export type EasybizCoreApiCoreRoutesDeleteRoleParams = {
 
 export type EasybizCoreApiCoreRoutesListAuditParams = {
   limit?: number;
+};
+
+export type EasybizCoreApiCoreRoutesGetSettingsParams = {
+  org_unit?: string | null;
+};
+
+export type EasybizCoreApiCoreRoutesPutSettingsParams = {
+  org_unit?: string | null;
 };
 
 export type EasybizCoreApiToolsRoutesListToolsParams = {

@@ -11,6 +11,7 @@ import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
+import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
 import { Roles } from '../routes/roles/Roles'
 import { Settings } from '../routes/settings/Settings'
@@ -33,6 +34,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
   { path: 'users', element: <Users />, errorElement: <ErrorBoundary /> },
   { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
+  { path: 'org-tree', element: <OrgTree />, errorElement: <ErrorBoundary /> },
   { path: 'policies', element: <Policies />, errorElement: <ErrorBoundary /> },
   { path: 'apikeys', element: <ApiKeys />, errorElement: <ErrorBoundary /> },
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
