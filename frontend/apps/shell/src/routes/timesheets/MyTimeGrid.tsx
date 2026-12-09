@@ -430,9 +430,9 @@ export function MyTimeGrid() {
           </div>
         )
       ) : (
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full border-collapse text-body">
-            <thead>
+            <thead className="bg-surface-subtle">
               <tr className="border-b border-line text-left">
                 <th
                   scope="col"
