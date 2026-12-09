@@ -11,7 +11,7 @@ export interface CardProps {
 /** A bordered, padded section — the house container for a titled block of content. */
 export function Card({ title, children, className }: CardProps) {
   return (
-    <section className={cn('flex flex-col gap-4 rounded-lg border border-line p-6', className)}>
+    <section className={cn('flex flex-col gap-4 rounded-lg border border-line bg-surface p-6', className)}>
       {title && <h2 className="text-panel-title font-bold text-ink">{title}</h2>}
       {children}
     </section>
