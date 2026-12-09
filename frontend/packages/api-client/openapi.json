@@ -1329,6 +1329,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "org_unit",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Org Unit"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -1343,7 +1360,7 @@
             }
           }
         },
-        "description": "A namespace's schema plus its effective values (defaults merged with overrides).",
+        "description": "A namespace's schema plus its effective values (defaults merged with overrides), for\n``org_unit`` when given (its override chain) or the tenant otherwise.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -1362,6 +1379,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "org_unit",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Org Unit"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -1376,12 +1410,190 @@
             }
           }
         },
-        "description": "Validate and persist overrides for a namespace; returns the merged result.",
+        "description": "Validate and persist overrides for a namespace (at ``org_unit`` scope when given, else\ntenant); returns the merged result.",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/org-units": {
+      "get": {
+        "operationId": "easybiz_core_api_core_routes_list_org_units",
+        "summary": "List Org Units",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The full org tree, roots first, each node nested with its children.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_core_api_core_routes_create_org_unit",
+        "summary": "Create Org Unit",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgUnitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/org-units/{unit_id}": {
+      "patch": {
+        "operationId": "easybiz_core_api_core_routes_update_org_unit",
+        "summary": "Update Org Unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Partial update: only the fields present in the payload are applied.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgUnitPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_core_api_core_routes_delete_org_unit",
+        "summary": "Delete Org Unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/org-units/{unit_id}/members": {
+      "put": {
+        "operationId": "easybiz_core_api_core_routes_set_org_unit_members",
+        "summary": "Set Org Unit Members",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgUnitOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgMembersIn"
               }
             }
           },
@@ -3183,6 +3395,169 @@
         "title": "SettingsIn",
         "type": "object"
       },
+      "OrgUnitOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "manager": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ref"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Ref"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "children": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrgUnitOut"
+            },
+            "title": "Children",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parent_id",
+          "manager",
+          "member_count",
+          "members"
+        ],
+        "title": "OrgUnitOut",
+        "type": "object"
+      },
+      "Ref": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Ref",
+        "type": "object"
+      },
+      "OrgUnitIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OrgUnitIn",
+        "type": "object"
+      },
+      "OrgUnitPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "manager_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Id"
+          }
+        },
+        "title": "OrgUnitPatch",
+        "type": "object"
+      },
+      "OrgMembersIn": {
+        "properties": {
+          "user_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_ids"
+        ],
+        "title": "OrgMembersIn",
+        "type": "object"
+      },
       "ToolSummaryOut": {
         "properties": {
           "name": {
@@ -3361,24 +3736,6 @@
         ],
         "title": "EntryStatus",
         "type": "string"
-      },
-      "Ref": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ],
-        "title": "Ref",
-        "type": "object"
       },
       "EntryIn": {
         "description": "Create-entry request body.",

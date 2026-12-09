@@ -20,7 +20,8 @@ export function useSettingsNamespaces() {
  * `isError` for the caller to hide the section, instead of crashing the shell.
  */
 export function useSettings(namespace: string) {
-  return useEasybizCoreApiCoreRoutesGetSettings(namespace, { query: { throwOnError: false } })
+  // The GET now takes an optional `org_unit` query param (2nd arg) — pass none (tenant scope).
+  return useEasybizCoreApiCoreRoutesGetSettings(namespace, undefined, { query: { throwOnError: false } })
 }
 
 /** Validates and persists overrides for a namespace, returning the merged result — `PUT /settings/{namespace}`. */

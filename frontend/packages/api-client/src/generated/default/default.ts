@@ -34,7 +34,9 @@ import type {
   ChangePasswordIn,
   ContextOut,
   EasybizCoreApiCoreRoutesDeleteRoleParams,
+  EasybizCoreApiCoreRoutesGetSettingsParams,
   EasybizCoreApiCoreRoutesListAuditParams,
+  EasybizCoreApiCoreRoutesPutSettingsParams,
   EasybizCoreApiCoreRoutesRemoveDataParams,
   EasybizCoreApiToolsRoutesListToolsParams,
   EasybizModulesTimesheetsApiListEntriesParams,
@@ -47,6 +49,10 @@ import type {
   LoginIn,
   MeOut,
   ModuleOut,
+  OrgMembersIn,
+  OrgUnitIn,
+  OrgUnitOut,
+  OrgUnitPatch,
   PermissionGroupOut,
   PolicyIn,
   PolicyOut,
@@ -3380,17 +3386,20 @@ export function useEasybizCoreApiCoreRoutesListSettingsNamespaces<TData = Awaite
 
 
 /**
- * A namespace's schema plus its effective values (defaults merged with overrides).
+ * A namespace's schema plus its effective values (defaults merged with overrides), for
+ * ``org_unit`` when given (its override chain) or the tenant otherwise.
  * @summary Get Settings
  */
 export const easybizCoreApiCoreRoutesGetSettings = (
     namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<SettingsOut>(
-      {url: `/api/core/settings/${namespace}`, method: 'GET', signal
+      {url: `/api/core/settings/${namespace}`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -3398,23 +3407,25 @@ export const easybizCoreApiCoreRoutesGetSettings = (
 
 
 
-export const getEasybizCoreApiCoreRoutesGetSettingsQueryKey = (namespace: string,) => {
+export const getEasybizCoreApiCoreRoutesGetSettingsQueryKey = (namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams,) => {
     return [
-    `/api/core/settings/${namespace}`
+    `/api/core/settings/${namespace}`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEasybizCoreApiCoreRoutesGetSettingsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizCoreApiCoreRoutesGetSettingsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesGetSettingsQueryKey(namespace);
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesGetSettingsQueryKey(namespace,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>> = ({ signal }) => easybizCoreApiCoreRoutesGetSettings(namespace, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>> = ({ signal }) => easybizCoreApiCoreRoutesGetSettings(namespace,params, requestOptions, signal);
 
 
 
@@ -3428,11 +3439,13 @@ export type EasybizCoreApiCoreRoutesGetSettingsQueryError = unknown
 
 
 /**
- * A namespace's schema plus its effective values (defaults merged with overrides).
+ * A namespace's schema plus its effective values (defaults merged with overrides), for
+ * ``org_unit`` when given (its override chain) or the tenant otherwise.
  * @summary Get Settings
  */
 export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
- namespace: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
+ namespace: string,
+    params: undefined |  EasybizCoreApiCoreRoutesGetSettingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>,
           TError,
@@ -3442,11 +3455,13 @@ export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnTyp
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * A namespace's schema plus its effective values (defaults merged with overrides).
+ * A namespace's schema plus its effective values (defaults merged with overrides), for
+ * ``org_unit`` when given (its override chain) or the tenant otherwise.
  * @summary Get Settings
  */
 export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
- namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
+ namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>,
           TError,
@@ -3456,23 +3471,27 @@ export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnTyp
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * A namespace's schema plus its effective values (defaults merged with overrides).
+ * A namespace's schema plus its effective values (defaults merged with overrides), for
+ * ``org_unit`` when given (its override chain) or the tenant otherwise.
  * @summary Get Settings
  */
 export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
- namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * A namespace's schema plus its effective values (defaults merged with overrides).
+ * A namespace's schema plus its effective values (defaults merged with overrides), for
+ * ``org_unit`` when given (its override chain) or the tenant otherwise.
  * @summary Get Settings
  */
 export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError = unknown>(
- namespace: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ namespace: string,
+    params?: EasybizCoreApiCoreRoutesGetSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesGetSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizCoreApiCoreRoutesGetSettingsQueryOptions(namespace,options)
+  const queryOptions = getEasybizCoreApiCoreRoutesGetSettingsQueryOptions(namespace,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -3485,12 +3504,14 @@ export function useEasybizCoreApiCoreRoutesGetSettings<TData = Awaited<ReturnTyp
 
 
 /**
- * Validate and persist overrides for a namespace; returns the merged result.
+ * Validate and persist overrides for a namespace (at ``org_unit`` scope when given, else
+ * tenant); returns the merged result.
  * @summary Put Settings
  */
 export const easybizCoreApiCoreRoutesPutSettings = (
     namespace: string,
     settingsIn: SettingsIn,
+    params?: EasybizCoreApiCoreRoutesPutSettingsParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
@@ -3498,7 +3519,8 @@ export const easybizCoreApiCoreRoutesPutSettings = (
       return customFetch<SettingsOut>(
       {url: `/api/core/settings/${namespace}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
-      data: settingsIn, signal
+      data: settingsIn,
+        params, signal
     },
       options);
     }
@@ -3523,9 +3545,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>, EasybizCoreApiCoreRoutesPutSettingsMutationVariables> = (props) => {
-          const {namespace,data} = props ?? {};
+          const {namespace,data,params} = props ?? {};
 
-          return  easybizCoreApiCoreRoutesPutSettings(namespace,data,requestOptions)
+          return  easybizCoreApiCoreRoutesPutSettings(namespace,data,params,requestOptions)
         }
 
 
@@ -3538,10 +3560,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizCoreApiCoreRoutesPutSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesPutSettings>>>
     export type EasybizCoreApiCoreRoutesPutSettingsMutationBody = SettingsIn
     export type EasybizCoreApiCoreRoutesPutSettingsMutationError = unknown
-    export type EasybizCoreApiCoreRoutesPutSettingsMutationVariables = {namespace: string;data: SettingsIn}
+    export type EasybizCoreApiCoreRoutesPutSettingsMutationVariables = {namespace: string;data: SettingsIn;params?: EasybizCoreApiCoreRoutesPutSettingsParams}
 
     /**
- * Validate and persist overrides for a namespace; returns the merged result.
+ * Validate and persist overrides for a namespace (at ``org_unit`` scope when given, else
+ * tenant); returns the merged result.
  * @summary Put Settings
  */
 export const useEasybizCoreApiCoreRoutesPutSettings = <TError = unknown,
@@ -3553,6 +3576,375 @@ export const useEasybizCoreApiCoreRoutesPutSettings = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiCoreRoutesPutSettingsMutationOptions(options), queryClient);
+    }
+    /**
+ * The full org tree, roots first, each node nested with its children.
+ * @summary List Org Units
+ */
+export const easybizCoreApiCoreRoutesListOrgUnits = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OrgUnitOut[]>(
+      {url: `/api/core/org-units`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesListOrgUnitsQueryKey = () => {
+    return [
+    `/api/core/org-units`
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesListOrgUnitsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesListOrgUnitsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>> = ({ signal }) => easybizCoreApiCoreRoutesListOrgUnits(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesListOrgUnitsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>>
+export type EasybizCoreApiCoreRoutesListOrgUnitsQueryError = unknown
+
+
+/**
+ * The full org tree, roots first, each node nested with its children.
+ * @summary List Org Units
+ */
+export function useEasybizCoreApiCoreRoutesListOrgUnits<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The full org tree, roots first, each node nested with its children.
+ * @summary List Org Units
+ */
+export function useEasybizCoreApiCoreRoutesListOrgUnits<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The full org tree, roots first, each node nested with its children.
+ * @summary List Org Units
+ */
+export function useEasybizCoreApiCoreRoutesListOrgUnits<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The full org tree, roots first, each node nested with its children.
+ * @summary List Org Units
+ */
+export function useEasybizCoreApiCoreRoutesListOrgUnits<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListOrgUnits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesListOrgUnitsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Org Unit
+ */
+export const easybizCoreApiCoreRoutesCreateOrgUnit = (
+    orgUnitIn: OrgUnitIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OrgUnitOut>(
+      {url: `/api/core/org-units`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: orgUnitIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesCreateOrgUnitMutationKey = () => ['easybizCoreApiCoreRoutesCreateOrgUnit'] as const;
+
+export const getEasybizCoreApiCoreRoutesCreateOrgUnitMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>, TError,EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>, TError,EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesCreateOrgUnitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>, EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesCreateOrgUnit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesCreateOrgUnitMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>>
+    export type EasybizCoreApiCoreRoutesCreateOrgUnitMutationBody = OrgUnitIn
+    export type EasybizCoreApiCoreRoutesCreateOrgUnitMutationError = unknown
+    export type EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables = {data: OrgUnitIn}
+
+    /** @summary Create Org Unit */
+export const useEasybizCoreApiCoreRoutesCreateOrgUnit = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>, TError,EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateOrgUnit>>,
+        TError,
+        EasybizCoreApiCoreRoutesCreateOrgUnitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesCreateOrgUnitMutationOptions(options), queryClient);
+    }
+    /**
+ * Partial update: only the fields present in the payload are applied.
+ * @summary Update Org Unit
+ */
+export const easybizCoreApiCoreRoutesUpdateOrgUnit = (
+    unitId: string,
+    orgUnitPatch: OrgUnitPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OrgUnitOut>(
+      {url: `/api/core/org-units/${unitId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: orgUnitPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesUpdateOrgUnitMutationKey = () => ['easybizCoreApiCoreRoutesUpdateOrgUnit'] as const;
+
+export const getEasybizCoreApiCoreRoutesUpdateOrgUnitMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>, TError,EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>, TError,EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesUpdateOrgUnitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>, EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables> = (props) => {
+          const {unitId,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesUpdateOrgUnit(unitId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesUpdateOrgUnitMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>>
+    export type EasybizCoreApiCoreRoutesUpdateOrgUnitMutationBody = OrgUnitPatch
+    export type EasybizCoreApiCoreRoutesUpdateOrgUnitMutationError = unknown
+    export type EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables = {unitId: string;data: OrgUnitPatch}
+
+    /**
+ * Partial update: only the fields present in the payload are applied.
+ * @summary Update Org Unit
+ */
+export const useEasybizCoreApiCoreRoutesUpdateOrgUnit = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>, TError,EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateOrgUnit>>,
+        TError,
+        EasybizCoreApiCoreRoutesUpdateOrgUnitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesUpdateOrgUnitMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Org Unit
+ */
+export const easybizCoreApiCoreRoutesDeleteOrgUnit = (
+    unitId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/org-units/${unitId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesDeleteOrgUnitMutationKey = () => ['easybizCoreApiCoreRoutesDeleteOrgUnit'] as const;
+
+export const getEasybizCoreApiCoreRoutesDeleteOrgUnitMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>, TError,EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>, TError,EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesDeleteOrgUnitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>, EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables> = (props) => {
+          const {unitId} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesDeleteOrgUnit(unitId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesDeleteOrgUnitMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>>
+
+    export type EasybizCoreApiCoreRoutesDeleteOrgUnitMutationError = unknown
+    export type EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables = {unitId: string}
+
+    /** @summary Delete Org Unit */
+export const useEasybizCoreApiCoreRoutesDeleteOrgUnit = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>, TError,EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesDeleteOrgUnit>>,
+        TError,
+        EasybizCoreApiCoreRoutesDeleteOrgUnitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesDeleteOrgUnitMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Set Org Unit Members
+ */
+export const easybizCoreApiCoreRoutesSetOrgUnitMembers = (
+    unitId: string,
+    orgMembersIn: OrgMembersIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OrgUnitOut>(
+      {url: `/api/core/org-units/${unitId}/members`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: orgMembersIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationKey = () => ['easybizCoreApiCoreRoutesSetOrgUnitMembers'] as const;
+
+export const getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>, TError,EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>, TError,EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>, EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables> = (props) => {
+          const {unitId,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesSetOrgUnitMembers(unitId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>>
+    export type EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationBody = OrgMembersIn
+    export type EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationError = unknown
+    export type EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables = {unitId: string;data: OrgMembersIn}
+
+    /** @summary Set Org Unit Members */
+export const useEasybizCoreApiCoreRoutesSetOrgUnitMembers = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>, TError,EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesSetOrgUnitMembers>>,
+        TError,
+        EasybizCoreApiCoreRoutesSetOrgUnitMembersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationOptions(options), queryClient);
     }
     /**
  * Tools the caller (user or agent key) may use (compact; load schemas lazily via describe).
