@@ -442,11 +442,13 @@ export function DataGrid<T>({
             : undefined
         }
         className={cn(
-          'h-[var(--size-row-min)] border-b border-line',
+          'h-[var(--size-row-min)] border-b',
+          // The inset ring draws the accent outline on all four sides; the row's own grey border-b
+          // sits below it and would show as a grey bottom edge, so an active row's border must be
+          // accent — NOT layered over `border-line` (two border-color utilities conflict and the
+          // later one in the stylesheet wins), but chosen so only one color class is present.
+          active ? 'border-accent ring-1 ring-inset ring-accent' : 'border-line',
           (selected || active) && 'bg-accent-wash',
-          // The ring draws the top/side accent outline; the row's own border-b (grey) would
-          // otherwise cover the ring's bottom edge, so recolor it to accent when active.
-          active && 'border-accent ring-1 ring-inset ring-accent',
           onRowClick && 'cursor-pointer hover:bg-surface-subtle',
         )}
       >
@@ -491,9 +493,9 @@ export function DataGrid<T>({
         data-selected={selected || undefined}
         data-active={active || undefined}
         className={cn(
-          'flex items-start gap-3 rounded-md border border-line p-3',
+          'flex items-start gap-3 rounded-md border p-3',
+          active ? 'border-accent ring-1 ring-inset ring-accent' : 'border-line',
           (selected || active) && 'bg-accent-wash',
-          active && 'ring-1 ring-inset ring-accent',
         )}
       >
         {selectable && (
