@@ -55,10 +55,10 @@ describe('PermissionMatrix', () => {
     const resourceHeader = screen.getByText('Entries').closest('th')
     expect(resourceHeader).not.toBeNull()
     expect(resourceHeader).toHaveAttribute('scope', 'row')
-    // The group label row is NOT a th (it is a scope-less grouping cell, not a colgroup header)
-    const groupCell = screen.getByText('TIMESHEETS').closest('td,th')
-    expect(groupCell?.tagName).toBe('TD')
-    expect(groupCell).not.toHaveAttribute('scope')
+    // The group label heads each module's own card, in that card's header row.
+    const groupCell = screen.getByText('TIMESHEETS').closest('th')
+    expect(groupCell).not.toBeNull()
+    expect(groupCell).toHaveAttribute('scope', 'col')
   })
 
   it('fires onChange with (code, action, checked) when toggling an own cell on', async () => {
