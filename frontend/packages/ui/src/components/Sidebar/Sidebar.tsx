@@ -123,7 +123,9 @@ export function Sidebar({
                 const active = item.key === activeKey
                 const itemClassName = cn(
                   'flex items-center gap-2 rounded-md px-2 py-1.5 text-body text-ink-soft hover:bg-surface-subtle',
-                  collapsed && 'justify-center px-0',
+                  // Full width so the selected/hover fill spans the whole nav column (not just the
+                  // text), matching the design.
+                  collapsed ? 'justify-center px-0' : 'w-full',
                   active && 'bg-accent-tint font-semibold text-accent-ink',
                 )
                 const content = collapsed ? (
