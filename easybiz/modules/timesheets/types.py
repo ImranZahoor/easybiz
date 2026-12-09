@@ -165,18 +165,32 @@ class EntryOut(Schema):
     hours: str
     note: str
     status: EntryStatus
+    review_note: str = ""
+    reviewed_by: Ref | None = None
+    created_at: str
+    submitted_at: str | None = None
+    reviewed_at: str | None = None
 
     @classmethod
-    def of(cls, entry, user_labels: dict[str, str]) -> EntryOut:
+    def of(cls, entry, user_labels: dict[str, str] | None = None) -> EntryOut:
+        labels = user_labels or {}
         uid = str(entry.user_id)
+        reviewer_id = str(entry.reviewed_by) if entry.reviewed_by else None
         return cls(
             id=str(entry.id),
             user_id=uid,
             project_id=str(entry.project_id),
-            user=Ref(id=uid, label=user_labels.get(uid) or uid),
+            user=Ref(id=uid, label=labels.get(uid) or uid),
             project=ref(entry.project),
             work_date=entry.work_date.isoformat(),
             hours=str(entry.hours),
             note=entry.note,
             status=entry.status,
+            review_note=entry.review_note,
+            reviewed_by=(
+                Ref(id=reviewer_id, label=labels.get(reviewer_id) or reviewer_id) if reviewer_id else None
+            ),
+            created_at=entry.created_at.isoformat(),
+            submitted_at=entry.submitted_at.isoformat() if entry.submitted_at else None,
+            reviewed_at=entry.reviewed_at.isoformat() if entry.reviewed_at else None,
         )

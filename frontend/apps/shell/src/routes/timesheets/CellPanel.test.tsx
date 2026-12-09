@@ -27,6 +27,7 @@ function makeEntry(overrides: Partial<EntryOut> = {}): EntryOut {
     hours: '3.0',
     note: 'Existing note',
     status: 'draft',
+    created_at: '2026-11-23T09:00:00Z',
     ...overrides,
   }
 }

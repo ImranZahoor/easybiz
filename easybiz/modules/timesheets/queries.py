@@ -59,7 +59,8 @@ def entries_for(
 ) -> list[EntryOut]:
     qs = entries_queryset(viewer_id, can_view_all, status, user_id, start, end)
     entries = list(qs.select_related("project").order_by("-work_date"))
-    user_labels = label_users({e.user_id for e in entries})
+    ids = {e.user_id for e in entries} | {e.reviewed_by for e in entries if e.reviewed_by}
+    user_labels = label_users(ids)
     return [EntryOut.of(e, user_labels) for e in entries]
 
 

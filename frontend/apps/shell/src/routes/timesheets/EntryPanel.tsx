@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, DetailList, SidePanel, StatusChip, TextArea } from '@easybiz/ui'
 import type { EntryOut } from '@easybiz/api-client'
-import { formatHours, formatWorkDate } from './entries'
+import { formatHours, formatTimestamp, formatWorkDate } from './entries'
 
 export interface EntryPanelProps {
   entry: EntryOut | null
@@ -21,13 +21,9 @@ export interface EntryPanelProps {
 
 /**
  * The right SidePanel detail for the Review queue's selected entry: status +
- * hours figure, a project/note detail list, a warn box when this entry's
- * approve is blocked, and a Reject action with an optional reason.
- *
- * `EntryOut` carries no submitted-at timestamp or audit history, so the
- * design's "Submitted <time>" detail row and HISTORY list are omitted rather
- * than invented — this shows only fields the API returns (see
- * task-3-report.md for the limitation).
+ * hours figure, a project/note/submitted detail list, a warn box when this
+ * entry's approve is blocked, a Reject action with an optional reason, and a
+ * HISTORY list of the entry's transitions (draft → submitted → reviewed).
  */
 export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject = true, onReject, rejecting }: EntryPanelProps) {
   const [reason, setReason] = useState('')
@@ -35,6 +31,20 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject
   if (!entry) {
     return <SidePanel open={open} onOpenChange={onOpenChange} title="Entry" />
   }
+
+  // Newest first: a review (if any), then submission (if any), then the draft's creation.
+  const history: { key: string; label: string; at: string }[] = []
+  if (entry.reviewed_at) {
+    history.push({
+      key: 'reviewed',
+      label: `${entry.status === 'approved' ? 'Approved' : 'Rejected'} by ${entry.reviewed_by?.label ?? 'a reviewer'}`,
+      at: entry.reviewed_at,
+    })
+  }
+  if (entry.submitted_at) {
+    history.push({ key: 'submitted', label: `Submitted by ${entry.user.label}`, at: entry.submitted_at })
+  }
+  history.push({ key: 'created', label: 'Draft created', at: entry.created_at })
 
   return (
     <SidePanel
@@ -54,6 +64,9 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject
               value: <span className="font-mono text-data-number">{entry.project.label}</span>,
             },
             { key: 'note', label: 'Note', value: entry.note || 'No note' },
+            ...(entry.submitted_at
+              ? [{ key: 'submitted', label: 'Submitted', value: formatTimestamp(entry.submitted_at) }]
+              : []),
           ]}
         />
         {blockedReason && (
@@ -85,6 +98,18 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject
             </Button>
           </>
         )}
+
+        <section className="flex flex-col gap-2 border-t border-line pt-4">
+          <h3 className="text-label font-bold uppercase text-muted">History</h3>
+          <ul className="flex flex-col gap-1.5">
+            {history.map((event) => (
+              <li key={event.key} className="flex items-baseline justify-between gap-3 text-small">
+                <span className="text-ink">{event.label}</span>
+                <span className="shrink-0 font-mono text-muted">{formatTimestamp(event.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </SidePanel>
   )

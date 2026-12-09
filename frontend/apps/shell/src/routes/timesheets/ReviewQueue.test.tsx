@@ -43,6 +43,7 @@ const ownEntry: EntryOut = {
   hours: '6.0',
   note: 'My own entry',
   status: 'submitted',
+    created_at: '2026-11-24T10:00:00Z',
 }
 
 const entryA: EntryOut = {
@@ -55,6 +56,8 @@ const entryA: EntryOut = {
   hours: '7.5',
   note: 'Worked on the release',
   status: 'submitted',
+  created_at: '2026-11-24T10:00:00Z',
+  submitted_at: '2026-11-24T19:42:00Z',
 }
 
 const entryB: EntryOut = {
@@ -67,6 +70,7 @@ const entryB: EntryOut = {
   hours: '8.0',
   note: 'Fixed the pipeline',
   status: 'submitted',
+    created_at: '2026-11-24T10:00:00Z',
 }
 
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
@@ -536,5 +540,22 @@ describe('ReviewQueue', () => {
     await userEvent.click(screen.getByText('Worked on the release'))
     const panel = await screen.findByRole('dialog')
     expect(within(panel).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+  })
+
+  it('shows the entry HISTORY (submitted + draft-created) in the detail panel', async () => {
+    mockAuth()
+    mockEntries([entryA])
+    mockApprove()
+    mockReject()
+
+    renderQueue()
+
+    await userEvent.click(screen.getByText('Worked on the release'))
+    const panel = await screen.findByRole('dialog')
+    expect(within(panel).getByRole('heading', { name: 'History' })).toBeInTheDocument()
+    expect(within(panel).getByText('Submitted by Bilal Ahmed')).toBeInTheDocument()
+    expect(within(panel).getByText('Draft created')).toBeInTheDocument()
+    // The submitted time also appears as a detail row (24 Nov 19:42).
+    expect(within(panel).getAllByText('24 Nov 19:42').length).toBeGreaterThan(0)
   })
 })

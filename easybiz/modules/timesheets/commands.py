@@ -2,6 +2,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
+from django.utils import timezone
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.audit import service as audit
@@ -22,6 +23,12 @@ from easybiz.modules.timesheets.types import (
     SubmitEntryParams,
     UpdateEntryParams,
 )
+
+
+def _entry_out(entry) -> EntryOut:
+    """Serialize an entry with labels for both its author and (if reviewed) its reviewer."""
+    ids = [uid for uid in (entry.user_id, entry.reviewed_by) if uid]
+    return EntryOut.of(entry, label_users(ids))
 
 
 class TimesheetError(DomainError):
@@ -60,7 +67,7 @@ def create_entry(params: CreateEntryParams) -> EntryOut:
         hours=params.hours,
         note=params.note,
     )
-    return EntryOut.of(entry, label_users([entry.user_id]))
+    return _entry_out(entry)
 
 
 def update_entry(params: UpdateEntryParams) -> EntryOut:
@@ -77,7 +84,7 @@ def update_entry(params: UpdateEntryParams) -> EntryOut:
         entry.note = params.note
         fields.append("note")
     entry.save(update_fields=fields)
-    return EntryOut.of(entry, label_users([entry.user_id]))
+    return _entry_out(entry)
 
 
 def delete_entry(params: DeleteEntryParams) -> None:
@@ -98,8 +105,9 @@ def submit_entry(params: SubmitEntryParams) -> EntryOut:
     if entry.status not in (EntryStatus.DRAFT, EntryStatus.REJECTED):
         raise TimesheetError(f"cannot submit a {entry.status} entry", 409)
     entry.status = EntryStatus.SUBMITTED
-    entry.save(update_fields=["status"])
-    return EntryOut.of(entry, label_users([entry.user_id]))
+    entry.submitted_at = timezone.now()
+    entry.save(update_fields=["status", "submitted_at"])
+    return _entry_out(entry)
 
 
 def approve_entry(params: ReviewEntryParams) -> EntryOut:
@@ -139,7 +147,8 @@ def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> Entr
         entry.status = new_status
         entry.reviewed_by = params.reviewer_id
         entry.review_note = params.review_note
-        entry.save(update_fields=["status", "reviewed_by", "review_note"])
+        entry.reviewed_at = timezone.now()
+        entry.save(update_fields=["status", "reviewed_by", "review_note", "reviewed_at"])
         audit.record(
             params.reviewer_id,
             f"timesheets.entry.{new_status}",
@@ -157,4 +166,4 @@ def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> Entr
             },
             producer="timesheets",
         )
-    return EntryOut.of(entry, label_users([entry.user_id]))
+    return _entry_out(entry)

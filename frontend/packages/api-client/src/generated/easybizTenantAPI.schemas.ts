@@ -365,6 +365,11 @@ export interface EntryOut {
   hours: string;
   note: string;
   status: EntryStatus;
+  review_note?: string;
+  reviewed_by?: Ref | null;
+  created_at: string;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
 }
 
 /**

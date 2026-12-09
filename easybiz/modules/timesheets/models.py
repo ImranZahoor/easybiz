@@ -35,6 +35,8 @@ class Entry(models.Model):
     reviewed_by = models.UUIDField(null=True, blank=True)
     review_note = models.CharField(max_length=300, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
