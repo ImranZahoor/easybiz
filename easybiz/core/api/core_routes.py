@@ -492,16 +492,22 @@ def list_settings_namespaces(request):
 
 
 @router.get("/settings/{namespace}", auth=perm("core.settings.read"), response=SettingsOut)
-def get_settings(request, namespace: str):
-    """A namespace's schema plus its effective values (defaults merged with overrides)."""
-    return _settings_view(namespace, settings.get_settings(namespace))
+def get_settings(request, namespace: str, org_unit: UUID | None = None):
+    """A namespace's schema plus its effective values (defaults merged with overrides), for
+    ``org_unit`` when given (its override chain) or the tenant otherwise."""
+    if org_unit is not None:
+        org.get_unit(org_unit)  # 404 if not a real tenant unit
+    return _settings_view(namespace, settings.get_settings(namespace, org_unit))
 
 
 @router.put("/settings/{namespace}", auth=perm("core.settings.manage"), response=SettingsOut)
-def put_settings(request, namespace: str, data: SettingsIn):
-    """Validate and persist overrides for a namespace; returns the merged result."""
-    settings.put_settings(namespace, data.values, request.auth.id)
-    return _settings_view(namespace, settings.get_settings(namespace))
+def put_settings(request, namespace: str, data: SettingsIn, org_unit: UUID | None = None):
+    """Validate and persist overrides for a namespace (at ``org_unit`` scope when given, else
+    tenant); returns the merged result."""
+    if org_unit is not None:
+        org.get_unit(org_unit)  # 404 if not a real tenant unit
+    settings.put_settings(namespace, data.values, request.auth.id, org_unit)
+    return _settings_view(namespace, settings.get_settings(namespace, org_unit))
 
 
 def _members_by_unit() -> dict:

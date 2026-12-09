@@ -9,6 +9,7 @@ from easybiz.core.audit import service as audit
 from easybiz.core.errors import DomainError
 from easybiz.core.kernel import state
 from easybiz.core.kernel.registry import registry
+from easybiz.core.org import service as org
 from easybiz.core.settings.models import Setting
 
 _LOCALES = ["en", "en-GB", "fr", "de", "es", "it", "pt", "pt-BR", "nl", "ar", "zh", "ja", "hi", "ur"]
@@ -97,31 +98,59 @@ def _not_found(namespace: str) -> DomainError:
     return DomainError(f"unknown settings namespace: {namespace}", 404)
 
 
-def get_settings(namespace: str) -> dict:
-    """The namespace's schema plus its values (stored overrides merged over defaults)."""
+def _org_chain(org_unit_id) -> list:
+    """The unit itself, then its ancestors, nearest first; raises 404 if not a real unit."""
+    unit = org.get_unit(org_unit_id)
+    return [unit] + org.ancestors(org_unit_id)
+
+
+def get_settings(namespace: str, org_unit_id: UUID | None = None) -> dict:
+    """The namespace's schema plus its effective values for ``org_unit_id`` (or the tenant when
+    None): spec defaults, overlaid by the tenant override, overlaid by the org-unit's override
+    chain (root first, so the unit's own override wins last). Also returns a per-key ``source``
+    (``'default'|'tenant'|'org'``)."""
     spec = namespace_spec(namespace)
     if spec is None:
         raise _not_found(namespace)
-    stored = dict(
+    tenant_stored = dict(
         Setting.objects.filter(namespace=namespace, scope="tenant", org_unit_id=None).values_list(
             "key", "value"
         )
     )
-    return {"schema": spec["schema"], "values": {**spec["defaults"], **stored}}
+    values = {**spec["defaults"], **tenant_stored}
+    source = {key: ("tenant" if key in tenant_stored else "default") for key in values}
+    if org_unit_id is not None:
+        chain_ids = [u.id for u in _org_chain(org_unit_id)]
+        by_unit: dict = {}
+        for row in Setting.objects.filter(
+            namespace=namespace, scope="org", org_unit_id__in=chain_ids
+        ):
+            by_unit.setdefault(row.org_unit_id, {})[row.key] = row.value
+        for uid in reversed(chain_ids):  # root first, the unit itself last, so it wins
+            for key, value in by_unit.get(uid, {}).items():
+                values[key] = value
+                source[key] = "org"
+    return {"schema": spec["schema"], "values": values, "source": source}
 
 
-def put_settings(namespace: str, values: dict, actor_id: UUID | None) -> dict:
-    """Validate and upsert ``values`` for a namespace, audit once, and return the merged values."""
+def put_settings(
+    namespace: str, values: dict, actor_id: UUID | None, org_unit_id: UUID | None = None
+) -> dict:
+    """Validate and upsert ``values`` at the tenant scope, or at ``org_unit_id`` when given;
+    audits once and returns the merged effective values."""
     spec = namespace_spec(namespace)
     if spec is None:
         raise _not_found(namespace)
+    if org_unit_id is not None:
+        org.get_unit(org_unit_id)  # 404 if not a real tenant unit
     validated = validate_values(spec, values)
+    scope = "org" if org_unit_id is not None else "tenant"
     for key, value in validated.items():
         Setting.objects.update_or_create(
             namespace=namespace,
             key=key,
-            scope="tenant",
-            org_unit_id=None,
+            scope=scope,
+            org_unit_id=org_unit_id,
             defaults={"value": value, "updated_by": actor_id},
         )
     audit.record(
@@ -129,13 +158,28 @@ def put_settings(namespace: str, values: dict, actor_id: UUID | None) -> dict:
         "settings.updated",
         entity="setting",
         entity_id=namespace,
-        after={"keys": list(validated.keys()), "values": validated},
+        after={
+            "keys": list(validated.keys()),
+            "values": validated,
+            "org_unit_id": str(org_unit_id) if org_unit_id else None,
+        },
     )
-    return get_settings(namespace)["values"]
+    return get_settings(namespace, org_unit_id)["values"]
 
 
-def get_value(namespace: str, key: str):
-    """The stored value for ``key``, else its spec default, else None; never raises."""
+def get_value(namespace: str, key: str, org_unit_id: UUID | None = None):
+    """The effective value for ``key``: nearest org-unit override in the chain, else the tenant
+    override, else the spec default, else None; never raises (beyond a bad ``org_unit_id``)."""
+    if org_unit_id is not None:
+        chain_ids = [u.id for u in _org_chain(org_unit_id)]
+        by_unit = dict(
+            Setting.objects.filter(
+                namespace=namespace, key=key, scope="org", org_unit_id__in=chain_ids
+            ).values_list("org_unit_id", "value")
+        )
+        for uid in chain_ids:
+            if uid in by_unit:
+                return by_unit[uid]
     row = Setting.objects.filter(
         namespace=namespace, key=key, scope="tenant", org_unit_id=None
     ).first()
