@@ -14,6 +14,15 @@ def _user(tenant, email):
         return users.create_user(email, tenant, password="change-me-now")
 
 
+def test_blank_unit_name_rejected(db_tenant):
+    with tenant_context(db_tenant):
+        with pytest.raises(OrgError):
+            org.create_unit("   ")
+        unit = org.create_unit("Acme")
+        with pytest.raises(OrgError):
+            org.rename_unit(unit.id, "")
+
+
 def test_tree_ancestors_and_cycles(db_tenant):
     with tenant_context(db_tenant):
         root = org.create_unit("Acme")

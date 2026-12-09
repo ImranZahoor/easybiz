@@ -88,7 +88,15 @@ def tree() -> list[dict]:
     return roots
 
 
+def _clean_name(name: str) -> str:
+    cleaned = (name or "").strip()
+    if not cleaned:
+        raise OrgError("name is required")
+    return cleaned
+
+
 def create_unit(name: str, parent_id=None, actor_id: UUID | None = None) -> OrgUnit:
+    name = _clean_name(name)
     parent = get_unit(parent_id) if parent_id else None
     unit = OrgUnit.objects.create(name=name, parent=parent)
     audit.record(
@@ -102,6 +110,7 @@ def create_unit(name: str, parent_id=None, actor_id: UUID | None = None) -> OrgU
 
 
 def rename_unit(unit_id, name: str, actor_id: UUID | None = None) -> OrgUnit:
+    name = _clean_name(name)
     unit = get_unit(unit_id)
     before = unit.name
     unit.name = name
