@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from ninja import Schema
 
 
@@ -248,6 +250,31 @@ class SettingsOut(Schema):
 
 class SettingsIn(Schema):
     values: dict
+
+
+class OrgUnitIn(Schema):
+    name: str
+    parent_id: UUID | None = None
+
+
+class OrgUnitPatch(Schema):
+    name: str | None = None
+    parent_id: UUID | None = None
+    manager_id: UUID | None = None
+
+
+class OrgMembersIn(Schema):
+    user_ids: list[UUID]
+
+
+class OrgUnitOut(Schema):
+    id: str
+    name: str
+    parent_id: str | None
+    manager: Ref | None
+    member_count: int
+    members: list[Ref]
+    children: list["OrgUnitOut"] = []
 
 
 class ToolSummaryOut(Schema):
