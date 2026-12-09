@@ -153,7 +153,7 @@ export function AppLayout() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative">
           <TopBar
-            user={{ name: me?.email ?? '' }}
+            user={{ name: me?.name || me?.email || '' }}
             onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}
@@ -167,7 +167,7 @@ export function AppLayout() {
             <div
               ref={menuRef}
               role="menu"
-              className="absolute right-4 top-[var(--size-control-lg)] z-20 mt-1 w-56 rounded-md border border-line bg-surface p-3 shadow-lg"
+              className="absolute right-4 top-full z-20 mt-1 w-56 rounded-md border border-line bg-surface p-3 shadow-lg"
             >
               <p className="truncate text-small text-muted">Signed in as</p>
               <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
