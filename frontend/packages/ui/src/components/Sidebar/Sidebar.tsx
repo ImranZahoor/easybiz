@@ -65,7 +65,7 @@ export function Sidebar({
   onToggleCollapse,
   className,
 }: SidebarProps) {
-  const showHeader = Boolean(brand || tenant)
+  const showHeader = Boolean(brand || tenant || onToggleCollapse)
 
   return (
     <nav
@@ -78,9 +78,28 @@ export function Sidebar({
     >
       {showHeader && (
         <div className={cn('mb-4 flex w-full flex-col gap-3', collapsed ? 'items-center px-0' : 'px-2')}>
-          {!collapsed && brand && <p className="text-body-strong font-bold text-ink">{brand}</p>}
+          {(brand || onToggleCollapse) && (
+            <div className={cn('flex w-full items-center', collapsed ? 'justify-center' : 'justify-between')}>
+              {!collapsed && brand && <p className="text-body-strong font-bold text-ink">{brand}</p>}
+              {onToggleCollapse && (
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  aria-label={collapsed ? 'Expand' : 'Collapse'}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line text-muted hover:bg-surface-subtle hover:text-ink"
+                >
+                  <PanelIcon />
+                </button>
+              )}
+            </div>
+          )}
           {tenant ? (
-            <div className={cn('flex items-center gap-2', collapsed && 'justify-center')}>
+            <div
+              className={cn(
+                'flex items-center gap-2 rounded-md border border-line',
+                collapsed ? 'justify-center p-1' : 'p-2',
+              )}
+            >
               <Avatar name={tenant.name} size="sm" />
               {!collapsed && (
                 <div className="flex min-w-0 flex-col">
@@ -151,20 +170,6 @@ export function Sidebar({
           </div>
         ))}
       </div>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          aria-label={collapsed ? 'Expand' : 'Collapse'}
-          className={cn(
-            'mt-2 flex items-center gap-2 rounded-md py-1.5 text-small text-muted hover:bg-surface-subtle hover:text-ink',
-            collapsed ? 'justify-center px-0' : 'w-full px-2',
-          )}
-        >
-          <PanelIcon />
-          {!collapsed && <span>Collapse</span>}
-        </button>
-      )}
     </nav>
   )
 }

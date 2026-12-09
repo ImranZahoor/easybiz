@@ -16,14 +16,17 @@ const sizeClasses: Record<AvatarSize, string> = {
 }
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) return (words[0]![0]! + words[1]![0]!).toUpperCase()
+  const single = words[0] ?? ''
+  // An email (no spaces) still yields two initials: from its dotted local part
+  // ("sana.malik@acme.com" -> "SM"), or its first two letters ("owner@…" -> "OW").
+  if (single.includes('@')) {
+    const parts = single.split('@')[0]!.split(/[._-]+/).filter(Boolean)
+    const derived = parts.length >= 2 ? parts[0]![0]! + parts[1]![0]! : (parts[0] ?? '').slice(0, 2)
+    return derived.toUpperCase()
+  }
+  return single.slice(0, 1).toUpperCase()
 }
 
 /** Round avatar showing a person's initials (no image support — initials-only per the brief). */

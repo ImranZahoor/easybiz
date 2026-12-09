@@ -48,7 +48,7 @@ export function TopBar({
   return (
     <div
       className={cn(
-        'flex h-[var(--size-control-lg)] items-center justify-between gap-3 border-b border-line bg-surface px-4',
+        'flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-2.5',
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onShortcutsOpen}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-small text-muted hover:bg-surface-subtle hover:text-ink"
+          className="flex h-[var(--size-control-md)] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-small text-ink-soft hover:bg-surface-subtle"
         >
           <span>Shortcuts</span>
           <Kbd>?</Kbd>
@@ -83,7 +83,7 @@ export function TopBar({
           type="button"
           onClick={onNotificationsOpen}
           aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} unread` : 'Notifications'}
-          className="relative flex h-[var(--size-control-sm)] w-[var(--size-control-sm)] items-center justify-center rounded-full text-ink-soft hover:bg-surface-subtle"
+          className="relative flex h-[var(--size-control-md)] w-[var(--size-control-md)] items-center justify-center rounded-md border border-line bg-surface text-ink-soft hover:bg-surface-subtle"
         >
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
             <path
