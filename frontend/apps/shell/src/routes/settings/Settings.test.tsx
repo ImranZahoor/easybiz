@@ -134,11 +134,11 @@ describe('Settings', () => {
 
     renderSettings()
 
-    expect(screen.getByText('General')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByLabelText('Locale')).toHaveValue('en')
     expect(screen.getByLabelText('Timezone')).toHaveValue('UTC')
 
-    expect(screen.getByText('Timesheets')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Timesheets' })).toBeInTheDocument()
     const maxHours = screen.getByLabelText('Max hours per entry')
     expect(maxHours).toHaveValue(24)
     expect(maxHours).toHaveAttribute('min', '1')
@@ -157,8 +157,7 @@ describe('Settings', () => {
     await userEvent.clear(locale)
     await userEvent.type(locale, 'fr')
 
-    const saveButtons = screen.getAllByRole('button', { name: 'Save' })
-    await userEvent.click(saveButtons[0]!)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
       expect(updateMutate).toHaveBeenCalledWith({
@@ -188,8 +187,7 @@ describe('Settings', () => {
     const locale = screen.getByLabelText('Locale')
     await userEvent.clear(locale)
     await userEvent.type(locale, 'fr')
-    const saveButtons = screen.getAllByRole('button', { name: 'Save' })
-    await userEvent.click(saveButtons[0]!)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('must be a string')).toBeInTheDocument()
     expect(invalidate).not.toHaveBeenCalled()
@@ -217,7 +215,7 @@ describe('Settings', () => {
 
     renderSettings()
 
-    expect(screen.getByText('General')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
   })
 
@@ -233,7 +231,7 @@ describe('Settings', () => {
 
     renderSettings()
 
-    expect(screen.getByText('General')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
   })
 
@@ -249,7 +247,7 @@ describe('Settings', () => {
 
     renderSettings()
 
-    expect(screen.getByText('Timesheets')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Timesheets' })).toBeInTheDocument()
     expect(screen.getByText("Couldn't load Timesheets settings")).toBeInTheDocument()
   })
 })
