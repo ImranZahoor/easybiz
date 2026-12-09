@@ -19,8 +19,12 @@ export interface SidePanelProps {
   /** A chip/badge shown at the panel's top-right (e.g. a `StatusChip`). */
   status?: ReactNode
   children?: ReactNode
-  /** Rendered below the body, typically a `DialogFooter`. */
+  /** Primary actions — rendered below the body and flowing right after the fields (e.g. a
+   *  `DialogFooter` with Save/Discard). */
   footer?: ReactNode
+  /** Secondary actions pinned to the panel bottom (e.g. destructive / add-related buttons), while
+   *  `footer` stays with the fields — the "primary near the fields, secondary at the bottom" layout. */
+  bottomActions?: ReactNode
   /** Fired on Ctrl/Cmd+Enter anywhere in the panel — wire to the footer's primary action. */
   onConfirm?: () => void
   className?: string
@@ -31,8 +35,9 @@ export interface SidePanelProps {
  * page content (a `line` left edge, no scrim) so opening it pushes the content left rather than
  * overlaying it; below `md` it's a full-screen sheet. A non-modal Radix Dialog — Esc and the close
  * button dismiss it, but it never traps focus or blocks the page behind it, so you can keep working
- * in the list. Header carries an optional eyebrow + title + top-right status; the footer flows right
- * after the body (not pinned) so form actions sit near the fields. Ctrl/Cmd+Enter fires `onConfirm`.
+ * in the list. Header carries an optional eyebrow + title + top-right status; the footer (primary
+ * actions) flows right after the body so they sit near the fields, while `bottomActions` (secondary)
+ * pin to the panel bottom. Ctrl/Cmd+Enter fires `onConfirm`.
  */
 export function SidePanel({
   open,
@@ -43,6 +48,7 @@ export function SidePanel({
   status,
   children,
   footer,
+  bottomActions,
   onConfirm,
   className,
 }: SidePanelProps) {
@@ -87,11 +93,14 @@ export function SidePanel({
               </RadixDialog.Close>
             </div>
           </div>
-          {/* Body + actions scroll together, so the footer sits right after the fields (not pinned
-              to the panel bottom) — matching the design's in-flow actions. */}
-          <div className="flex-1 overflow-y-auto">
-            {children}
-            {footer && <div className="mt-4">{footer}</div>}
+          {/* The body + its (primary) footer flow together so the footer sits right after the
+              fields; bottomActions (secondary) pin to the panel bottom via mt-auto. */}
+          <div className="flex flex-1 flex-col overflow-y-auto">
+            <div>
+              {children}
+              {footer && <div className="mt-4">{footer}</div>}
+            </div>
+            {bottomActions && <div className="mt-auto pt-4">{bottomActions}</div>}
           </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>

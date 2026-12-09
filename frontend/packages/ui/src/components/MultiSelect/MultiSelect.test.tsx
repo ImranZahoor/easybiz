@@ -15,10 +15,11 @@ const options = [
 ]
 
 describe('MultiSelect', () => {
-  it('shows "n of m selected" and toggles an option', async () => {
+  it('shows the selected values as chips and toggles an option', async () => {
     const onChange = vi.fn()
     render(<MultiSelect aria-label="Permissions" options={options} value={['read']} onChange={onChange} />)
-    expect(screen.getByRole('button', { name: /permissions/i })).toHaveTextContent('1 of 3 selected')
+    // The trigger shows the selected option's label as a chip (not a "1 of 3 selected" summary).
+    expect(screen.getByRole('button', { name: /permissions/i })).toHaveTextContent('Read')
 
     await userEvent.click(screen.getByRole('button', { name: /permissions/i }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Write' }))
