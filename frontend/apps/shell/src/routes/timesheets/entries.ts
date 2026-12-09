@@ -49,6 +49,16 @@ export function formatWorkDate(workDate: string): string {
   return `${WEEKDAYS[date.getUTCDay()]} ${day} ${MONTHS[month - 1]}`
 }
 
+/** An ISO timestamp -> `"24 Nov 19:42"` (day + short month + 24h time, UTC). For history lines. */
+export function formatTimestamp(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  const hours = String(date.getUTCHours()).padStart(2, '0')
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0')
+  return `${day} ${MONTHS[date.getUTCMonth()]} ${hours}:${minutes}`
+}
+
 /** Hours always render to one decimal place, e.g. `"7.5"`. Falls back to the raw string if unparseable. */
 export function formatHours(hours: string): string {
   const parsed = Number.parseFloat(hours)

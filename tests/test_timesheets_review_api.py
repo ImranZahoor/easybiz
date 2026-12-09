@@ -32,6 +32,34 @@ def test_approve_sets_approved_and_publishes_event(synced, provision):
         assert set(ev.payload) == {"entry_id", "user_id", "project_id", "work_date", "hours"}
 
 
+def test_entry_history_fields_track_transitions(synced, provision):
+    tenant, owner = _setup(provision, "tsrh")
+    pid = _project(owner, "tsrh")
+    _, author = _add_user(tenant, "a@tsrh.test", ["timesheet_user"])
+    _, appr = _add_user(tenant, "app@tsrh.test", ["timesheet_approver"])
+
+    # Draft has created_at but no submitted/reviewed timestamps yet.
+    draft = _post(
+        "/api/timesheets/entries",
+        author,
+        {"project_id": pid, "work_date": "2026-11-03", "hours": "8.0"},
+        slug="tsrh",
+    ).json()
+    assert draft["created_at"] and draft["submitted_at"] is None and draft["reviewed_at"] is None
+    assert draft["reviewed_by"] is None
+
+    submitted = _post(f"/api/timesheets/entries/{draft['id']}/submit", author, {}, slug="tsrh").json()
+    assert submitted["submitted_at"] is not None and submitted["reviewed_at"] is None
+
+    rejected = _post(
+        f"/api/timesheets/entries/{draft['id']}/reject", appr, {"reason": "Wrong project"}, slug="tsrh"
+    ).json()
+    assert rejected["reviewed_at"] is not None
+    assert rejected["review_note"] == "Wrong project"
+    assert rejected["reviewed_by"]["id"]  # the reviewer's uuid
+    assert rejected["reviewed_by"]["label"] == "app@tsrh.test"
+
+
 def test_cannot_approve_non_submitted(synced, provision):
     tenant, owner = _setup(provision, "tsr2")
     pid = _project(owner, "tsr2")
