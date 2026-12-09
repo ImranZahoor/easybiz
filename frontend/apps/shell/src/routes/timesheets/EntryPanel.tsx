@@ -40,8 +40,8 @@ export function EntryPanel({ entry, open, onOpenChange, blockedReason, canReject
     <SidePanel
       open={open}
       onOpenChange={onOpenChange}
-      title={`Entry · ${formatWorkDate(entry.work_date)}`}
-      description={entry.user.label}
+      eyebrow={`Entry · ${formatWorkDate(entry.work_date)}`}
+      title={entry.user.label}
       status={<StatusChip status={entry.status} />}
     >
       <div className="flex flex-col gap-4">

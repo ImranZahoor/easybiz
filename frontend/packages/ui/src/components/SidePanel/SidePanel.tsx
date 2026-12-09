@@ -6,8 +6,10 @@ export interface SidePanelProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
+  /** Small muted line shown ABOVE the title, e.g. "Entry · 24 Nov 2026". */
+  eyebrow?: string
   description?: string
-  /** A chip/badge shown under the title (e.g. a `StatusChip`) — rendered content-width, never stretched. */
+  /** A chip/badge shown at the panel's top-right (e.g. a `StatusChip`). */
   status?: ReactNode
   children?: ReactNode
   /** Rendered below the body, typically a `DialogFooter`. */
@@ -20,13 +22,14 @@ export interface SidePanelProps {
 /**
  * Full-screen below `md`, a right slide-over at the `--size-panel` (340px) width at `md`+ — a
  * Radix Dialog variant. Same focus trap / Esc / scrim / `shadow-overlay` guarantees as `Dialog`.
- * On mobile the footer sits at the bottom of the screen as a bottom action bar.
- * Ctrl/Cmd+Enter fires `onConfirm`.
+ * Header carries an optional eyebrow + title + top-right status; the footer flows right after the
+ * body (not pinned), so form actions sit near the fields. Ctrl/Cmd+Enter fires `onConfirm`.
  */
 export function SidePanel({
   open,
   onOpenChange,
   title,
+  eyebrow,
   description,
   status,
   children,
@@ -53,26 +56,31 @@ export function SidePanel({
           )}
         >
           <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-1">
+              {eyebrow && <p className="text-small text-muted">{eyebrow}</p>}
               <RadixDialog.Title className="text-panel-title font-bold text-ink">{title}</RadixDialog.Title>
               {description && (
                 <RadixDialog.Description className="text-small text-muted">{description}</RadixDialog.Description>
               )}
             </div>
-            <RadixDialog.Close
-              aria-label="Close"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface-subtle hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-line"
-            >
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
-                <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </RadixDialog.Close>
+            <div className="flex shrink-0 items-center gap-2">
+              {status}
+              <RadixDialog.Close
+                aria-label="Close"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface-subtle hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-line"
+              >
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+                  <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </RadixDialog.Close>
+            </div>
           </div>
-          {/* A block wrapper keeps an inline-flex chip at its natural width instead of letting
-              the flex column stretch it full-width. */}
-          {status && <div className="shrink-0">{status}</div>}
-          <div className="flex-1 overflow-y-auto">{children}</div>
-          {footer && <div className="max-md:border-t max-md:border-line max-md:pt-4">{footer}</div>}
+          {/* Body + actions scroll together, so the footer sits right after the fields (not pinned
+              to the panel bottom) — matching the design's in-flow actions. */}
+          <div className="flex-1 overflow-y-auto">
+            {children}
+            {footer && <div className="mt-4">{footer}</div>}
+          </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

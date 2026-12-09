@@ -202,6 +202,7 @@ export function ReviewQueue() {
                 Reject
               </Button>
               <Button
+                variant="accent-outline"
                 size="sm"
                 loading={approving}
                 disabled={Boolean(reason)}
