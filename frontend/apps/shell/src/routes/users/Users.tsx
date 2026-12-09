@@ -316,6 +316,25 @@ export function Users() {
             primaryDisabled={canManagePolicy && attributesQuery.isLoading}
           />
         }
+        bottomActions={
+          !panelUser ? undefined : confirmRemove ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-small text-muted">Remove this user? Can't be undone.</p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setConfirmRemove(false)}>
+                  Cancel
+                </Button>
+                <Button variant="danger" size="sm" loading={deleteUser.isPending} onClick={() => void handleRemove()}>
+                  Confirm remove
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
+              Remove user…
+            </Button>
+          )
+        }
       >
         {panelUser && (
           <div className="flex flex-col gap-6">
@@ -348,33 +367,6 @@ export function Users() {
                 </Field>
               </section>
             )}
-
-            <section className="flex flex-col gap-2">
-              {confirmRemove ? (
-                <Alert variant="warn" title="Remove this user?">
-                  <div className="flex flex-col gap-3">
-                    <p>This can't be undone.</p>
-                    <div className="flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => setConfirmRemove(false)}>
-                        Cancel
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        loading={deleteUser.isPending}
-                        onClick={() => void handleRemove()}
-                      >
-                        Confirm remove
-                      </Button>
-                    </div>
-                  </div>
-                </Alert>
-              ) : (
-                <Button variant="danger-link" size="sm" className="self-start" onClick={() => setConfirmRemove(true)}>
-                  Remove user…
-                </Button>
-              )}
-            </section>
           </div>
         )}
       </SidePanel>

@@ -354,6 +354,32 @@ export function Policies() {
             }
           />
         }
+        bottomActions={
+          panelMode === 'edit' ? (
+            confirmDelete ? (
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-small text-muted">Delete this policy? Can't be undone.</p>
+                <div className="flex items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setConfirmDelete(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    loading={deletePolicy.isPending}
+                    onClick={() => void handleDelete()}
+                  >
+                    Confirm delete
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="danger-outline" onClick={() => setConfirmDelete(true)}>
+                Delete…
+              </Button>
+            )
+          ) : undefined
+        }
       >
         <div className="flex flex-col gap-4">
           <Field label="Permission">
@@ -399,35 +425,6 @@ export function Policies() {
             </p>
             <ConditionBuilder value={conditionInput} onChange={setConditionInput} />
           </section>
-
-          {panelMode === 'edit' && (
-            <section className="flex flex-col gap-2">
-              {confirmDelete ? (
-                <Alert variant="warn" title="Delete this policy?">
-                  <div className="flex flex-col gap-3">
-                    <p>This can't be undone.</p>
-                    <div className="flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => setConfirmDelete(false)}>
-                        Cancel
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        loading={deletePolicy.isPending}
-                        onClick={() => void handleDelete()}
-                      >
-                        Confirm delete
-                      </Button>
-                    </div>
-                  </div>
-                </Alert>
-              ) : (
-                <Button variant="danger-link" size="sm" className="self-start" onClick={() => setConfirmDelete(true)}>
-                  Delete…
-                </Button>
-              )}
-            </section>
-          )}
         </div>
       </SidePanel>
 
