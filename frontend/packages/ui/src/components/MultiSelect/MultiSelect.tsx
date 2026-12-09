@@ -65,21 +65,33 @@ export function MultiSelect({
     }
   }
 
-  const summary = value.length === 0 ? placeholder : `${value.length} of ${options.length} selected`
-
   return (
     <RadixPopover.Root>
       <RadixPopover.Trigger
         id={resolvedId}
         aria-label={aria['aria-label']}
         className={cn(
-          'flex h-[var(--size-control-md)] w-full items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 text-body focus:outline-none focus:ring-2 focus:ring-accent-line',
-          value.length === 0 ? 'text-muted' : 'text-ink',
+          'flex min-h-[var(--size-control-md)] w-full items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-1 text-body text-ink focus:outline-none focus:ring-2 focus:ring-accent-line',
           className,
         )}
       >
-        <span>{summary}</span>
-        <svg viewBox="0 0 16 16" width="10" height="10" fill="none" aria-hidden="true">
+        {/* Selected values render as chips; remove them via the dropdown (uncheck) or Clear —
+            chips can't carry their own remove button inside this trigger <button>. */}
+        {value.length === 0 ? (
+          <span className="text-muted">{placeholder}</span>
+        ) : (
+          <span className="flex flex-wrap items-center gap-1.5 py-0.5">
+            {value.map((selected) => (
+              <span
+                key={selected}
+                className="inline-flex items-center rounded-full bg-accent-tint px-2 py-0.5 text-small text-accent-ink"
+              >
+                {options.find((option) => option.value === selected)?.label ?? selected}
+              </span>
+            ))}
+          </span>
+        )}
+        <svg viewBox="0 0 16 16" width="10" height="10" fill="none" aria-hidden="true" className="shrink-0">
           <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </RadixPopover.Trigger>
