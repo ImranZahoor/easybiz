@@ -286,9 +286,9 @@ describe('Modules', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(removeDataMutateAsync).not.toHaveBeenCalled()
 
-    // The opener is aria-hidden while the modal dialog is open, so this unambiguously
-    // targets the dialog's own confirm button.
-    await userEvent.click(screen.getByRole('button', { name: /^Remove data/ }))
+    // The docked panel is non-modal, so the opener stays in the tree — scope to the
+    // dialog to target its own confirm button.
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Remove data/ }))
 
     await waitFor(() =>
       expect(removeDataMutateAsync).toHaveBeenCalledWith({

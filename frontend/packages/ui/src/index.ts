@@ -42,7 +42,7 @@ export {
 export { Pagination, type PaginationProps } from './components/Pagination/Pagination'
 
 export { Dialog, DialogFooter, type DialogProps, type DialogFooterProps } from './components/Dialog/Dialog'
-export { SidePanel, type SidePanelProps } from './components/SidePanel/SidePanel'
+export { SidePanel, SidePanelSlotContext, type SidePanelProps } from './components/SidePanel/SidePanel'
 export {
   Tooltip,
   type TooltipProps,

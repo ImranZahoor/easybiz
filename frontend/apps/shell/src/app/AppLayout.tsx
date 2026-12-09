@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Button, EmptyState, NavDrawer, NotificationPanel, Sidebar, SidePanel, TopBar } from '@easybiz/ui'
+import { Button, EmptyState, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { menuShortcuts, menuToNav } from './menuToNav'
@@ -48,6 +48,7 @@ export function AppLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [panelSlot, setPanelSlot] = useState<HTMLElement | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -138,6 +139,7 @@ export function AppLayout() {
   }
 
   return (
+    <SidePanelSlotContext.Provider value={panelSlot}>
     <div className="flex h-screen overflow-hidden bg-canvas">
       {breakpoint !== 'mobile' && (
         <Sidebar
@@ -185,8 +187,13 @@ export function AppLayout() {
             </div>
           )}
         </div>
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          <Outlet />
+        {/* Content + the docked side-panel column as flex siblings: an open SidePanel renders into
+            `panelSlot`, so the panel pushes the content left instead of overlaying it. */}
+        <main className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="min-w-0 flex-1 overflow-y-auto">
+            <Outlet />
+          </div>
+          <div ref={setPanelSlot} className="shrink-0" />
         </main>
       </div>
       <NavDrawer
@@ -255,5 +262,6 @@ export function AppLayout() {
         onLogout={logoutNow}
       />
     </div>
+    </SidePanelSlotContext.Provider>
   )
 }
