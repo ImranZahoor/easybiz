@@ -107,7 +107,7 @@ export function Settings() {
       <div className="flex flex-col gap-6 pb-20 lg:flex-row lg:gap-8">
         {!namespacesQuery.isLoading && navNamespaces.length > 0 && (
           <nav
-            className="flex h-fit shrink-0 flex-col gap-4 rounded-lg border border-line bg-surface p-3 lg:w-52"
+            className="flex shrink-0 flex-col gap-4 border-b border-line pb-4 lg:w-48 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6"
             aria-label="Settings sections"
           >
             {companyNamespaces.length > 0 && (
