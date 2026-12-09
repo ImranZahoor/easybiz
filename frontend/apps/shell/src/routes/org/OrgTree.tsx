@@ -302,9 +302,37 @@ export function OrgTree() {
         onOpenChange={(open) => !open && closePanel()}
         title={selected?.name ?? 'Unit'}
         onConfirm={canManage && !confirmRemove ? () => void handleSave() : undefined}
+        bottomActions={
+          !selected ? undefined : !canManage ? (
+            <div className="flex justify-end">
+              <Button onClick={closePanel}>Done</Button>
+            </div>
+          ) : confirmRemove ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-small text-muted">Remove this unit? Can't be undone.</p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" onClick={() => setConfirmRemove(false)}>
+                  Cancel
+                </Button>
+                <Button variant="danger" loading={deleteUnit.isPending} onClick={() => void handleRemove()}>
+                  Confirm remove
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => openAdd(selected.id)}>
+                Add sub-unit
+              </Button>
+              <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
+                Remove unit…
+              </Button>
+            </div>
+          )
+        }
       >
         {selected && (
-          <div className="flex min-h-full flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <Field label="Name">
               <Input value={name} onChange={(event) => setName(event.target.value)} disabled={!canManage} />
             </Field>
@@ -377,36 +405,6 @@ export function OrgTree() {
                 </Button>
               </div>
             )}
-
-            {/* Unit actions pinned to the panel bottom (mt-auto). */}
-            <div className="mt-auto border-t border-line pt-4">
-              {!canManage ? (
-                <div className="flex justify-end">
-                  <Button onClick={closePanel}>Done</Button>
-                </div>
-              ) : confirmRemove ? (
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-small text-muted">Remove this unit? Can't be undone.</p>
-                  <div className="flex items-center gap-2">
-                    <Button variant="secondary" onClick={() => setConfirmRemove(false)}>
-                      Cancel
-                    </Button>
-                    <Button variant="danger" loading={deleteUnit.isPending} onClick={() => void handleRemove()}>
-                      Confirm remove
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Button variant="secondary" onClick={() => openAdd(selected.id)}>
-                    Add sub-unit
-                  </Button>
-                  <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
-                    Remove unit…
-                  </Button>
-                </div>
-              )}
-            </div>
           </div>
         )}
       </SidePanel>

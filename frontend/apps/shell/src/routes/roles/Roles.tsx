@@ -245,7 +245,7 @@ export function Roles() {
                       Clone
                     </Button>
                     <Button
-                      variant="danger-link"
+                      variant="danger-outline"
                       size="sm"
                       disabled={role.is_system}
                       onClick={() => setConfirmDelete(true)}

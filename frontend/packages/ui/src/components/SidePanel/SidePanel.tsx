@@ -100,7 +100,7 @@ export function SidePanel({
               {children}
               {footer && <div className="mt-4">{footer}</div>}
             </div>
-            {bottomActions && <div className="mt-auto pt-4">{bottomActions}</div>}
+            {bottomActions && <div className="mt-auto border-t border-line pt-4">{bottomActions}</div>}
           </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
