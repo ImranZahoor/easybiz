@@ -87,16 +87,20 @@ export function Settings() {
     for (const [namespace] of dirtyNamespaces) sections.current.get(namespace)?.discard()
   }
 
-  function jumpTo(namespace: string) {
-    setActiveNamespace(namespace)
-    document.getElementById(`settings-${namespace}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   // The nav lists only namespaces whose card actually renders — a 404 (disabled module) reports
   // itself hidden so its nav entry doesn't link to an empty section.
   const navNamespaces = namespaces.filter((entry) => !hidden[entry.namespace])
   const companyNamespaces = navNamespaces.filter((entry) => entry.namespace === CORE_NAMESPACE)
   const moduleNamespaces = navNamespaces.filter((entry) => entry.namespace !== CORE_NAMESPACE)
+
+  // The sub-nav switches sections: the right pane shows only the selected namespace. Default to
+  // the first, and fall back to it if the selected one disappears (e.g. its module is disabled).
+  // Hidden sections stay mounted (display:none) so edits in them survive a switch and still feed
+  // the one Save bar.
+  const activeSection =
+    activeNamespace && navNamespaces.some((entry) => entry.namespace === activeNamespace)
+      ? activeNamespace
+      : (navNamespaces[0]?.namespace ?? null)
 
   return (
     <PageLayout breadcrumb={['Company', 'Settings']} title="Settings">
@@ -104,10 +108,10 @@ export function Settings() {
         {!namespacesQuery.isLoading && navNamespaces.length > 0 && (
           <nav className="flex shrink-0 flex-col gap-4 lg:w-48" aria-label="Settings sections">
             {companyNamespaces.length > 0 && (
-              <NavGroup label="Company" items={companyNamespaces} active={activeNamespace} onJump={jumpTo} />
+              <NavGroup label="Company" items={companyNamespaces} active={activeSection} onSelect={setActiveNamespace} />
             )}
             {moduleNamespaces.length > 0 && (
-              <NavGroup label="Modules" items={moduleNamespaces} active={activeNamespace} onJump={jumpTo} />
+              <NavGroup label="Modules" items={moduleNamespaces} active={activeSection} onSelect={setActiveNamespace} />
             )}
           </nav>
         )}
@@ -117,17 +121,18 @@ export function Settings() {
             <Skeleton className="h-40 w-full" />
           ) : (
             namespaces.map((entry) => (
-              <SettingsSection
-                key={entry.namespace}
-                namespace={entry.namespace}
-                label={entry.label}
-                isModule={entry.namespace !== CORE_NAMESPACE}
-                canManage={canManage}
-                register={registerSection}
-                unregister={unregisterSection}
-                onDirty={reportDirty}
-                onVisibility={reportVisibility}
-              />
+              <div key={entry.namespace} className={entry.namespace === activeSection ? undefined : 'hidden'}>
+                <SettingsSection
+                  namespace={entry.namespace}
+                  label={entry.label}
+                  isModule={entry.namespace !== CORE_NAMESPACE}
+                  canManage={canManage}
+                  register={registerSection}
+                  unregister={unregisterSection}
+                  onDirty={reportDirty}
+                  onVisibility={reportVisibility}
+                />
+              </div>
             ))
           )}
         </div>
@@ -154,10 +159,10 @@ interface NavGroupProps {
   label: string
   items: { namespace: string; label: string }[]
   active: string | null
-  onJump: (namespace: string) => void
+  onSelect: (namespace: string) => void
 }
 
-function NavGroup({ label, items, active, onJump }: NavGroupProps) {
+function NavGroup({ label, items, active, onSelect }: NavGroupProps) {
   return (
     <div className="flex flex-col gap-1">
       <p className="px-2 pb-1 text-label font-semibold uppercase tracking-[0.06em] text-muted">{label}</p>
@@ -165,7 +170,7 @@ function NavGroup({ label, items, active, onJump }: NavGroupProps) {
         <button
           key={item.namespace}
           type="button"
-          onClick={() => onJump(item.namespace)}
+          onClick={() => onSelect(item.namespace)}
           className={
             item.namespace === active
               ? 'rounded-md bg-accent-tint px-3 py-1.5 text-left text-body font-medium text-accent-ink'

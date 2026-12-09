@@ -129,15 +129,18 @@ afterEach(() => {
 })
 
 describe('Settings', () => {
-  it('renders the General section (string inputs) and the Timesheets section (number + checkbox)', () => {
+  it('shows the General section by default and switches to Timesheets from the sub-nav', async () => {
     mockDefaults()
 
     renderSettings()
 
+    // General is the default-active section.
     expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByLabelText('Locale')).toHaveValue('en')
     expect(screen.getByLabelText('Timezone')).toHaveValue('UTC')
 
+    // Selecting Timesheets in the sub-nav switches the pane to that section.
+    await userEvent.click(screen.getByRole('button', { name: 'Timesheets' }))
     expect(screen.getByRole('heading', { name: 'Timesheets' })).toBeInTheDocument()
     const maxHours = screen.getByLabelText('Max hours per entry')
     expect(maxHours).toHaveValue(24)
@@ -193,7 +196,7 @@ describe('Settings', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
-  it('a user without core.settings.manage sees read-only controls and no Save button', () => {
+  it('a user without core.settings.manage sees read-only controls and no Save button', async () => {
     mockDefaults()
     mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
 
@@ -201,6 +204,8 @@ describe('Settings', () => {
 
     expect(screen.getByLabelText('Locale')).toBeDisabled()
     expect(screen.getByLabelText('Timezone')).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Timesheets' }))
     expect(screen.getByLabelText('Max hours per entry')).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'Require a reason to reject' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
@@ -235,7 +240,7 @@ describe('Settings', () => {
     expect(screen.queryByText('Timesheets')).not.toBeInTheDocument()
   })
 
-  it('surfaces an error (does not hide the section) when the GET fails with a non-404', () => {
+  it('surfaces an error (does not hide the section) when the GET fails with a non-404', async () => {
     mockAuth()
     mockNamespaces()
     mockSettings({
@@ -247,6 +252,8 @@ describe('Settings', () => {
 
     renderSettings()
 
+    // A non-404 keeps the section (and its nav entry) — select it to see the error card.
+    await userEvent.click(screen.getByRole('button', { name: 'Timesheets' }))
     expect(screen.getByRole('heading', { name: 'Timesheets' })).toBeInTheDocument()
     expect(screen.getByText("Couldn't load Timesheets settings")).toBeInTheDocument()
   })
