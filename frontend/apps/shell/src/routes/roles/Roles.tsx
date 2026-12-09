@@ -293,24 +293,26 @@ export function Roles() {
                 </Alert>
               )}
 
-              <Field label="Description">
-                <Input
-                  value={descriptionInput}
-                  onChange={(event) => setDescriptionInput(event.target.value)}
-                  disabled={!canManage}
-                />
-              </Field>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                <Field label="Description" className="flex-1">
+                  <Input
+                    value={descriptionInput}
+                    onChange={(event) => setDescriptionInput(event.target.value)}
+                    disabled={!canManage}
+                  />
+                </Field>
 
-              <Field label="Inherits from">
-                <Select
-                  aria-label="Inherits from"
-                  options={parentOptions}
-                  value={parentInput}
-                  onValueChange={setParentInput}
-                  disabled={role.is_system || !canManage}
-                  className="w-full sm:w-64"
-                />
-              </Field>
+                <Field label="Inherits from" className="sm:w-56">
+                  <Select
+                    aria-label="Inherits from"
+                    options={parentOptions}
+                    value={parentInput}
+                    onValueChange={setParentInput}
+                    disabled={role.is_system || !canManage}
+                    className="w-full"
+                  />
+                </Field>
+              </div>
 
               <PermissionMatrix
                 groups={groups}

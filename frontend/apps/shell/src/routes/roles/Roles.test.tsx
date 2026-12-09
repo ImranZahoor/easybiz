@@ -189,7 +189,7 @@ describe('Roles', () => {
     renderRoles()
     await userEvent.click(screen.getByText('admin'))
 
-    expect(screen.getByText('Resource')).toBeInTheDocument()
+    expect(screen.getByText('core')).toBeInTheDocument() // the module group's header label
     expect(screen.getByText('core.role')).toBeInTheDocument()
     expect(screen.getByText('core.user')).toBeInTheDocument()
   })
