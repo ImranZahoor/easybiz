@@ -10,4 +10,6 @@ CORE_PERMISSIONS: list[tuple[str, str]] = [
     ("core.apikey.manage", "Issue and revoke API keys"),
     ("core.settings.read", "View settings"),
     ("core.settings.manage", "Change settings"),
+    ("core.org.read", "See the org tree"),
+    ("core.org.manage", "Create and edit org units"),
 ]
