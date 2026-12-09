@@ -106,7 +106,10 @@ export function Settings() {
     <PageLayout breadcrumb={['Company', 'Settings']} title="Settings">
       <div className="flex flex-col gap-6 pb-20 lg:flex-row lg:gap-8">
         {!namespacesQuery.isLoading && navNamespaces.length > 0 && (
-          <nav className="flex shrink-0 flex-col gap-4 lg:w-48" aria-label="Settings sections">
+          <nav
+            className="flex h-fit shrink-0 flex-col gap-4 rounded-lg border border-line bg-surface p-3 lg:w-52"
+            aria-label="Settings sections"
+          >
             {companyNamespaces.length > 0 && (
               <NavGroup label="Company" items={companyNamespaces} active={activeSection} onSelect={setActiveNamespace} />
             )}
