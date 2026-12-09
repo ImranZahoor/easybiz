@@ -2,13 +2,12 @@ import type { ReactNode } from 'react'
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
 import { Badge } from '../Badge/Badge'
-import { Kbd } from '../Kbd/Kbd'
 
 export interface SidebarItem {
   key: string
   label: string
   icon?: ReactNode
-  /** Shown as a trailing Kbd chip when expanded, e.g. "G R". */
+  /** Shown as trailing muted mono text when expanded, e.g. "G R". */
   shortcut?: string
   badge?: number | string
   href?: string
@@ -40,13 +39,14 @@ export interface SidebarProps {
   className?: string
 }
 
-function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
+/** The design-system sidebar glyph (a panel with a rail) — the collapse/expand affordance. */
+function PanelIcon() {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
       <path
-        d={direction === 'left' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5'}
+        d="M2.5 3h11v10h-11zM6 3v10"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -54,7 +54,7 @@ function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   )
 }
 
-/** Grouped left nav (section labels + icon/shortcut/badge items; active = accent-wash + aria-current). */
+/** Grouped left nav (section labels + icon/shortcut/badge items; active = accent-tint + aria-current). */
 export function Sidebar({
   groups,
   activeKey,
@@ -98,7 +98,7 @@ export function Sidebar({
         {groups.map((group) => (
           <div key={group.label} className="flex w-full flex-col gap-1">
             {!collapsed && group.label && (
-              <p className="px-2 pb-1 text-label font-bold uppercase text-muted">{group.label}</p>
+              <p className="px-2 pb-1 text-label font-semibold uppercase tracking-[0.06em] text-muted">{group.label}</p>
             )}
             <ul className="flex w-full flex-col gap-0.5">
               {group.items.map((item) => {
@@ -106,7 +106,7 @@ export function Sidebar({
                 const itemClassName = cn(
                   'flex items-center gap-2 rounded-md px-2 py-1.5 text-body text-ink-soft hover:bg-surface-subtle',
                   collapsed && 'justify-center px-0',
-                  active && 'bg-accent-wash font-semibold text-ink',
+                  active && 'bg-accent-tint font-semibold text-accent-ink',
                 )
                 const content = collapsed ? (
                   <span aria-hidden="true">{item.icon}</span>
@@ -114,7 +114,7 @@ export function Sidebar({
                   <>
                     {item.icon && <span aria-hidden="true">{item.icon}</span>}
                     <span className="flex-1 truncate text-left">{item.label}</span>
-                    {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
+                    {item.shortcut && <span className="font-mono text-[11px] text-muted">{item.shortcut}</span>}
                     {item.badge !== undefined && <Badge>{item.badge}</Badge>}
                   </>
                 )
@@ -155,13 +155,13 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggleCollapse}
-          aria-label={collapsed ? 'Expand' : undefined}
+          aria-label={collapsed ? 'Expand' : 'Collapse'}
           className={cn(
             'mt-2 flex items-center gap-2 rounded-md py-1.5 text-small text-muted hover:bg-surface-subtle hover:text-ink',
             collapsed ? 'justify-center px-0' : 'w-full px-2',
           )}
         >
-          <ChevronIcon direction={collapsed ? 'right' : 'left'} />
+          <PanelIcon />
           {!collapsed && <span>Collapse</span>}
         </button>
       )}

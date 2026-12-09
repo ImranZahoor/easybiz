@@ -558,9 +558,15 @@ export function DataGrid<T>({
           )}
         </div>
       ) : (
-        <div ref={scrollRef} className={cn('w-full overflow-x-auto', !paginated && 'max-h-[32rem] overflow-y-auto')}>
+        <div
+          ref={scrollRef}
+          className={cn(
+            'w-full overflow-x-auto rounded-lg border border-line bg-surface',
+            !paginated && 'max-h-[32rem] overflow-y-auto',
+          )}
+        >
           <table className="w-full border-collapse text-body">
-            <thead className="sticky top-0 z-10 bg-surface">
+            <thead className="sticky top-0 z-10 bg-surface-subtle">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-line text-left">
                   {headerGroup.headers.map((header) => {

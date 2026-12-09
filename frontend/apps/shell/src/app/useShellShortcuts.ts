@@ -24,6 +24,7 @@ export function useShellShortcuts(
   onNavigate: (route: string) => void,
   onShortcuts: () => void,
   onPalette: () => void,
+  onToggleSidebar?: () => void,
 ) {
   const awaitingSecondKey = useRef(false)
   const resetTimer = useRef<number | undefined>(undefined)
@@ -42,6 +43,12 @@ export function useShellShortcuts(
       if (event.key === '?') {
         event.preventDefault()
         onShortcuts()
+        return
+      }
+
+      if (event.key === '[' && onToggleSidebar) {
+        event.preventDefault()
+        onToggleSidebar()
         return
       }
 
@@ -70,5 +77,5 @@ export function useShellShortcuts(
       document.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(resetTimer.current)
     }
-  }, [navShortcuts, onNavigate, onShortcuts, onPalette])
+  }, [navShortcuts, onNavigate, onShortcuts, onPalette, onToggleSidebar])
 }

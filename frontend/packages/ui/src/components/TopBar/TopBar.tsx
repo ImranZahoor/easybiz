@@ -65,7 +65,7 @@ export function TopBar({
       <button
         type="button"
         onClick={onSearchOpen}
-        className="flex max-w-sm flex-1 items-center justify-between gap-2 rounded-md border border-line bg-surface-subtle px-3 py-1.5 text-small text-muted hover:border-line-strong"
+        className="flex max-w-sm flex-1 items-center justify-between gap-2 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-small text-muted hover:border-line-strong"
       >
         <span>Search or jump to…</span>
         <Kbd>Ctrl K</Kbd>
