@@ -229,6 +229,45 @@ class EmployeeOut(Schema):
         )
 
 
+class TeamMemberOut(Schema):
+    """Reduced MSS roster view for `/me/reports`; omits bank/identity/sensitive PII."""
+
+    id: str
+    employee_no: str
+    first_name: str
+    last_name: str
+    preferred_name: str
+    email: str
+    phone: str
+    org_unit_id: str | None
+    position_id: str | None
+    manager_id: str | None
+    manager: Ref | None = None
+    status: EmployeeStatus
+    hire_date: str
+
+    @classmethod
+    def of(cls, member, labels: dict[str, str] | None = None) -> TeamMemberOut:
+        """Serialize a report; `labels` maps `manager_id` to a display label."""
+        labels = labels or {}
+        mid = str(member.manager_id) if member.manager_id else None
+        return cls(
+            id=str(member.id),
+            employee_no=member.employee_no,
+            first_name=member.first_name,
+            last_name=member.last_name,
+            preferred_name=member.preferred_name,
+            email=member.email,
+            phone=member.phone,
+            org_unit_id=str(member.org_unit_id) if member.org_unit_id else None,
+            position_id=str(member.position_id) if member.position_id else None,
+            manager_id=mid,
+            manager=Ref(id=mid, label=labels.get(mid) or mid) if mid else None,
+            status=member.status,
+            hire_date=member.hire_date.isoformat(),
+        )
+
+
 class MePatch(Schema):
     """Self-service edit body; structurally limited to safe personal-contact fields."""
 

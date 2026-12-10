@@ -121,6 +121,15 @@ def test_patch_me_custom_gate(synced, provision):
     assert after["custom"] == {"clearance_level": "secret", "tshirt_size": "L"}
 
 
+def test_patch_me_explicit_null_is_noop(synced, provision):
+    _, _, tok, _ = _ess_member(provision, "em5")
+    _patch("/api/hr/me", tok, {"phone": "555-7777"}, slug="em5")
+    r = _patch("/api/hr/me", tok, {"phone": None}, slug="em5")
+    assert r.status_code == 200
+    assert r.json()["phone"] == "555-7777"
+    assert _get("/api/hr/me", tok, slug="em5").json()["phone"] == "555-7777"
+
+
 def test_patch_me_non_employee_404(synced, provision):
     tenant, _ = _setup(provision, "em4")
     _, tok = _add_user(tenant, "noemp@em4.test", ["hr_employee"])

@@ -304,9 +304,12 @@ def update_own_profile(
     employee = queries.get_employee(employee_id)
     if employee is None:
         raise HrError("employee not found", 404)
-    update_fields = list(changes)
+    update_fields = []
     for field, value in changes.items():
+        if value is None:
+            continue
         setattr(employee, field, value)
+        update_fields.append(field)
     if custom is not None:
         fields = {f.key: f for f in queries.list_custom_fields()}
         for key in custom:

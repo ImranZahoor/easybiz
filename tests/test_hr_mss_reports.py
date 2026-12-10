@@ -33,6 +33,42 @@ def test_reports_transitive_and_excludes_self(synced, provision):
     assert a["id"] not in ids
 
 
+def test_reports_payload_omits_bank_ref_and_pii(synced, provision):
+    tenant, owner = _setup(provision, "hrmss7")
+    slug = "hrmss7"
+    user_a, token_a = _add_user(tenant, "a@hrmss7.test", [])
+    a = _make_employee(owner, slug, "A", user_id=user_a.id)
+    _make_employee(owner, slug, "B", manager_id=a["id"])
+
+    r = _get("/api/hr/me/reports", token_a, slug=slug)
+    assert r.status_code == 200
+    rows = r.json()
+    assert rows
+    for row in rows:
+        assert "bank_ref" not in row
+        assert "date_of_birth" not in row
+        assert "personal_email" not in row
+        assert "first_name" in row
+        assert "status" in row
+
+
+def test_mid_level_manager_excludes_superiors(synced, provision):
+    tenant, owner = _setup(provision, "hrmss8")
+    slug = "hrmss8"
+    a = _make_employee(owner, slug, "A")
+    b = _make_employee(owner, slug, "B", manager_id=a["id"])
+    user_c, token_c = _add_user(tenant, "c@hrmss8.test", [])
+    c = _make_employee(owner, slug, "C", manager_id=b["id"], user_id=user_c.id)
+    d = _make_employee(owner, slug, "D", manager_id=c["id"])
+
+    r = _get("/api/hr/me/reports", token_c, slug=slug)
+    assert r.status_code == 200
+    ids = {e["id"] for e in r.json()}
+    assert ids == {d["id"]}
+    assert a["id"] not in ids
+    assert b["id"] not in ids
+
+
 def test_peer_appears_but_own_reports_empty(synced, provision):
     tenant, owner = _setup(provision, "hrmss2")
     slug = "hrmss2"

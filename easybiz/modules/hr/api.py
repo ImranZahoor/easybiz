@@ -65,6 +65,7 @@ from easybiz.modules.hr.types import (
     PositionOut,
     PositionPatch,
     ProbationRowOut,
+    TeamMemberOut,
     TenureOut,
     TerminateIn,
     TurnoverOut,
@@ -194,7 +195,7 @@ def update_me(request, data: MePatch):
     return commands.update_own_profile(employee.id, changes, data.custom, request.auth.id)
 
 
-@router.get("/me/reports", auth=authenticated, response=list[EmployeeOut])
+@router.get("/me/reports", auth=authenticated, response=list[TeamMemberOut])
 def my_reports(request):
     """The caller's transitive reports via the manager chain; 404 if not an employee."""
     employee = queries.employee_for_user(request.auth.id)
@@ -203,7 +204,7 @@ def my_reports(request):
     ids = queries.report_ids_for_manager(employee.id)
     reports = queries.employees_by_ids(ids)
     labels = _labels_for(reports)
-    return [EmployeeOut.of(e, labels) for e in reports]
+    return [TeamMemberOut.of(e, labels) for e in reports]
 
 
 @router.get("/me/reports/leave", auth=authenticated, response=list[LeaveRequestOut])
