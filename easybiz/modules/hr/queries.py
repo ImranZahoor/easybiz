@@ -23,6 +23,8 @@ from easybiz.modules.hr.models import (
     LeaveBalance,
     LeaveRequest,
     LeaveType,
+    Policy,
+    PolicyAck,
     Position,
 )
 
@@ -281,6 +283,36 @@ def expiring_documents(within_days: int, today: date) -> list[Document]:
             expiry_date__lte=today + timedelta(days=within_days),
         ).order_by("expiry_date")
     )
+
+
+def list_policies(active_only: bool = False) -> list[Policy]:
+    qs = Policy.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
+    return list(qs.order_by("name"))
+
+
+def get_policy(policy_id: UUID) -> Policy | None:
+    return Policy.objects.filter(id=policy_id).first()
+
+
+def policy_code_exists(code: str) -> bool:
+    return Policy.objects.filter(code=code).exists()
+
+
+def list_acks(policy_id: UUID | None = None, employee_id: UUID | None = None) -> list[PolicyAck]:
+    qs = PolicyAck.objects.all()
+    if policy_id is not None:
+        qs = qs.filter(policy_id=policy_id)
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    return list(qs.order_by("created_at"))
+
+
+def ack_exists(policy_id: UUID, employee_id: UUID, version: str) -> bool:
+    return PolicyAck.objects.filter(
+        policy_id=policy_id, employee_id=employee_id, version=version
+    ).exists()
 
 
 def working_days(

@@ -686,6 +686,68 @@ class LeaveBalanceOut(Schema):
         )
 
 
+# --- Policies --------------------------------------------------------------------
+
+
+class PolicyIn(Schema):
+    """Create-policy request body; `code` must be unique."""
+
+    code: str
+    name: str
+    version: str = "1"
+    body: str = ""
+
+
+class PolicyPatch(Schema):
+    """Edit-policy request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    version: str | None = None
+    body: str | None = None
+    is_active: bool | None = None
+
+
+class PolicyOut(Schema):
+    id: str
+    code: str
+    name: str
+    version: str
+    body: str
+    is_active: bool
+    created_at: str
+
+    @classmethod
+    def of(cls, policy) -> PolicyOut:
+        return cls(
+            id=str(policy.id),
+            code=policy.code,
+            name=policy.name,
+            version=policy.version,
+            body=policy.body,
+            is_active=policy.is_active,
+            created_at=policy.created_at.isoformat(),
+        )
+
+
+class PolicyAckOut(Schema):
+    id: str
+    policy_id: str
+    employee_id: str
+    version: str
+    created_at: str
+
+    @classmethod
+    def of(cls, ack) -> PolicyAckOut:
+        return cls(
+            id=str(ack.id),
+            policy_id=str(ack.policy_id),
+            employee_id=str(ack.employee_id),
+            version=ack.version,
+            created_at=ack.created_at.isoformat(),
+        )
+
+
 # --- Checklist templates --------------------------------------------------------
 
 

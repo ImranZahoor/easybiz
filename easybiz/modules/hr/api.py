@@ -51,6 +51,10 @@ from easybiz.modules.hr.types import (
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
+    PolicyAckOut,
+    PolicyIn,
+    PolicyOut,
+    PolicyPatch,
     PositionIn,
     PositionOut,
     PositionPatch,
@@ -420,6 +424,44 @@ def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
     """Remove a holiday belonging to the calendar."""
     commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
     return Status(204, None)
+
+
+@router.get("/policies", auth=authenticated, response=list[PolicyOut])
+def list_policies(request, active_only: bool = False):
+    """Every policy, optionally filtered to active only; any authenticated member may read."""
+    return [PolicyOut.of(p) for p in queries.list_policies(active_only=active_only)]
+
+
+@router.post("/policies", auth=perm("hr.settings.manage"), response={201: PolicyOut})
+def create_policy(request, data: PolicyIn):
+    """Create a policy; `code` must be unique (409)."""
+    policy = commands.create_policy(data, actor_id=request.auth.id)
+    return Status(201, policy)
+
+
+@router.patch("/policies/{policy_id}", auth=perm("hr.settings.manage"), response=PolicyOut)
+def update_policy(request, policy_id: UUID, data: PolicyPatch):
+    """Edit a policy; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_policy(policy_id, changes, request.auth.id)
+
+
+@router.post("/policies/{policy_id}/ack", auth=authenticated, response=PolicyAckOut)
+def ack_policy(request, policy_id: UUID):
+    """Acknowledge a policy for the caller's own employee record; idempotent per version."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ack = commands.acknowledge_policy(policy_id, employee.id, request.auth.id)
+    return PolicyAckOut.of(ack)
+
+
+@router.get(
+    "/policies/{policy_id}/acks", auth=perm("hr.employee.read"), response=list[PolicyAckOut]
+)
+def list_policy_acks(request, policy_id: UUID):
+    """Every acknowledgement recorded for a policy."""
+    return [PolicyAckOut.of(a) for a in queries.list_acks(policy_id=policy_id)]
 
 
 @router.get(

@@ -37,6 +37,8 @@ from easybiz.modules.hr.models import (
     LeaveBalance,
     LeaveRequest,
     LeaveType,
+    Policy,
+    PolicyAck,
     Position,
 )
 from easybiz.modules.hr.types import (
@@ -63,6 +65,8 @@ from easybiz.modules.hr.types import (
     LeaveRequestOut,
     LeaveTypeIn,
     LeaveTypeOut,
+    PolicyIn,
+    PolicyOut,
 )
 
 
@@ -570,6 +574,48 @@ def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
         raise HrError("holiday not found", 404)
     holiday.delete()
     audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
+
+
+def create_policy(params: PolicyIn, *, actor_id: UUID) -> PolicyOut:
+    """Create a policy; `code` must be unique (409)."""
+    if queries.policy_code_exists(params.code):
+        raise HrError(f"policy code {params.code!r} already exists", 409)
+    policy = Policy.objects.create(**params.model_dump())
+    audit.record(actor_id, "hr.policy.created", entity="policy", entity_id=str(policy.id))
+    return PolicyOut.of(policy)
+
+
+def update_policy(policy_id: UUID, changes: dict, actor_id: UUID) -> PolicyOut:
+    """Edit a policy; only keys present in `changes` are touched."""
+    policy = queries.get_policy(policy_id)
+    if policy is None:
+        raise HrError("policy not found", 404)
+    code = changes.get("code")
+    if code and code != policy.code and queries.policy_code_exists(code):
+        raise HrError(f"policy code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(policy, field, value)
+    if fields:
+        policy.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.policy.updated", entity="policy", entity_id=str(policy.id)
+        )
+    return PolicyOut.of(policy)
+
+
+def acknowledge_policy(policy_id: UUID, employee_id: UUID, actor_id: UUID) -> PolicyAck:
+    """Record the employee's ack of the policy's current version; idempotent per version."""
+    policy = queries.get_policy(policy_id)
+    if policy is None:
+        raise HrError("policy not found", 404)
+    ack, _ = PolicyAck.objects.get_or_create(
+        policy=policy, employee_id=employee_id, version=policy.version
+    )
+    audit.record(
+        actor_id, "hr.policy.acknowledged", entity="policyack", entity_id=str(ack.id)
+    )
+    return ack
 
 
 def create_checklist_template(

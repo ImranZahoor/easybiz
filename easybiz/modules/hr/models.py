@@ -326,6 +326,35 @@ class Document(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class Policy(models.Model):
+    """A company policy that employees must acknowledge; `version` bumps on re-issue."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=200)
+    version = models.CharField(max_length=20, default="1")
+    body = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PolicyAck(models.Model):
+    """An employee's acknowledgement of a policy version; one per (policy, employee, version)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(Policy, on_delete=models.PROTECT, related_name="acks")
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    version = models.CharField(max_length=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "employee", "version"], name="hr_policy_ack_once"
+            ),
+        ]
+
+
 class AccrualGrant(models.Model):
     """A ledger row recording one period's accrual credit to a balance (idempotency guard)."""
 
