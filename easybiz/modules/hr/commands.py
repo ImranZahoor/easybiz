@@ -15,6 +15,7 @@ from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
     CaseStatus,
     ChecklistItemStatus,
+    ChecklistRunStatus,
     CustomFieldKind,
     EmployeeStatus,
     EmploymentEventKind,
@@ -486,6 +487,13 @@ def update_case(case_id: UUID, changes: dict, actor_id: UUID) -> Case:
     fields = list(changes)
     for field, value in changes.items():
         setattr(case, field, value)
+    if "status" in changes:
+        if case.status == CaseStatus.CLOSED.value and case.closed_at is None:
+            case.closed_at = timezone.now()
+            fields.append("closed_at")
+        elif case.status == CaseStatus.OPEN.value and case.closed_at is not None:
+            case.closed_at = None
+            fields.append("closed_at")
     if fields:
         case.save(update_fields=fields)
         audit.record(actor_id, "hr.case.updated", entity="case", entity_id=str(case.id))
@@ -764,7 +772,9 @@ def complete_checklist_item(run_id: UUID, item_id: UUID, actor_id: UUID) -> Chec
         item.save(update_fields=["status", "completed_by", "completed_at"])
         run = item.run
         all_done = not run.items.exclude(status=ChecklistItemStatus.DONE.value).exists()
-        run.status = "done" if all_done else "open"
+        run.status = (
+            ChecklistRunStatus.DONE.value if all_done else ChecklistRunStatus.OPEN.value
+        )
         run.save(update_fields=["status"])
         audit.record(
             actor_id, "hr.checklistitem.completed", entity="checklistitem", entity_id=str(item.id)

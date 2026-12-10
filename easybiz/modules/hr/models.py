@@ -8,6 +8,7 @@ from easybiz.modules.hr.enums import (
     CaseKind,
     CaseStatus,
     ChecklistItemStatus,
+    ChecklistRunStatus,
     ChecklistTrigger,
     ContractKind,
     CustomFieldKind,
@@ -287,7 +288,11 @@ class ChecklistRun(models.Model):
     )
     template = models.ForeignKey(ChecklistTemplate, on_delete=models.PROTECT)
     trigger = models.CharField(max_length=20, choices=ChecklistTrigger.choices())
-    status = models.CharField(max_length=10, default="open")
+    status = models.CharField(
+        max_length=10,
+        choices=ChecklistRunStatus.choices(),
+        default=ChecklistRunStatus.OPEN.value,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

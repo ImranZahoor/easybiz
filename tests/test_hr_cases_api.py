@@ -88,6 +88,20 @@ def test_close_case_sets_status_and_closed_at(synced, provision):
     assert body["closed_at"] is not None
 
 
+def test_patch_case_status_keeps_closed_at_consistent(synced, provision):
+    _, owner = _setup(provision, "hrc7")
+    eid = _mk_employee(owner, "hrc7")
+    cid = _post("/api/hr/cases", owner, _case_body(eid), slug="hrc7").json()["id"]
+
+    closed = _patch(f"/api/hr/cases/{cid}", owner, {"status": "closed"}, slug="hrc7").json()
+    assert closed["status"] == "closed"
+    assert closed["closed_at"] is not None
+
+    reopened = _patch(f"/api/hr/cases/{cid}", owner, {"status": "open"}, slug="hrc7").json()
+    assert reopened["status"] == "open"
+    assert reopened["closed_at"] is None
+
+
 def test_manage_only_caller_create_response_omits_notes(synced, provision):
     """A caller with hr.case.manage but NOT hr.case.read must never receive `notes`."""
     tenant, owner = _setup(provision, "hrc6")

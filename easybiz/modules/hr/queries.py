@@ -240,10 +240,6 @@ def list_checklist_runs(employee_id: UUID) -> list[ChecklistRun]:
     )
 
 
-def get_checklist_run(run_id: UUID) -> ChecklistRun | None:
-    return ChecklistRun.objects.filter(id=run_id).first()
-
-
 def get_run_item(run_id: UUID, item_id: UUID) -> ChecklistItem | None:
     return ChecklistItem.objects.filter(id=item_id, run_id=run_id).first()
 
@@ -308,12 +304,6 @@ def list_acks(policy_id: UUID | None = None, employee_id: UUID | None = None) ->
     if employee_id is not None:
         qs = qs.filter(employee_id=employee_id)
     return list(qs.order_by("created_at"))
-
-
-def ack_exists(policy_id: UUID, employee_id: UUID, version: str) -> bool:
-    return PolicyAck.objects.filter(
-        policy_id=policy_id, employee_id=employee_id, version=version
-    ).exists()
 
 
 def list_cases(employee_id: UUID | None = None, status: str | None = None) -> list[Case]:
