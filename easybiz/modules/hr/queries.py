@@ -1,6 +1,7 @@
 from uuid import UUID
 
-from easybiz.modules.hr.models import Position
+from easybiz.modules.hr.enums import EmployeeStatus
+from easybiz.modules.hr.models import Employee, Position
 
 
 def list_positions() -> list[Position]:
@@ -13,3 +14,28 @@ def get_position(position_id: UUID) -> Position | None:
 
 def position_code_exists(code: str) -> bool:
     return Position.objects.filter(code=code).exists()
+
+
+def list_employees() -> list[Employee]:
+    return list(Employee.objects.order_by("employee_no"))
+
+
+def get_employee(employee_id: UUID) -> Employee | None:
+    return Employee.objects.filter(id=employee_id).first()
+
+
+def employee_for_user(user_id: UUID) -> Employee | None:
+    return Employee.objects.filter(user_id=user_id).first()
+
+
+def employee_no_exists(employee_no: str) -> bool:
+    return Employee.objects.filter(employee_no=employee_no).exists()
+
+
+def user_id_in_use(user_id: UUID) -> bool:
+    """Whether a live (non-terminated) employee is already linked to this user."""
+    return (
+        Employee.objects.filter(user_id=user_id)
+        .exclude(status=EmployeeStatus.TERMINATED.value)
+        .exists()
+    )

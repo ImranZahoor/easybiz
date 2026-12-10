@@ -1,6 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
+from uuid import UUID
+
 from ninja import Schema
+
+from easybiz.core.api.types import Ref
+from easybiz.modules.hr.enums import EmployeeStatus
 
 # --- Positions ----------------------------------------------------------------
 
@@ -43,4 +49,171 @@ class PositionOut(Schema):
             description=position.description,
             is_active=position.is_active,
             created_at=position.created_at.isoformat(),
+        )
+
+
+# --- Employees -----------------------------------------------------------------
+
+
+class EmployeeFields(Schema):
+    employee_no: str
+    user_id: UUID | None = None
+    first_name: str
+    last_name: str
+    middle_name: str = ""
+    preferred_name: str = ""
+    date_of_birth: date | None = None
+    gender: str = ""
+    nationality: str = ""
+    email: str = ""
+    personal_email: str = ""
+    phone: str = ""
+    phone_alt: str = ""
+    address_line1: str = ""
+    address_line2: str = ""
+    city: str = ""
+    region: str = ""
+    postal_code: str = ""
+    country_code: str = ""
+    emergency_name: str = ""
+    emergency_phone: str = ""
+    emergency_relationship: str = ""
+    org_unit_id: UUID | None = None
+    position_id: UUID | None = None
+    manager_id: UUID | None = None
+    hire_date: date
+    bank_ref: str = ""
+    photo_ref: str = ""
+    custom: dict = {}
+
+
+class EmployeeIn(EmployeeFields):
+    """Create-employee request body."""
+
+
+class CreateEmployeeParams(EmployeeFields):
+    """Command input: request fields plus the server-derived actor."""
+
+    actor_id: UUID
+
+
+class EmployeePatch(Schema):
+    """Edit-employee request body; an omitted field leaves the existing value unchanged."""
+
+    employee_no: str | None = None
+    user_id: UUID | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    middle_name: str | None = None
+    preferred_name: str | None = None
+    date_of_birth: date | None = None
+    gender: str | None = None
+    nationality: str | None = None
+    email: str | None = None
+    personal_email: str | None = None
+    phone: str | None = None
+    phone_alt: str | None = None
+    address_line1: str | None = None
+    address_line2: str | None = None
+    city: str | None = None
+    region: str | None = None
+    postal_code: str | None = None
+    country_code: str | None = None
+    emergency_name: str | None = None
+    emergency_phone: str | None = None
+    emergency_relationship: str | None = None
+    org_unit_id: UUID | None = None
+    position_id: UUID | None = None
+    manager_id: UUID | None = None
+    hire_date: date | None = None
+    bank_ref: str | None = None
+    photo_ref: str | None = None
+    custom: dict | None = None
+
+
+class EmployeeOut(Schema):
+    id: str
+    employee_no: str
+    user_id: str | None
+    user: Ref | None = None
+    first_name: str
+    last_name: str
+    middle_name: str
+    preferred_name: str
+    date_of_birth: str | None
+    gender: str
+    nationality: str
+    email: str
+    personal_email: str
+    phone: str
+    phone_alt: str
+    address_line1: str
+    address_line2: str
+    city: str
+    region: str
+    postal_code: str
+    country_code: str
+    emergency_name: str
+    emergency_phone: str
+    emergency_relationship: str
+    org_unit_id: str | None
+    position_id: str | None
+    manager_id: str | None
+    manager: Ref | None = None
+    status: EmployeeStatus
+    hire_date: str
+    termination_date: str | None
+    probation_end: str | None
+    bank_ref: str
+    photo_ref: str
+    custom: dict
+    created_at: str
+    updated_at: str
+
+    @classmethod
+    def of(cls, employee, user_labels: dict[str, str] | None = None) -> EmployeeOut:
+        """Serialize an employee; `user_labels` maps `user_id`/`manager_id` to a display label."""
+        labels = user_labels or {}
+        uid = str(employee.user_id) if employee.user_id else None
+        mid = str(employee.manager_id) if employee.manager_id else None
+        return cls(
+            id=str(employee.id),
+            employee_no=employee.employee_no,
+            user_id=uid,
+            user=Ref(id=uid, label=labels.get(uid) or uid) if uid else None,
+            first_name=employee.first_name,
+            last_name=employee.last_name,
+            middle_name=employee.middle_name,
+            preferred_name=employee.preferred_name,
+            date_of_birth=employee.date_of_birth.isoformat() if employee.date_of_birth else None,
+            gender=employee.gender,
+            nationality=employee.nationality,
+            email=employee.email,
+            personal_email=employee.personal_email,
+            phone=employee.phone,
+            phone_alt=employee.phone_alt,
+            address_line1=employee.address_line1,
+            address_line2=employee.address_line2,
+            city=employee.city,
+            region=employee.region,
+            postal_code=employee.postal_code,
+            country_code=employee.country_code,
+            emergency_name=employee.emergency_name,
+            emergency_phone=employee.emergency_phone,
+            emergency_relationship=employee.emergency_relationship,
+            org_unit_id=str(employee.org_unit_id) if employee.org_unit_id else None,
+            position_id=str(employee.position_id) if employee.position_id else None,
+            manager_id=mid,
+            manager=Ref(id=mid, label=labels.get(mid) or mid) if mid else None,
+            status=employee.status,
+            hire_date=employee.hire_date.isoformat(),
+            termination_date=(
+                employee.termination_date.isoformat() if employee.termination_date else None
+            ),
+            probation_end=employee.probation_end.isoformat() if employee.probation_end else None,
+            bank_ref=employee.bank_ref,
+            photo_ref=employee.photo_ref,
+            custom=employee.custom,
+            created_at=employee.created_at.isoformat(),
+            updated_at=employee.updated_at.isoformat(),
         )

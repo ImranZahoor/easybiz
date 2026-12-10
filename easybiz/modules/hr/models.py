@@ -1,6 +1,9 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q
+
+from easybiz.modules.hr.enums import EmployeeStatus
 
 
 class Position(models.Model):
@@ -13,3 +16,73 @@ class Position(models.Model):
     description = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Employee(models.Model):
+    """A person employed by the tenant; `user_id` links to their login account while live."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_no = models.CharField(max_length=50, unique=True)
+    user_id = models.UUIDField(null=True, blank=True)
+
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    middle_name = models.CharField(max_length=100, blank=True, default="")
+    preferred_name = models.CharField(max_length=100, blank=True, default="")
+
+    date_of_birth = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=30, blank=True, default="")
+    nationality = models.CharField(max_length=60, blank=True, default="")
+
+    email = models.CharField(max_length=254, blank=True, default="")
+    personal_email = models.CharField(max_length=254, blank=True, default="")
+    phone = models.CharField(max_length=40, blank=True, default="")
+    phone_alt = models.CharField(max_length=40, blank=True, default="")
+    address_line1 = models.CharField(max_length=200, blank=True, default="")
+    address_line2 = models.CharField(max_length=200, blank=True, default="")
+    city = models.CharField(max_length=100, blank=True, default="")
+    region = models.CharField(max_length=100, blank=True, default="")
+    postal_code = models.CharField(max_length=20, blank=True, default="")
+    country_code = models.CharField(max_length=2, blank=True, default="")
+
+    emergency_name = models.CharField(max_length=150, blank=True, default="")
+    emergency_phone = models.CharField(max_length=40, blank=True, default="")
+    emergency_relationship = models.CharField(max_length=60, blank=True, default="")
+
+    org_unit_id = models.UUIDField(null=True, blank=True)
+    position = models.ForeignKey(Position, null=True, blank=True, on_delete=models.PROTECT)
+    manager_id = models.UUIDField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=EmployeeStatus.choices(), default=EmployeeStatus.ACTIVE.value
+    )
+    hire_date = models.DateField()
+    termination_date = models.DateField(null=True, blank=True)  # set in Slice 2
+    probation_end = models.DateField(null=True, blank=True)  # used in Slice 4
+
+    bank_ref = models.CharField(max_length=140, blank=True, default="")  # opaque reference only
+
+    photo_ref = models.CharField(max_length=300, blank=True, default="")
+    custom = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_no"], name="hr_employee_no"),
+            models.UniqueConstraint(
+                fields=["user_id"],
+                condition=Q(user_id__isnull=False) & ~Q(status=EmployeeStatus.TERMINATED.value),
+                name="hr_user_once",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["user_id"]),
+            models.Index(fields=["org_unit_id"]),
+            models.Index(fields=["status"]),
+            models.Index(fields=["manager_id"]),
+        ]
+
+    @property
+    def display_label(self) -> str:
+        """Human label for references, e.g. a timesheet reviewer's name."""
+        return f"{self.first_name} {self.last_name}".strip()

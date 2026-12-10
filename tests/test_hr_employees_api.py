@@ -1,0 +1,126 @@
+from django_tenants.utils import tenant_context
+
+from easybiz.core.events.models import OutboxEvent
+from tests.test_hr_positions_api import _add_user, _get, _patch, _post, _setup
+
+
+def _employee_body(**over):
+    body = {
+        "employee_no": "E-001",
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "hire_date": "2026-01-15",
+    }
+    body.update(over)
+    return body
+
+
+def test_create_employee(synced, provision):
+    _, owner = _setup(provision, "hre1")
+    r = _post("/api/hr/employees", owner, _employee_body(), slug="hre1")
+    assert r.status_code == 201
+    body = r.json()
+    assert body["employee_no"] == "E-001"
+    assert body["status"] == "active"
+    assert body["custom"] == {}
+    assert body["first_name"] == "Ada" and body["last_name"] == "Lovelace"
+
+
+def test_list_and_get_employee(synced, provision):
+    _, owner = _setup(provision, "hre2")
+    created = _post("/api/hr/employees", owner, _employee_body(), slug="hre2").json()
+    listed = _get("/api/hr/employees", owner, slug="hre2").json()
+    assert any(e["id"] == created["id"] for e in listed)
+    fetched = _get(f"/api/hr/employees/{created['id']}", owner, slug="hre2").json()
+    assert fetched["id"] == created["id"]
+    assert fetched["employee_no"] == "E-001"
+
+
+def test_patch_employee_updates_field(synced, provision):
+    _, owner = _setup(provision, "hre3")
+    eid = _post("/api/hr/employees", owner, _employee_body(), slug="hre3").json()["id"]
+    r = _patch(f"/api/hr/employees/{eid}", owner, {"last_name": "King"}, slug="hre3")
+    assert r.status_code == 200
+    assert r.json()["last_name"] == "King"
+    assert r.json()["first_name"] == "Ada"  # untouched
+
+
+def test_duplicate_employee_no_409(synced, provision):
+    _, owner = _setup(provision, "hre4")
+    _post("/api/hr/employees", owner, _employee_body(employee_no="DUP"), slug="hre4")
+    r = _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="DUP", first_name="Grace"),
+        slug="hre4",
+    )
+    assert r.status_code == 409
+
+
+def test_second_live_employee_for_same_user_409(synced, provision):
+    tenant, owner = _setup(provision, "hre5")
+    u, _ = _add_user(tenant, "u@hre5.test", [])
+    _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="E-100", user_id=str(u.id)),
+        slug="hre5",
+    )
+    r = _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="E-101", user_id=str(u.id)),
+        slug="hre5",
+    )
+    assert r.status_code == 409
+
+
+def test_bad_org_unit_id_rejected(synced, provision):
+    _, owner = _setup(provision, "hre6")
+    r = _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(org_unit_id="00000000-0000-0000-0000-000000000000"),
+        slug="hre6",
+    )
+    assert r.status_code == 404
+
+
+def test_list_employees_requires_read_perm_403(synced, provision):
+    tenant, _ = _setup(provision, "hre7")
+    _, tok = _add_user(tenant, "u@hre7.test", [])
+    r = _get("/api/hr/employees", tok, slug="hre7")
+    assert r.status_code == 403
+
+
+def test_me_returns_own_employee_and_404_for_non_employee(synced, provision):
+    tenant, owner = _setup(provision, "hre8")
+    u, tok = _add_user(tenant, "u@hre8.test", [])
+    _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="E-200", user_id=str(u.id)),
+        slug="hre8",
+    )
+    r = _get("/api/hr/me", tok, slug="hre8")
+    assert r.status_code == 200
+    assert r.json()["user_id"] == str(u.id)
+
+    _, tok_other = _add_user(tenant, "other@hre8.test", [])
+    r2 = _get("/api/hr/me", tok_other, slug="hre8")
+    assert r2.status_code == 404
+
+
+def test_create_and_update_publish_events(synced, provision):
+    tenant, owner = _setup(provision, "hre9")
+    r = _post("/api/hr/employees", owner, _employee_body(employee_no="E-300"), slug="hre9")
+    created = r.json()
+    with tenant_context(tenant):
+        ev = OutboxEvent.objects.filter(name="hr.employee.hired").first()
+        assert ev is not None
+        assert ev.payload["employee_id"] == created["id"]
+        assert set(ev.payload) == {"employee_id", "user_id"}
+
+    _patch(f"/api/hr/employees/{created['id']}", owner, {"last_name": "Byron"}, slug="hre9")
+    with tenant_context(tenant):
+        assert OutboxEvent.objects.filter(name="hr.employee.updated").exists()
