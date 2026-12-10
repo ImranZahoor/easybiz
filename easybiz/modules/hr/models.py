@@ -313,6 +313,19 @@ class ChecklistItem(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
 
+class Document(models.Model):
+    """A document (visa, right-to-work, certification, ...) held by an employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=60)
+    name = models.CharField(max_length=200)
+    issued_date = models.DateField(null=True, blank=True)
+    expiry_date = models.DateField(null=True, blank=True)
+    file_ref = models.CharField(max_length=300, blank=True, default="")  # empty until F10
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class AccrualGrant(models.Model):
     """A ledger row recording one period's accrual credit to a balance (idempotency guard)."""
 

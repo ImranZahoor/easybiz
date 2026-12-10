@@ -799,3 +799,52 @@ class ChecklistRunOut(Schema):
             created_at=run.created_at.isoformat(),
             items=[ChecklistItemOut.of(i) for i in run.items.order_by("order")],
         )
+
+
+# --- Documents ---------------------------------------------------------------
+
+
+class DocumentFields(Schema):
+    kind: str
+    name: str
+    issued_date: date | None = None
+    expiry_date: date | None = None
+    file_ref: str = ""
+
+
+class DocumentIn(DocumentFields):
+    """Add-document request body."""
+
+
+class DocumentPatch(Schema):
+    """Edit-document request body; an omitted field leaves the existing value unchanged."""
+
+    kind: str | None = None
+    name: str | None = None
+    issued_date: date | None = None
+    expiry_date: date | None = None
+    file_ref: str | None = None
+
+
+class DocumentOut(Schema):
+    id: str
+    employee_id: str
+    kind: str
+    name: str
+    issued_date: str | None
+    expiry_date: str | None
+    file_ref: str
+    created_at: str
+
+    @classmethod
+    def of(cls, document) -> DocumentOut:
+        return cls(
+            id=str(document.id),
+            employee_id=str(document.employee_id),
+            kind=document.kind,
+            name=document.name,
+            issued_date=document.issued_date.isoformat() if document.issued_date else None,
+            expiry_date=document.expiry_date.isoformat() if document.expiry_date else None,
+            file_ref=document.file_ref,
+            created_at=document.created_at.isoformat(),
+        )

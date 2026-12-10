@@ -14,6 +14,7 @@ from easybiz.modules.hr.models import (
     ChecklistTemplateItem,
     Contract,
     CustomField,
+    Document,
     Education,
     Employee,
     EmploymentEvent,
@@ -261,6 +262,25 @@ def list_balances(
     if year is not None:
         qs = qs.filter(year=year)
     return list(qs.order_by("employee_id", "leave_type_id"))
+
+
+def list_documents(employee_id: UUID) -> list[Document]:
+    return list(Document.objects.filter(employee_id=employee_id).order_by("created_at"))
+
+
+def get_document(employee_id: UUID, document_id: UUID) -> Document | None:
+    return Document.objects.filter(id=document_id, employee_id=employee_id).first()
+
+
+def expiring_documents(within_days: int, today: date) -> list[Document]:
+    """Documents with `expiry_date` in `[today, today + within_days]`."""
+    return list(
+        Document.objects.filter(
+            expiry_date__isnull=False,
+            expiry_date__gte=today,
+            expiry_date__lte=today + timedelta(days=within_days),
+        ).order_by("expiry_date")
+    )
 
 
 def working_days(

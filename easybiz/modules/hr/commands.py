@@ -28,6 +28,7 @@ from easybiz.modules.hr.models import (
     ChecklistTemplateItem,
     Contract,
     CustomField,
+    Document,
     Education,
     Employee,
     EmploymentEvent,
@@ -49,6 +50,8 @@ from easybiz.modules.hr.types import (
     ContractIn,
     ContractOut,
     CreateEmployeeParams,
+    DocumentIn,
+    DocumentOut,
     EducationIn,
     EducationOut,
     EmployeeOut,
@@ -413,6 +416,43 @@ def remove_contract(employee_id: UUID, contract_id: UUID, actor_id: UUID) -> Non
         raise HrError("contract not found", 404)
     contract.delete()
     audit.record(actor_id, "hr.contract.deleted", entity="contract", entity_id=str(contract_id))
+
+
+def add_document(employee_id: UUID, params: DocumentIn, actor_id: UUID) -> DocumentOut:
+    """Add a document to an employee."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    document = Document.objects.create(employee=employee, **params.model_dump())
+    audit.record(actor_id, "hr.document.created", entity="document", entity_id=str(document.id))
+    return DocumentOut.of(document)
+
+
+def update_document(
+    employee_id: UUID, document_id: UUID, changes: dict, actor_id: UUID
+) -> DocumentOut:
+    """Edit a document belonging to the employee; only keys in `changes` are touched."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None:
+        raise HrError("document not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(document, field, value)
+    if fields:
+        document.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.document.updated", entity="document", entity_id=str(document.id)
+        )
+    return DocumentOut.of(document)
+
+
+def remove_document(employee_id: UUID, document_id: UUID, actor_id: UUID) -> None:
+    """Remove a document belonging to the employee."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None:
+        raise HrError("document not found", 404)
+    document.delete()
+    audit.record(actor_id, "hr.document.deleted", entity="document", entity_id=str(document_id))
 
 
 def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:

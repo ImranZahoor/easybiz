@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from ninja import Router
@@ -28,6 +29,9 @@ from easybiz.modules.hr.types import (
     CreateEmployeeParams,
     CustomFieldIn,
     CustomFieldOut,
+    DocumentIn,
+    DocumentOut,
+    DocumentPatch,
     EducationIn,
     EducationOut,
     EducationPatch,
@@ -291,6 +295,58 @@ def remove_contract(request, employee_id: UUID, contract_id: UUID):
     """Remove a contract."""
     commands.remove_contract(employee_id, contract_id, request.auth.id)
     return Status(204, None)
+
+
+@router.get(
+    "/employees/{employee_id}/documents",
+    auth=perm("hr.document.read"),
+    response=list[DocumentOut],
+)
+def list_documents(request, employee_id: UUID):
+    """An employee's documents, oldest first."""
+    return [DocumentOut.of(d) for d in queries.list_documents(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/documents",
+    auth=perm("hr.document.manage"),
+    response={201: DocumentOut},
+)
+def add_document(request, employee_id: UUID, data: DocumentIn):
+    """Add a document to an employee; 404 if the employee doesn't exist."""
+    return Status(201, commands.add_document(employee_id, data, request.auth.id))
+
+
+@router.patch(
+    "/employees/{employee_id}/documents/{document_id}",
+    auth=perm("hr.document.manage"),
+    response=DocumentOut,
+)
+def update_document(request, employee_id: UUID, document_id: UUID, data: DocumentPatch):
+    """Edit a document; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_document(employee_id, document_id, changes, request.auth.id)
+
+
+@router.delete(
+    "/employees/{employee_id}/documents/{document_id}",
+    auth=perm("hr.document.manage"),
+    response={204: None},
+)
+def remove_document(request, employee_id: UUID, document_id: UUID):
+    """Remove a document."""
+    commands.remove_document(employee_id, document_id, request.auth.id)
+    return Status(204, None)
+
+
+@router.get(
+    "/documents/expiring", auth=perm("hr.document.read"), response=list[DocumentOut]
+)
+def documents_expiring(request, within_days: int = 30):
+    """Documents expiring within `within_days` of today (inclusive), ordered by expiry."""
+    return [
+        DocumentOut.of(d) for d in queries.expiring_documents(within_days, date.today())
+    ]
 
 
 @router.get("/leave-types", auth=perm("hr.employee.read"), response=list[LeaveTypeOut])
