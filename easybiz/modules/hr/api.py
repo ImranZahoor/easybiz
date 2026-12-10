@@ -15,6 +15,8 @@ from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
     CalendarPatch,
+    ChecklistItemOut,
+    ChecklistRunOut,
     ChecklistTemplateIn,
     ChecklistTemplateItemIn,
     ChecklistTemplateItemOut,
@@ -131,6 +133,16 @@ def terminate_employee(request, employee_id: UUID, data: TerminateIn):
 def employee_history(request, employee_id: UUID):
     """An employee's employment-event history, newest first."""
     return [EmploymentEventOut.of(e) for e in queries.employee_history(employee_id)]
+
+
+@router.get(
+    "/employees/{employee_id}/checklists",
+    auth=perm("hr.employee.read"),
+    response=list[ChecklistRunOut],
+)
+def list_checklist_runs(request, employee_id: UUID):
+    """An employee's checklist runs, with their items, oldest first."""
+    return [ChecklistRunOut.of(r) for r in queries.list_checklist_runs(employee_id)]
 
 
 @router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])
@@ -417,6 +429,16 @@ def remove_template_item(request, template_id: UUID, item_id: UUID):
     """Remove an item belonging to the checklist template."""
     commands.remove_template_item(template_id, item_id, request.auth.id)
     return Status(204, None)
+
+
+@router.post(
+    "/checklists/{run_id}/items/{item_id}/complete",
+    auth=perm("hr.checklist.manage"),
+    response=ChecklistItemOut,
+)
+def complete_checklist_item(request, run_id: UUID, item_id: UUID):
+    """Mark a checklist run's item done; completing the last item flips the run to done."""
+    return commands.complete_checklist_item(run_id, item_id, request.auth.id)
 
 
 def _has(request, code: str) -> bool:

@@ -58,6 +58,10 @@
       "hr.employee.terminated",
       "hr.leave.approved"
     ],
-    "subscribes": ["core.membership.removed"]
+    "subscribes": [
+      "core.membership.removed",
+      "hr.employee.hired",
+      "hr.employee.terminated"
+    ]
   }
 }

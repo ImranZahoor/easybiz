@@ -8,6 +8,8 @@ from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    ChecklistItem,
+    ChecklistRun,
     ChecklistTemplate,
     ChecklistTemplateItem,
     Contract,
@@ -224,6 +226,26 @@ def list_template_items(template_id: UUID) -> list[ChecklistTemplateItem]:
 
 def get_template_item(template_id: UUID, item_id: UUID) -> ChecklistTemplateItem | None:
     return ChecklistTemplateItem.objects.filter(id=item_id, template_id=template_id).first()
+
+
+def list_checklist_runs(employee_id: UUID) -> list[ChecklistRun]:
+    return list(
+        ChecklistRun.objects.filter(employee_id=employee_id)
+        .prefetch_related("items")
+        .order_by("created_at")
+    )
+
+
+def get_checklist_run(run_id: UUID) -> ChecklistRun | None:
+    return ChecklistRun.objects.filter(id=run_id).first()
+
+
+def get_run_item(run_id: UUID, item_id: UUID) -> ChecklistItem | None:
+    return ChecklistItem.objects.filter(id=item_id, run_id=run_id).first()
+
+
+def run_exists(employee_id: UUID, template_id: UUID) -> bool:
+    return ChecklistRun.objects.filter(employee_id=employee_id, template_id=template_id).exists()
 
 
 def grant_exists(balance_id: UUID, period_key: str) -> bool:

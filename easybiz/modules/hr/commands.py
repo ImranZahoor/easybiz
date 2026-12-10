@@ -13,6 +13,7 @@ from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
+    ChecklistItemStatus,
     CustomFieldKind,
     EmployeeStatus,
     EmploymentEventKind,
@@ -21,6 +22,8 @@ from easybiz.modules.hr.enums import (
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    ChecklistItem,
+    ChecklistRun,
     ChecklistTemplate,
     ChecklistTemplateItem,
     Contract,
@@ -38,6 +41,7 @@ from easybiz.modules.hr.models import (
 from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
+    ChecklistItemOut,
     ChecklistTemplateIn,
     ChecklistTemplateItemIn,
     ChecklistTemplateItemOut,
@@ -582,6 +586,59 @@ def remove_template_item(template_id: UUID, item_id: UUID, actor_id: UUID) -> No
     audit.record(
         actor_id, "hr.checklistitem.deleted", entity="checklistitem", entity_id=str(item_id)
     )
+
+
+def spawn_checklist_runs(
+    employee_id: UUID, trigger: str, actor_id: UUID | None = None
+) -> list[ChecklistRun]:
+    """One run per active template of `trigger` for the employee; idempotent, no crash if gone."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        return []
+    runs: list[ChecklistRun] = []
+    with transaction.atomic():
+        for template in queries.active_templates_for(trigger):
+            if queries.run_exists(employee_id, template.id):
+                continue
+            run = ChecklistRun.objects.create(
+                employee=employee, template=template, trigger=trigger
+            )
+            ChecklistItem.objects.bulk_create(
+                ChecklistItem(
+                    run=run,
+                    order=ti.order,
+                    label=ti.label,
+                    assignee_role=ti.assignee_role,
+                )
+                for ti in queries.list_template_items(template.id)
+            )
+            audit.record(
+                actor_id, "hr.checklistrun.spawned", entity="checklistrun", entity_id=str(run.id)
+            )
+            runs.append(run)
+    return runs
+
+
+def complete_checklist_item(run_id: UUID, item_id: UUID, actor_id: UUID) -> ChecklistItemOut:
+    """Mark a run's item done; 404 if not found (scoped to the run), 409 if already done."""
+    item = queries.get_run_item(run_id, item_id)
+    if item is None:
+        raise HrError("checklist item not found", 404)
+    if item.status == ChecklistItemStatus.DONE.value:
+        raise HrError("item already completed", 409)
+    with transaction.atomic():
+        item.status = ChecklistItemStatus.DONE.value
+        item.completed_by = actor_id
+        item.completed_at = timezone.now()
+        item.save(update_fields=["status", "completed_by", "completed_at"])
+        run = item.run
+        all_done = not run.items.exclude(status=ChecklistItemStatus.DONE.value).exists()
+        run.status = "done" if all_done else "open"
+        run.save(update_fields=["status"])
+        audit.record(
+            actor_id, "hr.checklistitem.completed", entity="checklistitem", entity_id=str(item.id)
+        )
+    return ChecklistItemOut.of(item)
 
 
 class HrBuiltinLeaveValidator:

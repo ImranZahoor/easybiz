@@ -5,6 +5,7 @@ from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    ChecklistItemStatus,
     ChecklistTrigger,
     ContractKind,
     CustomFieldKind,
@@ -273,6 +274,43 @@ class ChecklistTemplateItem(models.Model):
     order = models.IntegerField(default=0)
     label = models.CharField(max_length=200)
     assignee_role = models.CharField(max_length=100, blank=True, default="")
+
+
+class ChecklistRun(models.Model):
+    """A spawned instance of a checklist template, scoped to one employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="checklist_runs"
+    )
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.PROTECT)
+    trigger = models.CharField(max_length=20, choices=ChecklistTrigger.choices())
+    status = models.CharField(max_length=10, default="open")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "template"], name="hr_checklist_run_once"
+            ),
+        ]
+
+
+class ChecklistItem(models.Model):
+    """An ordered item within a checklist run, copied from its template at spawn time."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name="items")
+    order = models.IntegerField(default=0)
+    label = models.CharField(max_length=200)
+    assignee_role = models.CharField(max_length=100, blank=True, default="")
+    status = models.CharField(
+        max_length=10,
+        choices=ChecklistItemStatus.choices(),
+        default=ChecklistItemStatus.PENDING.value,
+    )
+    completed_by = models.UUIDField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
 
 
 class AccrualGrant(models.Model):

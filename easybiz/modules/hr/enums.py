@@ -82,6 +82,18 @@ class ChecklistTrigger(StrEnum):
         return [(t.value, t.name.title()) for t in cls]
 
 
+class ChecklistItemStatus(StrEnum):
+    """Completion status of a checklist run's item."""
+
+    PENDING = "pending"
+    DONE = "done"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
 class AccrualPeriod(StrEnum):
     """How often a leave type's balance accrues."""
 

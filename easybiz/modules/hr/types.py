@@ -750,3 +750,52 @@ class ChecklistTemplateOut(Schema):
                 ChecklistTemplateItemOut.of(i) for i in template.items.order_by("order")
             ],
         )
+
+
+# --- Checklist runs ---------------------------------------------------------------
+
+
+class ChecklistItemOut(Schema):
+    id: str
+    run_id: str
+    order: int
+    label: str
+    assignee_role: str
+    status: str
+    completed_by: str | None
+    completed_at: str | None
+
+    @classmethod
+    def of(cls, item) -> ChecklistItemOut:
+        return cls(
+            id=str(item.id),
+            run_id=str(item.run_id),
+            order=item.order,
+            label=item.label,
+            assignee_role=item.assignee_role,
+            status=item.status,
+            completed_by=str(item.completed_by) if item.completed_by else None,
+            completed_at=item.completed_at.isoformat() if item.completed_at else None,
+        )
+
+
+class ChecklistRunOut(Schema):
+    id: str
+    employee_id: str
+    template_id: str
+    trigger: ChecklistTrigger
+    status: str
+    created_at: str
+    items: list[ChecklistItemOut]
+
+    @classmethod
+    def of(cls, run) -> ChecklistRunOut:
+        return cls(
+            id=str(run.id),
+            employee_id=str(run.employee_id),
+            template_id=str(run.template_id),
+            trigger=run.trigger,
+            status=run.status,
+            created_at=run.created_at.isoformat(),
+            items=[ChecklistItemOut.of(i) for i in run.items.order_by("order")],
+        )
