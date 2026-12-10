@@ -6,6 +6,7 @@ from django.db.models import Q
 
 from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
+    AccrualGrant,
     Calendar,
     Contract,
     CustomField,
@@ -192,6 +193,21 @@ def overlapping_requests(
     if exclude_id is not None:
         qs = qs.exclude(id=exclude_id)
     return list(qs)
+
+
+def grant_exists(balance_id: UUID, period_key: str) -> bool:
+    return AccrualGrant.objects.filter(balance_id=balance_id, period_key=period_key).exists()
+
+
+def list_balances(
+    employee_id: UUID | None = None, year: int | None = None
+) -> list[LeaveBalance]:
+    qs = LeaveBalance.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if year is not None:
+        qs = qs.filter(year=year)
+    return list(qs.order_by("employee_id", "leave_type_id"))
 
 
 def working_days(

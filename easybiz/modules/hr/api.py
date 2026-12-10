@@ -9,6 +9,8 @@ from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import service as iam
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
+    AccrualRunIn,
+    AccrualRunOut,
     CalendarIn,
     CalendarOut,
     CalendarPatch,
@@ -30,6 +32,7 @@ from easybiz.modules.hr.types import (
     ExperiencePatch,
     HolidayIn,
     HolidayOut,
+    LeaveBalanceOut,
     LeaveDecisionIn,
     LeaveRequestIn,
     LeaveRequestOut,
@@ -402,3 +405,24 @@ def cancel_leave(request, request_id: UUID):
         if own is None or req.employee_id != own.id:
             raise HttpError(404, "leave request not found")
     return commands.cancel_leave(request_id, request.auth.id)
+
+
+@router.post("/leave/accrual", auth=perm("hr.settings.manage"), response=AccrualRunOut)
+def run_accrual(request, data: AccrualRunIn):
+    """Run one period's accrual for a leave type across active employees; idempotent."""
+    granted = commands.run_accrual(
+        data.leave_type_id, data.period_key, data.as_of, request.auth.id
+    )
+    return AccrualRunOut(granted=granted)
+
+
+@router.get("/leave/balances", auth=perm("hr.leave.request"), response=list[LeaveBalanceOut])
+def list_balances(request, employee_id: UUID | None = None, year: int | None = None):
+    """Own balances for a plain requester; all balances (optionally filtered) for read_all."""
+    if _has(request, "hr.leave.read_all"):
+        balances = queries.list_balances(employee_id=employee_id, year=year)
+    elif employee := queries.employee_for_user(request.auth.id):
+        balances = queries.list_balances(employee_id=employee.id, year=year)
+    else:
+        balances = []
+    return [LeaveBalanceOut.of(b) for b in balances]

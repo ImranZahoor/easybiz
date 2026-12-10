@@ -250,3 +250,20 @@ class LeaveRequest(models.Model):
     decided_by = models.UUIDField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AccrualGrant(models.Model):
+    """A ledger row recording one period's accrual credit to a balance (idempotency guard)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    balance = models.ForeignKey(LeaveBalance, on_delete=models.CASCADE, related_name="grants")
+    period_key = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=7, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["balance", "period_key"], name="hr_accrualgrant_once"
+            ),
+        ]

@@ -650,3 +650,36 @@ class LeaveRequestOut(Schema):
             ),
             created_at=leave_request.created_at.isoformat(),
         )
+
+
+# --- Accrual + balances ----------------------------------------------------------
+
+
+class AccrualRunIn(Schema):
+    """Run-accrual request body; `period_key` is caller-supplied and opaque."""
+
+    leave_type_id: UUID
+    period_key: str
+    as_of: date
+
+
+class AccrualRunOut(Schema):
+    granted: int
+
+
+class LeaveBalanceOut(Schema):
+    id: str
+    employee_id: str
+    leave_type_id: str
+    year: int
+    balance: str
+
+    @classmethod
+    def of(cls, balance) -> LeaveBalanceOut:
+        return cls(
+            id=str(balance.id),
+            employee_id=str(balance.employee_id),
+            leave_type_id=str(balance.leave_type_id),
+            year=balance.year,
+            balance=str(balance.balance),
+        )

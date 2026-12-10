@@ -19,6 +19,7 @@ from easybiz.modules.hr.enums import (
     LeaveStatus,
 )
 from easybiz.modules.hr.models import (
+    AccrualGrant,
     Calendar,
     Contract,
     CustomField,
@@ -711,3 +712,36 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
             actor_id, "hr.leave.cancelled", entity="leaverequest", entity_id=str(leave_request.id)
         )
     return LeaveRequestOut.of(leave_request)
+
+
+def run_accrual(leave_type_id: UUID, period_key: str, as_of: date, actor_id: UUID) -> int:
+    """Credit one period's accrual to every active employee's balance; idempotent per period."""
+    leave_type = queries.get_leave_type(leave_type_id)
+    if leave_type is None:
+        raise HrError("leave type not found", 404)
+    year = as_of.year
+    granted = 0
+    with transaction.atomic():
+        for employee in queries.list_active(as_of):
+            balance = _balance_for(employee.id, leave_type.id, year)
+            if queries.grant_exists(balance.id, period_key):
+                continue
+            target = balance.balance + leave_type.accrual_rate
+            new_balance = (
+                min(target, leave_type.max_balance)
+                if leave_type.max_balance is not None
+                else target
+            )
+            delta = new_balance - balance.balance
+            balance.balance = new_balance
+            balance.save(update_fields=["balance"])
+            AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=delta)
+            granted += 1
+        audit.record(
+            actor_id,
+            "hr.leave.accrual_run",
+            entity="leavetype",
+            entity_id=str(leave_type.id),
+            after={"period_key": period_key, "as_of": as_of.isoformat(), "granted": granted},
+        )
+    return granted
