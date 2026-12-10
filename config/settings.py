@@ -24,7 +24,7 @@ EASYBIZ_MODULE_PACKAGES = discover_module_packages(
     [
         p
         for p in os.environ.get(
-            "EASYBIZ_MODULES", "easybiz.modules.timesheets,easybiz.modules.demo"
+            "EASYBIZ_MODULES", "easybiz.modules.timesheets,easybiz.modules.demo,easybiz.modules.hr"
         ).split(",")
         if p
     ]

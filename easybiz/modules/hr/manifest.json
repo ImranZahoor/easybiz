@@ -1,0 +1,29 @@
+{
+  "id": "hr",
+  "name": "HR",
+  "version": "0.1.0",
+  "manifest_version": 2,
+  "requires": [],
+  "optional": [],
+  "permissions": [
+    {"code": "hr.employee.read", "description": "View employees"},
+    {"code": "hr.employee.manage", "description": "Create and manage employees"},
+    {"code": "hr.position.manage", "description": "Create and manage positions"}
+  ],
+  "roles": [
+    {
+      "name": "hr_admin",
+      "description": "Full HR administration",
+      "permissions": ["hr.employee.read", "hr.employee.manage", "hr.position.manage"]
+    },
+    {
+      "name": "hr_manager",
+      "description": "Views employees",
+      "permissions": ["hr.employee.read"]
+    }
+  ],
+  "events": {
+    "publishes": ["hr.employee.hired", "hr.employee.updated"],
+    "subscribes": ["core.membership.removed"]
+  }
+}
