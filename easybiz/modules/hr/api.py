@@ -24,6 +24,9 @@ from easybiz.modules.hr.types import (
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
+    LeaveTypeIn,
+    LeaveTypeOut,
+    LeaveTypePatch,
     PositionIn,
     PositionOut,
     PositionPatch,
@@ -258,3 +261,25 @@ def remove_contract(request, employee_id: UUID, contract_id: UUID):
     """Remove a contract."""
     commands.remove_contract(employee_id, contract_id, request.auth.id)
     return Status(204, None)
+
+
+@router.get("/leave-types", auth=perm("hr.employee.read"), response=list[LeaveTypeOut])
+def list_leave_types(request):
+    """Every leave type, ordered by name."""
+    return [LeaveTypeOut.of(lt) for lt in queries.list_leave_types()]
+
+
+@router.post("/leave-types", auth=perm("hr.settings.manage"), response={201: LeaveTypeOut})
+def create_leave_type(request, data: LeaveTypeIn):
+    """Create a leave type; `code` must be unique (409)."""
+    leave_type = commands.create_leave_type(data, actor_id=request.auth.id)
+    return Status(201, leave_type)
+
+
+@router.patch(
+    "/leave-types/{leave_type_id}", auth=perm("hr.settings.manage"), response=LeaveTypeOut
+)
+def update_leave_type(request, leave_type_id: UUID, data: LeaveTypePatch):
+    """Edit a leave type; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_leave_type(leave_type_id, changes, actor_id=request.auth.id)

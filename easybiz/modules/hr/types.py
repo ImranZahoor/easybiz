@@ -7,7 +7,12 @@ from uuid import UUID
 from ninja import Schema
 
 from easybiz.core.api.types import Ref
-from easybiz.modules.hr.enums import ContractKind, EmployeeStatus, EmploymentEventKind
+from easybiz.modules.hr.enums import (
+    AccrualPeriod,
+    ContractKind,
+    EmployeeStatus,
+    EmploymentEventKind,
+)
 
 # --- Positions ----------------------------------------------------------------
 
@@ -450,4 +455,74 @@ class ExperienceOut(Schema):
             location=experience.location,
             description=experience.description,
             created_at=experience.created_at.isoformat(),
+        )
+
+
+# --- Leave types -----------------------------------------------------------------
+
+
+class LeaveTypeFields(Schema):
+    code: str
+    name: str
+    paid: bool = True
+    requires_approval: bool = True
+    accrual_rate: Decimal = Decimal("0")
+    accrual_period: AccrualPeriod = AccrualPeriod.NONE
+    carryover_cap: Decimal | None = None
+    max_balance: Decimal | None = None
+    allow_negative: bool = False
+
+
+class LeaveTypeIn(LeaveTypeFields):
+    """Create-leave-type request body; `code` must be unique."""
+
+
+class LeaveTypePatch(Schema):
+    """Edit-leave-type request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    paid: bool | None = None
+    requires_approval: bool | None = None
+    accrual_rate: Decimal | None = None
+    accrual_period: AccrualPeriod | None = None
+    carryover_cap: Decimal | None = None
+    max_balance: Decimal | None = None
+    allow_negative: bool | None = None
+    is_active: bool | None = None
+
+
+class LeaveTypeOut(Schema):
+    id: str
+    code: str
+    name: str
+    paid: bool
+    requires_approval: bool
+    accrual_rate: str
+    accrual_period: AccrualPeriod
+    carryover_cap: str | None
+    max_balance: str | None
+    allow_negative: bool
+    is_active: bool
+    created_at: str
+
+    @classmethod
+    def of(cls, leave_type) -> LeaveTypeOut:
+        return cls(
+            id=str(leave_type.id),
+            code=leave_type.code,
+            name=leave_type.name,
+            paid=leave_type.paid,
+            requires_approval=leave_type.requires_approval,
+            accrual_rate=str(leave_type.accrual_rate),
+            accrual_period=leave_type.accrual_period,
+            carryover_cap=(
+                str(leave_type.carryover_cap) if leave_type.carryover_cap is not None else None
+            ),
+            max_balance=(
+                str(leave_type.max_balance) if leave_type.max_balance is not None else None
+            ),
+            allow_negative=leave_type.allow_negative,
+            is_active=leave_type.is_active,
+            created_at=leave_type.created_at.isoformat(),
         )

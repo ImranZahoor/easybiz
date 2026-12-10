@@ -11,6 +11,7 @@ from easybiz.modules.hr.models import (
     Employee,
     EmploymentEvent,
     Experience,
+    LeaveType,
     Position,
 )
 
@@ -102,3 +103,19 @@ def get_contract(employee_id: UUID, contract_id: UUID) -> Contract | None:
 
 def employee_history(employee_id: UUID) -> list[EmploymentEvent]:
     return list(EmploymentEvent.objects.filter(employee_id=employee_id).order_by("-created_at"))
+
+
+def list_leave_types() -> list[LeaveType]:
+    return list(LeaveType.objects.order_by("name"))
+
+
+def get_leave_type(leave_type_id: UUID) -> LeaveType | None:
+    return LeaveType.objects.filter(id=leave_type_id).first()
+
+
+def leave_type_by_code(code: str) -> LeaveType | None:
+    return LeaveType.objects.filter(code=code).first()
+
+
+def leave_type_code_exists(code: str) -> bool:
+    return LeaveType.objects.filter(code=code).exists()

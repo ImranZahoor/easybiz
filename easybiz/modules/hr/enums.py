@@ -54,3 +54,30 @@ class CustomFieldKind(StrEnum):
     def choices(cls) -> list[tuple[str, str]]:
         """Pairs for a Django model field's ``choices=`` (value, human label)."""
         return [(k.value, k.name.title()) for k in cls]
+
+
+class LeaveStatus(StrEnum):
+    """Lifecycle status of a leave request."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
+class AccrualPeriod(StrEnum):
+    """How often a leave type's balance accrues."""
+
+    NONE = "none"
+    MONTHLY = "monthly"
+    ANNUAL = "annual"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(p.value, p.name.title()) for p in cls]

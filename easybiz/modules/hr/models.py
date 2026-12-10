@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
+    AccrualPeriod,
     ContractKind,
     CustomFieldKind,
     EmployeeStatus,
@@ -160,4 +161,23 @@ class Experience(models.Model):
     end_date = models.DateField(null=True, blank=True)
     location = models.CharField(max_length=150, blank=True, default="")
     description = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LeaveType(models.Model):
+    """A configured kind of leave (e.g. annual, sick) governing accrual and approval rules."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=150)
+    paid = models.BooleanField(default=True)
+    requires_approval = models.BooleanField(default=True)
+    accrual_rate = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    accrual_period = models.CharField(
+        max_length=10, choices=AccrualPeriod.choices(), default=AccrualPeriod.NONE.value
+    )
+    carryover_cap = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    max_balance = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    allow_negative = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

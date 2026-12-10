@@ -17,6 +17,7 @@ from easybiz.modules.hr.models import (
     Employee,
     EmploymentEvent,
     Experience,
+    LeaveType,
     Position,
 )
 from easybiz.modules.hr.types import (
@@ -28,6 +29,8 @@ from easybiz.modules.hr.types import (
     EmployeeOut,
     ExperienceIn,
     ExperienceOut,
+    LeaveTypeIn,
+    LeaveTypeOut,
 )
 
 
@@ -411,3 +414,33 @@ def remove_experience(employee_id: UUID, exp_id: UUID) -> None:
     if experience is None:
         raise HrError("experience record not found", 404)
     experience.delete()
+
+
+def create_leave_type(params: LeaveTypeIn, *, actor_id: UUID) -> LeaveTypeOut:
+    """Create a leave type; `code` must be unique (409)."""
+    if queries.leave_type_code_exists(params.code):
+        raise HrError(f"leave type code {params.code!r} already exists", 409)
+    leave_type = LeaveType.objects.create(**params.model_dump())
+    audit.record(
+        actor_id, "hr.leavetype.created", entity="leavetype", entity_id=str(leave_type.id)
+    )
+    return LeaveTypeOut.of(leave_type)
+
+
+def update_leave_type(leave_type_id: UUID, changes: dict, *, actor_id: UUID) -> LeaveTypeOut:
+    """Edit a leave type; only keys present in `changes` are touched."""
+    leave_type = queries.get_leave_type(leave_type_id)
+    if leave_type is None:
+        raise HrError("leave type not found", 404)
+    code = changes.get("code")
+    if code and code != leave_type.code and queries.leave_type_code_exists(code):
+        raise HrError(f"leave type code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(leave_type, field, value)
+    if fields:
+        leave_type.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.leavetype.updated", entity="leavetype", entity_id=str(leave_type.id)
+        )
+    return LeaveTypeOut.of(leave_type)
