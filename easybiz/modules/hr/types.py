@@ -217,3 +217,113 @@ class EmployeeOut(Schema):
             created_at=employee.created_at.isoformat(),
             updated_at=employee.updated_at.isoformat(),
         )
+
+
+# --- Education -----------------------------------------------------------------
+
+
+class EducationFields(Schema):
+    institution: str
+    degree: str = ""
+    field_of_study: str = ""
+    start_date: date | None = None
+    end_date: date | None = None
+    grade: str = ""
+    notes: str = ""
+
+
+class EducationIn(EducationFields):
+    """Create-education request body."""
+
+
+class EducationPatch(Schema):
+    """Edit-education request body; an omitted field leaves the existing value unchanged."""
+
+    institution: str | None = None
+    degree: str | None = None
+    field_of_study: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    grade: str | None = None
+    notes: str | None = None
+
+
+class EducationOut(Schema):
+    id: str
+    employee_id: str
+    institution: str
+    degree: str
+    field_of_study: str
+    start_date: str | None
+    end_date: str | None
+    grade: str
+    notes: str
+    created_at: str
+
+    @classmethod
+    def of(cls, education) -> EducationOut:
+        return cls(
+            id=str(education.id),
+            employee_id=str(education.employee_id),
+            institution=education.institution,
+            degree=education.degree,
+            field_of_study=education.field_of_study,
+            start_date=education.start_date.isoformat() if education.start_date else None,
+            end_date=education.end_date.isoformat() if education.end_date else None,
+            grade=education.grade,
+            notes=education.notes,
+            created_at=education.created_at.isoformat(),
+        )
+
+
+# --- Experience ----------------------------------------------------------------
+
+
+class ExperienceFields(Schema):
+    employer: str
+    title: str = ""
+    start_date: date | None = None
+    end_date: date | None = None
+    location: str = ""
+    description: str = ""
+
+
+class ExperienceIn(ExperienceFields):
+    """Create-experience request body."""
+
+
+class ExperiencePatch(Schema):
+    """Edit-experience request body; an omitted field leaves the existing value unchanged."""
+
+    employer: str | None = None
+    title: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    location: str | None = None
+    description: str | None = None
+
+
+class ExperienceOut(Schema):
+    id: str
+    employee_id: str
+    employer: str
+    title: str
+    start_date: str | None
+    end_date: str | None
+    location: str
+    description: str
+    created_at: str
+
+    @classmethod
+    def of(cls, experience) -> ExperienceOut:
+        return cls(
+            id=str(experience.id),
+            employee_id=str(experience.employee_id),
+            employer=experience.employer,
+            title=experience.title,
+            start_date=experience.start_date.isoformat() if experience.start_date else None,
+            end_date=experience.end_date.isoformat() if experience.end_date else None,
+            location=experience.location,
+            description=experience.description,
+            created_at=experience.created_at.isoformat(),
+        )

@@ -86,3 +86,32 @@ class Employee(models.Model):
     def display_label(self) -> str:
         """Human label for references, e.g. a timesheet reviewer's name."""
         return f"{self.first_name} {self.last_name}".strip()
+
+
+class Education(models.Model):
+    """A degree or qualification earned by an employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="education")
+    institution = models.CharField(max_length=200)
+    degree = models.CharField(max_length=150, blank=True, default="")
+    field_of_study = models.CharField(max_length=150, blank=True, default="")
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    grade = models.CharField(max_length=60, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Experience(models.Model):
+    """A prior employment entry in an employee's work history."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="experience")
+    employer = models.CharField(max_length=200)
+    title = models.CharField(max_length=150, blank=True, default="")
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    location = models.CharField(max_length=150, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)

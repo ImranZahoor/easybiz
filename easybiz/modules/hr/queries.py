@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from easybiz.modules.hr.enums import EmployeeStatus
-from easybiz.modules.hr.models import Employee, Position
+from easybiz.modules.hr.models import Education, Employee, Experience, Position
 
 
 def list_positions() -> list[Position]:
@@ -45,3 +45,19 @@ def user_id_in_use(user_id: UUID) -> bool:
         .exclude(status=EmployeeStatus.TERMINATED.value)
         .exists()
     )
+
+
+def list_education(employee_id: UUID) -> list[Education]:
+    return list(Education.objects.filter(employee_id=employee_id).order_by("created_at"))
+
+
+def get_education(education_id: UUID) -> Education | None:
+    return Education.objects.filter(id=education_id).first()
+
+
+def list_experience(employee_id: UUID) -> list[Experience]:
+    return list(Experience.objects.filter(employee_id=employee_id).order_by("created_at"))
+
+
+def get_experience(experience_id: UUID) -> Experience | None:
+    return Experience.objects.filter(id=experience_id).first()

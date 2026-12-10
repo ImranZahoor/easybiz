@@ -8,8 +8,15 @@ from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
-from easybiz.modules.hr.models import Employee, Position
-from easybiz.modules.hr.types import CreateEmployeeParams, EmployeeOut
+from easybiz.modules.hr.models import Education, Employee, Experience, Position
+from easybiz.modules.hr.types import (
+    CreateEmployeeParams,
+    EducationIn,
+    EducationOut,
+    EmployeeOut,
+    ExperienceIn,
+    ExperienceOut,
+)
 
 
 class HrError(DomainError):
@@ -146,3 +153,63 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
 def clear_user_link(user_id: UUID) -> None:
     """Clear a removed member's employee link; the employee row is kept (idempotent)."""
     Employee.objects.filter(user_id=user_id).update(user_id=None)
+
+
+def add_education(employee_id: UUID, params: EducationIn) -> EducationOut:
+    """Add an education record to an employee's profile."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    education = Education.objects.create(employee=employee, **params.model_dump())
+    return EducationOut.of(education)
+
+
+def update_education(edu_id: UUID, changes: dict) -> EducationOut:
+    """Edit an education record; only keys present in `changes` are touched."""
+    education = queries.get_education(edu_id)
+    if education is None:
+        raise HrError("education record not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(education, field, value)
+    if fields:
+        education.save(update_fields=fields)
+    return EducationOut.of(education)
+
+
+def remove_education(edu_id: UUID) -> None:
+    """Remove an education record."""
+    education = queries.get_education(edu_id)
+    if education is None:
+        raise HrError("education record not found", 404)
+    education.delete()
+
+
+def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:
+    """Add a work-experience record to an employee's profile."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    experience = Experience.objects.create(employee=employee, **params.model_dump())
+    return ExperienceOut.of(experience)
+
+
+def update_experience(exp_id: UUID, changes: dict) -> ExperienceOut:
+    """Edit a work-experience record; only keys present in `changes` are touched."""
+    experience = queries.get_experience(exp_id)
+    if experience is None:
+        raise HrError("experience record not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(experience, field, value)
+    if fields:
+        experience.save(update_fields=fields)
+    return ExperienceOut.of(experience)
+
+
+def remove_experience(exp_id: UUID) -> None:
+    """Remove a work-experience record."""
+    experience = queries.get_experience(exp_id)
+    if experience is None:
+        raise HrError("experience record not found", 404)
+    experience.delete()

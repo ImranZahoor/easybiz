@@ -54,6 +54,12 @@ def _patch(path, token, body, slug="hr1"):
     )
 
 
+def _delete(path, token, slug="hr1"):
+    return Client().delete(
+        path, HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+
+
 def test_create_position(synced, provision):
     _, owner = _setup(provision, "hr1")
     r = _post("/api/hr/positions", owner, {"title": "Engineer", "grade": "L3"}, slug="hr1")
