@@ -22,7 +22,9 @@
     {"code": "hr.settings.manage", "description": "Manage HR settings (leave types, calendars)"},
     {"code": "hr.checklist.manage", "description": "Manage onboarding/offboarding checklist templates"},
     {"code": "hr.document.read", "description": "View employee documents"},
-    {"code": "hr.document.manage", "description": "Create and manage employee documents"}
+    {"code": "hr.document.manage", "description": "Create and manage employee documents"},
+    {"code": "hr.case.read", "description": "View HR cases, including confidential notes"},
+    {"code": "hr.case.manage", "description": "Open, edit, and close HR cases"}
   ],
   "roles": [
     {
@@ -41,7 +43,9 @@
         "hr.settings.manage",
         "hr.checklist.manage",
         "hr.document.read",
-        "hr.document.manage"
+        "hr.document.manage",
+        "hr.case.read",
+        "hr.case.manage"
       ]
     },
     {

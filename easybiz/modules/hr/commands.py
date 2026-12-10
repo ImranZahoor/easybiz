@@ -13,6 +13,7 @@ from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
+    CaseStatus,
     ChecklistItemStatus,
     CustomFieldKind,
     EmployeeStatus,
@@ -22,6 +23,7 @@ from easybiz.modules.hr.enums import (
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    Case,
     ChecklistItem,
     ChecklistRun,
     ChecklistTemplate,
@@ -44,6 +46,7 @@ from easybiz.modules.hr.models import (
 from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
+    CaseIn,
     ChecklistItemOut,
     ChecklistTemplateIn,
     ChecklistTemplateItemIn,
@@ -457,6 +460,48 @@ def remove_document(employee_id: UUID, document_id: UUID, actor_id: UUID) -> Non
         raise HrError("document not found", 404)
     document.delete()
     audit.record(actor_id, "hr.document.deleted", entity="document", entity_id=str(document_id))
+
+
+def open_case(params: CaseIn, actor_id: UUID) -> Case:
+    """Open an HR case against an employee."""
+    employee = queries.get_employee(params.employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    case = Case.objects.create(
+        employee=employee,
+        kind=params.kind,
+        subject=params.subject,
+        notes=params.notes,
+        opened_by=actor_id,
+    )
+    audit.record(actor_id, "hr.case.opened", entity="case", entity_id=str(case.id))
+    return case
+
+
+def update_case(case_id: UUID, changes: dict, actor_id: UUID) -> Case:
+    """Edit a case; only keys in `changes` are touched."""
+    case = queries.get_case(case_id)
+    if case is None:
+        raise HrError("case not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(case, field, value)
+    if fields:
+        case.save(update_fields=fields)
+        audit.record(actor_id, "hr.case.updated", entity="case", entity_id=str(case.id))
+    return case
+
+
+def close_case(case_id: UUID, actor_id: UUID) -> Case:
+    """Close a case, stamping `closed_at`."""
+    case = queries.get_case(case_id)
+    if case is None:
+        raise HrError("case not found", 404)
+    case.status = CaseStatus.CLOSED.value
+    case.closed_at = timezone.now()
+    case.save(update_fields=["status", "closed_at"])
+    audit.record(actor_id, "hr.case.closed", entity="case", entity_id=str(case.id))
+    return case
 
 
 def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:

@@ -94,6 +94,31 @@ class ChecklistItemStatus(StrEnum):
         return [(s.value, s.name.title()) for s in cls]
 
 
+class CaseKind(StrEnum):
+    """Category of an HR case."""
+
+    GRIEVANCE = "grievance"
+    DISCIPLINARY = "disciplinary"
+    OTHER = "other"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(k.value, k.name.title()) for k in cls]
+
+
+class CaseStatus(StrEnum):
+    """Lifecycle status of an HR case."""
+
+    OPEN = "open"
+    CLOSED = "closed"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
 class AccrualPeriod(StrEnum):
     """How often a leave type's balance accrues."""
 

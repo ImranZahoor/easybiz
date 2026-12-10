@@ -16,6 +16,9 @@ from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
     CalendarPatch,
+    CaseIn,
+    CaseOut,
+    CasePatch,
     ChecklistItemOut,
     ChecklistRunOut,
     ChecklistTemplateIn,
@@ -58,6 +61,7 @@ from easybiz.modules.hr.types import (
     PositionIn,
     PositionOut,
     PositionPatch,
+    ProbationRowOut,
     TerminateIn,
 )
 
@@ -629,3 +633,40 @@ def list_balances(request, employee_id: UUID | None = None, year: int | None = N
     else:
         balances = []
     return [LeaveBalanceOut.of(b) for b in balances]
+
+
+@router.get("/cases", auth=perm("hr.case.read"), response=list[CaseOut])
+def list_cases(request, employee_id: UUID | None = None, status: str | None = None):
+    """Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included."""
+    cases = queries.list_cases(employee_id=employee_id, status=status)
+    return [CaseOut.of(c, include_notes=True) for c in cases]
+
+
+@router.post("/cases", auth=perm("hr.case.manage"), response={201: CaseOut})
+def open_case(request, data: CaseIn):
+    """Open an HR case; `notes` is only echoed back if the caller also holds `hr.case.read`."""
+    case = commands.open_case(data, request.auth.id)
+    return Status(201, CaseOut.of(case, include_notes=_has(request, "hr.case.read")))
+
+
+@router.patch("/cases/{case_id}", auth=perm("hr.case.manage"), response=CaseOut)
+def update_case(request, case_id: UUID, data: CasePatch):
+    """Edit a case; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    case = commands.update_case(case_id, changes, request.auth.id)
+    return CaseOut.of(case, include_notes=_has(request, "hr.case.read"))
+
+
+@router.post("/cases/{case_id}/close", auth=perm("hr.case.manage"), response=CaseOut)
+def close_case(request, case_id: UUID):
+    """Close a case, stamping `closed_at`."""
+    case = commands.close_case(case_id, request.auth.id)
+    return CaseOut.of(case, include_notes=_has(request, "hr.case.read"))
+
+
+@router.get("/probation-ending", auth=perm("hr.employee.read"), response=list[ProbationRowOut])
+def probation_ending(request, within_days: int = 30):
+    """Active employees whose probation ends within `within_days` of today."""
+    return [
+        ProbationRowOut.of(e) for e in queries.probation_ending(within_days, date.today())
+    ]

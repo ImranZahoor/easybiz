@@ -9,6 +9,8 @@ from ninja import Schema
 from easybiz.core.api.types import Ref
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    CaseKind,
+    CaseStatus,
     ChecklistTrigger,
     ContractKind,
     EmployeeStatus,
@@ -909,4 +911,69 @@ class DocumentOut(Schema):
             expiry_date=document.expiry_date.isoformat() if document.expiry_date else None,
             file_ref=document.file_ref,
             created_at=document.created_at.isoformat(),
+        )
+
+
+# --- Cases ---------------------------------------------------------------------
+
+
+class CaseIn(Schema):
+    """Open-case request body."""
+
+    employee_id: UUID
+    kind: CaseKind
+    subject: str
+    notes: str = ""
+
+
+class CasePatch(Schema):
+    """Edit-case request body; an omitted field leaves the existing value unchanged."""
+
+    subject: str | None = None
+    kind: CaseKind | None = None
+    notes: str | None = None
+    status: CaseStatus | None = None
+
+
+class CaseOut(Schema):
+    id: str
+    employee_id: str
+    kind: str
+    subject: str
+    notes: str
+    status: str
+    opened_by: str | None
+    created_at: str
+    closed_at: str | None
+
+    @classmethod
+    def of(cls, case, include_notes: bool) -> CaseOut:
+        """Serialize a case; `notes` is only emitted when `include_notes` (`hr.case.read`)."""
+        return cls(
+            id=str(case.id),
+            employee_id=str(case.employee_id),
+            kind=case.kind,
+            subject=case.subject,
+            notes=case.notes if include_notes else "",
+            status=case.status,
+            opened_by=str(case.opened_by) if case.opened_by else None,
+            created_at=case.created_at.isoformat(),
+            closed_at=case.closed_at.isoformat() if case.closed_at else None,
+        )
+
+
+# --- Probation -------------------------------------------------------------------
+
+
+class ProbationRowOut(Schema):
+    employee_id: str
+    name: str
+    probation_end: str
+
+    @classmethod
+    def of(cls, employee) -> ProbationRowOut:
+        return cls(
+            employee_id=str(employee.id),
+            name=employee.display_label,
+            probation_end=employee.probation_end.isoformat(),
         )

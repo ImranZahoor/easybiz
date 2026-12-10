@@ -8,6 +8,7 @@ from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    Case,
     ChecklistItem,
     ChecklistRun,
     ChecklistTemplate,
@@ -313,6 +314,32 @@ def ack_exists(policy_id: UUID, employee_id: UUID, version: str) -> bool:
     return PolicyAck.objects.filter(
         policy_id=policy_id, employee_id=employee_id, version=version
     ).exists()
+
+
+def list_cases(employee_id: UUID | None = None, status: str | None = None) -> list[Case]:
+    qs = Case.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("created_at"))
+
+
+def get_case(case_id: UUID) -> Case | None:
+    return Case.objects.filter(id=case_id).first()
+
+
+def probation_ending(within_days: int, today: date) -> list[Employee]:
+    """Active employees whose `probation_end` falls in `[today, today + within_days]`."""
+    return list(
+        Employee.objects.filter(
+            probation_end__isnull=False,
+            probation_end__gte=today,
+            probation_end__lte=today + timedelta(days=within_days),
+        )
+        .exclude(status=EmployeeStatus.TERMINATED.value)
+        .order_by("probation_end")
+    )
 
 
 def working_days(

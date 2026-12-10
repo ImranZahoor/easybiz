@@ -5,6 +5,8 @@ from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    CaseKind,
+    CaseStatus,
     ChecklistItemStatus,
     ChecklistTrigger,
     ContractKind,
@@ -353,6 +355,22 @@ class PolicyAck(models.Model):
                 fields=["policy", "employee", "version"], name="hr_policy_ack_once"
             ),
         ]
+
+
+class Case(models.Model):
+    """A grievance/disciplinary/other HR case; `notes` is confidential."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="cases")
+    kind = models.CharField(max_length=20, choices=CaseKind.choices())
+    subject = models.CharField(max_length=200)
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=10, choices=CaseStatus.choices(), default=CaseStatus.OPEN.value
+    )
+    opened_by = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
 
 
 class AccrualGrant(models.Model):
