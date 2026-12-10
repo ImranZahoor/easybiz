@@ -1,16 +1,19 @@
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from django.db.models import Q
 
 from easybiz.modules.hr.enums import EmployeeStatus
 from easybiz.modules.hr.models import (
+    Calendar,
     Contract,
     CustomField,
     Education,
     Employee,
     EmploymentEvent,
     Experience,
+    Holiday,
     LeaveType,
     Position,
 )
@@ -119,3 +122,72 @@ def leave_type_by_code(code: str) -> LeaveType | None:
 
 def leave_type_code_exists(code: str) -> bool:
     return LeaveType.objects.filter(code=code).exists()
+
+
+def list_calendars() -> list[Calendar]:
+    return list(Calendar.objects.order_by("name"))
+
+
+def get_calendar(calendar_id: UUID) -> Calendar | None:
+    return Calendar.objects.filter(id=calendar_id).first()
+
+
+def default_calendar() -> Calendar | None:
+    return Calendar.objects.filter(is_default=True).first()
+
+
+def calendar_code_exists(code: str) -> bool:
+    return Calendar.objects.filter(code=code).exists()
+
+
+def list_holidays(calendar_id: UUID) -> list[Holiday]:
+    return list(Holiday.objects.filter(calendar_id=calendar_id).order_by("date"))
+
+
+def get_holiday(calendar_id: UUID, holiday_id: UUID) -> Holiday | None:
+    return Holiday.objects.filter(id=holiday_id, calendar_id=calendar_id).first()
+
+
+def holiday_date_exists(calendar_id: UUID, on: date) -> bool:
+    return Holiday.objects.filter(calendar_id=calendar_id, date=on).exists()
+
+
+def working_days(
+    calendar: Calendar,
+    start: date,
+    end: date,
+    start_half: bool = False,
+    end_half: bool = False,
+) -> Decimal:
+    """Working days in `[start, end]` per `calendar`'s weekends/holidays; half-day aware.
+
+    Imports `HrError` from `commands` inside the function body (rather than at module
+    level) to avoid a circular import, since `commands.py` imports this module.
+    """
+    from easybiz.modules.hr.commands import HrError
+
+    if end < start:
+        raise HrError("end before start", 422)
+    holidays = set(Holiday.objects.filter(calendar_id=calendar.id).values_list("date", flat=True))
+    weekends = set(calendar.weekend_days)
+
+    def counts(d: date) -> bool:
+        return d.weekday() not in weekends and d not in holidays
+
+    count = 0
+    d = start
+    while d <= end:
+        if counts(d):
+            count += 1
+        d += timedelta(days=1)
+
+    result = Decimal(count)
+    if start == end:
+        if (start_half or end_half) and counts(start):
+            result -= Decimal("0.5")
+        return result
+    if start_half and counts(start):
+        result -= Decimal("0.5")
+    if end_half and counts(end):
+        result -= Decimal("0.5")
+    return result

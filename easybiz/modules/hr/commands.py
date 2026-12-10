@@ -11,16 +11,20 @@ from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import CustomFieldKind, EmployeeStatus, EmploymentEventKind
 from easybiz.modules.hr.models import (
+    Calendar,
     Contract,
     CustomField,
     Education,
     Employee,
     EmploymentEvent,
     Experience,
+    Holiday,
     LeaveType,
     Position,
 )
 from easybiz.modules.hr.types import (
+    CalendarIn,
+    CalendarOut,
     ContractIn,
     ContractOut,
     CreateEmployeeParams,
@@ -29,6 +33,8 @@ from easybiz.modules.hr.types import (
     EmployeeOut,
     ExperienceIn,
     ExperienceOut,
+    HolidayIn,
+    HolidayOut,
     LeaveTypeIn,
     LeaveTypeOut,
 )
@@ -444,3 +450,60 @@ def update_leave_type(leave_type_id: UUID, changes: dict, *, actor_id: UUID) -> 
             actor_id, "hr.leavetype.updated", entity="leavetype", entity_id=str(leave_type.id)
         )
     return LeaveTypeOut.of(leave_type)
+
+
+def create_calendar(params: CalendarIn, *, actor_id: UUID) -> CalendarOut:
+    """Create a work calendar; `code` must be unique (409); defaults weekends to Sat/Sun."""
+    if queries.calendar_code_exists(params.code):
+        raise HrError(f"calendar code {params.code!r} already exists", 409)
+    weekend_days = params.weekend_days if params.weekend_days is not None else [5, 6]
+    calendar = Calendar.objects.create(
+        code=params.code,
+        name=params.name,
+        is_default=params.is_default,
+        weekend_days=weekend_days,
+    )
+    audit.record(
+        actor_id, "hr.calendar.created", entity="calendar", entity_id=str(calendar.id)
+    )
+    return CalendarOut.of(calendar)
+
+
+def update_calendar(calendar_id: UUID, changes: dict, *, actor_id: UUID) -> CalendarOut:
+    """Edit a calendar; only keys present in `changes` are touched."""
+    calendar = queries.get_calendar(calendar_id)
+    if calendar is None:
+        raise HrError("calendar not found", 404)
+    code = changes.get("code")
+    if code and code != calendar.code and queries.calendar_code_exists(code):
+        raise HrError(f"calendar code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(calendar, field, value)
+    if fields:
+        calendar.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.calendar.updated", entity="calendar", entity_id=str(calendar.id)
+        )
+    return CalendarOut.of(calendar)
+
+
+def add_holiday(calendar_id: UUID, params: HolidayIn, actor_id: UUID) -> HolidayOut:
+    """Add a holiday to a calendar; the (calendar, date) pair must be unique (409)."""
+    calendar = queries.get_calendar(calendar_id)
+    if calendar is None:
+        raise HrError("calendar not found", 404)
+    if queries.holiday_date_exists(calendar_id, params.date):
+        raise HrError(f"holiday on {params.date} already exists", 409)
+    holiday = Holiday.objects.create(calendar=calendar, **params.model_dump())
+    audit.record(actor_id, "hr.holiday.created", entity="holiday", entity_id=str(holiday.id))
+    return HolidayOut.of(holiday)
+
+
+def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
+    """Remove a holiday belonging to the calendar."""
+    holiday = queries.get_holiday(calendar_id, holiday_id)
+    if holiday is None:
+        raise HrError("holiday not found", 404)
+    holiday.delete()
+    audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))

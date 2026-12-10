@@ -458,6 +458,72 @@ class ExperienceOut(Schema):
         )
 
 
+# --- Calendars -----------------------------------------------------------------
+
+
+class CalendarIn(Schema):
+    """Create-calendar request body; `code` must be unique; `weekend_days` defaults to [5, 6]."""
+
+    code: str
+    name: str
+    is_default: bool = False
+    weekend_days: list[int] | None = None
+
+
+class CalendarPatch(Schema):
+    """Edit-calendar request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    is_default: bool | None = None
+    weekend_days: list[int] | None = None
+
+
+class CalendarOut(Schema):
+    id: str
+    code: str
+    name: str
+    is_default: bool
+    weekend_days: list[int]
+    created_at: str
+
+    @classmethod
+    def of(cls, calendar) -> CalendarOut:
+        return cls(
+            id=str(calendar.id),
+            code=calendar.code,
+            name=calendar.name,
+            is_default=calendar.is_default,
+            weekend_days=calendar.weekend_days,
+            created_at=calendar.created_at.isoformat(),
+        )
+
+
+class HolidayIn(Schema):
+    """Add-holiday request body; `date` must be unique within the calendar."""
+
+    date: date
+    name: str
+
+
+class HolidayOut(Schema):
+    id: str
+    calendar_id: str
+    date: str
+    name: str
+    created_at: str
+
+    @classmethod
+    def of(cls, holiday) -> HolidayOut:
+        return cls(
+            id=str(holiday.id),
+            calendar_id=str(holiday.calendar_id),
+            date=holiday.date.isoformat(),
+            name=holiday.name,
+            created_at=holiday.created_at.isoformat(),
+        )
+
+
 # --- Leave types -----------------------------------------------------------------
 
 

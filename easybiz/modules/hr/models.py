@@ -164,6 +164,32 @@ class Experience(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class Calendar(models.Model):
+    """A work calendar defining weekend days, used to compute leave duration."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=150)
+    is_default = models.BooleanField(default=False)
+    weekend_days = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Holiday(models.Model):
+    """A non-working date on a calendar."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    calendar = models.ForeignKey(Calendar, on_delete=models.CASCADE, related_name="holidays")
+    date = models.DateField()
+    name = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["calendar", "date"], name="hr_holiday_once"),
+        ]
+
+
 class LeaveType(models.Model):
     """A configured kind of leave (e.g. annual, sick) governing accrual and approval rules."""
 

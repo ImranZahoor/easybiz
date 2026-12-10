@@ -8,6 +8,9 @@ from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
+    CalendarIn,
+    CalendarOut,
+    CalendarPatch,
     ContractIn,
     ContractOut,
     ContractPatch,
@@ -24,6 +27,8 @@ from easybiz.modules.hr.types import (
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
+    HolidayIn,
+    HolidayOut,
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
@@ -283,3 +288,54 @@ def update_leave_type(request, leave_type_id: UUID, data: LeaveTypePatch):
     """Edit a leave type; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return commands.update_leave_type(leave_type_id, changes, actor_id=request.auth.id)
+
+
+@router.get("/calendars", auth=perm("hr.employee.read"), response=list[CalendarOut])
+def list_calendars(request):
+    """Every work calendar, ordered by name."""
+    return [CalendarOut.of(c) for c in queries.list_calendars()]
+
+
+@router.post("/calendars", auth=perm("hr.settings.manage"), response={201: CalendarOut})
+def create_calendar(request, data: CalendarIn):
+    """Create a work calendar; `code` must be unique (409); weekends default to Sat/Sun."""
+    calendar = commands.create_calendar(data, actor_id=request.auth.id)
+    return Status(201, calendar)
+
+
+@router.patch("/calendars/{calendar_id}", auth=perm("hr.settings.manage"), response=CalendarOut)
+def update_calendar(request, calendar_id: UUID, data: CalendarPatch):
+    """Edit a calendar; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_calendar(calendar_id, changes, actor_id=request.auth.id)
+
+
+@router.get(
+    "/calendars/{calendar_id}/holidays",
+    auth=perm("hr.employee.read"),
+    response=list[HolidayOut],
+)
+def list_holidays(request, calendar_id: UUID):
+    """A calendar's holidays, ordered by date."""
+    return [HolidayOut.of(h) for h in queries.list_holidays(calendar_id)]
+
+
+@router.post(
+    "/calendars/{calendar_id}/holidays",
+    auth=perm("hr.settings.manage"),
+    response={201: HolidayOut},
+)
+def add_holiday(request, calendar_id: UUID, data: HolidayIn):
+    """Add a holiday to a calendar; 404 if the calendar doesn't exist, 409 on duplicate date."""
+    return Status(201, commands.add_holiday(calendar_id, data, request.auth.id))
+
+
+@router.delete(
+    "/calendars/{calendar_id}/holidays/{holiday_id}",
+    auth=perm("hr.settings.manage"),
+    response={204: None},
+)
+def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
+    """Remove a holiday belonging to the calendar."""
+    commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
+    return Status(204, None)
