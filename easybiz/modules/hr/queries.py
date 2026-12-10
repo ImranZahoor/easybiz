@@ -1,7 +1,14 @@
 from uuid import UUID
 
 from easybiz.modules.hr.enums import EmployeeStatus
-from easybiz.modules.hr.models import CustomField, Education, Employee, Experience, Position
+from easybiz.modules.hr.models import (
+    Contract,
+    CustomField,
+    Education,
+    Employee,
+    Experience,
+    Position,
+)
 
 
 def list_positions() -> list[Position]:
@@ -69,3 +76,11 @@ def list_experience(employee_id: UUID) -> list[Experience]:
 
 def get_experience(employee_id: UUID, experience_id: UUID) -> Experience | None:
     return Experience.objects.filter(id=experience_id, employee_id=employee_id).first()
+
+
+def list_contracts(employee_id: UUID) -> list[Contract]:
+    return list(Contract.objects.filter(employee_id=employee_id).order_by("created_at"))
+
+
+def get_contract(employee_id: UUID, contract_id: UUID) -> Contract | None:
+    return Contract.objects.filter(id=contract_id, employee_id=employee_id).first()

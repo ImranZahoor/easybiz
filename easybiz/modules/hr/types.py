@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from ninja import Schema
 
 from easybiz.core.api.types import Ref
-from easybiz.modules.hr.enums import EmployeeStatus
+from easybiz.modules.hr.enums import ContractKind, EmployeeStatus
 
 # --- Positions ----------------------------------------------------------------
 
@@ -315,6 +316,51 @@ class EducationOut(Schema):
             grade=education.grade,
             notes=education.notes,
             created_at=education.created_at.isoformat(),
+        )
+
+
+# --- Contracts -----------------------------------------------------------------
+
+
+class ContractFields(Schema):
+    kind: ContractKind
+    start_date: date
+    end_date: date | None = None
+    weekly_hours: Decimal | None = None
+
+
+class ContractIn(ContractFields):
+    """Create-contract request body."""
+
+
+class ContractPatch(Schema):
+    """Edit-contract request body; an omitted field leaves the existing value unchanged."""
+
+    kind: ContractKind | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    weekly_hours: Decimal | None = None
+
+
+class ContractOut(Schema):
+    id: str
+    employee_id: str
+    kind: ContractKind
+    start_date: str
+    end_date: str | None
+    weekly_hours: str | None
+    created_at: str
+
+    @classmethod
+    def of(cls, contract) -> ContractOut:
+        return cls(
+            id=str(contract.id),
+            employee_id=str(contract.employee_id),
+            kind=contract.kind,
+            start_date=contract.start_date.isoformat(),
+            end_date=contract.end_date.isoformat() if contract.end_date else None,
+            weekly_hours=str(contract.weekly_hours) if contract.weekly_hours is not None else None,
+            created_at=contract.created_at.isoformat(),
         )
 
 

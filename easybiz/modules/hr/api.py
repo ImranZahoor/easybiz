@@ -8,6 +8,9 @@ from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
+    ContractIn,
+    ContractOut,
+    ContractPatch,
     CreateEmployeeParams,
     CustomFieldIn,
     CustomFieldOut,
@@ -190,4 +193,46 @@ def update_experience(request, employee_id: UUID, exp_id: UUID, data: Experience
 def remove_experience(request, employee_id: UUID, exp_id: UUID):
     """Remove a work-experience record."""
     commands.remove_experience(employee_id, exp_id)
+    return Status(204, None)
+
+
+@router.get(
+    "/employees/{employee_id}/contracts",
+    auth=perm("hr.contract.read"),
+    response=list[ContractOut],
+)
+def list_contracts(request, employee_id: UUID):
+    """An employee's employment contracts, oldest first."""
+    return [ContractOut.of(c) for c in queries.list_contracts(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/contracts",
+    auth=perm("hr.contract.manage"),
+    response={201: ContractOut},
+)
+def add_contract(request, employee_id: UUID, data: ContractIn):
+    """Add an employment contract to an employee; 404 if the employee doesn't exist."""
+    return Status(201, commands.add_contract(employee_id, data, request.auth.id))
+
+
+@router.patch(
+    "/employees/{employee_id}/contracts/{contract_id}",
+    auth=perm("hr.contract.manage"),
+    response=ContractOut,
+)
+def update_contract(request, employee_id: UUID, contract_id: UUID, data: ContractPatch):
+    """Edit a contract; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_contract(employee_id, contract_id, changes, request.auth.id)
+
+
+@router.delete(
+    "/employees/{employee_id}/contracts/{contract_id}",
+    auth=perm("hr.contract.manage"),
+    response={204: None},
+)
+def remove_contract(request, employee_id: UUID, contract_id: UUID):
+    """Remove a contract."""
+    commands.remove_contract(employee_id, contract_id)
     return Status(204, None)

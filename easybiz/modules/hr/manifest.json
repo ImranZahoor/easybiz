@@ -9,7 +9,9 @@
     {"code": "hr.employee.read", "description": "View employees"},
     {"code": "hr.employee.manage", "description": "Create and manage employees"},
     {"code": "hr.position.manage", "description": "Create and manage positions"},
-    {"code": "hr.customfield.manage", "description": "Register and manage custom fields"}
+    {"code": "hr.customfield.manage", "description": "Register and manage custom fields"},
+    {"code": "hr.contract.read", "description": "View employment contracts"},
+    {"code": "hr.contract.manage", "description": "Create and manage employment contracts"}
   ],
   "roles": [
     {
@@ -19,7 +21,9 @@
         "hr.employee.read",
         "hr.employee.manage",
         "hr.position.manage",
-        "hr.customfield.manage"
+        "hr.customfield.manage",
+        "hr.contract.read",
+        "hr.contract.manage"
       ]
     },
     {

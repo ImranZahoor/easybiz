@@ -3,7 +3,7 @@ import uuid
 from django.db import models
 from django.db.models import Q
 
-from easybiz.modules.hr.enums import CustomFieldKind, EmployeeStatus
+from easybiz.modules.hr.enums import ContractKind, CustomFieldKind, EmployeeStatus
 
 
 class Position(models.Model):
@@ -115,6 +115,18 @@ class CustomField(models.Model):
     employee_editable = models.BooleanField(default=False)  # Slice 5 ESS uses it
     is_active = models.BooleanField(default=True)
     order = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Contract(models.Model):
+    """An employment contract held by an employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="contracts")
+    kind = models.CharField(max_length=10, choices=ContractKind.choices())
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    weekly_hours = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

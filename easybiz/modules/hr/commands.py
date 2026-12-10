@@ -10,8 +10,17 @@ from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import CustomFieldKind
-from easybiz.modules.hr.models import CustomField, Education, Employee, Experience, Position
+from easybiz.modules.hr.models import (
+    Contract,
+    CustomField,
+    Education,
+    Employee,
+    Experience,
+    Position,
+)
 from easybiz.modules.hr.types import (
+    ContractIn,
+    ContractOut,
     CreateEmployeeParams,
     EducationIn,
     EducationOut,
@@ -255,6 +264,40 @@ def remove_education(employee_id: UUID, edu_id: UUID) -> None:
     if education is None:
         raise HrError("education record not found", 404)
     education.delete()
+
+
+def add_contract(employee_id: UUID, params: ContractIn, actor_id: UUID) -> ContractOut:
+    """Add an employment contract to an employee."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    contract = Contract.objects.create(employee=employee, **params.model_dump())
+    audit.record(actor_id, "hr.contract.created", entity="contract", entity_id=str(contract.id))
+    return ContractOut.of(contract)
+
+
+def update_contract(
+    employee_id: UUID, contract_id: UUID, changes: dict, actor_id: UUID
+) -> ContractOut:
+    """Edit a contract belonging to the employee; only keys in `changes` are touched."""
+    contract = queries.get_contract(employee_id, contract_id)
+    if contract is None:
+        raise HrError("contract not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(contract, field, value)
+    if fields:
+        contract.save(update_fields=fields)
+    audit.record(actor_id, "hr.contract.updated", entity="contract", entity_id=str(contract.id))
+    return ContractOut.of(contract)
+
+
+def remove_contract(employee_id: UUID, contract_id: UUID) -> None:
+    """Remove a contract belonging to the employee."""
+    contract = queries.get_contract(employee_id, contract_id)
+    if contract is None:
+        raise HrError("contract not found", 404)
+    contract.delete()
 
 
 def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:
