@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -6,9 +7,11 @@ from django.utils import timezone
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.audit import service as audit
+from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.iam import service as iam
+from easybiz.core.kernel import capabilities
 from easybiz.core.settings import service as settings
 from easybiz.modules.timesheets import queries
 from easybiz.modules.timesheets.enums import EntryStatus
@@ -54,8 +57,19 @@ def _validate_hours(hours: Decimal) -> None:
         raise TimesheetError(f"hours must be in (0, {max_hours}] with at most 2 decimal places", 422)
 
 
+def _require_active_employee(user_id: UUID) -> None:
+    """If HR is enabled, the author must be an active employee; a no-op otherwise."""
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    if provider is None:
+        return
+    employee = provider.find_by_user(user_id)
+    if employee is None or employee.status != "active":
+        raise TimesheetError("not an active employee", 422)
+
+
 def create_entry(params: CreateEntryParams) -> EntryOut:
     """Create a draft entry for the author against an active project."""
+    _require_active_employee(params.user_id)
     _validate_hours(params.hours)
     project = queries.active_project(params.project_id)
     if project is None:
@@ -123,6 +137,14 @@ def reject_entry(params: ReviewEntryParams) -> EntryOut:
 def drop_user_drafts(user_id: UUID) -> None:
     """Delete a user's draft entries; submitted/approved/rejected time is kept."""
     Entry.objects.filter(user_id=user_id, status=EntryStatus.DRAFT).delete()
+
+
+def drop_user_drafts_after(user_id: UUID, effective_date: date) -> None:
+    """Delete a terminated user's draft entries dated after effective_date; earlier drafts and
+    submitted/approved/rejected time are kept."""
+    Entry.objects.filter(
+        user_id=user_id, status=EntryStatus.DRAFT, work_date__gt=effective_date
+    ).delete()
 
 
 def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> EntryOut:
