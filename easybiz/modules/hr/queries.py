@@ -1,4 +1,7 @@
+from datetime import date
 from uuid import UUID
+
+from django.db.models import Q
 
 from easybiz.modules.hr.enums import EmployeeStatus
 from easybiz.modules.hr.models import (
@@ -34,6 +37,16 @@ def get_employee(employee_id: UUID) -> Employee | None:
 
 def employee_for_user(user_id: UUID) -> Employee | None:
     return Employee.objects.filter(user_id=user_id).first()
+
+
+def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:
+    """Employees still active on ``on``: not terminated, or terminated after ``on``."""
+    qs = Employee.objects.filter(
+        ~Q(status=EmployeeStatus.TERMINATED.value) | Q(termination_date__gt=on)
+    )
+    if org_unit_id is not None:
+        qs = qs.filter(org_unit_id=org_unit_id)
+    return list(qs.order_by("employee_no"))
 
 
 def employee_labels(employee_ids) -> dict[str, str]:
