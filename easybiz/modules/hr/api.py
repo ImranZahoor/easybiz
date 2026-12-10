@@ -20,12 +20,14 @@ from easybiz.modules.hr.types import (
     EmployeeIn,
     EmployeeOut,
     EmployeePatch,
+    EmploymentEventOut,
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
     PositionIn,
     PositionOut,
     PositionPatch,
+    TerminateIn,
 )
 
 router = Router()
@@ -88,6 +90,26 @@ def update_employee(request, employee_id: UUID, data: EmployeePatch):
     """Edit an employee; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return commands.update_employee(employee_id, changes, request.auth.id)
+
+
+@router.post(
+    "/employees/{employee_id}/terminate", auth=perm("hr.employee.manage"), response=EmployeeOut
+)
+def terminate_employee(request, employee_id: UUID, data: TerminateIn):
+    """Terminate an employee; terminating an already-terminated employee is a 409."""
+    return commands.terminate_employee(
+        employee_id, data.effective_date, request.auth.id, note=data.note
+    )
+
+
+@router.get(
+    "/employees/{employee_id}/history",
+    auth=perm("hr.employee.read"),
+    response=list[EmploymentEventOut],
+)
+def employee_history(request, employee_id: UUID):
+    """An employee's employment-event history, newest first."""
+    return [EmploymentEventOut.of(e) for e in queries.employee_history(employee_id)]
 
 
 @router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])

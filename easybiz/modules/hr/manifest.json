@@ -33,7 +33,7 @@
     }
   ],
   "events": {
-    "publishes": ["hr.employee.hired", "hr.employee.updated"],
+    "publishes": ["hr.employee.hired", "hr.employee.updated", "hr.employee.terminated"],
     "subscribes": ["core.membership.removed"]
   }
 }

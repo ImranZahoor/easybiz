@@ -7,7 +7,7 @@ from uuid import UUID
 from ninja import Schema
 
 from easybiz.core.api.types import Ref
-from easybiz.modules.hr.enums import ContractKind, EmployeeStatus
+from easybiz.modules.hr.enums import ContractKind, EmployeeStatus, EmploymentEventKind
 
 # --- Positions ----------------------------------------------------------------
 
@@ -217,6 +217,42 @@ class EmployeeOut(Schema):
             custom=employee.custom,
             created_at=employee.created_at.isoformat(),
             updated_at=employee.updated_at.isoformat(),
+        )
+
+
+# --- Employment history ---------------------------------------------------------
+
+
+class TerminateIn(Schema):
+    """Terminate-employee request body."""
+
+    effective_date: date
+    note: str = ""
+
+
+class EmploymentEventOut(Schema):
+    id: str
+    employee_id: str
+    kind: EmploymentEventKind
+    effective_date: str
+    from_value: str
+    to_value: str
+    note: str
+    actor_id: str | None
+    created_at: str
+
+    @classmethod
+    def of(cls, event) -> EmploymentEventOut:
+        return cls(
+            id=str(event.id),
+            employee_id=str(event.employee_id),
+            kind=event.kind,
+            effective_date=event.effective_date.isoformat(),
+            from_value=event.from_value,
+            to_value=event.to_value,
+            note=event.note,
+            actor_id=str(event.actor_id) if event.actor_id else None,
+            created_at=event.created_at.isoformat(),
         )
 
 

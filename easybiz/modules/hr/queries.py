@@ -6,6 +6,7 @@ from easybiz.modules.hr.models import (
     CustomField,
     Education,
     Employee,
+    EmploymentEvent,
     Experience,
     Position,
 )
@@ -84,3 +85,7 @@ def list_contracts(employee_id: UUID) -> list[Contract]:
 
 def get_contract(employee_id: UUID, contract_id: UUID) -> Contract | None:
     return Contract.objects.filter(id=contract_id, employee_id=employee_id).first()
+
+
+def employee_history(employee_id: UUID) -> list[EmploymentEvent]:
+    return list(EmploymentEvent.objects.filter(employee_id=employee_id).order_by("-created_at"))

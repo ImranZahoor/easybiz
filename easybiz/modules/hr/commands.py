@@ -9,12 +9,13 @@ from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
-from easybiz.modules.hr.enums import CustomFieldKind
+from easybiz.modules.hr.enums import CustomFieldKind, EmployeeStatus, EmploymentEventKind
 from easybiz.modules.hr.models import (
     Contract,
     CustomField,
     Education,
     Employee,
+    EmploymentEvent,
     Experience,
     Position,
 )
@@ -204,6 +205,9 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
     if "org_unit_id" in changes and changes["org_unit_id"] is not None:
         org.get_unit(changes["org_unit_id"])
 
+    old_org_unit_id = employee.org_unit_id
+    old_position_id = employee.position_id
+
     update_fields: list[str] = []
     if "position_id" in changes:
         employee.position = _resolve_position(changes["position_id"])
@@ -215,8 +219,27 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
         update_fields.append(field)
 
     if update_fields:
+        today = date.today()
         with transaction.atomic():
             employee.save(update_fields=[*update_fields, "updated_at"])
+            if "org_unit_id" in changes and changes["org_unit_id"] != old_org_unit_id:
+                log_employment_event(
+                    employee,
+                    EmploymentEventKind.TRANSFERRED,
+                    today,
+                    from_value=str(old_org_unit_id) if old_org_unit_id else "",
+                    to_value=str(employee.org_unit_id) if employee.org_unit_id else "",
+                    actor_id=actor_id,
+                )
+            if "position_id" in changes and employee.position_id != old_position_id:
+                log_employment_event(
+                    employee,
+                    EmploymentEventKind.PROMOTED,
+                    today,
+                    from_value=str(old_position_id) if old_position_id else "",
+                    to_value=str(employee.position_id) if employee.position_id else "",
+                    actor_id=actor_id,
+                )
             audit.record(
                 actor_id, "hr.employee.updated", entity="employee", entity_id=str(employee.id)
             )
@@ -228,6 +251,63 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
                 },
                 producer="hr",
             )
+    return _employee_out(employee)
+
+
+def log_employment_event(
+    employee: Employee,
+    kind: EmploymentEventKind,
+    effective_date: date,
+    *,
+    from_value: str = "",
+    to_value: str = "",
+    note: str = "",
+    actor_id: UUID | None = None,
+) -> EmploymentEvent:
+    """Append a history row to an employee's employment-event timeline."""
+    return EmploymentEvent.objects.create(
+        employee=employee,
+        kind=kind,
+        effective_date=effective_date,
+        from_value=from_value,
+        to_value=to_value,
+        note=note,
+        actor_id=actor_id,
+    )
+
+
+def terminate_employee(
+    employee_id: UUID, effective_date: date, actor_id: UUID, note: str = ""
+) -> EmployeeOut:
+    """Terminate an employee; terminating an already-terminated employee is a 409."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    if employee.status == EmployeeStatus.TERMINATED.value:
+        raise HrError("employee is already terminated", 409)
+    with transaction.atomic():
+        employee.status = EmployeeStatus.TERMINATED.value
+        employee.termination_date = effective_date
+        employee.save(update_fields=["status", "termination_date", "updated_at"])
+        log_employment_event(
+            employee,
+            EmploymentEventKind.TERMINATED,
+            effective_date,
+            note=note,
+            actor_id=actor_id,
+        )
+        audit.record(
+            actor_id, "hr.employee.terminated", entity="employee", entity_id=str(employee.id)
+        )
+        events.publish(
+            "hr.employee.terminated",
+            {
+                "employee_id": str(employee.id),
+                "user_id": str(employee.user_id) if employee.user_id else None,
+                "effective_date": effective_date.isoformat(),
+            },
+            producer="hr",
+        )
     return _employee_out(employee)
 
 

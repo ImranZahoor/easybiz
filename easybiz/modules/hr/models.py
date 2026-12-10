@@ -3,7 +3,12 @@ import uuid
 from django.db import models
 from django.db.models import Q
 
-from easybiz.modules.hr.enums import ContractKind, CustomFieldKind, EmployeeStatus
+from easybiz.modules.hr.enums import (
+    ContractKind,
+    CustomFieldKind,
+    EmployeeStatus,
+    EmploymentEventKind,
+)
 
 
 class Position(models.Model):
@@ -127,6 +132,20 @@ class Contract(models.Model):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     weekly_hours = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class EmploymentEvent(models.Model):
+    """A history row recording a hire, transfer, promotion, or status change."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="history")
+    kind = models.CharField(max_length=20, choices=EmploymentEventKind.choices())
+    effective_date = models.DateField()
+    from_value = models.CharField(max_length=200, blank=True, default="")
+    to_value = models.CharField(max_length=200, blank=True, default="")
+    note = models.CharField(max_length=300, blank=True, default="")
+    actor_id = models.UUIDField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 
