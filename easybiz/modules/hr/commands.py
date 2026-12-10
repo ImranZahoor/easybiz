@@ -368,16 +368,19 @@ def update_contract(
         setattr(contract, field, value)
     if fields:
         contract.save(update_fields=fields)
-    audit.record(actor_id, "hr.contract.updated", entity="contract", entity_id=str(contract.id))
+        audit.record(
+            actor_id, "hr.contract.updated", entity="contract", entity_id=str(contract.id)
+        )
     return ContractOut.of(contract)
 
 
-def remove_contract(employee_id: UUID, contract_id: UUID) -> None:
+def remove_contract(employee_id: UUID, contract_id: UUID, actor_id: UUID) -> None:
     """Remove a contract belonging to the employee."""
     contract = queries.get_contract(employee_id, contract_id)
     if contract is None:
         raise HrError("contract not found", 404)
     contract.delete()
+    audit.record(actor_id, "hr.contract.deleted", entity="contract", entity_id=str(contract_id))
 
 
 def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:

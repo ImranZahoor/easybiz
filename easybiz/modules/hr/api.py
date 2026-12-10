@@ -256,5 +256,5 @@ def update_contract(request, employee_id: UUID, contract_id: UUID, data: Contrac
 )
 def remove_contract(request, employee_id: UUID, contract_id: UUID):
     """Remove a contract."""
-    commands.remove_contract(employee_id, contract_id)
+    commands.remove_contract(employee_id, contract_id, request.auth.id)
     return Status(204, None)

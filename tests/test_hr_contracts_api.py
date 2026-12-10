@@ -1,3 +1,6 @@
+from django_tenants.utils import tenant_context
+
+from easybiz.core.audit.models import AuditLog
 from tests.test_hr_positions_api import _add_user, _delete, _get, _patch, _post, _setup
 
 
@@ -61,6 +64,26 @@ def test_delete_contract(synced, provision):
     assert r.status_code == 204
     listed = _get(f"/api/hr/employees/{eid}/contracts", owner, slug="hrc3").json()
     assert all(c["id"] != cid for c in listed)
+
+
+def test_delete_contract_writes_audit_row(synced, provision):
+    tenant, owner = _setup(provision, "hrc9")
+    eid = _post("/api/hr/employees", owner, _employee_body(), slug="hrc9").json()["id"]
+    cid = _post(f"/api/hr/employees/{eid}/contracts", owner, _contract_body(), slug="hrc9").json()["id"]
+    r = _delete(f"/api/hr/employees/{eid}/contracts/{cid}", owner, slug="hrc9")
+    assert r.status_code == 204
+    with tenant_context(tenant):
+        assert AuditLog.objects.filter(action="hr.contract.deleted", entity_id=cid).exists()
+
+
+def test_noop_patch_contract_writes_no_audit_row(synced, provision):
+    tenant, owner = _setup(provision, "hrc10")
+    eid = _post("/api/hr/employees", owner, _employee_body(), slug="hrc10").json()["id"]
+    cid = _post(f"/api/hr/employees/{eid}/contracts", owner, _contract_body(), slug="hrc10").json()["id"]
+    r = _patch(f"/api/hr/employees/{eid}/contracts/{cid}", owner, {}, slug="hrc10")
+    assert r.status_code == 200
+    with tenant_context(tenant):
+        assert not AuditLog.objects.filter(action="hr.contract.updated", entity_id=cid).exists()
 
 
 def test_contract_read_requires_perm_403(synced, provision):
