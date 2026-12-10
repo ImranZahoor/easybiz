@@ -133,3 +133,17 @@ def test_get_balances_own_only_for_request_only_caller(synced, provision):
     assert r.status_code == 200
     employee_ids = {row["employee_id"] for row in r.json()}
     assert employee_ids == {own_eid}
+
+
+def test_get_balances_manager_without_request_perm_sees_all(synced, provision):
+    tenant, owner = _setup(provision, "hracc5")
+    lt = _mk_leave_type(owner, "hracc5")
+    e1 = _mk_employee(owner, "hracc5", employee_no="E-5a")
+    e2 = _mk_employee(owner, "hracc5", employee_no="E-5b")
+    _run_accrual(owner, "hracc5", lt["id"], "2026-01", "2026-01-31")
+    _, manager = _add_user(tenant, "mgr@hracc5.test", ["hr_manager"])
+
+    r = _get("/api/hr/leave/balances", manager, slug="hracc5")
+    assert r.status_code == 200
+    employee_ids = {row["employee_id"] for row in r.json()}
+    assert {e1, e2} <= employee_ids

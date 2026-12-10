@@ -371,3 +371,28 @@ def test_employee_can_cancel_own_request(synced, provision):
     r = _post(f"/api/hr/leave/{rid}/cancel", tok, {}, slug="hrlr15")
     assert r.status_code == 200
     assert r.json()["status"] == "cancelled"
+
+
+def test_get_leave_manager_without_request_perm_sees_all(synced, provision):
+    tenant, owner = _setup(provision, "hrlr16")
+    _mk_default_calendar(owner, "hrlr16")
+    lt = _mk_leave_type(owner, "hrlr16")
+    e1 = _mk_employee(owner, "hrlr16", employee_no="E-16a")
+    e2 = _mk_employee(owner, "hrlr16", employee_no="E-16b")
+    _post(
+        "/api/hr/leave",
+        owner,
+        _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=e1),
+        slug="hrlr16",
+    )
+    _post(
+        "/api/hr/leave",
+        owner,
+        _leave_body(lt["code"], "2026-03-10", "2026-03-11", employee_id=e2),
+        slug="hrlr16",
+    )
+    _, manager = _add_user(tenant, "mgr@hrlr16.test", ["hr_manager"])
+    r = _get("/api/hr/leave", manager, slug="hrlr16")
+    assert r.status_code == 200
+    employee_ids = {row["employee_id"] for row in r.json()}
+    assert {e1, e2} <= employee_ids

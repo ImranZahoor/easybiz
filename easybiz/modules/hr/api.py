@@ -6,6 +6,7 @@ from ninja.responses import Status
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
+from easybiz.core.iam import cache as iam_cache
 from easybiz.core.iam import service as iam
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
@@ -349,7 +350,7 @@ def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
 
 
 def _has(request, code: str) -> bool:
-    return iam.has_permission(iam.permissions_for(request.auth.id), code)
+    return iam.has_permission(iam_cache.cached_permissions_for(request.auth.id), code)
 
 
 @router.post("/leave", auth=perm("hr.leave.request"), response={201: LeaveRequestOut})
@@ -366,9 +367,15 @@ def create_leave(request, data: LeaveRequestIn):
     return Status(201, commands.create_leave(data, request.auth.id))
 
 
-@router.get("/leave", auth=perm("hr.leave.request"), response=list[LeaveRequestOut])
+@router.get("/leave", auth=authenticated, response=list[LeaveRequestOut])
 def list_leave(request, employee_id: UUID | None = None, status: str | None = None):
     """Own requests for a plain requester; all requests (optionally filtered) for read_all."""
+    if not (
+        _has(request, "hr.leave.request")
+        or _has(request, "hr.leave.approve")
+        or _has(request, "hr.leave.read_all")
+    ):
+        raise HttpError(403, "Missing permission hr.leave.request")
     if _has(request, "hr.leave.read_all"):
         requests = queries.list_leave_requests(employee_id=employee_id, status=status)
     elif employee := queries.employee_for_user(request.auth.id):
@@ -416,9 +423,15 @@ def run_accrual(request, data: AccrualRunIn):
     return AccrualRunOut(granted=granted)
 
 
-@router.get("/leave/balances", auth=perm("hr.leave.request"), response=list[LeaveBalanceOut])
+@router.get("/leave/balances", auth=authenticated, response=list[LeaveBalanceOut])
 def list_balances(request, employee_id: UUID | None = None, year: int | None = None):
     """Own balances for a plain requester; all balances (optionally filtered) for read_all."""
+    if not (
+        _has(request, "hr.leave.request")
+        or _has(request, "hr.leave.approve")
+        or _has(request, "hr.leave.read_all")
+    ):
+        raise HttpError(403, "Missing permission hr.leave.request")
     if _has(request, "hr.leave.read_all"):
         balances = queries.list_balances(employee_id=employee_id, year=year)
     elif employee := queries.employee_for_user(request.auth.id):
