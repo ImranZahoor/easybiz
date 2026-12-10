@@ -15,6 +15,11 @@ from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
     CalendarPatch,
+    ChecklistTemplateIn,
+    ChecklistTemplateItemIn,
+    ChecklistTemplateItemOut,
+    ChecklistTemplateOut,
+    ChecklistTemplatePatch,
     ContractIn,
     ContractOut,
     ContractPatch,
@@ -346,6 +351,71 @@ def add_holiday(request, calendar_id: UUID, data: HolidayIn):
 def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
     """Remove a holiday belonging to the calendar."""
     commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
+    return Status(204, None)
+
+
+@router.get(
+    "/checklist-templates",
+    auth=perm("hr.checklist.manage"),
+    response=list[ChecklistTemplateOut],
+)
+def list_checklist_templates(request, trigger: str | None = None):
+    """Every checklist template, optionally filtered by trigger."""
+    return [
+        ChecklistTemplateOut.of(t) for t in queries.list_checklist_templates(trigger=trigger)
+    ]
+
+
+@router.post(
+    "/checklist-templates",
+    auth=perm("hr.checklist.manage"),
+    response={201: ChecklistTemplateOut},
+)
+def create_checklist_template(request, data: ChecklistTemplateIn):
+    """Create a checklist template."""
+    template = commands.create_checklist_template(data, actor_id=request.auth.id)
+    return Status(201, template)
+
+
+@router.patch(
+    "/checklist-templates/{template_id}",
+    auth=perm("hr.checklist.manage"),
+    response=ChecklistTemplateOut,
+)
+def update_checklist_template(request, template_id: UUID, data: ChecklistTemplatePatch):
+    """Edit a checklist template; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_checklist_template(template_id, changes, actor_id=request.auth.id)
+
+
+@router.get(
+    "/checklist-templates/{template_id}/items",
+    auth=perm("hr.checklist.manage"),
+    response=list[ChecklistTemplateItemOut],
+)
+def list_template_items(request, template_id: UUID):
+    """A checklist template's items, ordered by order."""
+    return [ChecklistTemplateItemOut.of(i) for i in queries.list_template_items(template_id)]
+
+
+@router.post(
+    "/checklist-templates/{template_id}/items",
+    auth=perm("hr.checklist.manage"),
+    response={201: ChecklistTemplateItemOut},
+)
+def add_template_item(request, template_id: UUID, data: ChecklistTemplateItemIn):
+    """Add an item to a checklist template; 404 if the template doesn't exist."""
+    return Status(201, commands.add_template_item(template_id, data, request.auth.id))
+
+
+@router.delete(
+    "/checklist-templates/{template_id}/items/{item_id}",
+    auth=perm("hr.checklist.manage"),
+    response={204: None},
+)
+def remove_template_item(request, template_id: UUID, item_id: UUID):
+    """Remove an item belonging to the checklist template."""
+    commands.remove_template_item(template_id, item_id, request.auth.id)
     return Status(204, None)
 
 

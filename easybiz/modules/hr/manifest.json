@@ -19,7 +19,8 @@
     {"code": "hr.leave.request", "description": "Request leave for oneself"},
     {"code": "hr.leave.approve", "description": "Approve or reject leave requests"},
     {"code": "hr.leave.read_all", "description": "View leave requests for all employees"},
-    {"code": "hr.settings.manage", "description": "Manage HR settings (leave types, calendars)"}
+    {"code": "hr.settings.manage", "description": "Manage HR settings (leave types, calendars)"},
+    {"code": "hr.checklist.manage", "description": "Manage onboarding/offboarding checklist templates"}
   ],
   "roles": [
     {
@@ -35,7 +36,8 @@
         "hr.leave.request",
         "hr.leave.approve",
         "hr.leave.read_all",
-        "hr.settings.manage"
+        "hr.settings.manage",
+        "hr.checklist.manage"
       ]
     },
     {

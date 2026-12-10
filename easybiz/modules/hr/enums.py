@@ -70,6 +70,18 @@ class LeaveStatus(StrEnum):
         return [(s.value, s.name.title()) for s in cls]
 
 
+class ChecklistTrigger(StrEnum):
+    """Lifecycle event that spawns runs from a checklist template."""
+
+    ONBOARDING = "onboarding"
+    OFFBOARDING = "offboarding"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(t.value, t.name.title()) for t in cls]
+
+
 class AccrualPeriod(StrEnum):
     """How often a leave type's balance accrues."""
 

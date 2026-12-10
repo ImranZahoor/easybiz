@@ -21,6 +21,8 @@ from easybiz.modules.hr.enums import (
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
     Contract,
     CustomField,
     Education,
@@ -36,6 +38,10 @@ from easybiz.modules.hr.models import (
 from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
+    ChecklistTemplateIn,
+    ChecklistTemplateItemIn,
+    ChecklistTemplateItemOut,
+    ChecklistTemplateOut,
     ContractIn,
     ContractOut,
     CreateEmployeeParams,
@@ -520,6 +526,62 @@ def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
         raise HrError("holiday not found", 404)
     holiday.delete()
     audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
+
+
+def create_checklist_template(
+    params: ChecklistTemplateIn, *, actor_id: UUID
+) -> ChecklistTemplateOut:
+    """Create a checklist template (onboarding/offboarding)."""
+    template = ChecklistTemplate.objects.create(**params.model_dump())
+    audit.record(
+        actor_id, "hr.checklisttemplate.created", entity="checklisttemplate",
+        entity_id=str(template.id),
+    )
+    return ChecklistTemplateOut.of(template)
+
+
+def update_checklist_template(
+    template_id: UUID, changes: dict, *, actor_id: UUID
+) -> ChecklistTemplateOut:
+    """Edit a checklist template; only keys present in `changes` are touched."""
+    template = queries.get_checklist_template(template_id)
+    if template is None:
+        raise HrError("checklist template not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(template, field, value)
+    if fields:
+        template.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.checklisttemplate.updated", entity="checklisttemplate",
+            entity_id=str(template.id),
+        )
+    return ChecklistTemplateOut.of(template)
+
+
+def add_template_item(
+    template_id: UUID, params: ChecklistTemplateItemIn, actor_id: UUID
+) -> ChecklistTemplateItemOut:
+    """Add an ordered item to a checklist template."""
+    template = queries.get_checklist_template(template_id)
+    if template is None:
+        raise HrError("checklist template not found", 404)
+    item = ChecklistTemplateItem.objects.create(template=template, **params.model_dump())
+    audit.record(
+        actor_id, "hr.checklistitem.created", entity="checklistitem", entity_id=str(item.id)
+    )
+    return ChecklistTemplateItemOut.of(item)
+
+
+def remove_template_item(template_id: UUID, item_id: UUID, actor_id: UUID) -> None:
+    """Remove an item belonging to the checklist template."""
+    item = queries.get_template_item(template_id, item_id)
+    if item is None:
+        raise HrError("checklist item not found", 404)
+    item.delete()
+    audit.record(
+        actor_id, "hr.checklistitem.deleted", entity="checklistitem", entity_id=str(item_id)
+    )
 
 
 class HrBuiltinLeaveValidator:

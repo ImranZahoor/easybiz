@@ -5,6 +5,7 @@ from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    ChecklistTrigger,
     ContractKind,
     CustomFieldKind,
     EmployeeStatus,
@@ -250,6 +251,28 @@ class LeaveRequest(models.Model):
     decided_by = models.UUIDField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ChecklistTemplate(models.Model):
+    """A reusable onboarding/offboarding checklist definition."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150)
+    trigger = models.CharField(max_length=20, choices=ChecklistTrigger.choices())
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ChecklistTemplateItem(models.Model):
+    """An ordered item within a checklist template."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    template = models.ForeignKey(
+        ChecklistTemplate, on_delete=models.CASCADE, related_name="items"
+    )
+    order = models.IntegerField(default=0)
+    label = models.CharField(max_length=200)
+    assignee_role = models.CharField(max_length=100, blank=True, default="")
 
 
 class AccrualGrant(models.Model):

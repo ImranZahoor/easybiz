@@ -8,6 +8,8 @@ from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
     Contract,
     CustomField,
     Education,
@@ -193,6 +195,35 @@ def overlapping_requests(
     if exclude_id is not None:
         qs = qs.exclude(id=exclude_id)
     return list(qs)
+
+
+def list_checklist_templates(
+    trigger: str | None = None, active_only: bool = False
+) -> list[ChecklistTemplate]:
+    qs = ChecklistTemplate.objects.all()
+    if trigger is not None:
+        qs = qs.filter(trigger=trigger)
+    if active_only:
+        qs = qs.filter(is_active=True)
+    return list(qs.order_by("name"))
+
+
+def get_checklist_template(template_id: UUID) -> ChecklistTemplate | None:
+    return ChecklistTemplate.objects.filter(id=template_id).first()
+
+
+def active_templates_for(trigger: str) -> list[ChecklistTemplate]:
+    return list(ChecklistTemplate.objects.filter(is_active=True, trigger=trigger))
+
+
+def list_template_items(template_id: UUID) -> list[ChecklistTemplateItem]:
+    return list(
+        ChecklistTemplateItem.objects.filter(template_id=template_id).order_by("order")
+    )
+
+
+def get_template_item(template_id: UUID, item_id: UUID) -> ChecklistTemplateItem | None:
+    return ChecklistTemplateItem.objects.filter(id=item_id, template_id=template_id).first()
 
 
 def grant_exists(balance_id: UUID, period_key: str) -> bool:

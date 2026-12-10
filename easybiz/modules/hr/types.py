@@ -9,6 +9,7 @@ from ninja import Schema
 from easybiz.core.api.types import Ref
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    ChecklistTrigger,
     ContractKind,
     EmployeeStatus,
     EmploymentEventKind,
@@ -682,4 +683,70 @@ class LeaveBalanceOut(Schema):
             leave_type_id=str(balance.leave_type_id),
             year=balance.year,
             balance=str(balance.balance),
+        )
+
+
+# --- Checklist templates --------------------------------------------------------
+
+
+class ChecklistTemplateItemIn(Schema):
+    """Add-template-item request body."""
+
+    order: int = 0
+    label: str
+    assignee_role: str = ""
+
+
+class ChecklistTemplateItemOut(Schema):
+    id: str
+    template_id: str
+    order: int
+    label: str
+    assignee_role: str
+
+    @classmethod
+    def of(cls, item) -> ChecklistTemplateItemOut:
+        return cls(
+            id=str(item.id),
+            template_id=str(item.template_id),
+            order=item.order,
+            label=item.label,
+            assignee_role=item.assignee_role,
+        )
+
+
+class ChecklistTemplateIn(Schema):
+    """Create-checklist-template request body."""
+
+    name: str
+    trigger: ChecklistTrigger
+
+
+class ChecklistTemplatePatch(Schema):
+    """Edit-checklist-template request body; an omitted field leaves the value unchanged."""
+
+    name: str | None = None
+    trigger: ChecklistTrigger | None = None
+    is_active: bool | None = None
+
+
+class ChecklistTemplateOut(Schema):
+    id: str
+    name: str
+    trigger: ChecklistTrigger
+    is_active: bool
+    created_at: str
+    items: list[ChecklistTemplateItemOut]
+
+    @classmethod
+    def of(cls, template) -> ChecklistTemplateOut:
+        return cls(
+            id=str(template.id),
+            name=template.name,
+            trigger=template.trigger,
+            is_active=template.is_active,
+            created_at=template.created_at.isoformat(),
+            items=[
+                ChecklistTemplateItemOut.of(i) for i in template.items.order_by("order")
+            ],
         )
