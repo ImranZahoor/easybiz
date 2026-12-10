@@ -1000,3 +1000,17 @@ class ProbationRowOut(Schema):
             name=employee.display_label,
             probation_end=employee.probation_end.isoformat(),
         )
+
+
+# --- Reports ---------------------------------------------------------------------
+
+
+class HeadcountRowOut(Schema):
+    key: str | None
+    count: int
+
+
+class TurnoverOut(Schema):
+    hires: int
+    terminations: int
+    net: int

@@ -45,6 +45,7 @@ from easybiz.modules.hr.types import (
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
+    HeadcountRowOut,
     HolidayIn,
     HolidayOut,
     LeaveBalanceOut,
@@ -64,6 +65,7 @@ from easybiz.modules.hr.types import (
     PositionPatch,
     ProbationRowOut,
     TerminateIn,
+    TurnoverOut,
 )
 
 router = Router()
@@ -704,3 +706,19 @@ def probation_ending(request, within_days: int = 30):
     return [
         ProbationRowOut.of(e) for e in queries.probation_ending(within_days, date.today())
     ]
+
+
+@router.get(
+    "/reports/headcount", auth=perm("hr.report.read"), response=list[HeadcountRowOut]
+)
+def headcount_report(request, group_by: str = "status"):
+    """Employee counts grouped by status, org_unit, or position."""
+    if group_by not in {"status", "org_unit", "position"}:
+        raise commands.HrError(f"invalid group_by {group_by!r}", 422)
+    return [HeadcountRowOut(**row) for row in queries.headcount(group_by)]
+
+
+@router.get("/reports/turnover", auth=perm("hr.report.read"), response=TurnoverOut)
+def turnover_report(request, start: date, end: date):
+    """Hires and terminations with dates falling within `[start, end]`."""
+    return TurnoverOut(**queries.turnover(start, end))

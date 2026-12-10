@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
@@ -352,6 +352,28 @@ def list_cases(employee_id: UUID | None = None, status: str | None = None) -> li
 
 def get_case(case_id: UUID) -> Case | None:
     return Case.objects.filter(id=case_id).first()
+
+
+_HEADCOUNT_FIELDS = {"status": "status", "org_unit": "org_unit_id", "position": "position_id"}
+
+
+def headcount(group_by: str) -> list[dict]:
+    """Employee counts grouped by `status`, `org_unit_id`, or `position_id`; all employees."""
+    field = _HEADCOUNT_FIELDS[group_by]
+    rows = Employee.objects.values(field).annotate(count=Count("id")).order_by(field)
+    return [
+        {"key": str(row[field]) if row[field] is not None else None, "count": row["count"]}
+        for row in rows
+    ]
+
+
+def turnover(start: date, end: date) -> dict:
+    """Hires and terminations with `hire_date`/`termination_date` in `[start, end]`."""
+    hires = Employee.objects.filter(hire_date__gte=start, hire_date__lte=end).count()
+    terminations = Employee.objects.filter(
+        termination_date__isnull=False, termination_date__gte=start, termination_date__lte=end
+    ).count()
+    return {"hires": hires, "terminations": terminations, "net": hires - terminations}
 
 
 def probation_ending(within_days: int, today: date) -> list[Employee]:
