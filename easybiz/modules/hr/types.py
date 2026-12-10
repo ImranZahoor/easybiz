@@ -219,6 +219,48 @@ class EmployeeOut(Schema):
         )
 
 
+# --- Custom fields ---------------------------------------------------------------
+
+
+class CustomFieldIn(Schema):
+    """Register-custom-field request body; `key` must be unique."""
+
+    key: str
+    label: str
+    kind: str
+    options: list = []
+    required: bool = False
+    employee_editable: bool = False
+
+
+class CustomFieldOut(Schema):
+    id: str
+    key: str
+    label: str
+    kind: str
+    options: list
+    required: bool
+    employee_editable: bool
+    is_active: bool
+    order: int
+    created_at: str
+
+    @classmethod
+    def of(cls, field) -> CustomFieldOut:
+        return cls(
+            id=str(field.id),
+            key=field.key,
+            label=field.label,
+            kind=field.kind,
+            options=field.options,
+            required=field.required,
+            employee_editable=field.employee_editable,
+            is_active=field.is_active,
+            order=field.order,
+            created_at=field.created_at.isoformat(),
+        )
+
+
 # --- Education -----------------------------------------------------------------
 
 

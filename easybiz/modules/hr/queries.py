@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from easybiz.modules.hr.enums import EmployeeStatus
-from easybiz.modules.hr.models import Education, Employee, Experience, Position
+from easybiz.modules.hr.models import CustomField, Education, Employee, Experience, Position
 
 
 def list_positions() -> list[Position]:
@@ -45,6 +45,14 @@ def user_id_in_use(user_id: UUID) -> bool:
         .exclude(status=EmployeeStatus.TERMINATED.value)
         .exists()
     )
+
+
+def list_custom_fields() -> list[CustomField]:
+    return list(CustomField.objects.order_by("order", "label"))
+
+
+def custom_field_key_exists(key: str) -> bool:
+    return CustomField.objects.filter(key=key).exists()
 
 
 def list_education(employee_id: UUID) -> list[Education]:

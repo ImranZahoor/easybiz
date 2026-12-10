@@ -11,3 +11,18 @@ class EmployeeStatus(StrEnum):
     def choices(cls) -> list[tuple[str, str]]:
         """Pairs for a Django model field's ``choices=`` (value, human label)."""
         return [(s.value, s.name.title()) for s in cls]
+
+
+class CustomFieldKind(StrEnum):
+    """Value type a registered custom field holds."""
+
+    STRING = "string"
+    NUMBER = "number"
+    BOOLEAN = "boolean"
+    DATE = "date"
+    ENUM = "enum"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(k.value, k.name.title()) for k in cls]

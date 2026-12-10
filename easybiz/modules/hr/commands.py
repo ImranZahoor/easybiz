@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from django.db import transaction
@@ -8,7 +9,8 @@ from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
-from easybiz.modules.hr.models import Education, Employee, Experience, Position
+from easybiz.modules.hr.enums import CustomFieldKind
+from easybiz.modules.hr.models import CustomField, Education, Employee, Experience, Position
 from easybiz.modules.hr.types import (
     CreateEmployeeParams,
     EducationIn,
@@ -56,6 +58,73 @@ def update_position(position_id: UUID, changes: dict, actor_id: UUID) -> Positio
     return position
 
 
+def create_custom_field(
+    key: str,
+    label: str,
+    kind: str,
+    options: list | None = None,
+    *,
+    required: bool = False,
+    employee_editable: bool = False,
+    actor_id: UUID,
+) -> CustomField:
+    """Register a custom field; `key` must be unique (409), `kind` must be a known type (422)."""
+    if queries.custom_field_key_exists(key):
+        raise HrError(f"custom field key {key!r} already exists", 409)
+    try:
+        CustomFieldKind(kind)
+    except ValueError:
+        raise HrError(f"invalid custom field kind {kind!r}", 422) from None
+    field = CustomField.objects.create(
+        key=key,
+        label=label,
+        kind=kind,
+        options=options or [],
+        required=required,
+        employee_editable=employee_editable,
+    )
+    audit.record(actor_id, "hr.customfield.created", entity="customfield", entity_id=str(field.id))
+    return field
+
+
+def _is_iso_date(value) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
+def _matches_kind(value, field: CustomField) -> bool:
+    kind = field.kind
+    if kind == CustomFieldKind.STRING:
+        return isinstance(value, str)
+    if kind == CustomFieldKind.NUMBER:
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if kind == CustomFieldKind.BOOLEAN:
+        return isinstance(value, bool)
+    if kind == CustomFieldKind.DATE:
+        return _is_iso_date(value)
+    if kind == CustomFieldKind.ENUM:
+        return value in field.options
+    return False
+
+
+def validate_custom(values: dict) -> None:
+    """Validate employee custom-field values against the registry; raises HrError(422)."""
+    if not values:
+        return
+    fields = {f.key: f for f in queries.list_custom_fields()}
+    for key, value in values.items():
+        field = fields.get(key)
+        if field is None:
+            raise HrError(f"unregistered custom field {key!r}", 422)
+        if not _matches_kind(value, field):
+            raise HrError(f"custom field {key!r} has the wrong type for {field.kind!r}", 422)
+
+
 def _employee_out(employee: Employee) -> EmployeeOut:
     """Serialize an employee; `user_id` labels from core users, `manager_id` from employees."""
     labels: dict[str, str] = {}
@@ -77,6 +146,7 @@ def _resolve_position(position_id) -> Position | None:
 
 def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
     """Create an employee; `employee_no` and a live `user_id` link must each be unique (409)."""
+    validate_custom(params.custom)
     if queries.employee_no_exists(params.employee_no):
         raise HrError(f"employee_no {params.employee_no!r} already exists", 409)
     if params.user_id and queries.user_id_in_use(params.user_id):
@@ -103,6 +173,8 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
 
 def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> EmployeeOut:
     """Edit an employee; only keys present in `changes` are touched."""
+    if "custom" in changes:
+        validate_custom(changes["custom"])
     employee = queries.get_employee(employee_id)
     if employee is None:
         raise HrError("employee not found", 404)

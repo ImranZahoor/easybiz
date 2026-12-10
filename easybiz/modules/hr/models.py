@@ -3,7 +3,7 @@ import uuid
 from django.db import models
 from django.db.models import Q
 
-from easybiz.modules.hr.enums import EmployeeStatus
+from easybiz.modules.hr.enums import CustomFieldKind, EmployeeStatus
 
 
 class Position(models.Model):
@@ -100,6 +100,21 @@ class Education(models.Model):
     end_date = models.DateField(null=True, blank=True)
     grade = models.CharField(max_length=60, blank=True, default="")
     notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class CustomField(models.Model):
+    """A tenant-registered custom field; employee `custom` values are validated against this."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    key = models.CharField(max_length=50, unique=True)
+    label = models.CharField(max_length=150)
+    kind = models.CharField(max_length=10, choices=CustomFieldKind.choices())
+    options = models.JSONField(default=list)
+    required = models.BooleanField(default=False)
+    employee_editable = models.BooleanField(default=False)  # Slice 5 ESS uses it
+    is_active = models.BooleanField(default=True)
+    order = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

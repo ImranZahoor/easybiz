@@ -9,6 +9,8 @@ from easybiz.core.api.security import authenticated, perm
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
     CreateEmployeeParams,
+    CustomFieldIn,
+    CustomFieldOut,
     EducationIn,
     EducationOut,
     EducationPatch,
@@ -83,6 +85,19 @@ def update_employee(request, employee_id: UUID, data: EmployeePatch):
     """Edit an employee; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return commands.update_employee(employee_id, changes, request.auth.id)
+
+
+@router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])
+def list_custom_fields(request):
+    """Every registered custom field, ordered by order then label."""
+    return [CustomFieldOut.of(f) for f in queries.list_custom_fields()]
+
+
+@router.post("/custom-fields", auth=perm("hr.customfield.manage"), response={201: CustomFieldOut})
+def create_custom_field(request, data: CustomFieldIn):
+    """Register a custom field; `key` must be unique (409)."""
+    field = commands.create_custom_field(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, CustomFieldOut.of(field))
 
 
 @router.get("/me", auth=authenticated, response=EmployeeOut)
