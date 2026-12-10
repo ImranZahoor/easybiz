@@ -6,6 +6,9 @@
   "requires": [],
   "optional": [],
   "provides": [{"contract": "EmployeeProvider", "version": "1.0.0"}],
+  "extension_points": [
+    {"name": "hr.leave_validators", "contract": "LeaveValidator", "version": "1.0.0"}
+  ],
   "permissions": [
     {"code": "hr.employee.read", "description": "View employees"},
     {"code": "hr.employee.manage", "description": "Create and manage employees"},

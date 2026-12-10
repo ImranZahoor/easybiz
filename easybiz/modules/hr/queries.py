@@ -14,6 +14,7 @@ from easybiz.modules.hr.models import (
     EmploymentEvent,
     Experience,
     Holiday,
+    LeaveBalance,
     LeaveType,
     Position,
 )
@@ -150,6 +151,12 @@ def get_holiday(calendar_id: UUID, holiday_id: UUID) -> Holiday | None:
 
 def holiday_date_exists(calendar_id: UUID, on: date) -> bool:
     return Holiday.objects.filter(calendar_id=calendar_id, date=on).exists()
+
+
+def get_balance(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBalance | None:
+    return LeaveBalance.objects.filter(
+        employee_id=employee_id, leave_type_id=leave_type_id, year=year
+    ).first()
 
 
 def working_days(

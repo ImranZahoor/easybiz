@@ -207,3 +207,23 @@ class LeaveType(models.Model):
     allow_negative = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LeaveBalance(models.Model):
+    """An employee's leave balance for a leave type in a given year."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="leave_balances"
+    )
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.PROTECT)
+    year = models.IntegerField()
+    balance = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "leave_type", "year"], name="hr_leavebalance_once"
+            ),
+        ]

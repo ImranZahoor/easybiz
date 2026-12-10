@@ -1,10 +1,12 @@
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.audit import service as audit
+from easybiz.core.contracts import LeaveCheck
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
@@ -507,3 +509,38 @@ def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
         raise HrError("holiday not found", 404)
     holiday.delete()
     audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
+
+
+class HrBuiltinLeaveValidator:
+    """HR's own LeaveValidator contribution: terminated/type/days, self-approval, balance."""
+
+    def validate(self, check: LeaveCheck) -> list[str]:
+        issues: list[str] = []
+        if check.phase == "request":
+            employee = queries.get_employee(check.employee_id)
+            if employee is not None and employee.status == EmployeeStatus.TERMINATED.value:
+                issues.append("employee is terminated")
+            lt = queries.leave_type_by_code(check.leave_type_code)
+            if lt is None or not lt.is_active:
+                issues.append("leave type unavailable")
+            if check.working_days <= 0:
+                issues.append("no working days in range")
+        elif check.phase == "approve":
+            if check.actor_id is not None and check.actor_id == check.employee_user_id:
+                issues.append("approver cannot be the requester")
+            lt = queries.leave_type_by_code(check.leave_type_code)
+            if lt is not None and not lt.allow_negative:
+                bal = queries.get_balance(check.employee_id, lt.id, check.start_date.year)
+                current = bal.balance if bal else Decimal("0")
+                if current - check.working_days < 0:
+                    issues.append("insufficient leave balance")
+        return issues
+
+
+def run_leave_validators(check: LeaveCheck) -> None:
+    """Fan a leave check out to every enabled contributor; raise HrError(422) if any object."""
+    from easybiz.core.kernel import extensions
+
+    issues = [m for v in extensions.contributors("hr.leave_validators") for m in v.validate(check)]
+    if issues:
+        raise HrError("; ".join(issues), 422)

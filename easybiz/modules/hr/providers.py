@@ -2,8 +2,9 @@ from datetime import date
 from uuid import UUID
 
 from easybiz.core.contracts import EmployeeInfo, EmployeeProvider
-from easybiz.core.kernel import capabilities
+from easybiz.core.kernel import capabilities, extensions
 from easybiz.modules.hr import queries
+from easybiz.modules.hr.commands import HrBuiltinLeaveValidator
 from easybiz.modules.hr.models import Employee
 
 
@@ -37,3 +38,4 @@ class HrEmployeeProvider:
 
 
 capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.0.0")
+extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")
