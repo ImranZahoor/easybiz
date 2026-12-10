@@ -28,6 +28,12 @@ def employee_for_user(user_id: UUID) -> Employee | None:
     return Employee.objects.filter(user_id=user_id).first()
 
 
+def employee_labels(employee_ids) -> dict[str, str]:
+    """Map employee ids to display labels in one query; unknown ids are absent."""
+    ids = {str(eid) for eid in employee_ids}
+    return {str(e.id): e.display_label for e in Employee.objects.filter(id__in=ids)}
+
+
 def employee_no_exists(employee_no: str) -> bool:
     return Employee.objects.filter(employee_no=employee_no).exists()
 

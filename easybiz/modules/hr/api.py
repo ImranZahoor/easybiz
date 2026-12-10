@@ -21,10 +21,10 @@ router = Router()
 
 
 def _labels_for(employees) -> dict[str, str]:
-    """User labels for every `user_id`/`manager_id` across a batch of employees."""
-    ids = {e.user_id for e in employees if e.user_id}
-    ids |= {e.manager_id for e in employees if e.manager_id}
-    return label_users(ids)
+    """Labels across a batch: `user_id` from core users, `manager_id` from employee rows."""
+    labels = label_users({e.user_id for e in employees if e.user_id})
+    labels.update(queries.employee_labels({e.manager_id for e in employees if e.manager_id}))
+    return labels
 
 
 @router.get("/positions", auth=perm("hr.employee.read"), response=list[PositionOut])

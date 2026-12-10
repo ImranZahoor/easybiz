@@ -50,9 +50,13 @@ def update_position(position_id: UUID, changes: dict, actor_id: UUID) -> Positio
 
 
 def _employee_out(employee: Employee) -> EmployeeOut:
-    """Serialize an employee with labels for both its linked user and its manager."""
-    ids = [uid for uid in (employee.user_id, employee.manager_id) if uid]
-    return EmployeeOut.of(employee, label_users(ids))
+    """Serialize an employee; `user_id` labels from core users, `manager_id` from employees."""
+    labels: dict[str, str] = {}
+    if employee.user_id:
+        labels.update(label_users([employee.user_id]))
+    if employee.manager_id:
+        labels.update(queries.employee_labels([employee.manager_id]))
+    return EmployeeOut.of(employee, labels)
 
 
 def _resolve_position(position_id) -> Position | None:
@@ -122,18 +126,20 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
         setattr(employee, field, value)
         update_fields.append(field)
 
-    with transaction.atomic():
-        if update_fields:
+    if update_fields:
+        with transaction.atomic():
             employee.save(update_fields=[*update_fields, "updated_at"])
-        audit.record(actor_id, "hr.employee.updated", entity="employee", entity_id=str(employee.id))
-        events.publish(
-            "hr.employee.updated",
-            {
-                "employee_id": str(employee.id),
-                "user_id": str(employee.user_id) if employee.user_id else None,
-            },
-            producer="hr",
-        )
+            audit.record(
+                actor_id, "hr.employee.updated", entity="employee", entity_id=str(employee.id)
+            )
+            events.publish(
+                "hr.employee.updated",
+                {
+                    "employee_id": str(employee.id),
+                    "user_id": str(employee.user_id) if employee.user_id else None,
+                },
+                producer="hr",
+            )
     return _employee_out(employee)
 
 

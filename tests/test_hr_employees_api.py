@@ -111,6 +111,42 @@ def test_me_returns_own_employee_and_404_for_non_employee(synced, provision):
     assert r2.status_code == 404
 
 
+def test_manager_ref_resolves_to_employee_label(synced, provision):
+    _, owner = _setup(provision, "hre10")
+    mgr = _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="M-1", first_name="Grace", last_name="Hopper"),
+        slug="hre10",
+    ).json()
+    report = _post(
+        "/api/hr/employees",
+        owner,
+        _employee_body(employee_no="R-1", manager_id=mgr["id"]),
+        slug="hre10",
+    ).json()
+    assert report["manager_id"] == mgr["id"]
+    # manager_id is an EMPLOYEE id, so its Ref label is the manager's name, not the raw UUID
+    assert report["manager"]["id"] == mgr["id"]
+    assert report["manager"]["label"] == "Grace Hopper"
+
+    fetched = _get(f"/api/hr/employees/{report['id']}", owner, slug="hre10").json()
+    assert fetched["manager"]["label"] == "Grace Hopper"
+
+
+def test_noop_patch_publishes_no_event(synced, provision):
+    tenant, owner = _setup(provision, "hre11")
+    created = _post("/api/hr/employees", owner, _employee_body(employee_no="E-400"), slug="hre11")
+    eid = created.json()["id"]
+    with tenant_context(tenant):
+        before = OutboxEvent.objects.filter(name="hr.employee.updated").count()
+    r = _patch(f"/api/hr/employees/{eid}", owner, {}, slug="hre11")
+    assert r.status_code == 200
+    with tenant_context(tenant):
+        after = OutboxEvent.objects.filter(name="hr.employee.updated").count()
+    assert after == before  # a no-op patch emits nothing
+
+
 def test_create_and_update_publish_events(synced, provision):
     tenant, owner = _setup(provision, "hre9")
     r = _post("/api/hr/employees", owner, _employee_body(employee_no="E-300"), slug="hre9")
