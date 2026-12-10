@@ -297,6 +297,33 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
     return _employee_out(employee)
 
 
+def update_own_profile(
+    employee_id: UUID, changes: dict, custom: dict | None, actor_id: UUID
+) -> EmployeeOut:
+    """ESS self-edit: safe contact-field `changes` plus employee-editable `custom` keys only."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    update_fields = list(changes)
+    for field, value in changes.items():
+        setattr(employee, field, value)
+    if custom is not None:
+        fields = {f.key: f for f in queries.list_custom_fields()}
+        for key in custom:
+            field = fields.get(key)
+            if field is None or not field.employee_editable:
+                raise HrError(f"custom field {key!r} is not employee-editable", 422)
+        validate_custom(custom)
+        employee.custom = {**employee.custom, **custom}
+        update_fields.append("custom")
+    if update_fields:
+        employee.save(update_fields=[*update_fields, "updated_at"])
+        audit.record(
+            actor_id, "hr.employee.self_updated", entity="employee", entity_id=str(employee.id)
+        )
+    return _employee_out(employee)
+
+
 def log_employment_event(
     employee: Employee,
     kind: EmploymentEventKind,

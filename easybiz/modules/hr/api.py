@@ -54,6 +54,7 @@ from easybiz.modules.hr.types import (
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
+    MePatch,
     PolicyAckOut,
     PolicyIn,
     PolicyOut,
@@ -177,6 +178,16 @@ def me(request):
     if employee is None:
         raise HttpError(404, "not an employee")
     return EmployeeOut.of(employee, _labels_for([employee]))
+
+
+@router.patch("/me", auth=authenticated, response=EmployeeOut)
+def update_me(request, data: MePatch):
+    """Self-service edit; only safe contact fields and employee-editable custom keys apply."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    changes = data.model_dump(exclude_unset=True, exclude={"custom"})
+    return commands.update_own_profile(employee.id, changes, data.custom, request.auth.id)
 
 
 @router.get(

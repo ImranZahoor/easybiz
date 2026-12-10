@@ -229,6 +229,29 @@ class EmployeeOut(Schema):
         )
 
 
+class MePatch(Schema):
+    """Self-service edit body; structurally limited to safe personal-contact fields."""
+
+    first_name: str | None = None
+    last_name: str | None = None
+    middle_name: str | None = None
+    preferred_name: str | None = None
+    phone: str | None = None
+    phone_alt: str | None = None
+    personal_email: str | None = None
+    address_line1: str | None = None
+    address_line2: str | None = None
+    city: str | None = None
+    region: str | None = None
+    postal_code: str | None = None
+    country_code: str | None = None
+    emergency_name: str | None = None
+    emergency_phone: str | None = None
+    emergency_relationship: str | None = None
+    photo_ref: str | None = None
+    custom: dict | None = None
+
+
 # --- Employment history ---------------------------------------------------------
 
 
