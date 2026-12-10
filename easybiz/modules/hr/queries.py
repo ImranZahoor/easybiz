@@ -54,6 +54,41 @@ def employee_for_user(user_id: UUID) -> Employee | None:
     return Employee.objects.filter(user_id=user_id).first()
 
 
+def report_ids_for_manager(manager_employee_id: UUID) -> set[UUID]:
+    """Transitive reports of `manager_employee_id` via `manager_id`, cycle-safe."""
+    children: dict[UUID, list[UUID]] = {}
+    for emp_id, mgr_id in Employee.objects.values_list("id", "manager_id"):
+        if mgr_id is not None:
+            children.setdefault(mgr_id, []).append(emp_id)
+    visited: set[UUID] = set()
+    queue = list(children.get(manager_employee_id, []))
+    while queue:
+        emp_id = queue.pop()
+        if emp_id in visited:
+            continue
+        visited.add(emp_id)
+        queue.extend(children.get(emp_id, []))
+    visited.discard(manager_employee_id)
+    return visited
+
+
+def employees_by_ids(ids) -> list[Employee]:
+    if not ids:
+        return []
+    return list(Employee.objects.filter(id__in=ids).order_by("employee_no"))
+
+
+def leave_requests_for_employees(
+    ids, status: str | None = None
+) -> list[LeaveRequest]:
+    if not ids:
+        return []
+    qs = LeaveRequest.objects.select_related("leave_type").filter(employee_id__in=ids)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
+
+
 def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:
     """Employees still active on ``on``: not terminated, or terminated after ``on``."""
     qs = Employee.objects.filter(

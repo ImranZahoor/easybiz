@@ -190,6 +190,29 @@ def update_me(request, data: MePatch):
     return commands.update_own_profile(employee.id, changes, data.custom, request.auth.id)
 
 
+@router.get("/me/reports", auth=authenticated, response=list[EmployeeOut])
+def my_reports(request):
+    """The caller's transitive reports via the manager chain; 404 if not an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ids = queries.report_ids_for_manager(employee.id)
+    reports = queries.employees_by_ids(ids)
+    labels = _labels_for(reports)
+    return [EmployeeOut.of(e, labels) for e in reports]
+
+
+@router.get("/me/reports/leave", auth=authenticated, response=list[LeaveRequestOut])
+def my_reports_leave(request, status: str | None = None):
+    """Leave requests belonging to the caller's reports; 404 if not an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ids = queries.report_ids_for_manager(employee.id)
+    requests = queries.leave_requests_for_employees(ids, status=status)
+    return [LeaveRequestOut.of(r) for r in requests]
+
+
 @router.get(
     "/employees/{employee_id}/education",
     auth=perm("hr.employee.read"),
