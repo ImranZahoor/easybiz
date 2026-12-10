@@ -12,6 +12,7 @@ from easybiz.modules.hr.enums import (
     ContractKind,
     EmployeeStatus,
     EmploymentEventKind,
+    LeaveStatus,
 )
 
 # --- Positions ----------------------------------------------------------------
@@ -591,4 +592,61 @@ class LeaveTypeOut(Schema):
             allow_negative=leave_type.allow_negative,
             is_active=leave_type.is_active,
             created_at=leave_type.created_at.isoformat(),
+        )
+
+
+# --- Leave requests --------------------------------------------------------------
+
+
+class LeaveRequestIn(Schema):
+    """Create-leave-request body; `employee_id` is honored only for hr.employee.manage callers."""
+
+    leave_type_code: str
+    start_date: date
+    end_date: date
+    start_half: bool = False
+    end_half: bool = False
+    employee_id: UUID | None = None
+    reason: str = ""
+
+
+class LeaveDecisionIn(Schema):
+    """Decision-note body for reject."""
+
+    note: str = ""
+
+
+class LeaveRequestOut(Schema):
+    id: str
+    employee_id: str
+    leave_type_code: str
+    start_date: str
+    end_date: str
+    start_half: bool
+    end_half: bool
+    working_days: str
+    status: LeaveStatus
+    reason: str
+    decided_by: str | None
+    decided_at: str | None
+    created_at: str
+
+    @classmethod
+    def of(cls, leave_request) -> LeaveRequestOut:
+        return cls(
+            id=str(leave_request.id),
+            employee_id=str(leave_request.employee_id),
+            leave_type_code=leave_request.leave_type.code,
+            start_date=leave_request.start_date.isoformat(),
+            end_date=leave_request.end_date.isoformat(),
+            start_half=leave_request.start_half,
+            end_half=leave_request.end_half,
+            working_days=str(leave_request.working_days),
+            status=leave_request.status,
+            reason=leave_request.reason,
+            decided_by=str(leave_request.decided_by) if leave_request.decided_by else None,
+            decided_at=(
+                leave_request.decided_at.isoformat() if leave_request.decided_at else None
+            ),
+            created_at=leave_request.created_at.isoformat(),
         )

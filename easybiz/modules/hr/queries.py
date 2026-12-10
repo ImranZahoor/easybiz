@@ -4,7 +4,7 @@ from uuid import UUID
 
 from django.db.models import Q
 
-from easybiz.modules.hr.enums import EmployeeStatus
+from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     Calendar,
     Contract,
@@ -15,6 +15,7 @@ from easybiz.modules.hr.models import (
     Experience,
     Holiday,
     LeaveBalance,
+    LeaveRequest,
     LeaveType,
     Position,
 )
@@ -157,6 +158,40 @@ def get_balance(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBalan
     return LeaveBalance.objects.filter(
         employee_id=employee_id, leave_type_id=leave_type_id, year=year
     ).first()
+
+
+def list_leave_requests(
+    employee_id: UUID | None = None, status: str | None = None
+) -> list[LeaveRequest]:
+    qs = LeaveRequest.objects.select_related("leave_type")
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
+
+
+def get_leave_request(request_id: UUID) -> LeaveRequest | None:
+    return (
+        LeaveRequest.objects.select_related("employee", "leave_type")
+        .filter(id=request_id)
+        .first()
+    )
+
+
+def overlapping_requests(
+    employee_id: UUID, start: date, end: date, exclude_id: UUID | None = None
+) -> list[LeaveRequest]:
+    """Pending/approved requests for the employee whose [start_date, end_date] intersects."""
+    qs = LeaveRequest.objects.filter(
+        employee_id=employee_id,
+        status__in=[LeaveStatus.PENDING.value, LeaveStatus.APPROVED.value],
+        start_date__lte=end,
+        end_date__gte=start,
+    )
+    if exclude_id is not None:
+        qs = qs.exclude(id=exclude_id)
+    return list(qs)
 
 
 def working_days(

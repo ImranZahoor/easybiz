@@ -6,6 +6,7 @@ from ninja.responses import Status
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
+from easybiz.core.iam import service as iam
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
     CalendarIn,
@@ -29,6 +30,9 @@ from easybiz.modules.hr.types import (
     ExperiencePatch,
     HolidayIn,
     HolidayOut,
+    LeaveDecisionIn,
+    LeaveRequestIn,
+    LeaveRequestOut,
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
@@ -339,3 +343,51 @@ def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
     """Remove a holiday belonging to the calendar."""
     commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
     return Status(204, None)
+
+
+def _has(request, code: str) -> bool:
+    return iam.has_permission(iam.permissions_for(request.auth.id), code)
+
+
+@router.post("/leave", auth=perm("hr.leave.request"), response={201: LeaveRequestOut})
+def create_leave(request, data: LeaveRequestIn):
+    """Request leave for the caller's own employee, or on behalf of another with manage rights."""
+    if data.employee_id is not None:
+        if not _has(request, "hr.employee.manage"):
+            raise HttpError(403, "cannot request leave on behalf of another employee")
+    else:
+        employee = queries.employee_for_user(request.auth.id)
+        if employee is None:
+            raise HttpError(404, "not an employee")
+        data = data.model_copy(update={"employee_id": employee.id})
+    return Status(201, commands.create_leave(data, request.auth.id))
+
+
+@router.get("/leave", auth=perm("hr.leave.request"), response=list[LeaveRequestOut])
+def list_leave(request, employee_id: UUID | None = None, status: str | None = None):
+    """Own requests for a plain requester; all requests (optionally filtered) for read_all."""
+    if _has(request, "hr.leave.read_all"):
+        requests = queries.list_leave_requests(employee_id=employee_id, status=status)
+    elif employee := queries.employee_for_user(request.auth.id):
+        requests = queries.list_leave_requests(employee_id=employee.id, status=status)
+    else:
+        requests = []
+    return [LeaveRequestOut.of(r) for r in requests]
+
+
+@router.post("/leave/{request_id}/approve", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
+def approve_leave(request, request_id: UUID):
+    """Approve a pending leave request (not the requester's own); publishes hr.leave.approved."""
+    return commands.approve_leave(request_id, request.auth.id)
+
+
+@router.post("/leave/{request_id}/reject", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
+def reject_leave(request, request_id: UUID, data: LeaveDecisionIn):
+    """Reject a pending leave request; no balance effect."""
+    return commands.reject_leave(request_id, request.auth.id, note=data.note)
+
+
+@router.post("/leave/{request_id}/cancel", auth=perm("hr.leave.request"), response=LeaveRequestOut)
+def cancel_leave(request, request_id: UUID):
+    """Cancel a request; credits the balance back if it was approved."""
+    return commands.cancel_leave(request_id, request.auth.id)

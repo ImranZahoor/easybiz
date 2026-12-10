@@ -9,6 +9,7 @@ from easybiz.modules.hr.enums import (
     CustomFieldKind,
     EmployeeStatus,
     EmploymentEventKind,
+    LeaveStatus,
 )
 
 
@@ -227,3 +228,25 @@ class LeaveBalance(models.Model):
                 fields=["employee", "leave_type", "year"], name="hr_leavebalance_once"
             ),
         ]
+
+
+class LeaveRequest(models.Model):
+    """A requested leave period for an employee, moving pending -> approved/rejected/cancelled."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="leave_requests"
+    )
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.PROTECT)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_half = models.BooleanField(default=False)
+    end_half = models.BooleanField(default=False)
+    working_days = models.DecimalField(max_digits=6, decimal_places=2)
+    status = models.CharField(
+        max_length=10, choices=LeaveStatus.choices(), default=LeaveStatus.PENDING.value
+    )
+    reason = models.CharField(max_length=300, blank=True, default="")
+    decided_by = models.UUIDField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
