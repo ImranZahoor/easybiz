@@ -164,9 +164,9 @@ def add_education(employee_id: UUID, params: EducationIn) -> EducationOut:
     return EducationOut.of(education)
 
 
-def update_education(edu_id: UUID, changes: dict) -> EducationOut:
-    """Edit an education record; only keys present in `changes` are touched."""
-    education = queries.get_education(edu_id)
+def update_education(employee_id: UUID, edu_id: UUID, changes: dict) -> EducationOut:
+    """Edit an education record belonging to the employee; only keys in `changes` are touched."""
+    education = queries.get_education(employee_id, edu_id)
     if education is None:
         raise HrError("education record not found", 404)
     fields = list(changes)
@@ -177,9 +177,9 @@ def update_education(edu_id: UUID, changes: dict) -> EducationOut:
     return EducationOut.of(education)
 
 
-def remove_education(edu_id: UUID) -> None:
-    """Remove an education record."""
-    education = queries.get_education(edu_id)
+def remove_education(employee_id: UUID, edu_id: UUID) -> None:
+    """Remove an education record belonging to the employee."""
+    education = queries.get_education(employee_id, edu_id)
     if education is None:
         raise HrError("education record not found", 404)
     education.delete()
@@ -194,9 +194,9 @@ def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:
     return ExperienceOut.of(experience)
 
 
-def update_experience(exp_id: UUID, changes: dict) -> ExperienceOut:
-    """Edit a work-experience record; only keys present in `changes` are touched."""
-    experience = queries.get_experience(exp_id)
+def update_experience(employee_id: UUID, exp_id: UUID, changes: dict) -> ExperienceOut:
+    """Edit a work-experience record of the employee; only keys in `changes` are touched."""
+    experience = queries.get_experience(employee_id, exp_id)
     if experience is None:
         raise HrError("experience record not found", 404)
     fields = list(changes)
@@ -207,9 +207,9 @@ def update_experience(exp_id: UUID, changes: dict) -> ExperienceOut:
     return ExperienceOut.of(experience)
 
 
-def remove_experience(exp_id: UUID) -> None:
-    """Remove a work-experience record."""
-    experience = queries.get_experience(exp_id)
+def remove_experience(employee_id: UUID, exp_id: UUID) -> None:
+    """Remove a work-experience record belonging to the employee."""
+    experience = queries.get_experience(employee_id, exp_id)
     if experience is None:
         raise HrError("experience record not found", 404)
     experience.delete()

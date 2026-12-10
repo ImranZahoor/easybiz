@@ -51,13 +51,13 @@ def list_education(employee_id: UUID) -> list[Education]:
     return list(Education.objects.filter(employee_id=employee_id).order_by("created_at"))
 
 
-def get_education(education_id: UUID) -> Education | None:
-    return Education.objects.filter(id=education_id).first()
+def get_education(employee_id: UUID, education_id: UUID) -> Education | None:
+    return Education.objects.filter(id=education_id, employee_id=employee_id).first()
 
 
 def list_experience(employee_id: UUID) -> list[Experience]:
     return list(Experience.objects.filter(employee_id=employee_id).order_by("created_at"))
 
 
-def get_experience(experience_id: UUID) -> Experience | None:
-    return Experience.objects.filter(id=experience_id).first()
+def get_experience(employee_id: UUID, experience_id: UUID) -> Experience | None:
+    return Experience.objects.filter(id=experience_id, employee_id=employee_id).first()

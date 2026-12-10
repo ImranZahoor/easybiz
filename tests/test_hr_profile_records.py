@@ -29,6 +29,11 @@ def _education_body(**over):
     return body
 
 
+def _mk_employee(owner, no, slug):
+    """Create an employee and return its id."""
+    return _post("/api/hr/employees", owner, _employee_body(employee_no=no), slug=slug).json()["id"]
+
+
 def _experience_body(**over):
     body = {
         "employer": "Acme Corp",
@@ -159,6 +164,70 @@ def test_experience_write_requires_manage_perm_403(synced, provision):
     _, tok = _add_user(tenant, "u@hrp10.test", ["hr_manager"])  # read-only role
     r = _post(f"/api/hr/employees/{eid}/experience", tok, _experience_body(), slug="hrp10")
     assert r.status_code == 403
+
+
+# --- Cross-employee scoping (IDOR) -----------------------------------------------
+
+
+def test_patch_education_wrong_employee_404(synced, provision):
+    _, owner = _setup(provision, "hrp12")
+    e1 = _mk_employee(owner, "A-1", "hrp12")
+    e2 = _mk_employee(owner, "A-2", "hrp12")
+    edu_id = _post(
+        f"/api/hr/employees/{e1}/education", owner, _education_body(), slug="hrp12"
+    ).json()["id"]
+
+    # edu belongs to e1; naming e2 in the path must not reach it
+    r = _patch(
+        f"/api/hr/employees/{e2}/education/{edu_id}", owner, {"grade": "F"}, slug="hrp12"
+    )
+    assert r.status_code == 404
+    unchanged = _get(f"/api/hr/employees/{e1}/education", owner, slug="hrp12").json()
+    assert unchanged[0]["grade"] == "A"  # untouched
+
+
+def test_delete_education_wrong_employee_404(synced, provision):
+    _, owner = _setup(provision, "hrp13")
+    e1 = _mk_employee(owner, "A-1", "hrp13")
+    e2 = _mk_employee(owner, "A-2", "hrp13")
+    edu_id = _post(
+        f"/api/hr/employees/{e1}/education", owner, _education_body(), slug="hrp13"
+    ).json()["id"]
+
+    r = _delete(f"/api/hr/employees/{e2}/education/{edu_id}", owner, slug="hrp13")
+    assert r.status_code == 404
+    still_there = _get(f"/api/hr/employees/{e1}/education", owner, slug="hrp13").json()
+    assert any(e["id"] == edu_id for e in still_there)  # not deleted
+
+
+def test_patch_experience_wrong_employee_404(synced, provision):
+    _, owner = _setup(provision, "hrp14")
+    e1 = _mk_employee(owner, "A-1", "hrp14")
+    e2 = _mk_employee(owner, "A-2", "hrp14")
+    exp_id = _post(
+        f"/api/hr/employees/{e1}/experience", owner, _experience_body(), slug="hrp14"
+    ).json()["id"]
+
+    r = _patch(
+        f"/api/hr/employees/{e2}/experience/{exp_id}", owner, {"title": "Hacked"}, slug="hrp14"
+    )
+    assert r.status_code == 404
+    unchanged = _get(f"/api/hr/employees/{e1}/experience", owner, slug="hrp14").json()
+    assert unchanged[0]["title"] == "Engineer"  # untouched
+
+
+def test_delete_experience_wrong_employee_404(synced, provision):
+    _, owner = _setup(provision, "hrp15")
+    e1 = _mk_employee(owner, "A-1", "hrp15")
+    e2 = _mk_employee(owner, "A-2", "hrp15")
+    exp_id = _post(
+        f"/api/hr/employees/{e1}/experience", owner, _experience_body(), slug="hrp15"
+    ).json()["id"]
+
+    r = _delete(f"/api/hr/employees/{e2}/experience/{exp_id}", owner, slug="hrp15")
+    assert r.status_code == 404
+    still_there = _get(f"/api/hr/employees/{e1}/experience", owner, slug="hrp15").json()
+    assert any(e["id"] == exp_id for e in still_there)  # not deleted
 
 
 # --- Cascade ---------------------------------------------------------------------

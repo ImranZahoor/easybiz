@@ -122,7 +122,7 @@ def add_education(request, employee_id: UUID, data: EducationIn):
 def update_education(request, employee_id: UUID, edu_id: UUID, data: EducationPatch):
     """Edit an education record; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
-    return commands.update_education(edu_id, changes)
+    return commands.update_education(employee_id, edu_id, changes)
 
 
 @router.delete(
@@ -132,7 +132,7 @@ def update_education(request, employee_id: UUID, edu_id: UUID, data: EducationPa
 )
 def remove_education(request, employee_id: UUID, edu_id: UUID):
     """Remove an education record."""
-    commands.remove_education(edu_id)
+    commands.remove_education(employee_id, edu_id)
     return Status(204, None)
 
 
@@ -164,7 +164,7 @@ def add_experience(request, employee_id: UUID, data: ExperienceIn):
 def update_experience(request, employee_id: UUID, exp_id: UUID, data: ExperiencePatch):
     """Edit a work-experience record; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
-    return commands.update_experience(exp_id, changes)
+    return commands.update_experience(employee_id, exp_id, changes)
 
 
 @router.delete(
@@ -174,5 +174,5 @@ def update_experience(request, employee_id: UUID, exp_id: UUID, data: Experience
 )
 def remove_experience(request, employee_id: UUID, exp_id: UUID):
     """Remove a work-experience record."""
-    commands.remove_experience(exp_id)
+    commands.remove_experience(employee_id, exp_id)
     return Status(204, None)
