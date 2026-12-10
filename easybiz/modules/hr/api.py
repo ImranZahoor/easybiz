@@ -55,6 +55,7 @@ from easybiz.modules.hr.types import (
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
+    LeaveUtilizationRowOut,
     MePatch,
     PolicyAckOut,
     PolicyIn,
@@ -64,6 +65,7 @@ from easybiz.modules.hr.types import (
     PositionOut,
     PositionPatch,
     ProbationRowOut,
+    TenureOut,
     TerminateIn,
     TurnoverOut,
 )
@@ -722,3 +724,22 @@ def headcount_report(request, group_by: str = "status"):
 def turnover_report(request, start: date, end: date):
     """Hires and terminations with dates falling within `[start, end]`."""
     return TurnoverOut(**queries.turnover(start, end))
+
+
+@router.get("/reports/tenure", auth=perm("hr.report.read"), response=TenureOut)
+def tenure_report(request):
+    """Active-employee tenure: count, average days since hire, and bucket breakdown."""
+    return TenureOut(**queries.tenure(date.today()))
+
+
+@router.get(
+    "/reports/leave-utilization",
+    auth=perm("hr.report.read"),
+    response=list[LeaveUtilizationRowOut],
+)
+def leave_utilization_report(request, year: int | None = None):
+    """Per leave type: current balance and approved days taken, for `year` (default: this year)."""
+    return [
+        LeaveUtilizationRowOut(**row)
+        for row in queries.leave_utilization(year if year is not None else date.today().year)
+    ]

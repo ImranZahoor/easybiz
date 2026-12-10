@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 
 from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
@@ -374,6 +374,58 @@ def turnover(start: date, end: date) -> dict:
         termination_date__isnull=False, termination_date__gte=start, termination_date__lte=end
     ).count()
     return {"hires": hires, "terminations": terminations, "net": hires - terminations}
+
+
+_Q2 = Decimal("0.01")
+
+
+def tenure(today: date) -> dict:
+    """Active-employee tenure stats: average days since hire, bucketed by tenure length."""
+    buckets = {"<1y": 0, "1-3y": 0, "3-5y": 0, "5y+": 0}
+    total_days = 0
+    count = 0
+    active = Employee.objects.filter(~Q(status=EmployeeStatus.TERMINATED.value))
+    for hire_date in active.values_list("hire_date", flat=True):
+        days = (today - hire_date).days
+        total_days += days
+        count += 1
+        if days < 365:
+            buckets["<1y"] += 1
+        elif days < 1095:
+            buckets["1-3y"] += 1
+        elif days < 1825:
+            buckets["3-5y"] += 1
+        else:
+            buckets["5y+"] += 1
+    average_days = round(total_days / count) if count else 0
+    return {"employee_count": count, "average_days": average_days, "buckets": buckets}
+
+
+def leave_utilization(year: int) -> list[dict]:
+    """Per leave type: summed balance and summed approved `working_days` for `year`."""
+    balances = {
+        row["leave_type__code"]: row["total"]
+        for row in LeaveBalance.objects.filter(year=year)
+        .values("leave_type__code")
+        .annotate(total=Sum("balance"))
+    }
+    approved = {
+        row["leave_type__code"]: row["total"]
+        for row in LeaveRequest.objects.filter(
+            status=LeaveStatus.APPROVED.value, start_date__year=year
+        )
+        .values("leave_type__code")
+        .annotate(total=Sum("working_days"))
+    }
+    codes = sorted(set(balances) | set(approved))
+    return [
+        {
+            "leave_type_code": code,
+            "total_balance": str(balances.get(code, Decimal("0")).quantize(_Q2)),
+            "approved_days": str(approved.get(code, Decimal("0")).quantize(_Q2)),
+        }
+        for code in codes
+    ]
 
 
 def probation_ending(within_days: int, today: date) -> list[Employee]:

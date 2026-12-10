@@ -1014,3 +1014,15 @@ class TurnoverOut(Schema):
     hires: int
     terminations: int
     net: int
+
+
+class TenureOut(Schema):
+    employee_count: int
+    average_days: int
+    buckets: dict
+
+
+class LeaveUtilizationRowOut(Schema):
+    leave_type_code: str
+    total_balance: str
+    approved_days: str
