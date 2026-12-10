@@ -309,3 +309,65 @@ def test_get_leave_own_only_for_request_only_caller(synced, provision):
     assert r.status_code == 200
     employee_ids = {row["employee_id"] for row in r.json()}
     assert employee_ids == {own_eid}
+
+
+def test_cancel_another_employees_request_404(synced, provision):
+    tenant, owner = _setup(provision, "hrlr13")
+    _mk_default_calendar(owner, "hrlr13")
+    lt = _mk_leave_type(owner, "hrlr13")
+    a_eid = _mk_employee(owner, "hrlr13", employee_no="E-13a")
+    with tenant_context(tenant):
+        LeaveBalance.objects.create(
+            employee_id=a_eid, leave_type_id=lt["id"], year=2026, balance=Decimal("5")
+        )
+    _, approver = _add_user(tenant, "appr@hrlr13.test", ["hr_manager"])
+    rid = _post(
+        "/api/hr/leave",
+        owner,
+        _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=a_eid),
+        slug="hrlr13",
+    ).json()["id"]
+    _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr13")
+    b_user, b_tok = _add_user(tenant, "b@hrlr13.test", ["hr_employee"])
+    _mk_employee(owner, "hrlr13", employee_no="E-13b", user_id=str(b_user.id))
+    r = _post(f"/api/hr/leave/{rid}/cancel", b_tok, {}, slug="hrlr13")
+    assert r.status_code == 404
+    status = _get(f"/api/hr/leave?employee_id={a_eid}", owner, slug="hrlr13").json()[0]["status"]
+    assert status == "approved"
+    with tenant_context(tenant):
+        balance = LeaveBalance.objects.get(employee_id=a_eid, leave_type_id=lt["id"], year=2026)
+        assert balance.balance == Decimal("3")
+
+
+def test_manager_can_cancel_another_employees_request(synced, provision):
+    tenant, owner = _setup(provision, "hrlr14")
+    _mk_default_calendar(owner, "hrlr14")
+    lt = _mk_leave_type(owner, "hrlr14")
+    eid = _mk_employee(owner, "hrlr14")
+    _, manager = _add_user(tenant, "mgr@hrlr14.test", ["hr_manager"])
+    rid = _post(
+        "/api/hr/leave",
+        owner,
+        _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
+        slug="hrlr14",
+    ).json()["id"]
+    r = _post(f"/api/hr/leave/{rid}/cancel", manager, {}, slug="hrlr14")
+    assert r.status_code == 200
+    assert r.json()["status"] == "cancelled"
+
+
+def test_employee_can_cancel_own_request(synced, provision):
+    tenant, owner = _setup(provision, "hrlr15")
+    _mk_default_calendar(owner, "hrlr15")
+    lt = _mk_leave_type(owner, "hrlr15")
+    user, tok = _add_user(tenant, "self@hrlr15.test", ["hr_employee"])
+    _mk_employee(owner, "hrlr15", user_id=str(user.id))
+    rid = _post(
+        "/api/hr/leave",
+        tok,
+        _leave_body(lt["code"], "2026-03-02", "2026-03-03"),
+        slug="hrlr15",
+    ).json()["id"]
+    r = _post(f"/api/hr/leave/{rid}/cancel", tok, {}, slug="hrlr15")
+    assert r.status_code == 200
+    assert r.json()["status"] == "cancelled"

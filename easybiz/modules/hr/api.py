@@ -387,7 +387,18 @@ def reject_leave(request, request_id: UUID, data: LeaveDecisionIn):
     return commands.reject_leave(request_id, request.auth.id, note=data.note)
 
 
-@router.post("/leave/{request_id}/cancel", auth=perm("hr.leave.request"), response=LeaveRequestOut)
+@router.post("/leave/{request_id}/cancel", auth=authenticated, response=LeaveRequestOut)
 def cancel_leave(request, request_id: UUID):
-    """Cancel a request; credits the balance back if it was approved."""
+    """Cancel a request: own request (hr.leave.request) or any (hr.leave.approve/read_all)."""
+    can_manage = _has(request, "hr.leave.approve") or _has(request, "hr.leave.read_all")
+    can_request = _has(request, "hr.leave.request")
+    if not (can_manage or can_request):
+        raise HttpError(403, "Missing permission hr.leave.request")
+    req = queries.get_leave_request(request_id)
+    if req is None:
+        raise HttpError(404, "leave request not found")
+    if not can_manage:
+        own = queries.employee_for_user(request.auth.id)
+        if own is None or req.employee_id != own.id:
+            raise HttpError(404, "leave request not found")
     return commands.cancel_leave(request_id, request.auth.id)
