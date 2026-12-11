@@ -15,6 +15,7 @@ vi.mock('../routes/admin/Modules', () => ({ Modules: () => <div>MODULES</div> })
 vi.mock('../routes/users/Users', () => ({ Users: () => <div>USERS</div> }))
 vi.mock('../routes/roles/Roles', () => ({ Roles: () => <div>ROLES</div> }))
 vi.mock('../routes/account/Account', () => ({ Account: () => <div>ACCOUNT</div> }))
+vi.mock('../routes/hrms/Employees', () => ({ Employees: () => <div>EMPLOYEES</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
 
@@ -95,8 +96,18 @@ describe('appChildRoutes', () => {
     expect(await screen.findByText('ACCOUNT')).toBeInTheDocument()
   })
 
+  it('resolves /hrms/employees to the Employees screen', () => {
+    renderAt('/hrms/employees')
+    expect(screen.getByText('EMPLOYEES')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/employees/:id to a titled ComingSoon placeholder (detail is a later unit)', () => {
+    renderAt('/hrms/employees/emp-1')
+    expect(screen.getByRole('heading', { name: 'Employee' })).toBeInTheDocument()
+    expect(screen.getByText('Coming soon')).toBeInTheDocument()
+  })
+
   it.each([
-    ['/hrms/employees', 'Employees'],
     ['/hrms/positions', 'Positions'],
     ['/hrms/leave', 'Leave inbox'],
     ['/hrms/leave-types', 'Leave types'],

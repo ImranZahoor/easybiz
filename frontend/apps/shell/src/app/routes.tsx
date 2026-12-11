@@ -12,6 +12,7 @@ import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
 import { ComingSoon } from '../routes/hrms/ComingSoon'
+import { Employees } from '../routes/hrms/Employees'
 import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
@@ -36,9 +37,12 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
   // HR admin screens (module "hr") — placeholders only; each is replaced by its own screen in
   // a later PR. Titled per the sidebar item (see `menuToNav.ts`) so none of them 404.
+  { path: 'hrms/employees', element: <Employees />, errorElement: <ErrorBoundary /> },
+  // Employee detail is a later unit — placeholder only, so the directory's row-click navigation
+  // doesn't 404.
   {
-    path: 'hrms/employees',
-    element: <ComingSoon breadcrumb={['People', 'Employees']} title="Employees" />,
+    path: 'hrms/employees/:id',
+    element: <ComingSoon breadcrumb={['HR', 'Employees']} title="Employee" />,
     errorElement: <ErrorBoundary />,
   },
   {
