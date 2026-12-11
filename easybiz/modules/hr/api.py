@@ -48,6 +48,9 @@ from easybiz.modules.hr.types import (
     HeadcountRowOut,
     HolidayIn,
     HolidayOut,
+    HrPolicyIn,
+    HrPolicyOut,
+    HrPolicyPatch,
     LeaveBalanceOut,
     LeaveDecisionIn,
     LeaveRequestIn,
@@ -58,9 +61,6 @@ from easybiz.modules.hr.types import (
     LeaveUtilizationRowOut,
     MePatch,
     PolicyAckOut,
-    PolicyIn,
-    PolicyOut,
-    PolicyPatch,
     PositionIn,
     PositionOut,
     PositionPatch,
@@ -469,21 +469,21 @@ def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
     return Status(204, None)
 
 
-@router.get("/policies", auth=authenticated, response=list[PolicyOut])
+@router.get("/policies", auth=authenticated, response=list[HrPolicyOut])
 def list_policies(request, active_only: bool = False):
     """Every policy, optionally filtered to active only; any authenticated member may read."""
-    return [PolicyOut.of(p) for p in queries.list_policies(active_only=active_only)]
+    return [HrPolicyOut.of(p) for p in queries.list_policies(active_only=active_only)]
 
 
-@router.post("/policies", auth=perm("hr.settings.manage"), response={201: PolicyOut})
-def create_policy(request, data: PolicyIn):
+@router.post("/policies", auth=perm("hr.settings.manage"), response={201: HrPolicyOut})
+def create_policy(request, data: HrPolicyIn):
     """Create a policy; `code` must be unique (409)."""
     policy = commands.create_policy(data, actor_id=request.auth.id)
     return Status(201, policy)
 
 
-@router.patch("/policies/{policy_id}", auth=perm("hr.settings.manage"), response=PolicyOut)
-def update_policy(request, policy_id: UUID, data: PolicyPatch):
+@router.patch("/policies/{policy_id}", auth=perm("hr.settings.manage"), response=HrPolicyOut)
+def update_policy(request, policy_id: UUID, data: HrPolicyPatch):
     """Edit a policy; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return commands.update_policy(policy_id, changes, request.auth.id)

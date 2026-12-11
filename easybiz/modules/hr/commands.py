@@ -65,12 +65,12 @@ from easybiz.modules.hr.types import (
     ExperienceOut,
     HolidayIn,
     HolidayOut,
+    HrPolicyIn,
+    HrPolicyOut,
     LeaveRequestIn,
     LeaveRequestOut,
     LeaveTypeIn,
     LeaveTypeOut,
-    PolicyIn,
-    PolicyOut,
 )
 
 
@@ -659,16 +659,16 @@ def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
     audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
 
 
-def create_policy(params: PolicyIn, *, actor_id: UUID) -> PolicyOut:
+def create_policy(params: HrPolicyIn, *, actor_id: UUID) -> HrPolicyOut:
     """Create a policy; `code` must be unique (409)."""
     if queries.policy_code_exists(params.code):
         raise HrError(f"policy code {params.code!r} already exists", 409)
     policy = Policy.objects.create(**params.model_dump())
     audit.record(actor_id, "hr.policy.created", entity="policy", entity_id=str(policy.id))
-    return PolicyOut.of(policy)
+    return HrPolicyOut.of(policy)
 
 
-def update_policy(policy_id: UUID, changes: dict, actor_id: UUID) -> PolicyOut:
+def update_policy(policy_id: UUID, changes: dict, actor_id: UUID) -> HrPolicyOut:
     """Edit a policy; only keys present in `changes` are touched."""
     policy = queries.get_policy(policy_id)
     if policy is None:
@@ -684,7 +684,7 @@ def update_policy(policy_id: UUID, changes: dict, actor_id: UUID) -> PolicyOut:
         audit.record(
             actor_id, "hr.policy.updated", entity="policy", entity_id=str(policy.id)
         )
-    return PolicyOut.of(policy)
+    return HrPolicyOut.of(policy)
 
 
 def acknowledge_policy(policy_id: UUID, employee_id: UUID, actor_id: UUID) -> PolicyAck:
