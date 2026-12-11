@@ -45,6 +45,7 @@ from easybiz.modules.hr.types import (
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
+    HeadcountRowOut,
     HolidayIn,
     HolidayOut,
     LeaveBalanceOut,
@@ -54,6 +55,8 @@ from easybiz.modules.hr.types import (
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
+    LeaveUtilizationRowOut,
+    MePatch,
     PolicyAckOut,
     PolicyIn,
     PolicyOut,
@@ -62,7 +65,10 @@ from easybiz.modules.hr.types import (
     PositionOut,
     PositionPatch,
     ProbationRowOut,
+    TeamMemberOut,
+    TenureOut,
     TerminateIn,
+    TurnoverOut,
 )
 
 router = Router()
@@ -177,6 +183,39 @@ def me(request):
     if employee is None:
         raise HttpError(404, "not an employee")
     return EmployeeOut.of(employee, _labels_for([employee]))
+
+
+@router.patch("/me", auth=authenticated, response=EmployeeOut)
+def update_me(request, data: MePatch):
+    """Self-service edit; only safe contact fields and employee-editable custom keys apply."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    changes = data.model_dump(exclude_unset=True, exclude={"custom"})
+    return commands.update_own_profile(employee.id, changes, data.custom, request.auth.id)
+
+
+@router.get("/me/reports", auth=authenticated, response=list[TeamMemberOut])
+def my_reports(request):
+    """The caller's transitive reports via the manager chain; 404 if not an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ids = queries.report_ids_for_manager(employee.id)
+    reports = queries.employees_by_ids(ids)
+    labels = _labels_for(reports)
+    return [TeamMemberOut.of(e, labels) for e in reports]
+
+
+@router.get("/me/reports/leave", auth=authenticated, response=list[LeaveRequestOut])
+def my_reports_leave(request, status: str | None = None):
+    """Leave requests belonging to the caller's reports; 404 if not an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ids = queries.report_ids_for_manager(employee.id)
+    requests = queries.leave_requests_for_employees(ids, status=status)
+    return [LeaveRequestOut.of(r) for r in requests]
 
 
 @router.get(
@@ -669,4 +708,39 @@ def probation_ending(request, within_days: int = 30):
     """Active employees whose probation ends within `within_days` of today."""
     return [
         ProbationRowOut.of(e) for e in queries.probation_ending(within_days, date.today())
+    ]
+
+
+@router.get(
+    "/reports/headcount", auth=perm("hr.report.read"), response=list[HeadcountRowOut]
+)
+def headcount_report(request, group_by: str = "status"):
+    """Employee counts grouped by status, org_unit, or position."""
+    if group_by not in {"status", "org_unit", "position"}:
+        raise commands.HrError(f"invalid group_by {group_by!r}", 422)
+    return [HeadcountRowOut(**row) for row in queries.headcount(group_by)]
+
+
+@router.get("/reports/turnover", auth=perm("hr.report.read"), response=TurnoverOut)
+def turnover_report(request, start: date, end: date):
+    """Hires and terminations with dates falling within `[start, end]`."""
+    return TurnoverOut(**queries.turnover(start, end))
+
+
+@router.get("/reports/tenure", auth=perm("hr.report.read"), response=TenureOut)
+def tenure_report(request):
+    """Active-employee tenure: count, average days since hire, and bucket breakdown."""
+    return TenureOut(**queries.tenure(date.today()))
+
+
+@router.get(
+    "/reports/leave-utilization",
+    auth=perm("hr.report.read"),
+    response=list[LeaveUtilizationRowOut],
+)
+def leave_utilization_report(request, year: int | None = None):
+    """Per leave type: current balance and approved days taken, for `year` (default: this year)."""
+    return [
+        LeaveUtilizationRowOut(**row)
+        for row in queries.leave_utilization(year if year is not None else date.today().year)
     ]

@@ -24,7 +24,8 @@
     {"code": "hr.document.read", "description": "View employee documents"},
     {"code": "hr.document.manage", "description": "Create and manage employee documents"},
     {"code": "hr.case.read", "description": "View HR cases, including confidential notes"},
-    {"code": "hr.case.manage", "description": "Open, edit, and close HR cases"}
+    {"code": "hr.case.manage", "description": "Open, edit, and close HR cases"},
+    {"code": "hr.report.read", "description": "View HR reports and analytics"}
   ],
   "roles": [
     {
@@ -45,7 +46,8 @@
         "hr.document.read",
         "hr.document.manage",
         "hr.case.read",
-        "hr.case.manage"
+        "hr.case.manage",
+        "hr.report.read"
       ]
     },
     {
@@ -55,7 +57,8 @@
         "hr.employee.read",
         "hr.leave.approve",
         "hr.leave.read_all",
-        "hr.document.read"
+        "hr.document.read",
+        "hr.report.read"
       ]
     },
     {

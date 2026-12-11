@@ -229,6 +229,68 @@ class EmployeeOut(Schema):
         )
 
 
+class TeamMemberOut(Schema):
+    """Reduced MSS roster view for `/me/reports`; omits bank/identity/sensitive PII."""
+
+    id: str
+    employee_no: str
+    first_name: str
+    last_name: str
+    preferred_name: str
+    email: str
+    phone: str
+    org_unit_id: str | None
+    position_id: str | None
+    manager_id: str | None
+    manager: Ref | None = None
+    status: EmployeeStatus
+    hire_date: str
+
+    @classmethod
+    def of(cls, member, labels: dict[str, str] | None = None) -> TeamMemberOut:
+        """Serialize a report; `labels` maps `manager_id` to a display label."""
+        labels = labels or {}
+        mid = str(member.manager_id) if member.manager_id else None
+        return cls(
+            id=str(member.id),
+            employee_no=member.employee_no,
+            first_name=member.first_name,
+            last_name=member.last_name,
+            preferred_name=member.preferred_name,
+            email=member.email,
+            phone=member.phone,
+            org_unit_id=str(member.org_unit_id) if member.org_unit_id else None,
+            position_id=str(member.position_id) if member.position_id else None,
+            manager_id=mid,
+            manager=Ref(id=mid, label=labels.get(mid) or mid) if mid else None,
+            status=member.status,
+            hire_date=member.hire_date.isoformat(),
+        )
+
+
+class MePatch(Schema):
+    """Self-service edit body; structurally limited to safe personal-contact fields."""
+
+    first_name: str | None = None
+    last_name: str | None = None
+    middle_name: str | None = None
+    preferred_name: str | None = None
+    phone: str | None = None
+    phone_alt: str | None = None
+    personal_email: str | None = None
+    address_line1: str | None = None
+    address_line2: str | None = None
+    city: str | None = None
+    region: str | None = None
+    postal_code: str | None = None
+    country_code: str | None = None
+    emergency_name: str | None = None
+    emergency_phone: str | None = None
+    emergency_relationship: str | None = None
+    photo_ref: str | None = None
+    custom: dict | None = None
+
+
 # --- Employment history ---------------------------------------------------------
 
 
@@ -977,3 +1039,29 @@ class ProbationRowOut(Schema):
             name=employee.display_label,
             probation_end=employee.probation_end.isoformat(),
         )
+
+
+# --- Reports ---------------------------------------------------------------------
+
+
+class HeadcountRowOut(Schema):
+    key: str | None
+    count: int
+
+
+class TurnoverOut(Schema):
+    hires: int
+    terminations: int
+    net: int
+
+
+class TenureOut(Schema):
+    employee_count: int
+    average_days: int
+    buckets: dict
+
+
+class LeaveUtilizationRowOut(Schema):
+    leave_type_code: str
+    total_balance: str
+    approved_days: str

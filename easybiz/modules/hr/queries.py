@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 
 from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
@@ -52,6 +52,41 @@ def get_employee(employee_id: UUID) -> Employee | None:
 
 def employee_for_user(user_id: UUID) -> Employee | None:
     return Employee.objects.filter(user_id=user_id).first()
+
+
+def report_ids_for_manager(manager_employee_id: UUID) -> set[UUID]:
+    """Transitive reports of `manager_employee_id` via `manager_id`, cycle-safe."""
+    children: dict[UUID, list[UUID]] = {}
+    for emp_id, mgr_id in Employee.objects.values_list("id", "manager_id"):
+        if mgr_id is not None:
+            children.setdefault(mgr_id, []).append(emp_id)
+    visited: set[UUID] = set()
+    queue = list(children.get(manager_employee_id, []))
+    while queue:
+        emp_id = queue.pop()
+        if emp_id in visited:
+            continue
+        visited.add(emp_id)
+        queue.extend(children.get(emp_id, []))
+    visited.discard(manager_employee_id)
+    return visited
+
+
+def employees_by_ids(ids) -> list[Employee]:
+    if not ids:
+        return []
+    return list(Employee.objects.filter(id__in=ids).order_by("employee_no"))
+
+
+def leave_requests_for_employees(
+    ids, status: str | None = None
+) -> list[LeaveRequest]:
+    if not ids:
+        return []
+    qs = LeaveRequest.objects.select_related("leave_type").filter(employee_id__in=ids)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
 
 
 def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:
@@ -317,6 +352,80 @@ def list_cases(employee_id: UUID | None = None, status: str | None = None) -> li
 
 def get_case(case_id: UUID) -> Case | None:
     return Case.objects.filter(id=case_id).first()
+
+
+_HEADCOUNT_FIELDS = {"status": "status", "org_unit": "org_unit_id", "position": "position_id"}
+
+
+def headcount(group_by: str) -> list[dict]:
+    """Employee counts grouped by `status`, `org_unit_id`, or `position_id`; all employees."""
+    field = _HEADCOUNT_FIELDS[group_by]
+    rows = Employee.objects.values(field).annotate(count=Count("id")).order_by(field)
+    return [
+        {"key": str(row[field]) if row[field] is not None else None, "count": row["count"]}
+        for row in rows
+    ]
+
+
+def turnover(start: date, end: date) -> dict:
+    """Hires and terminations with `hire_date`/`termination_date` in `[start, end]`."""
+    hires = Employee.objects.filter(hire_date__gte=start, hire_date__lte=end).count()
+    terminations = Employee.objects.filter(
+        termination_date__isnull=False, termination_date__gte=start, termination_date__lte=end
+    ).count()
+    return {"hires": hires, "terminations": terminations, "net": hires - terminations}
+
+
+_Q2 = Decimal("0.01")
+
+
+def tenure(today: date) -> dict:
+    """Active-employee tenure stats: average days since hire, bucketed by tenure length."""
+    buckets = {"<1y": 0, "1-3y": 0, "3-5y": 0, "5y+": 0}
+    total_days = 0
+    count = 0
+    active = Employee.objects.filter(~Q(status=EmployeeStatus.TERMINATED.value))
+    for hire_date in active.values_list("hire_date", flat=True):
+        days = (today - hire_date).days
+        total_days += days
+        count += 1
+        if days < 365:
+            buckets["<1y"] += 1
+        elif days < 1095:
+            buckets["1-3y"] += 1
+        elif days < 1825:
+            buckets["3-5y"] += 1
+        else:
+            buckets["5y+"] += 1
+    average_days = round(total_days / count) if count else 0
+    return {"employee_count": count, "average_days": average_days, "buckets": buckets}
+
+
+def leave_utilization(year: int) -> list[dict]:
+    """Per leave type: summed balance and summed approved `working_days` for `year`."""
+    balances = {
+        row["leave_type__code"]: row["total"]
+        for row in LeaveBalance.objects.filter(year=year)
+        .values("leave_type__code")
+        .annotate(total=Sum("balance"))
+    }
+    approved = {
+        row["leave_type__code"]: row["total"]
+        for row in LeaveRequest.objects.filter(
+            status=LeaveStatus.APPROVED.value, start_date__year=year
+        )
+        .values("leave_type__code")
+        .annotate(total=Sum("working_days"))
+    }
+    codes = sorted(set(balances) | set(approved))
+    return [
+        {
+            "leave_type_code": code,
+            "total_balance": str(balances.get(code, Decimal("0")).quantize(_Q2)),
+            "approved_days": str(approved.get(code, Decimal("0")).quantize(_Q2)),
+        }
+        for code in codes
+    ]
 
 
 def probation_ending(within_days: int, today: date) -> list[Employee]:
