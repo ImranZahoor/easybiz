@@ -153,6 +153,7 @@ export function Employees() {
           org_unit_id: orgUnitId || null,
           manager_id: managerId || null,
           hire_date: dateToIso(hireDate)!,
+          probation_end: dateToIso(probationEnd),
           custom: buildCustomPayload(customFields, customValues),
         },
       })
@@ -311,8 +312,6 @@ export function Employees() {
             <Field label="Hire date">
               <DateField value={hireDate} onChange={setHireDate} aria-label="Hire date" />
             </Field>
-            {/* Rendered for mockup parity, but `EmployeeIn` has no `probation_end` field (API
-                gap, not a frontend omission) — this value is collected but never sent. */}
             <Field label="Probation ends">
               <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
             </Field>

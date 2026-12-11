@@ -539,6 +539,7 @@ export interface EmployeeIn {
   position_id?: string | null;
   manager_id?: string | null;
   hire_date: string;
+  probation_end?: string | null;
   bank_ref?: string;
   photo_ref?: string;
   custom?: EmployeeInCustom;
@@ -576,6 +577,7 @@ export interface EmployeePatch {
   position_id?: string | null;
   manager_id?: string | null;
   hire_date?: string | null;
+  probation_end?: string | null;
   bank_ref?: string | null;
   photo_ref?: string | null;
   custom?: EmployeePatchCustom;

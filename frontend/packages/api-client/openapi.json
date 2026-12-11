@@ -7408,6 +7408,18 @@
             "title": "Hire Date",
             "type": "string"
           },
+          "probation_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probation End"
+          },
           "bank_ref": {
             "default": "",
             "title": "Bank Ref",
@@ -7728,6 +7740,18 @@
               }
             ],
             "title": "Hire Date"
+          },
+          "probation_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probation End"
           },
           "bank_ref": {
             "anyOf": [
