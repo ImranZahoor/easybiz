@@ -553,16 +553,21 @@ class CalendarOut(Schema):
     name: str
     is_default: bool
     weekend_days: list[int]
+    holiday_count: int
     created_at: str
 
     @classmethod
     def of(cls, calendar) -> CalendarOut:
+        count = getattr(calendar, "holiday_count", None)
+        if count is None:
+            count = calendar.holidays.count()
         return cls(
             id=str(calendar.id),
             code=calendar.code,
             name=calendar.name,
             is_default=calendar.is_default,
             weekend_days=calendar.weekend_days,
+            holiday_count=count,
             created_at=calendar.created_at.isoformat(),
         )
 
