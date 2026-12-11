@@ -92,6 +92,7 @@ class EmployeeFields(Schema):
     position_id: UUID | None = None
     manager_id: UUID | None = None
     hire_date: date
+    probation_end: date | None = None
     bank_ref: str = ""
     photo_ref: str = ""
     custom: dict = {}
@@ -136,6 +137,7 @@ class EmployeePatch(Schema):
     position_id: UUID | None = None
     manager_id: UUID | None = None
     hire_date: date | None = None
+    probation_end: date | None = None
     bank_ref: str | None = None
     photo_ref: str | None = None
     custom: dict | None = None
