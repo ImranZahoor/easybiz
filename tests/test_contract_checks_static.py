@@ -40,7 +40,7 @@ def test_cross_fk_flagged():
         role = models.ForeignKey("iam.Role", on_delete=models.CASCADE)
 
         class Meta:
-            app_label = "hr"
+            app_label = "contractcheck"
 
     assert checks._relation_offenders(_CrossFk, module_id="hr")  # FK to iam -> non-empty
 
@@ -52,7 +52,7 @@ def test_cross_m2m_flagged():
         roles = models.ManyToManyField("iam.Role")
 
         class Meta:
-            app_label = "hr"
+            app_label = "contractcheck"
 
     assert checks._relation_offenders(_CrossM2M, module_id="hr")  # M2M to iam -> non-empty
 

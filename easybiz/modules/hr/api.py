@@ -1,0 +1,193 @@
+from uuid import UUID
+
+from ninja import Router
+from ninja.errors import HttpError
+from ninja.responses import Status
+
+from easybiz.core.api.refs import label_users
+from easybiz.core.api.security import authenticated, perm
+from easybiz.modules.hr import commands, queries
+from easybiz.modules.hr.types import (
+    CreateEmployeeParams,
+    CustomFieldIn,
+    CustomFieldOut,
+    EducationIn,
+    EducationOut,
+    EducationPatch,
+    EmployeeIn,
+    EmployeeOut,
+    EmployeePatch,
+    ExperienceIn,
+    ExperienceOut,
+    ExperiencePatch,
+    PositionIn,
+    PositionOut,
+    PositionPatch,
+)
+
+router = Router()
+
+
+def _labels_for(employees) -> dict[str, str]:
+    """Labels across a batch: `user_id` from core users, `manager_id` from employee rows."""
+    labels = label_users({e.user_id for e in employees if e.user_id})
+    labels.update(queries.employee_labels({e.manager_id for e in employees if e.manager_id}))
+    return labels
+
+
+@router.get("/positions", auth=perm("hr.employee.read"), response=list[PositionOut])
+def list_positions(request):
+    """Every position, ordered by title."""
+    return [PositionOut.of(p) for p in queries.list_positions()]
+
+
+@router.post("/positions", auth=perm("hr.position.manage"), response={201: PositionOut})
+def create_position(request, data: PositionIn):
+    """Create a position; `code`, if given, must be unique (409)."""
+    position = commands.create_position(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, PositionOut.of(position))
+
+
+@router.patch("/positions/{position_id}", auth=perm("hr.position.manage"), response=PositionOut)
+def update_position(request, position_id: UUID, data: PositionPatch):
+    """Edit a position; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    position = commands.update_position(position_id, changes, request.auth.id)
+    return PositionOut.of(position)
+
+
+@router.get("/employees", auth=perm("hr.employee.read"), response=list[EmployeeOut])
+def list_employees(request):
+    """Every employee, ordered by employee_no."""
+    employees = queries.list_employees()
+    labels = _labels_for(employees)
+    return [EmployeeOut.of(e, labels) for e in employees]
+
+
+@router.post("/employees", auth=perm("hr.employee.manage"), response={201: EmployeeOut})
+def create_employee(request, data: EmployeeIn):
+    """Create an employee; `employee_no` and a live `user_id` link must each be unique (409)."""
+    params = CreateEmployeeParams(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, commands.create_employee(params))
+
+
+@router.get("/employees/{employee_id}", auth=perm("hr.employee.read"), response=EmployeeOut)
+def get_employee(request, employee_id: UUID):
+    """A single employee by id."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HttpError(404, "employee not found")
+    return EmployeeOut.of(employee, _labels_for([employee]))
+
+
+@router.patch("/employees/{employee_id}", auth=perm("hr.employee.manage"), response=EmployeeOut)
+def update_employee(request, employee_id: UUID, data: EmployeePatch):
+    """Edit an employee; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_employee(employee_id, changes, request.auth.id)
+
+
+@router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])
+def list_custom_fields(request):
+    """Every registered custom field, ordered by order then label."""
+    return [CustomFieldOut.of(f) for f in queries.list_custom_fields()]
+
+
+@router.post("/custom-fields", auth=perm("hr.customfield.manage"), response={201: CustomFieldOut})
+def create_custom_field(request, data: CustomFieldIn):
+    """Register a custom field; `key` must be unique (409)."""
+    field = commands.create_custom_field(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, CustomFieldOut.of(field))
+
+
+@router.get("/me", auth=authenticated, response=EmployeeOut)
+def me(request):
+    """The caller's own employee record; 404 if the caller is not an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    return EmployeeOut.of(employee, _labels_for([employee]))
+
+
+@router.get(
+    "/employees/{employee_id}/education",
+    auth=perm("hr.employee.read"),
+    response=list[EducationOut],
+)
+def list_education(request, employee_id: UUID):
+    """An employee's education records, oldest first."""
+    return [EducationOut.of(e) for e in queries.list_education(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/education",
+    auth=perm("hr.employee.manage"),
+    response={201: EducationOut},
+)
+def add_education(request, employee_id: UUID, data: EducationIn):
+    """Add an education record to an employee's profile; 404 if the employee doesn't exist."""
+    return Status(201, commands.add_education(employee_id, data))
+
+
+@router.patch(
+    "/employees/{employee_id}/education/{edu_id}",
+    auth=perm("hr.employee.manage"),
+    response=EducationOut,
+)
+def update_education(request, employee_id: UUID, edu_id: UUID, data: EducationPatch):
+    """Edit an education record; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_education(employee_id, edu_id, changes)
+
+
+@router.delete(
+    "/employees/{employee_id}/education/{edu_id}",
+    auth=perm("hr.employee.manage"),
+    response={204: None},
+)
+def remove_education(request, employee_id: UUID, edu_id: UUID):
+    """Remove an education record."""
+    commands.remove_education(employee_id, edu_id)
+    return Status(204, None)
+
+
+@router.get(
+    "/employees/{employee_id}/experience",
+    auth=perm("hr.employee.read"),
+    response=list[ExperienceOut],
+)
+def list_experience(request, employee_id: UUID):
+    """An employee's work-experience records, oldest first."""
+    return [ExperienceOut.of(e) for e in queries.list_experience(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/experience",
+    auth=perm("hr.employee.manage"),
+    response={201: ExperienceOut},
+)
+def add_experience(request, employee_id: UUID, data: ExperienceIn):
+    """Add a work-experience record to an employee's profile; 404 if the employee doesn't exist."""
+    return Status(201, commands.add_experience(employee_id, data))
+
+
+@router.patch(
+    "/employees/{employee_id}/experience/{exp_id}",
+    auth=perm("hr.employee.manage"),
+    response=ExperienceOut,
+)
+def update_experience(request, employee_id: UUID, exp_id: UUID, data: ExperiencePatch):
+    """Edit a work-experience record; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_experience(employee_id, exp_id, changes)
+
+
+@router.delete(
+    "/employees/{employee_id}/experience/{exp_id}",
+    auth=perm("hr.employee.manage"),
+    response={204: None},
+)
+def remove_experience(request, employee_id: UUID, exp_id: UUID):
+    """Remove a work-experience record."""
+    commands.remove_experience(employee_id, exp_id)
+    return Status(204, None)
