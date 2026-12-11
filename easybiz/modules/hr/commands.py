@@ -23,6 +23,7 @@ from easybiz.modules.hr.enums import (
 )
 from easybiz.modules.hr.models import (
     AccrualGrant,
+    AccrualRun,
     Calendar,
     Case,
     ChecklistItem,
@@ -1027,6 +1028,13 @@ def run_accrual(leave_type_id: UUID, period_key: str, as_of: date, actor_id: UUI
             balance.save(update_fields=["balance"])
             AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=delta)
             granted += 1
+        AccrualRun.objects.create(
+            leave_type=leave_type,
+            period_key=period_key,
+            as_of=as_of,
+            granted=granted,
+            actor_id=actor_id,
+        )
         audit.record(
             actor_id,
             "hr.leave.accrual_run",

@@ -739,6 +739,30 @@ class AccrualRunOut(Schema):
     granted: int
 
 
+class AccrualRunRowOut(Schema):
+    id: str
+    leave_type_id: str
+    leave_type_code: str
+    period_key: str
+    as_of: str
+    granted: int
+    actor_id: str | None
+    created_at: str
+
+    @classmethod
+    def of(cls, run) -> AccrualRunRowOut:
+        return cls(
+            id=str(run.id),
+            leave_type_id=str(run.leave_type_id),
+            leave_type_code=run.leave_type.code,
+            period_key=run.period_key,
+            as_of=run.as_of.isoformat(),
+            granted=run.granted,
+            actor_id=str(run.actor_id) if run.actor_id else None,
+            created_at=run.created_at.isoformat(),
+        )
+
+
 class LeaveBalanceOut(Schema):
     id: str
     employee_id: str
