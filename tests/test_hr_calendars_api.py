@@ -140,3 +140,14 @@ def test_holiday_write_requires_settings_manage_perm_403(synced, provision):
         slug="hrcal11",
     )
     assert r.status_code == 403
+
+
+def test_calendars_list_includes_holiday_count(synced, provision):
+    _, owner = _setup(provision, "hrcalhc")
+    cid = _mk_calendar(owner, "hrcalhc")
+    path = f"/api/hr/calendars/{cid}/holidays"
+    _post(path, owner, {"date": "2026-12-25", "name": "Christmas"}, slug="hrcalhc")
+    _post(path, owner, {"date": "2026-01-01", "name": "New Year"}, slug="hrcalhc")
+    rows = _get("/api/hr/calendars", owner, slug="hrcalhc").json()
+    row = next(c for c in rows if c["id"] == cid)
+    assert row["holiday_count"] == 2
