@@ -171,7 +171,7 @@ def leave_type_code_exists(code: str) -> bool:
 
 
 def list_calendars() -> list[Calendar]:
-    return list(Calendar.objects.order_by("name"))
+    return list(Calendar.objects.annotate(holiday_count=Count("holidays")).order_by("name"))
 
 
 def get_calendar(calendar_id: UUID) -> Calendar | None:
