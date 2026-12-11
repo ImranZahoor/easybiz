@@ -16,6 +16,7 @@ import { ComingSoon } from '../routes/hrms/ComingSoon'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
 import { Employees } from '../routes/hrms/Employees'
+import { LeaveInbox } from '../routes/hrms/LeaveInbox'
 import { LeaveTypes } from '../routes/hrms/LeaveTypes'
 import { Positions } from '../routes/hrms/Positions'
 import { MyHrLayout } from '../routes/myhr/MyHrLayout'
@@ -45,11 +46,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/employees', element: <Employees />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/employees/:id', element: <EmployeeDetail />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/positions', element: <Positions />, errorElement: <ErrorBoundary /> },
-  {
-    path: 'hrms/leave',
-    element: <ComingSoon breadcrumb={['Leave', 'Leave inbox']} title="Leave inbox" />,
-    errorElement: <ErrorBoundary />,
-  },
+  { path: 'hrms/leave', element: <LeaveInbox />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
   {
