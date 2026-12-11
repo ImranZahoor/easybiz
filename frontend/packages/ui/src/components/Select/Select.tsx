@@ -80,8 +80,11 @@ export function Select({
         aria-label={aria['aria-label']}
         className={cn(TRIGGER_CLASSNAME, className)}
       >
-        <RadixSelect.Value placeholder={placeholder} />
-        <RadixSelect.Icon>
+        <RadixSelect.Value
+          placeholder={placeholder}
+          className="min-w-0 flex-1 truncate text-left"
+        />
+        <RadixSelect.Icon className="shrink-0">
           <ChevronIcon />
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
@@ -201,10 +204,12 @@ function SearchableSelect({
         disabled={disabled}
         className={cn(TRIGGER_CLASSNAME, className)}
       >
-        <span className={cn('truncate', selected ? 'text-ink' : 'text-muted')}>
+        <span className={cn('min-w-0 flex-1 truncate text-left', selected ? 'text-ink' : 'text-muted')}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronIcon />
+        <span className="shrink-0">
+          <ChevronIcon />
+        </span>
       </RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
