@@ -11,10 +11,12 @@ import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
+import { Calendars } from '../routes/hrms/Calendars'
 import { ComingSoon } from '../routes/hrms/ComingSoon'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
 import { Employees } from '../routes/hrms/Employees'
+import { LeaveTypes } from '../routes/hrms/LeaveTypes'
 import { Positions } from '../routes/hrms/Positions'
 import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
@@ -48,16 +50,8 @@ export const appChildRoutes: RouteObject[] = [
     element: <ComingSoon breadcrumb={['Leave', 'Leave inbox']} title="Leave inbox" />,
     errorElement: <ErrorBoundary />,
   },
-  {
-    path: 'hrms/leave-types',
-    element: <ComingSoon breadcrumb={['HR settings', 'Leave types']} title="Leave types" />,
-    errorElement: <ErrorBoundary />,
-  },
-  {
-    path: 'hrms/calendars',
-    element: <ComingSoon breadcrumb={['HR settings', 'Work calendars']} title="Work calendars" />,
-    errorElement: <ErrorBoundary />,
-  },
+  { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
+  { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
   {
     path: 'hrms/accrual',
     element: <ComingSoon breadcrumb={['HR settings', 'Accrual run']} title="Accrual run" />,
