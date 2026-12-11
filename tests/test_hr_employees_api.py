@@ -26,6 +26,18 @@ def test_create_employee(synced, provision):
     assert body["first_name"] == "Ada" and body["last_name"] == "Lovelace"
 
 
+def test_probation_end_round_trips_through_create_and_patch(synced, provision):
+    _, owner = _setup(provision, "hreprob")
+    created = _post(
+        "/api/hr/employees", owner, _employee_body(probation_end="2026-07-15"), slug="hreprob"
+    ).json()
+    assert created["probation_end"] == "2026-07-15"
+    patched = _patch(
+        f"/api/hr/employees/{created['id']}", owner, {"probation_end": "2026-08-01"}, slug="hreprob"
+    ).json()
+    assert patched["probation_end"] == "2026-08-01"
+
+
 def test_list_and_get_employee(synced, provision):
     _, owner = _setup(provision, "hre2")
     created = _post("/api/hr/employees", owner, _employee_body(), slug="hre2").json()
