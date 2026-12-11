@@ -31,6 +31,7 @@ describe('StatusChip', () => {
       'open',
       'closed',
       'done',
+      'inactive',
     ] as const) {
       render(<StatusChip status={status} />)
     }
@@ -55,6 +56,7 @@ describe('StatusChip', () => {
     expect(screen.getByText('Open')).toBeInTheDocument()
     expect(screen.getByText('Closed')).toBeInTheDocument()
     expect(screen.getByText('Done')).toBeInTheDocument()
+    expect(screen.getByText('Inactive')).toBeInTheDocument()
   })
 
   it('styles active as an ink fill, suspended as warn, provisioning as accent', () => {
@@ -97,5 +99,10 @@ describe('StatusChip', () => {
 
     render(<StatusChip status="done" />)
     expect(screen.getByText('Done')).toHaveClass('border-ink', 'bg-ink', 'text-on-ink')
+  })
+
+  it('styles inactive as muted', () => {
+    render(<StatusChip status="inactive" />)
+    expect(screen.getByText('Inactive')).toHaveClass('border-line', 'bg-surface-subtle', 'text-muted')
   })
 })

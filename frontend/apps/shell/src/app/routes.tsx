@@ -12,8 +12,10 @@ import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
 import { ComingSoon } from '../routes/hrms/ComingSoon'
+import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
 import { Employees } from '../routes/hrms/Employees'
+import { Positions } from '../routes/hrms/Positions'
 import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
@@ -40,11 +42,7 @@ export const appChildRoutes: RouteObject[] = [
   // a later PR. Titled per the sidebar item (see `menuToNav.ts`) so none of them 404.
   { path: 'hrms/employees', element: <Employees />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/employees/:id', element: <EmployeeDetail />, errorElement: <ErrorBoundary /> },
-  {
-    path: 'hrms/positions',
-    element: <ComingSoon breadcrumb={['People', 'Positions']} title="Positions" />,
-    errorElement: <ErrorBoundary />,
-  },
+  { path: 'hrms/positions', element: <Positions />, errorElement: <ErrorBoundary /> },
   {
     path: 'hrms/leave',
     element: <ComingSoon breadcrumb={['Leave', 'Leave inbox']} title="Leave inbox" />,
@@ -65,11 +63,7 @@ export const appChildRoutes: RouteObject[] = [
     element: <ComingSoon breadcrumb={['HR settings', 'Accrual run']} title="Accrual run" />,
     errorElement: <ErrorBoundary />,
   },
-  {
-    path: 'hrms/custom-fields',
-    element: <ComingSoon breadcrumb={['HR settings', 'Custom fields']} title="Custom fields" />,
-    errorElement: <ErrorBoundary />,
-  },
+  { path: 'hrms/custom-fields', element: <CustomFields />, errorElement: <ErrorBoundary /> },
   // "My HR" self-service area — available to every authenticated member (no permission gate),
   // reached via the TopBar's "My HR" button. `/my-hr` redirects to its default tab.
   { path: 'my-hr', element: <Navigate to="/my-hr/profile" replace />, errorElement: <ErrorBoundary /> },

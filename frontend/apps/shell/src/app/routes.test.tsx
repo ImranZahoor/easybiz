@@ -17,6 +17,8 @@ vi.mock('../routes/roles/Roles', () => ({ Roles: () => <div>ROLES</div> }))
 vi.mock('../routes/account/Account', () => ({ Account: () => <div>ACCOUNT</div> }))
 vi.mock('../routes/hrms/Employees', () => ({ Employees: () => <div>EMPLOYEES</div> }))
 vi.mock('../routes/hrms/EmployeeDetail', () => ({ EmployeeDetail: () => <div>EMPLOYEE_DETAIL</div> }))
+vi.mock('../routes/hrms/Positions', () => ({ Positions: () => <div>POSITIONS</div> }))
+vi.mock('../routes/hrms/CustomFields', () => ({ CustomFields: () => <div>CUSTOM_FIELDS</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
 
@@ -107,13 +109,21 @@ describe('appChildRoutes', () => {
     expect(screen.getByText('EMPLOYEE_DETAIL')).toBeInTheDocument()
   })
 
+  it('resolves /hrms/positions to the Positions screen', () => {
+    renderAt('/hrms/positions')
+    expect(screen.getByText('POSITIONS')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/custom-fields to the CustomFields screen', () => {
+    renderAt('/hrms/custom-fields')
+    expect(screen.getByText('CUSTOM_FIELDS')).toBeInTheDocument()
+  })
+
   it.each([
-    ['/hrms/positions', 'Positions'],
     ['/hrms/leave', 'Leave inbox'],
     ['/hrms/leave-types', 'Leave types'],
     ['/hrms/calendars', 'Work calendars'],
     ['/hrms/accrual', 'Accrual run'],
-    ['/hrms/custom-fields', 'Custom fields'],
   ])('resolves %s to a titled ComingSoon placeholder, never NotFound', (path, title) => {
     renderAt(path)
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()

@@ -7,7 +7,8 @@ import { cn } from '../../cn'
  * tenant API key lifecycle (`revoked`/`expired` — `active` is shared with the tenant lifecycle),
  * and the HR module: leave requests (`pending`/`cancelled` — `approved`/`rejected` are shared
  * with timesheet entries), the employee lifecycle (`terminated`/`on_leave` — `active` is
- * shared), a case lifecycle (`open`/`closed`), and a checklist item (`done`).
+ * shared), a case lifecycle (`open`/`closed`), a checklist item (`done`), and a position's
+ * `is_active` flag (`inactive` — `active` is shared).
  */
 export type Status =
   | 'draft'
@@ -31,6 +32,7 @@ export type Status =
   | 'open'
   | 'closed'
   | 'done'
+  | 'inactive'
 
 export interface StatusChipProps {
   status: Status
@@ -59,6 +61,7 @@ const labels: Record<Status, string> = {
   open: 'Open',
   closed: 'Closed',
   done: 'Done',
+  inactive: 'Inactive',
 }
 
 const styles: Record<Status, string> = {
@@ -83,12 +86,13 @@ const styles: Record<Status, string> = {
   open: 'border border-accent-line bg-accent-tint text-accent-ink',
   closed: 'border border-line bg-surface-subtle text-ink',
   done: 'border border-ink bg-ink text-on-ink',
+  inactive: 'border border-line bg-surface-subtle text-muted',
 }
 
 /**
  * Status pill. Draft/Not installed = dashed/muted, Submitted/Provisioning/Upgrade
  * pending/Pending/On leave/Open = accent, Approved/Primary/Up to date/Closed = neutral,
- * Rejected/Suspended/Missing code/Expired = warn, Revoked/Cancelled/Terminated = muted,
+ * Rejected/Suspended/Missing code/Expired = warn, Revoked/Cancelled/Terminated/Inactive = muted,
  * Active/Done = ink fill.
  */
 export function StatusChip({ status, className }: StatusChipProps) {
