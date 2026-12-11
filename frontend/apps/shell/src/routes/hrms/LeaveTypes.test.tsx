@@ -127,11 +127,13 @@ describe('LeaveTypes', () => {
     const table = screen.getByRole('table')
     expect(within(table).getByText('ANNUAL')).toBeInTheDocument()
     expect(within(table).getByText('Annual leave')).toBeInTheDocument()
-    expect(within(table).getByText('20.0 / annual')).toBeInTheDocument()
+    expect(within(table).getByText('20.0 / year')).toBeInTheDocument()
+    expect(within(table).getAllByText('Required').length).toBeGreaterThan(0) // both fixtures require approval
     expect(within(table).getByText('5.0')).toBeInTheDocument() // carryover_cap
     expect(within(table).getByText('25.0')).toBeInTheDocument() // max_balance
     expect(within(table).getByText('Unpaid leave')).toBeInTheDocument()
-    expect(within(table).getAllByText('—').length).toBeGreaterThan(0) // unpaid's accrual + nulls
+    expect(within(table).getByText('None')).toBeInTheDocument() // unpaid's accrual (no accrual)
+    expect(within(table).getAllByText('—').length).toBeGreaterThan(0) // unpaid's null carryover_cap/max_balance
     expect(within(table).getByText('Active')).toBeInTheDocument()
     expect(within(table).getByText('Inactive')).toBeInTheDocument()
   })

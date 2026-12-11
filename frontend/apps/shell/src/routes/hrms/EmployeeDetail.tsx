@@ -49,6 +49,7 @@ import {
   useUpdateEducation,
   useUpdateEmployee,
   useUpdateExperience,
+  useUsers,
 } from './employeeDetailAdmin'
 import {
   CONTRACT_KIND_OPTIONS,
@@ -151,6 +152,7 @@ export function EmployeeDetail() {
   const canManageEmployee = hasPermission('hr.employee.manage')
   const canReadContracts = hasPermission('hr.contract.read')
   const canManageContracts = hasPermission('hr.contract.manage')
+  const canReadUsers = hasPermission('core.user.read')
 
   const { data: employee, isLoading, refetch: refetchEmployee } = useEmployee(id)
   const { data: historyData, refetch: refetchHistory } = useEmployeeHistory(id)
@@ -161,6 +163,7 @@ export function EmployeeDetail() {
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
   const { data: employeesData } = useEmployees()
+  const { data: usersData } = useUsers(canReadUsers)
 
   const updateEmployee = useUpdateEmployee()
   const terminateEmployee = useTerminateEmployee()
@@ -182,9 +185,11 @@ export function EmployeeDetail() {
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
   const employees = employeesData ?? []
+  const users = usersData ?? []
 
   const positionById = useMemo(() => new Map(positions.map((position) => [position.id, position])), [positions])
   const orgUnitById = useMemo(() => new Map(orgUnitsFlat.map(({ unit }) => [unit.id, unit])), [orgUnitsFlat])
+  const userEmailById = useMemo(() => new Map(users.map((user) => [user.id, user.email])), [users])
 
   // Terminate
   const [terminateOpen, setTerminateOpen] = useState(false)
@@ -764,7 +769,7 @@ export function EmployeeDetail() {
                           </div>
                           <div className="shrink-0 text-right text-small text-muted">
                             <p>{formatEmployeeDate(event.effective_date)}</p>
-                            {event.actor_id && <p>by {event.actor_id}</p>}
+                            {event.actor_id && <p>by {userEmailById.get(event.actor_id) ?? '—'}</p>}
                           </div>
                         </li>
                       )

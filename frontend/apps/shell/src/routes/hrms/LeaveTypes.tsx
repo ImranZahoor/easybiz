@@ -167,7 +167,7 @@ export function LeaveTypes() {
       {
         id: 'requires_approval',
         header: 'Approval',
-        cell: (leaveType) => (leaveType.requires_approval ? 'Yes' : 'No'),
+        cell: (leaveType) => (leaveType.requires_approval ? 'Required' : 'Auto-approved'),
       },
       {
         id: 'accrual',

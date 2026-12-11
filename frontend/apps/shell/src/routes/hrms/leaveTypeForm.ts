@@ -17,8 +17,14 @@ export function formatDecimal(value: string | null): string {
   return Number.isFinite(parsed) ? parsed.toFixed(1) : value
 }
 
-/** The grid's Accrual column: "1.5 / monthly", or "—" for a type that doesn't accrue. */
+/** The grid's Accrual column's period word, per the mockup: "annual" reads "year", "monthly" reads "month". */
+const ACCRUAL_PERIOD_WORDS: Record<Exclude<AccrualPeriod, 'none'>, string> = {
+  annual: 'year',
+  monthly: 'month',
+}
+
+/** The grid's Accrual column: "1.5 / year", or "None" for a type that doesn't accrue. */
 export function accrualLabel(rate: string, period: AccrualPeriod): string {
-  if (period === 'none') return '—'
-  return `${formatDecimal(rate)} / ${period}`
+  if (period === 'none') return 'None'
+  return `${formatDecimal(rate)} / ${ACCRUAL_PERIOD_WORDS[period]}`
 }

@@ -1,4 +1,5 @@
 import {
+  useEasybizCoreApiCoreRoutesListUsers,
   useEasybizModulesHrApiAddContract,
   useEasybizModulesHrApiAddEducation,
   useEasybizModulesHrApiAddExperience,
@@ -35,6 +36,15 @@ export function useTerminateEmployee() {
 /** An employee's employment-event history, newest first — `GET /hr/employees/{id}/history`. */
 export function useEmployeeHistory(employeeId: string) {
   return useEasybizModulesHrApiEmployeeHistory(employeeId)
+}
+
+/**
+ * Every tenant user — `GET /users`. Used to resolve a history event's `actor_id` to an email.
+ * Requires `core.user.read`; pass `enabled: false` when the caller lacks it so the history
+ * timeline doesn't 403 on mount.
+ */
+export function useUsers(enabled: boolean) {
+  return useEasybizCoreApiCoreRoutesListUsers({ query: { enabled } })
 }
 
 /**

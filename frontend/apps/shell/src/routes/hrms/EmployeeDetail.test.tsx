@@ -11,6 +11,7 @@ import type {
   ExperienceOut,
   OrgUnitOut,
   PositionOut,
+  UserOut,
 } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
@@ -34,6 +35,7 @@ import {
   useUpdateEducation,
   useUpdateEmployee,
   useUpdateExperience,
+  useUsers,
 } from './employeeDetailAdmin'
 
 vi.mock('../../auth/AuthContext', async () => {
@@ -77,6 +79,7 @@ vi.mock('./employeeDetailAdmin', async () => {
     useAddExperience: vi.fn(),
     useUpdateExperience: vi.fn(),
     useRemoveExperience: vi.fn(),
+    useUsers: vi.fn(),
   }
 })
 
@@ -170,6 +173,12 @@ const historyEvents: EmploymentEventOut[] = [
   },
 ]
 
+const sanaMalik: UserOut = {
+  id: 'actor-1',
+  email: 'sana.malik@acme.test',
+  roles: [],
+}
+
 const permanentContract: ContractOut = {
   id: 'contract-1',
   employee_id: 'emp-1',
@@ -237,6 +246,10 @@ function mockExperience(items: ExperienceOut[], refetch = vi.fn().mockResolvedVa
   return refetch
 }
 
+function mockUsers(users: UserOut[]) {
+  vi.mocked(useUsers).mockReturnValue({ data: users, isLoading: false } as unknown as ReturnType<typeof useUsers>)
+}
+
 function mockMutation<T>(mutateAsync: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({} as T)) {
   return { mutateAsync, isPending: false } as unknown as { mutateAsync: typeof mutateAsync; isPending: boolean }
 }
@@ -248,6 +261,7 @@ function mockDefaults() {
   mockContracts([permanentContract])
   mockEducation([])
   mockExperience([])
+  mockUsers([sanaMalik])
   vi.mocked(usePositions).mockReturnValue({ data: [engineering], isLoading: false } as unknown as ReturnType<typeof usePositions>)
   vi.mocked(useOrgUnits).mockReturnValue({ data: [engineeringUnit], isLoading: false } as unknown as ReturnType<typeof useOrgUnits>)
   vi.mocked(useCustomFields).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useCustomFields>)
@@ -327,13 +341,25 @@ describe('EmployeeDetail', () => {
     expect(screen.getByText('History')).toBeInTheDocument()
     expect(screen.getByText('Promoted')).toBeInTheDocument()
     expect(screen.getByText('Frontend Engineer → Senior Frontend Engineer · Annual review')).toBeInTheDocument()
-    expect(screen.getByText('by actor-1')).toBeInTheDocument()
+    expect(screen.getByText('by sana.malik@acme.test')).toBeInTheDocument()
+    expect(screen.queryByText('by actor-1')).not.toBeInTheDocument()
     expect(screen.getByText('Hired')).toBeInTheDocument()
 
     expect(screen.getByText('Senior Frontend Engineer')).toBeInTheDocument() // resolved position
     expect(screen.getByText('Engineering')).toBeInTheDocument() // resolved org unit
     expect(screen.getByText('Omar Farooq')).toBeInTheDocument() // manager ref label
     expect(screen.getByText('Confirmed')).toBeInTheDocument() // null probation_end
+  })
+
+  it("falls back to a dash — never the raw uuid — for a history event's actor when the user is gone, and shows nothing for a null actor_id", () => {
+    mockDefaults()
+    mockUsers([]) // the actor (and everyone else) is missing from the user list, e.g. removed
+    renderDetail()
+
+    expect(screen.getByText('by —')).toBeInTheDocument()
+    expect(screen.queryByText('by actor-1')).not.toBeInTheDocument()
+    // evt-2 (the "Hired" event) has a null actor_id, so it gets no "by" line at all — only evt-1's does.
+    expect(screen.getAllByText(/^by /)).toHaveLength(1)
   })
 
   describe('Terminate', () => {

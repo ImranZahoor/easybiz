@@ -16,12 +16,12 @@ describe('formatDecimal', () => {
 })
 
 describe('accrualLabel', () => {
-  it('combines the rate and period', () => {
-    expect(accrualLabel('1.50', 'monthly')).toBe('1.5 / monthly')
-    expect(accrualLabel('20.00', 'annual')).toBe('20.0 / annual')
+  it('combines the rate and a friendly period word', () => {
+    expect(accrualLabel('1.50', 'monthly')).toBe('1.5 / month')
+    expect(accrualLabel('20.00', 'annual')).toBe('20.0 / year')
   })
 
-  it('returns an em dash when the period is none', () => {
-    expect(accrualLabel('0', 'none')).toBe('—')
+  it('returns "None" when the period is none', () => {
+    expect(accrualLabel('0', 'none')).toBe('None')
   })
 })
