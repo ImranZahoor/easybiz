@@ -76,13 +76,6 @@ export function Calendars() {
   const removeHoliday = useRemoveHoliday()
 
   const holidays = holidaysData ?? []
-  const holidayCounts = useMemo(() => {
-    // The grid's Holidays column needs every calendar's count, not just the selected one's — but
-    // `useHolidays` only fetches the selected calendar. Rather than N queries, show the selected
-    // calendar's live count and fall back to "—" for the rest; see the Calendars screen report for
-    // the backend gap (no holiday count on CalendarOut / no bulk-holidays endpoint).
-    return new Map<string, number>(selectedId ? [[selectedId, holidays.length]] : [])
-  }, [selectedId, holidays.length])
 
   const [calendarPanel, setCalendarPanel] = useState<CalendarPanelState>(null)
   const [calendarForm, setCalendarForm] = useState<CalendarForm>(EMPTY_CALENDAR_FORM)
@@ -242,7 +235,7 @@ export function Calendars() {
         id: 'holidays',
         header: 'Holidays',
         align: 'right',
-        cell: (calendar) => holidayCounts.get(calendar.id) ?? '—',
+        cell: (calendar) => calendar.holiday_count,
       },
       {
         id: 'is_default',
@@ -252,7 +245,7 @@ export function Calendars() {
         cell: (calendar) => (calendar.is_default ? 'Yes' : 'No'),
       },
     ],
-    [holidayCounts],
+    [],
   )
 
   // Not memoized (unlike `calendarColumns`) — the Remove… confirm cell closes over `selectedId` and

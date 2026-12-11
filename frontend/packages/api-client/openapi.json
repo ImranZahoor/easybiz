@@ -9573,6 +9573,10 @@
             "title": "Weekend Days",
             "type": "array"
           },
+          "holiday_count": {
+            "title": "Holiday Count",
+            "type": "integer"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -9584,6 +9588,7 @@
           "name",
           "is_default",
           "weekend_days",
+          "holiday_count",
           "created_at"
         ],
         "title": "CalendarOut",

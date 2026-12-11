@@ -962,6 +962,7 @@ export interface CalendarOut {
   name: string;
   is_default: boolean;
   weekend_days: number[];
+  holiday_count: number;
   created_at: string;
 }
 

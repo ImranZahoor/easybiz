@@ -45,6 +45,7 @@ const pkStandard: CalendarOut = {
   name: 'Pakistan standard',
   is_default: true,
   weekend_days: [5, 6],
+  holiday_count: 3,
   created_at: '2026-01-01T00:00:00Z',
 }
 
@@ -54,6 +55,7 @@ const warehouse: CalendarOut = {
   name: 'Warehouse six-day week',
   is_default: false,
   weekend_days: [6],
+  holiday_count: 0,
   created_at: '2026-01-01T00:00:00Z',
 }
 
