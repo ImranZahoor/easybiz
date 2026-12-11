@@ -15,6 +15,16 @@ vi.mock('../routes/admin/Modules', () => ({ Modules: () => <div>MODULES</div> })
 vi.mock('../routes/users/Users', () => ({ Users: () => <div>USERS</div> }))
 vi.mock('../routes/roles/Roles', () => ({ Roles: () => <div>ROLES</div> }))
 vi.mock('../routes/account/Account', () => ({ Account: () => <div>ACCOUNT</div> }))
+vi.mock('../routes/hrms/Employees', () => ({ Employees: () => <div>EMPLOYEES</div> }))
+vi.mock('../routes/hrms/EmployeeDetail', () => ({ EmployeeDetail: () => <div>EMPLOYEE_DETAIL</div> }))
+vi.mock('../routes/hrms/Positions', () => ({ Positions: () => <div>POSITIONS</div> }))
+vi.mock('../routes/hrms/CustomFields', () => ({ CustomFields: () => <div>CUSTOM_FIELDS</div> }))
+vi.mock('../routes/hrms/LeaveInbox', () => ({ LeaveInbox: () => <div>LEAVE_INBOX</div> }))
+vi.mock('../routes/hrms/LeaveTypes', () => ({ LeaveTypes: () => <div>LEAVE_TYPES</div> }))
+vi.mock('../routes/hrms/Calendars', () => ({ Calendars: () => <div>CALENDARS</div> }))
+vi.mock('../routes/hrms/Accrual', () => ({ Accrual: () => <div>ACCRUAL</div> }))
+vi.mock('../routes/myhr/MyProfile', () => ({ MyProfile: () => <div>MY_PROFILE</div> }))
+vi.mock('../routes/myhr/MyLeave', () => ({ MyLeave: () => <div>MY_LEAVE</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
 
@@ -93,6 +103,64 @@ describe('appChildRoutes', () => {
     renderAt('/sessions')
     // <Navigate> resolves asynchronously in the data router — await the redirected screen.
     expect(await screen.findByText('ACCOUNT')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/employees to the Employees screen', () => {
+    renderAt('/hrms/employees')
+    expect(screen.getByText('EMPLOYEES')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/employees/:id to the EmployeeDetail screen', () => {
+    renderAt('/hrms/employees/emp-1')
+    expect(screen.getByText('EMPLOYEE_DETAIL')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/positions to the Positions screen', () => {
+    renderAt('/hrms/positions')
+    expect(screen.getByText('POSITIONS')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/custom-fields to the CustomFields screen', () => {
+    renderAt('/hrms/custom-fields')
+    expect(screen.getByText('CUSTOM_FIELDS')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/leave to the LeaveInbox screen', () => {
+    renderAt('/hrms/leave')
+    expect(screen.getByText('LEAVE_INBOX')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/leave-types to the LeaveTypes screen', () => {
+    renderAt('/hrms/leave-types')
+    expect(screen.getByText('LEAVE_TYPES')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/calendars to the Calendars screen', () => {
+    renderAt('/hrms/calendars')
+    expect(screen.getByText('CALENDARS')).toBeInTheDocument()
+  })
+
+  it('resolves /hrms/accrual to the Accrual screen', () => {
+    renderAt('/hrms/accrual')
+    expect(screen.getByText('ACCRUAL')).toBeInTheDocument()
+  })
+
+  it('redirects /my-hr to /my-hr/profile', async () => {
+    renderAt('/my-hr')
+    expect(await screen.findByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My profile', selected: true })).toBeInTheDocument()
+  })
+
+  it('resolves /my-hr/profile to the My profile tab', () => {
+    renderAt('/my-hr/profile')
+    expect(screen.getByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My profile', selected: true })).toBeInTheDocument()
+  })
+
+  it('resolves /my-hr/leave to the My leave tab', () => {
+    renderAt('/my-hr/leave')
+    expect(screen.getByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My leave', selected: true })).toBeInTheDocument()
   })
 
   it('renders NotFound for an unmatched path instead of white-screening', () => {

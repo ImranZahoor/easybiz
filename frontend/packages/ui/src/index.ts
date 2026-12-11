@@ -60,6 +60,7 @@ export {
   type CommandSection,
 } from './components/CommandPalette/CommandPalette'
 export { Calendar, type CalendarProps, type DateRange } from './components/Calendar/Calendar'
+export { DateField, type DateFieldProps } from './components/DateField/DateField'
 export { PasswordField, type PasswordFieldProps, type PasswordRule } from './components/PasswordField/PasswordField'
 export { TextArea, type TextAreaProps } from './components/TextArea/TextArea'
 export {

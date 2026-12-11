@@ -2,6 +2,8 @@ import type { MenuItemOut } from '@easybiz/api-client'
 import type { SidebarGroup, SidebarItem } from '@easybiz/ui'
 import {
   AuditListIcon,
+  BriefcaseIcon,
+  CalendarIcon,
   ClockIcon,
   DefaultIcon,
   DocCheckIcon,
@@ -10,14 +12,20 @@ import {
   HomeIcon,
   InboxIcon,
   KeyIcon,
+  ListIcon,
   MonitorIcon,
   OrgTreeIcon,
   PuzzleIcon,
+  RepeatIcon,
   ShieldIcon,
+  TagIcon,
   UsersIcon,
 } from './navIcons'
 
 export const TIMESHEETS_GROUP_LABEL = 'TIMESHEETS'
+export const PEOPLE_GROUP_LABEL = 'PEOPLE'
+export const LEAVE_GROUP_LABEL = 'LEAVE'
+export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
 export const HOME_GROUP_LABEL = ''
@@ -53,7 +61,23 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/audit-log': { icon: AuditListIcon, shortcut: 'G A', order: 160 },
   '/api-keys': { icon: KeyIcon, shortcut: 'G K', order: 170 },
   '/sessions': { icon: MonitorIcon, order: 180 },
+  // HR (module "hr") — ordered after Timesheets and before the Company block, both for the
+  // sidebar's group order (see `order` in `menuToNav`) and for the global shortcuts ordering.
+  '/hrms/employees': { icon: UsersIcon, shortcut: 'G E', order: 40 },
+  '/hrms/positions': { icon: BriefcaseIcon, order: 50 },
+  '/hrms/leave': { icon: InboxIcon, shortcut: 'G L', order: 60 },
+  '/hrms/leave-types': { icon: TagIcon, order: 70 },
+  '/hrms/calendars': { icon: CalendarIcon, order: 80 },
+  '/hrms/accrual': { icon: RepeatIcon, order: 90 },
+  '/hrms/custom-fields': { icon: ListIcon, order: 95 },
 }
+
+/** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
+const HR_PEOPLE_ROUTES = new Set(['/hrms/employees', '/hrms/positions'])
+/** `/hrms/*` routes that bucket into the sidebar's LEAVE group. */
+const HR_LEAVE_ROUTES = new Set(['/hrms/leave'])
+/** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group. */
+const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/accrual', '/hrms/custom-fields'])
 
 const MODULE_META: Record<string, NavMeta> = {
   timesheets: { icon: ClockIcon, order: 15 },
@@ -67,12 +91,18 @@ function metaFor(item: MenuItemOut): NavMeta {
 }
 
 /**
- * `module` → group label. Any `timesheets*` module goes under TIMESHEETS;
- * everything else (`core.*` and any other module) goes under COMPANY.
+ * `module`/`route` → group label. Any `timesheets*` module goes under TIMESHEETS. The `hr`
+ * module's flat item list is split by route prefix into three sidebar sections — PEOPLE,
+ * LEAVE, HR SETTINGS (see `HR_PEOPLE_ROUTES`/`HR_LEAVE_ROUTES`/`HR_SETTINGS_ROUTES` above).
+ * Everything else (`core.*` and any other module) goes under COMPANY.
  */
 function groupLabelFor(item: MenuItemOut): string {
   if (item.route === '/') return HOME_GROUP_LABEL
-  return item.module.startsWith('timesheets') ? TIMESHEETS_GROUP_LABEL : COMPANY_GROUP_LABEL
+  if (item.module.startsWith('timesheets')) return TIMESHEETS_GROUP_LABEL
+  if (HR_PEOPLE_ROUTES.has(item.route)) return PEOPLE_GROUP_LABEL
+  if (HR_LEAVE_ROUTES.has(item.route)) return LEAVE_GROUP_LABEL
+  if (HR_SETTINGS_ROUTES.has(item.route)) return HR_SETTINGS_GROUP_LABEL
+  return COMPANY_GROUP_LABEL
 }
 
 // The sidebar no longer paints shortcut chips on items — the `shortcut` lives only in the
@@ -113,7 +143,14 @@ export function menuToNav(
     buckets.set(label, bucket)
   })
 
-  const order = [HOME_GROUP_LABEL, TIMESHEETS_GROUP_LABEL, COMPANY_GROUP_LABEL]
+  const order = [
+    HOME_GROUP_LABEL,
+    TIMESHEETS_GROUP_LABEL,
+    PEOPLE_GROUP_LABEL,
+    LEAVE_GROUP_LABEL,
+    HR_SETTINGS_GROUP_LABEL,
+    COMPANY_GROUP_LABEL,
+  ]
   const labels = [...buckets.keys()].sort((a, b) => {
     const ai = order.indexOf(a)
     const bi = order.indexOf(b)

@@ -1,0 +1,544 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import type {
+  ContractOut,
+  EducationOut,
+  EmployeeOut,
+  EmploymentEventOut,
+  ExperienceOut,
+  OrgUnitOut,
+  PositionOut,
+  UserOut,
+} from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
+import { EmployeeDetail } from './EmployeeDetail'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
+import { useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
+import {
+  useAddContract,
+  useAddEducation,
+  useAddExperience,
+  useContracts,
+  useEducation,
+  useEmployee,
+  useEmployeeHistory,
+  useExperience,
+  useRemoveContract,
+  useRemoveEducation,
+  useRemoveExperience,
+  useTerminateEmployee,
+  useUpdateContract,
+  useUpdateEducation,
+  useUpdateEmployee,
+  useUpdateExperience,
+  useUsers,
+} from './employeeDetailAdmin'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useParams: () => ({ id: 'emp-1' }) }
+})
+
+vi.mock('./employeeAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./employeeAdmin')>('./employeeAdmin')
+  return {
+    ...actual,
+    useEmployees: vi.fn(),
+    usePositions: vi.fn(),
+    useOrgUnits: vi.fn(),
+    useCustomFields: vi.fn(),
+  }
+})
+
+vi.mock('./employeeDetailAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./employeeDetailAdmin')>('./employeeDetailAdmin')
+  return {
+    ...actual,
+    useEmployee: vi.fn(),
+    useEmployeeHistory: vi.fn(),
+    useContracts: vi.fn(),
+    useEducation: vi.fn(),
+    useExperience: vi.fn(),
+    useUpdateEmployee: vi.fn(),
+    useTerminateEmployee: vi.fn(),
+    useAddContract: vi.fn(),
+    useUpdateContract: vi.fn(),
+    useRemoveContract: vi.fn(),
+    useAddEducation: vi.fn(),
+    useUpdateEducation: vi.fn(),
+    useRemoveEducation: vi.fn(),
+    useAddExperience: vi.fn(),
+    useUpdateExperience: vi.fn(),
+    useRemoveExperience: vi.fn(),
+    useUsers: vi.fn(),
+  }
+})
+
+const engineering: PositionOut = {
+  id: 'pos-1',
+  code: 'ENG',
+  title: 'Senior Frontend Engineer',
+  grade: null,
+  description: '',
+  is_active: true,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+const engineeringUnit: OrgUnitOut = {
+  id: 'org-1',
+  name: 'Engineering',
+  parent_id: null,
+  manager: null,
+  member_count: 2,
+  members: [],
+  children: [],
+}
+
+const bilal: EmployeeOut = {
+  id: 'emp-1',
+  employee_no: 'EB-0007',
+  user_id: null,
+  first_name: 'Bilal',
+  last_name: 'Ahmed',
+  middle_name: '',
+  preferred_name: '',
+  date_of_birth: null,
+  gender: '',
+  nationality: '',
+  email: 'bilal@acme.test',
+  personal_email: '',
+  phone: '',
+  phone_alt: '',
+  address_line1: '',
+  address_line2: '',
+  city: '',
+  region: '',
+  postal_code: '',
+  country_code: '',
+  emergency_name: '',
+  emergency_phone: '',
+  emergency_relationship: '',
+  org_unit_id: 'org-1',
+  position_id: 'pos-1',
+  manager_id: 'emp-2',
+  manager: { id: 'emp-2', label: 'Omar Farooq' },
+  status: 'active',
+  hire_date: '2022-03-01',
+  termination_date: null,
+  probation_end: null,
+  bank_ref: '',
+  photo_ref: '',
+  custom: {},
+  created_at: '2022-03-01T00:00:00Z',
+  updated_at: '2022-03-01T00:00:00Z',
+}
+
+const terminatedBilal: EmployeeOut = {
+  ...bilal,
+  status: 'terminated',
+  termination_date: '2026-06-30',
+}
+
+const historyEvents: EmploymentEventOut[] = [
+  {
+    id: 'evt-1',
+    employee_id: 'emp-1',
+    kind: 'promoted',
+    effective_date: '2025-07-01',
+    from_value: 'Frontend Engineer',
+    to_value: 'Senior Frontend Engineer',
+    note: 'Annual review',
+    actor_id: 'actor-1',
+    created_at: '2025-07-01T00:00:00Z',
+  },
+  {
+    id: 'evt-2',
+    employee_id: 'emp-1',
+    kind: 'hired',
+    effective_date: '2022-03-01',
+    from_value: '',
+    to_value: 'Frontend Engineer',
+    note: '',
+    actor_id: null,
+    created_at: '2022-03-01T00:00:00Z',
+  },
+]
+
+const sanaMalik: UserOut = {
+  id: 'actor-1',
+  email: 'sana.malik@acme.test',
+  roles: [],
+}
+
+const permanentContract: ContractOut = {
+  id: 'contract-1',
+  employee_id: 'emp-1',
+  kind: 'permanent',
+  start_date: '2023-03-01',
+  end_date: null,
+  weekly_hours: '40.00',
+  created_at: '2023-03-01T00:00:00Z',
+}
+
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me: { id: 'viewer-1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
+    permissions: new Set(),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: vi.fn().mockReturnValue(true),
+    ...overrides,
+  })
+}
+
+function mockEmployee(employee: EmployeeOut | undefined, refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useEmployee).mockReturnValue({
+    data: employee,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useEmployee>)
+  return refetch
+}
+
+function mockHistory(events: EmploymentEventOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useEmployeeHistory).mockReturnValue({
+    data: events,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useEmployeeHistory>)
+  return refetch
+}
+
+function mockContracts(contracts: ContractOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useContracts).mockReturnValue({
+    data: contracts,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useContracts>)
+  return refetch
+}
+
+function mockEducation(items: EducationOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useEducation).mockReturnValue({
+    data: items,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useEducation>)
+  return refetch
+}
+
+function mockExperience(items: ExperienceOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useExperience).mockReturnValue({
+    data: items,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useExperience>)
+  return refetch
+}
+
+function mockUsers(users: UserOut[]) {
+  vi.mocked(useUsers).mockReturnValue({ data: users, isLoading: false } as unknown as ReturnType<typeof useUsers>)
+}
+
+function mockMutation<T>(mutateAsync: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({} as T)) {
+  return { mutateAsync, isPending: false } as unknown as { mutateAsync: typeof mutateAsync; isPending: boolean }
+}
+
+function mockDefaults() {
+  mockAuth()
+  mockEmployee(bilal)
+  mockHistory(historyEvents)
+  mockContracts([permanentContract])
+  mockEducation([])
+  mockExperience([])
+  mockUsers([sanaMalik])
+  vi.mocked(usePositions).mockReturnValue({ data: [engineering], isLoading: false } as unknown as ReturnType<typeof usePositions>)
+  vi.mocked(useOrgUnits).mockReturnValue({ data: [engineeringUnit], isLoading: false } as unknown as ReturnType<typeof useOrgUnits>)
+  vi.mocked(useCustomFields).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useCustomFields>)
+  vi.mocked(useEmployees).mockReturnValue({ data: [bilal], isLoading: false } as unknown as ReturnType<typeof useEmployees>)
+  vi.mocked(useUpdateEmployee).mockReturnValue(mockMutation<EmployeeOut>() as unknown as ReturnType<typeof useUpdateEmployee>)
+  vi.mocked(useTerminateEmployee).mockReturnValue(mockMutation<EmployeeOut>() as unknown as ReturnType<typeof useTerminateEmployee>)
+  vi.mocked(useAddContract).mockReturnValue(mockMutation<ContractOut>() as unknown as ReturnType<typeof useAddContract>)
+  vi.mocked(useUpdateContract).mockReturnValue(mockMutation<ContractOut>() as unknown as ReturnType<typeof useUpdateContract>)
+  vi.mocked(useRemoveContract).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveContract>)
+  vi.mocked(useAddEducation).mockReturnValue(mockMutation<EducationOut>() as unknown as ReturnType<typeof useAddEducation>)
+  vi.mocked(useUpdateEducation).mockReturnValue(mockMutation<EducationOut>() as unknown as ReturnType<typeof useUpdateEducation>)
+  vi.mocked(useRemoveEducation).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveEducation>)
+  vi.mocked(useAddExperience).mockReturnValue(mockMutation<ExperienceOut>() as unknown as ReturnType<typeof useAddExperience>)
+  vi.mocked(useUpdateExperience).mockReturnValue(mockMutation<ExperienceOut>() as unknown as ReturnType<typeof useUpdateExperience>)
+  vi.mocked(useRemoveExperience).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveExperience>)
+}
+
+function renderDetail() {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/hrms/employees/emp-1']}>
+        <EmployeeDetail />
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+}
+
+/** Picks the 15th of whatever month the (freshly opened) calendar grid is showing. */
+async function pickADay(dateFieldName: string) {
+  await userEvent.click(screen.getByRole('button', { name: dateFieldName }))
+  const grid = screen.getByRole('grid')
+  const day = within(grid)
+    .getAllByRole('button')
+    .find((button) => button.textContent === '15')
+  expect(day).toBeDefined()
+  await userEvent.click(day!)
+}
+
+setupVirtualizerStub()
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('EmployeeDetail', () => {
+  it('renders the name, employee number and status, and exactly the v1 tabs', () => {
+    mockDefaults()
+
+    renderDetail()
+
+    expect(screen.getByRole('heading', { name: 'Bilal Ahmed' })).toBeInTheDocument()
+    expect(screen.getByText('EB-0007')).toBeInTheDocument()
+    expect(screen.getAllByText('Active').length).toBeGreaterThan(0)
+
+    expect(screen.getByRole('tab', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Employment' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Education and experience' })).toBeInTheDocument()
+
+    // The later units are omitted entirely — not just disabled.
+    expect(screen.queryByText('Documents')).not.toBeInTheDocument()
+    expect(screen.queryByText('Checklists')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Leave' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Cases')).not.toBeInTheDocument()
+  })
+
+  it('defaults to the Employment tab, showing contracts, history and the summary card', () => {
+    mockDefaults()
+
+    renderDetail()
+
+    expect(screen.getByText('Contracts')).toBeInTheDocument()
+    expect(screen.getByText('Permanent')).toBeInTheDocument()
+    expect(screen.getByText('Open-ended')).toBeInTheDocument()
+    expect(screen.getByText('40.0')).toBeInTheDocument()
+
+    expect(screen.getByText('History')).toBeInTheDocument()
+    expect(screen.getByText('Promoted')).toBeInTheDocument()
+    expect(screen.getByText('Frontend Engineer → Senior Frontend Engineer · Annual review')).toBeInTheDocument()
+    expect(screen.getByText('by sana.malik@acme.test')).toBeInTheDocument()
+    expect(screen.queryByText('by actor-1')).not.toBeInTheDocument()
+    expect(screen.getByText('Hired')).toBeInTheDocument()
+
+    expect(screen.getByText('Senior Frontend Engineer')).toBeInTheDocument() // resolved position
+    expect(screen.getByText('Engineering')).toBeInTheDocument() // resolved org unit
+    expect(screen.getByText('Omar Farooq')).toBeInTheDocument() // manager ref label
+    expect(screen.getByText('Confirmed')).toBeInTheDocument() // null probation_end
+  })
+
+  it("falls back to a dash — never the raw uuid — for a history event's actor when the user is gone, and shows nothing for a null actor_id", () => {
+    mockDefaults()
+    mockUsers([]) // the actor (and everyone else) is missing from the user list, e.g. removed
+    renderDetail()
+
+    expect(screen.getByText('by —')).toBeInTheDocument()
+    expect(screen.queryByText('by actor-1')).not.toBeInTheDocument()
+    // evt-2 (the "Hired" event) has a null actor_id, so it gets no "by" line at all — only evt-1's does.
+    expect(screen.getAllByText(/^by /)).toHaveLength(1)
+  })
+
+  describe('Terminate', () => {
+    it('shows the Terminate… button for an active employee with hr.employee.manage', () => {
+      mockDefaults()
+      renderDetail()
+      expect(screen.getByRole('button', { name: 'Terminate…' })).toBeInTheDocument()
+    })
+
+    it('hides the Terminate… button without hr.employee.manage', () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+      renderDetail()
+      expect(screen.queryByRole('button', { name: 'Terminate…' })).not.toBeInTheDocument()
+    })
+
+    it('hides the Terminate… button for an already-terminated employee', () => {
+      mockDefaults()
+      mockEmployee(terminatedBilal)
+      renderDetail()
+      expect(screen.queryByRole('button', { name: 'Terminate…' })).not.toBeInTheDocument()
+    })
+
+    it('keeps Terminate employee disabled until the full name is typed, then submits and refetches', async () => {
+      mockDefaults()
+      const terminateMutate = vi.fn().mockResolvedValue(bilal)
+      vi.mocked(useTerminateEmployee).mockReturnValue(
+        mockMutation(terminateMutate) as unknown as ReturnType<typeof useTerminateEmployee>,
+      )
+      const refetchEmployee = mockEmployee(bilal)
+      const refetchHistory = mockHistory(historyEvents)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('button', { name: 'Terminate…' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByRole('button', { name: 'Terminate employee' })).toBeDisabled()
+
+      await pickADay('Effective date')
+      expect(within(dialog).getByRole('button', { name: 'Terminate employee' })).toBeDisabled()
+
+      await userEvent.type(within(dialog).getByLabelText('Type Bilal Ahmed to confirm'), 'Bilal Ahmed')
+      expect(within(dialog).getByRole('button', { name: 'Terminate employee' })).not.toBeDisabled()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Terminate employee' }))
+
+      await waitFor(() => expect(terminateMutate).toHaveBeenCalled())
+      const call = terminateMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }
+      expect(call.employeeId).toBe('emp-1')
+      expect(call.data.effective_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      await waitFor(() => expect(refetchEmployee).toHaveBeenCalled())
+      await waitFor(() => expect(refetchHistory).toHaveBeenCalled())
+    })
+  })
+
+  describe('Contracts', () => {
+    it('hides the Contracts section without hr.contract.read', () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+      renderDetail()
+      expect(screen.queryByText('Contracts')).not.toBeInTheDocument()
+    })
+
+    it('hides Add contract without hr.contract.manage but still shows the section', () => {
+      mockDefaults()
+      mockAuth({
+        hasPermission: vi.fn((perm: string) => perm !== 'hr.contract.manage' && perm !== 'hr.employee.manage'),
+      })
+      renderDetail()
+      expect(screen.getByText('Contracts')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add contract' })).not.toBeInTheDocument()
+    })
+
+    it('requires an end date for a fixed-term contract before Add contract is enabled', async () => {
+      mockDefaults()
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add contract' }))
+      const dialog = screen.getByRole('dialog')
+
+      // Permanent (the default kind) only needs a start date.
+      await pickADay('Start date')
+      expect(within(dialog).getByRole('button', { name: 'Add contract' })).not.toBeDisabled()
+
+      // Switching to fixed term re-gates on an end date too.
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Kind' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'Fixed term' }))
+      expect(within(dialog).getByRole('button', { name: 'Add contract' })).toBeDisabled()
+
+      await pickADay('End date')
+      expect(within(dialog).getByRole('button', { name: 'Add contract' })).not.toBeDisabled()
+    })
+
+    it('submits a new contract to AddContract and refetches on success', async () => {
+      mockDefaults()
+      const addMutate = vi.fn().mockResolvedValue(permanentContract)
+      vi.mocked(useAddContract).mockReturnValue(mockMutation(addMutate) as unknown as ReturnType<typeof useAddContract>)
+      const refetchContracts = mockContracts([permanentContract])
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('button', { name: 'Add contract' }))
+      const dialog = screen.getByRole('dialog')
+      await pickADay('Start date')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add contract' }))
+
+      await waitFor(() => expect(addMutate).toHaveBeenCalled())
+      const call = addMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }
+      expect(call.employeeId).toBe('emp-1')
+      expect(call.data.kind).toBe('permanent')
+      await waitFor(() => expect(refetchContracts).toHaveBeenCalled())
+    })
+  })
+
+  describe('Profile edit', () => {
+    it('hides the Edit button without hr.employee.manage', () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+      renderDetail()
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    })
+
+    it('shows Edit with hr.employee.manage and opens a prefilled panel', async () => {
+      mockDefaults()
+      renderDetail()
+
+      // The Employment tab also has a per-contract "Edit" button — switch to Profile first so
+      // the single "Edit" button there is unambiguous.
+      await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByLabelText('First name')).toHaveValue('Bilal')
+      expect(within(dialog).getByLabelText('Last name')).toHaveValue('Ahmed')
+    })
+
+    it('hides every Edit button for a terminated employee', () => {
+      mockDefaults()
+      mockEmployee(terminatedBilal)
+      renderDetail()
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Terminated employee read-only', () => {
+    it('hides Add contract and shows the termination date in the summary', () => {
+      mockDefaults()
+      mockEmployee(terminatedBilal)
+      renderDetail()
+
+      expect(screen.queryByRole('button', { name: 'Add contract' })).not.toBeInTheDocument()
+      expect(screen.getAllByText('Terminated').length).toBeGreaterThan(0)
+      expect(screen.getByText('30 Jun 2026')).toBeInTheDocument()
+    })
+
+    it('still shows the history timeline for a terminated employee', () => {
+      mockDefaults()
+      mockEmployee(terminatedBilal)
+      renderDetail()
+      expect(screen.getByText('Hired')).toBeInTheDocument()
+    })
+  })
+
+  describe('Education and experience tab', () => {
+    it('hides Add education/Add experience without hr.employee.manage', async () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Education and experience' }))
+      expect(screen.queryByRole('button', { name: 'Add education' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add experience' })).not.toBeInTheDocument()
+    })
+
+    it('shows Add education/Add experience with hr.employee.manage', async () => {
+      mockDefaults()
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Education and experience' }))
+      expect(screen.getByRole('button', { name: 'Add education' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Add experience' })).toBeInTheDocument()
+    })
+  })
+})

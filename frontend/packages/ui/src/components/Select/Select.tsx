@@ -25,7 +25,7 @@ export interface SelectProps {
 const SEARCH_THRESHOLD = 8
 
 const TRIGGER_CLASSNAME =
-  'flex h-[var(--size-control-md)] w-full items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 text-body text-ink focus:outline-none focus:ring-2 focus:ring-accent-line disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-muted'
+  'flex h-[var(--size-control-md)] w-full items-center justify-between gap-2 overflow-hidden rounded-md border border-line bg-surface px-3 text-left text-body text-ink focus:outline-none focus:ring-2 focus:ring-accent-line disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-muted'
 
 function ChevronIcon() {
   return (
@@ -80,8 +80,10 @@ export function Select({
         aria-label={aria['aria-label']}
         className={cn(TRIGGER_CLASSNAME, className)}
       >
-        <RadixSelect.Value placeholder={placeholder} />
-        <RadixSelect.Icon>
+        <span className="min-w-0 flex-1 truncate text-left">
+          <RadixSelect.Value placeholder={placeholder} />
+        </span>
+        <RadixSelect.Icon className="shrink-0">
           <ChevronIcon />
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
@@ -201,10 +203,12 @@ function SearchableSelect({
         disabled={disabled}
         className={cn(TRIGGER_CLASSNAME, className)}
       >
-        <span className={cn('truncate', selected ? 'text-ink' : 'text-muted')}>
+        <span className={cn('min-w-0 flex-1 truncate text-left', selected ? 'text-ink' : 'text-muted')}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronIcon />
+        <span className="shrink-0">
+          <ChevronIcon />
+        </span>
       </RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content

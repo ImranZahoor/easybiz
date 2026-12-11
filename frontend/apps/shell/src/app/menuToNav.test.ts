@@ -4,6 +4,9 @@ import {
   menuShortcuts,
   menuToNav,
   TIMESHEETS_GROUP_LABEL,
+  PEOPLE_GROUP_LABEL,
+  LEAVE_GROUP_LABEL,
+  HR_SETTINGS_GROUP_LABEL,
   COMPANY_GROUP_LABEL,
   HOME_GROUP_LABEL,
 } from './menuToNav'
@@ -90,6 +93,51 @@ describe('menuToNav', () => {
 
   it('returns an empty array for an empty menu', () => {
     expect(menuToNav([])).toEqual([])
+  })
+
+  it('splits the flat hr module menu into PEOPLE/LEAVE/HR SETTINGS, ordered after TIMESHEETS and before COMPANY', () => {
+    const menu: MenuItemOut[] = [
+      { module: 'core', label: 'Users', route: '/users' },
+      { module: 'timesheets', label: 'My time', route: '/timesheets' },
+      { module: 'hr', label: 'Custom fields', route: '/hrms/custom-fields' },
+      { module: 'hr', label: 'Accrual run', route: '/hrms/accrual' },
+      { module: 'hr', label: 'Work calendars', route: '/hrms/calendars' },
+      { module: 'hr', label: 'Leave types', route: '/hrms/leave-types' },
+      { module: 'hr', label: 'Leave inbox', route: '/hrms/leave' },
+      { module: 'hr', label: 'Positions', route: '/hrms/positions' },
+      { module: 'hr', label: 'Employees', route: '/hrms/employees' },
+    ]
+
+    const groups = menuToNav(menu)
+
+    expect(groups.map((g) => g.label)).toEqual([
+      TIMESHEETS_GROUP_LABEL,
+      PEOPLE_GROUP_LABEL,
+      LEAVE_GROUP_LABEL,
+      HR_SETTINGS_GROUP_LABEL,
+      COMPANY_GROUP_LABEL,
+    ])
+
+    const people = groups.find((g) => g.label === PEOPLE_GROUP_LABEL)!
+    expect(people.items.map((i) => i.key)).toEqual(['/hrms/employees', '/hrms/positions'])
+
+    const leave = groups.find((g) => g.label === LEAVE_GROUP_LABEL)!
+    expect(leave.items.map((i) => i.key)).toEqual(['/hrms/leave'])
+
+    const hrSettings = groups.find((g) => g.label === HR_SETTINGS_GROUP_LABEL)!
+    expect(hrSettings.items.map((i) => i.key)).toEqual([
+      '/hrms/leave-types',
+      '/hrms/calendars',
+      '/hrms/accrual',
+      '/hrms/custom-fields',
+    ])
+
+    // Every HR item still gets a mapped (non-default) icon.
+    for (const group of [people, leave, hrSettings]) {
+      for (const item of group.items) {
+        expect(item.icon).toBeTruthy()
+      }
+    }
   })
 
   it('attaches a badge to the item whose route is in the badges map', () => {
