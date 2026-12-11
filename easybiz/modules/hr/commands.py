@@ -13,6 +13,9 @@ from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
+    CaseStatus,
+    ChecklistItemStatus,
+    ChecklistRunStatus,
     CustomFieldKind,
     EmployeeStatus,
     EmploymentEventKind,
@@ -21,8 +24,14 @@ from easybiz.modules.hr.enums import (
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    Case,
+    ChecklistItem,
+    ChecklistRun,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
     Contract,
     CustomField,
+    Document,
     Education,
     Employee,
     EmploymentEvent,
@@ -31,14 +40,24 @@ from easybiz.modules.hr.models import (
     LeaveBalance,
     LeaveRequest,
     LeaveType,
+    Policy,
+    PolicyAck,
     Position,
 )
 from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
+    CaseIn,
+    ChecklistItemOut,
+    ChecklistTemplateIn,
+    ChecklistTemplateItemIn,
+    ChecklistTemplateItemOut,
+    ChecklistTemplateOut,
     ContractIn,
     ContractOut,
     CreateEmployeeParams,
+    DocumentIn,
+    DocumentOut,
     EducationIn,
     EducationOut,
     EmployeeOut,
@@ -50,6 +69,8 @@ from easybiz.modules.hr.types import (
     LeaveRequestOut,
     LeaveTypeIn,
     LeaveTypeOut,
+    PolicyIn,
+    PolicyOut,
 )
 
 
@@ -405,6 +426,92 @@ def remove_contract(employee_id: UUID, contract_id: UUID, actor_id: UUID) -> Non
     audit.record(actor_id, "hr.contract.deleted", entity="contract", entity_id=str(contract_id))
 
 
+def add_document(employee_id: UUID, params: DocumentIn, actor_id: UUID) -> DocumentOut:
+    """Add a document to an employee."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    document = Document.objects.create(employee=employee, **params.model_dump())
+    audit.record(actor_id, "hr.document.created", entity="document", entity_id=str(document.id))
+    return DocumentOut.of(document)
+
+
+def update_document(
+    employee_id: UUID, document_id: UUID, changes: dict, actor_id: UUID
+) -> DocumentOut:
+    """Edit a document belonging to the employee; only keys in `changes` are touched."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None:
+        raise HrError("document not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(document, field, value)
+    if fields:
+        document.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.document.updated", entity="document", entity_id=str(document.id)
+        )
+    return DocumentOut.of(document)
+
+
+def remove_document(employee_id: UUID, document_id: UUID, actor_id: UUID) -> None:
+    """Remove a document belonging to the employee."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None:
+        raise HrError("document not found", 404)
+    document.delete()
+    audit.record(actor_id, "hr.document.deleted", entity="document", entity_id=str(document_id))
+
+
+def open_case(params: CaseIn, actor_id: UUID) -> Case:
+    """Open an HR case against an employee."""
+    employee = queries.get_employee(params.employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    case = Case.objects.create(
+        employee=employee,
+        kind=params.kind,
+        subject=params.subject,
+        notes=params.notes,
+        opened_by=actor_id,
+    )
+    audit.record(actor_id, "hr.case.opened", entity="case", entity_id=str(case.id))
+    return case
+
+
+def update_case(case_id: UUID, changes: dict, actor_id: UUID) -> Case:
+    """Edit a case; only keys in `changes` are touched."""
+    case = queries.get_case(case_id)
+    if case is None:
+        raise HrError("case not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(case, field, value)
+    if "status" in changes:
+        if case.status == CaseStatus.CLOSED.value and case.closed_at is None:
+            case.closed_at = timezone.now()
+            fields.append("closed_at")
+        elif case.status == CaseStatus.OPEN.value and case.closed_at is not None:
+            case.closed_at = None
+            fields.append("closed_at")
+    if fields:
+        case.save(update_fields=fields)
+        audit.record(actor_id, "hr.case.updated", entity="case", entity_id=str(case.id))
+    return case
+
+
+def close_case(case_id: UUID, actor_id: UUID) -> Case:
+    """Close a case, stamping `closed_at`."""
+    case = queries.get_case(case_id)
+    if case is None:
+        raise HrError("case not found", 404)
+    case.status = CaseStatus.CLOSED.value
+    case.closed_at = timezone.now()
+    case.save(update_fields=["status", "closed_at"])
+    audit.record(actor_id, "hr.case.closed", entity="case", entity_id=str(case.id))
+    return case
+
+
 def add_experience(employee_id: UUID, params: ExperienceIn) -> ExperienceOut:
     """Add a work-experience record to an employee's profile."""
     employee = queries.get_employee(employee_id)
@@ -520,6 +627,159 @@ def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
         raise HrError("holiday not found", 404)
     holiday.delete()
     audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
+
+
+def create_policy(params: PolicyIn, *, actor_id: UUID) -> PolicyOut:
+    """Create a policy; `code` must be unique (409)."""
+    if queries.policy_code_exists(params.code):
+        raise HrError(f"policy code {params.code!r} already exists", 409)
+    policy = Policy.objects.create(**params.model_dump())
+    audit.record(actor_id, "hr.policy.created", entity="policy", entity_id=str(policy.id))
+    return PolicyOut.of(policy)
+
+
+def update_policy(policy_id: UUID, changes: dict, actor_id: UUID) -> PolicyOut:
+    """Edit a policy; only keys present in `changes` are touched."""
+    policy = queries.get_policy(policy_id)
+    if policy is None:
+        raise HrError("policy not found", 404)
+    code = changes.get("code")
+    if code and code != policy.code and queries.policy_code_exists(code):
+        raise HrError(f"policy code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(policy, field, value)
+    if fields:
+        policy.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.policy.updated", entity="policy", entity_id=str(policy.id)
+        )
+    return PolicyOut.of(policy)
+
+
+def acknowledge_policy(policy_id: UUID, employee_id: UUID, actor_id: UUID) -> PolicyAck:
+    """Record the employee's ack of the policy's current version; idempotent per version."""
+    policy = queries.get_policy(policy_id)
+    if policy is None:
+        raise HrError("policy not found", 404)
+    ack, _ = PolicyAck.objects.get_or_create(
+        policy=policy, employee_id=employee_id, version=policy.version
+    )
+    audit.record(
+        actor_id, "hr.policy.acknowledged", entity="policyack", entity_id=str(ack.id)
+    )
+    return ack
+
+
+def create_checklist_template(
+    params: ChecklistTemplateIn, *, actor_id: UUID
+) -> ChecklistTemplateOut:
+    """Create a checklist template (onboarding/offboarding)."""
+    template = ChecklistTemplate.objects.create(**params.model_dump())
+    audit.record(
+        actor_id, "hr.checklisttemplate.created", entity="checklisttemplate",
+        entity_id=str(template.id),
+    )
+    return ChecklistTemplateOut.of(template)
+
+
+def update_checklist_template(
+    template_id: UUID, changes: dict, *, actor_id: UUID
+) -> ChecklistTemplateOut:
+    """Edit a checklist template; only keys present in `changes` are touched."""
+    template = queries.get_checklist_template(template_id)
+    if template is None:
+        raise HrError("checklist template not found", 404)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(template, field, value)
+    if fields:
+        template.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.checklisttemplate.updated", entity="checklisttemplate",
+            entity_id=str(template.id),
+        )
+    return ChecklistTemplateOut.of(template)
+
+
+def add_template_item(
+    template_id: UUID, params: ChecklistTemplateItemIn, actor_id: UUID
+) -> ChecklistTemplateItemOut:
+    """Add an ordered item to a checklist template."""
+    template = queries.get_checklist_template(template_id)
+    if template is None:
+        raise HrError("checklist template not found", 404)
+    item = ChecklistTemplateItem.objects.create(template=template, **params.model_dump())
+    audit.record(
+        actor_id, "hr.checklistitem.created", entity="checklistitem", entity_id=str(item.id)
+    )
+    return ChecklistTemplateItemOut.of(item)
+
+
+def remove_template_item(template_id: UUID, item_id: UUID, actor_id: UUID) -> None:
+    """Remove an item belonging to the checklist template."""
+    item = queries.get_template_item(template_id, item_id)
+    if item is None:
+        raise HrError("checklist item not found", 404)
+    item.delete()
+    audit.record(
+        actor_id, "hr.checklistitem.deleted", entity="checklistitem", entity_id=str(item_id)
+    )
+
+
+def spawn_checklist_runs(
+    employee_id: UUID, trigger: str, actor_id: UUID | None = None
+) -> list[ChecklistRun]:
+    """One run per active template of `trigger` for the employee; idempotent, no crash if gone."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        return []
+    runs: list[ChecklistRun] = []
+    with transaction.atomic():
+        for template in queries.active_templates_for(trigger):
+            if queries.run_exists(employee_id, template.id):
+                continue
+            run = ChecklistRun.objects.create(
+                employee=employee, template=template, trigger=trigger
+            )
+            ChecklistItem.objects.bulk_create(
+                ChecklistItem(
+                    run=run,
+                    order=ti.order,
+                    label=ti.label,
+                    assignee_role=ti.assignee_role,
+                )
+                for ti in queries.list_template_items(template.id)
+            )
+            audit.record(
+                actor_id, "hr.checklistrun.spawned", entity="checklistrun", entity_id=str(run.id)
+            )
+            runs.append(run)
+    return runs
+
+
+def complete_checklist_item(run_id: UUID, item_id: UUID, actor_id: UUID) -> ChecklistItemOut:
+    """Mark a run's item done; 404 if not found (scoped to the run), 409 if already done."""
+    item = queries.get_run_item(run_id, item_id)
+    if item is None:
+        raise HrError("checklist item not found", 404)
+    if item.status == ChecklistItemStatus.DONE.value:
+        raise HrError("item already completed", 409)
+    with transaction.atomic():
+        item.status = ChecklistItemStatus.DONE.value
+        item.completed_by = actor_id
+        item.completed_at = timezone.now()
+        item.save(update_fields=["status", "completed_by", "completed_at"])
+        run = item.run
+        all_done = not run.items.exclude(status=ChecklistItemStatus.DONE.value).exists()
+        run.status = (
+            ChecklistRunStatus.DONE.value if all_done else ChecklistRunStatus.OPEN.value
+        )
+        run.save(update_fields=["status"])
+        audit.record(
+            actor_id, "hr.checklistitem.completed", entity="checklistitem", entity_id=str(item.id)
+        )
+    return ChecklistItemOut.of(item)
 
 
 class HrBuiltinLeaveValidator:

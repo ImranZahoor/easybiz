@@ -8,8 +8,14 @@ from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     AccrualGrant,
     Calendar,
+    Case,
+    ChecklistItem,
+    ChecklistRun,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
     Contract,
     CustomField,
+    Document,
     Education,
     Employee,
     EmploymentEvent,
@@ -18,6 +24,8 @@ from easybiz.modules.hr.models import (
     LeaveBalance,
     LeaveRequest,
     LeaveType,
+    Policy,
+    PolicyAck,
     Position,
 )
 
@@ -195,6 +203,51 @@ def overlapping_requests(
     return list(qs)
 
 
+def list_checklist_templates(
+    trigger: str | None = None, active_only: bool = False
+) -> list[ChecklistTemplate]:
+    qs = ChecklistTemplate.objects.all()
+    if trigger is not None:
+        qs = qs.filter(trigger=trigger)
+    if active_only:
+        qs = qs.filter(is_active=True)
+    return list(qs.order_by("name"))
+
+
+def get_checklist_template(template_id: UUID) -> ChecklistTemplate | None:
+    return ChecklistTemplate.objects.filter(id=template_id).first()
+
+
+def active_templates_for(trigger: str) -> list[ChecklistTemplate]:
+    return list(ChecklistTemplate.objects.filter(is_active=True, trigger=trigger))
+
+
+def list_template_items(template_id: UUID) -> list[ChecklistTemplateItem]:
+    return list(
+        ChecklistTemplateItem.objects.filter(template_id=template_id).order_by("order")
+    )
+
+
+def get_template_item(template_id: UUID, item_id: UUID) -> ChecklistTemplateItem | None:
+    return ChecklistTemplateItem.objects.filter(id=item_id, template_id=template_id).first()
+
+
+def list_checklist_runs(employee_id: UUID) -> list[ChecklistRun]:
+    return list(
+        ChecklistRun.objects.filter(employee_id=employee_id)
+        .prefetch_related("items")
+        .order_by("created_at")
+    )
+
+
+def get_run_item(run_id: UUID, item_id: UUID) -> ChecklistItem | None:
+    return ChecklistItem.objects.filter(id=item_id, run_id=run_id).first()
+
+
+def run_exists(employee_id: UUID, template_id: UUID) -> bool:
+    return ChecklistRun.objects.filter(employee_id=employee_id, template_id=template_id).exists()
+
+
 def grant_exists(balance_id: UUID, period_key: str) -> bool:
     return AccrualGrant.objects.filter(balance_id=balance_id, period_key=period_key).exists()
 
@@ -208,6 +261,75 @@ def list_balances(
     if year is not None:
         qs = qs.filter(year=year)
     return list(qs.order_by("employee_id", "leave_type_id"))
+
+
+def list_documents(employee_id: UUID) -> list[Document]:
+    return list(Document.objects.filter(employee_id=employee_id).order_by("created_at"))
+
+
+def get_document(employee_id: UUID, document_id: UUID) -> Document | None:
+    return Document.objects.filter(id=document_id, employee_id=employee_id).first()
+
+
+def expiring_documents(within_days: int, today: date) -> list[Document]:
+    """Documents with `expiry_date` in `[today, today + within_days]`."""
+    return list(
+        Document.objects.filter(
+            expiry_date__isnull=False,
+            expiry_date__gte=today,
+            expiry_date__lte=today + timedelta(days=within_days),
+        ).order_by("expiry_date")
+    )
+
+
+def list_policies(active_only: bool = False) -> list[Policy]:
+    qs = Policy.objects.all()
+    if active_only:
+        qs = qs.filter(is_active=True)
+    return list(qs.order_by("name"))
+
+
+def get_policy(policy_id: UUID) -> Policy | None:
+    return Policy.objects.filter(id=policy_id).first()
+
+
+def policy_code_exists(code: str) -> bool:
+    return Policy.objects.filter(code=code).exists()
+
+
+def list_acks(policy_id: UUID | None = None, employee_id: UUID | None = None) -> list[PolicyAck]:
+    qs = PolicyAck.objects.all()
+    if policy_id is not None:
+        qs = qs.filter(policy_id=policy_id)
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    return list(qs.order_by("created_at"))
+
+
+def list_cases(employee_id: UUID | None = None, status: str | None = None) -> list[Case]:
+    qs = Case.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("created_at"))
+
+
+def get_case(case_id: UUID) -> Case | None:
+    return Case.objects.filter(id=case_id).first()
+
+
+def probation_ending(within_days: int, today: date) -> list[Employee]:
+    """Active employees whose `probation_end` falls in `[today, today + within_days]`."""
+    return list(
+        Employee.objects.filter(
+            probation_end__isnull=False,
+            probation_end__gte=today,
+            probation_end__lte=today + timedelta(days=within_days),
+        )
+        .exclude(status=EmployeeStatus.TERMINATED.value)
+        .order_by("probation_end")
+    )
 
 
 def working_days(

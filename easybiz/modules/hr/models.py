@@ -5,6 +5,11 @@ from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    CaseKind,
+    CaseStatus,
+    ChecklistItemStatus,
+    ChecklistRunStatus,
+    ChecklistTrigger,
     ContractKind,
     CustomFieldKind,
     EmployeeStatus,
@@ -250,6 +255,127 @@ class LeaveRequest(models.Model):
     decided_by = models.UUIDField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ChecklistTemplate(models.Model):
+    """A reusable onboarding/offboarding checklist definition."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150)
+    trigger = models.CharField(max_length=20, choices=ChecklistTrigger.choices())
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ChecklistTemplateItem(models.Model):
+    """An ordered item within a checklist template."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    template = models.ForeignKey(
+        ChecklistTemplate, on_delete=models.CASCADE, related_name="items"
+    )
+    order = models.IntegerField(default=0)
+    label = models.CharField(max_length=200)
+    assignee_role = models.CharField(max_length=100, blank=True, default="")
+
+
+class ChecklistRun(models.Model):
+    """A spawned instance of a checklist template, scoped to one employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="checklist_runs"
+    )
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.PROTECT)
+    trigger = models.CharField(max_length=20, choices=ChecklistTrigger.choices())
+    status = models.CharField(
+        max_length=10,
+        choices=ChecklistRunStatus.choices(),
+        default=ChecklistRunStatus.OPEN.value,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "template"], name="hr_checklist_run_once"
+            ),
+        ]
+
+
+class ChecklistItem(models.Model):
+    """An ordered item within a checklist run, copied from its template at spawn time."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name="items")
+    order = models.IntegerField(default=0)
+    label = models.CharField(max_length=200)
+    assignee_role = models.CharField(max_length=100, blank=True, default="")
+    status = models.CharField(
+        max_length=10,
+        choices=ChecklistItemStatus.choices(),
+        default=ChecklistItemStatus.PENDING.value,
+    )
+    completed_by = models.UUIDField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+
+class Document(models.Model):
+    """A document (visa, right-to-work, certification, ...) held by an employee."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=60)
+    name = models.CharField(max_length=200)
+    issued_date = models.DateField(null=True, blank=True)
+    expiry_date = models.DateField(null=True, blank=True)
+    file_ref = models.CharField(max_length=300, blank=True, default="")  # empty until F10
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Policy(models.Model):
+    """A company policy that employees must acknowledge; `version` bumps on re-issue."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=200)
+    version = models.CharField(max_length=20, default="1")
+    body = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PolicyAck(models.Model):
+    """An employee's acknowledgement of a policy version; one per (policy, employee, version)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(Policy, on_delete=models.PROTECT, related_name="acks")
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    version = models.CharField(max_length=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "employee", "version"], name="hr_policy_ack_once"
+            ),
+        ]
+
+
+class Case(models.Model):
+    """A grievance/disciplinary/other HR case; `notes` is confidential."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="cases")
+    kind = models.CharField(max_length=20, choices=CaseKind.choices())
+    subject = models.CharField(max_length=200)
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=10, choices=CaseStatus.choices(), default=CaseStatus.OPEN.value
+    )
+    opened_by = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
 
 
 class AccrualGrant(models.Model):

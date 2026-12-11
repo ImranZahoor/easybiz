@@ -9,6 +9,9 @@ from ninja import Schema
 from easybiz.core.api.types import Ref
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
+    CaseKind,
+    CaseStatus,
+    ChecklistTrigger,
     ContractKind,
     EmployeeStatus,
     EmploymentEventKind,
@@ -682,4 +685,295 @@ class LeaveBalanceOut(Schema):
             leave_type_id=str(balance.leave_type_id),
             year=balance.year,
             balance=str(balance.balance),
+        )
+
+
+# --- Policies --------------------------------------------------------------------
+
+
+class PolicyIn(Schema):
+    """Create-policy request body; `code` must be unique."""
+
+    code: str
+    name: str
+    version: str = "1"
+    body: str = ""
+
+
+class PolicyPatch(Schema):
+    """Edit-policy request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    version: str | None = None
+    body: str | None = None
+    is_active: bool | None = None
+
+
+class PolicyOut(Schema):
+    id: str
+    code: str
+    name: str
+    version: str
+    body: str
+    is_active: bool
+    created_at: str
+
+    @classmethod
+    def of(cls, policy) -> PolicyOut:
+        return cls(
+            id=str(policy.id),
+            code=policy.code,
+            name=policy.name,
+            version=policy.version,
+            body=policy.body,
+            is_active=policy.is_active,
+            created_at=policy.created_at.isoformat(),
+        )
+
+
+class PolicyAckOut(Schema):
+    id: str
+    policy_id: str
+    employee_id: str
+    version: str
+    created_at: str
+
+    @classmethod
+    def of(cls, ack) -> PolicyAckOut:
+        return cls(
+            id=str(ack.id),
+            policy_id=str(ack.policy_id),
+            employee_id=str(ack.employee_id),
+            version=ack.version,
+            created_at=ack.created_at.isoformat(),
+        )
+
+
+# --- Checklist templates --------------------------------------------------------
+
+
+class ChecklistTemplateItemIn(Schema):
+    """Add-template-item request body."""
+
+    order: int = 0
+    label: str
+    assignee_role: str = ""
+
+
+class ChecklistTemplateItemOut(Schema):
+    id: str
+    template_id: str
+    order: int
+    label: str
+    assignee_role: str
+
+    @classmethod
+    def of(cls, item) -> ChecklistTemplateItemOut:
+        return cls(
+            id=str(item.id),
+            template_id=str(item.template_id),
+            order=item.order,
+            label=item.label,
+            assignee_role=item.assignee_role,
+        )
+
+
+class ChecklistTemplateIn(Schema):
+    """Create-checklist-template request body."""
+
+    name: str
+    trigger: ChecklistTrigger
+
+
+class ChecklistTemplatePatch(Schema):
+    """Edit-checklist-template request body; an omitted field leaves the value unchanged."""
+
+    name: str | None = None
+    trigger: ChecklistTrigger | None = None
+    is_active: bool | None = None
+
+
+class ChecklistTemplateOut(Schema):
+    id: str
+    name: str
+    trigger: ChecklistTrigger
+    is_active: bool
+    created_at: str
+    items: list[ChecklistTemplateItemOut]
+
+    @classmethod
+    def of(cls, template) -> ChecklistTemplateOut:
+        return cls(
+            id=str(template.id),
+            name=template.name,
+            trigger=template.trigger,
+            is_active=template.is_active,
+            created_at=template.created_at.isoformat(),
+            items=[
+                ChecklistTemplateItemOut.of(i) for i in template.items.order_by("order")
+            ],
+        )
+
+
+# --- Checklist runs ---------------------------------------------------------------
+
+
+class ChecklistItemOut(Schema):
+    id: str
+    run_id: str
+    order: int
+    label: str
+    assignee_role: str
+    status: str
+    completed_by: str | None
+    completed_at: str | None
+
+    @classmethod
+    def of(cls, item) -> ChecklistItemOut:
+        return cls(
+            id=str(item.id),
+            run_id=str(item.run_id),
+            order=item.order,
+            label=item.label,
+            assignee_role=item.assignee_role,
+            status=item.status,
+            completed_by=str(item.completed_by) if item.completed_by else None,
+            completed_at=item.completed_at.isoformat() if item.completed_at else None,
+        )
+
+
+class ChecklistRunOut(Schema):
+    id: str
+    employee_id: str
+    template_id: str
+    trigger: ChecklistTrigger
+    status: str
+    created_at: str
+    items: list[ChecklistItemOut]
+
+    @classmethod
+    def of(cls, run) -> ChecklistRunOut:
+        return cls(
+            id=str(run.id),
+            employee_id=str(run.employee_id),
+            template_id=str(run.template_id),
+            trigger=run.trigger,
+            status=run.status,
+            created_at=run.created_at.isoformat(),
+            items=[ChecklistItemOut.of(i) for i in run.items.order_by("order")],
+        )
+
+
+# --- Documents ---------------------------------------------------------------
+
+
+class DocumentFields(Schema):
+    kind: str
+    name: str
+    issued_date: date | None = None
+    expiry_date: date | None = None
+    file_ref: str = ""
+
+
+class DocumentIn(DocumentFields):
+    """Add-document request body."""
+
+
+class DocumentPatch(Schema):
+    """Edit-document request body; an omitted field leaves the existing value unchanged."""
+
+    kind: str | None = None
+    name: str | None = None
+    issued_date: date | None = None
+    expiry_date: date | None = None
+    file_ref: str | None = None
+
+
+class DocumentOut(Schema):
+    id: str
+    employee_id: str
+    kind: str
+    name: str
+    issued_date: str | None
+    expiry_date: str | None
+    file_ref: str
+    created_at: str
+
+    @classmethod
+    def of(cls, document) -> DocumentOut:
+        return cls(
+            id=str(document.id),
+            employee_id=str(document.employee_id),
+            kind=document.kind,
+            name=document.name,
+            issued_date=document.issued_date.isoformat() if document.issued_date else None,
+            expiry_date=document.expiry_date.isoformat() if document.expiry_date else None,
+            file_ref=document.file_ref,
+            created_at=document.created_at.isoformat(),
+        )
+
+
+# --- Cases ---------------------------------------------------------------------
+
+
+class CaseIn(Schema):
+    """Open-case request body."""
+
+    employee_id: UUID
+    kind: CaseKind
+    subject: str
+    notes: str = ""
+
+
+class CasePatch(Schema):
+    """Edit-case request body; an omitted field leaves the existing value unchanged."""
+
+    subject: str | None = None
+    kind: CaseKind | None = None
+    notes: str | None = None
+    status: CaseStatus | None = None
+
+
+class CaseOut(Schema):
+    id: str
+    employee_id: str
+    kind: str
+    subject: str
+    notes: str
+    status: str
+    opened_by: str | None
+    created_at: str
+    closed_at: str | None
+
+    @classmethod
+    def of(cls, case, include_notes: bool) -> CaseOut:
+        """Serialize a case; `notes` is only emitted when `include_notes` (`hr.case.read`)."""
+        return cls(
+            id=str(case.id),
+            employee_id=str(case.employee_id),
+            kind=case.kind,
+            subject=case.subject,
+            notes=case.notes if include_notes else "",
+            status=case.status,
+            opened_by=str(case.opened_by) if case.opened_by else None,
+            created_at=case.created_at.isoformat(),
+            closed_at=case.closed_at.isoformat() if case.closed_at else None,
+        )
+
+
+# --- Probation -------------------------------------------------------------------
+
+
+class ProbationRowOut(Schema):
+    employee_id: str
+    name: str
+    probation_end: str
+
+    @classmethod
+    def of(cls, employee) -> ProbationRowOut:
+        return cls(
+            employee_id=str(employee.id),
+            name=employee.display_label,
+            probation_end=employee.probation_end.isoformat(),
         )

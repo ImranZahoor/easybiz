@@ -70,6 +70,67 @@ class LeaveStatus(StrEnum):
         return [(s.value, s.name.title()) for s in cls]
 
 
+class ChecklistTrigger(StrEnum):
+    """Lifecycle event that spawns runs from a checklist template."""
+
+    ONBOARDING = "onboarding"
+    OFFBOARDING = "offboarding"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(t.value, t.name.title()) for t in cls]
+
+
+class ChecklistRunStatus(StrEnum):
+    """Completion status of a checklist run."""
+
+    OPEN = "open"
+    DONE = "done"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
+class ChecklistItemStatus(StrEnum):
+    """Completion status of a checklist run's item."""
+
+    PENDING = "pending"
+    DONE = "done"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
+class CaseKind(StrEnum):
+    """Category of an HR case."""
+
+    GRIEVANCE = "grievance"
+    DISCIPLINARY = "disciplinary"
+    OTHER = "other"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(k.value, k.name.title()) for k in cls]
+
+
+class CaseStatus(StrEnum):
+    """Lifecycle status of an HR case."""
+
+    OPEN = "open"
+    CLOSED = "closed"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(s.value, s.name.title()) for s in cls]
+
+
 class AccrualPeriod(StrEnum):
     """How often a leave type's balance accrues."""
 

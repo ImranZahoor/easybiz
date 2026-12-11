@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from ninja import Router
@@ -15,12 +16,25 @@ from easybiz.modules.hr.types import (
     CalendarIn,
     CalendarOut,
     CalendarPatch,
+    CaseIn,
+    CaseOut,
+    CasePatch,
+    ChecklistItemOut,
+    ChecklistRunOut,
+    ChecklistTemplateIn,
+    ChecklistTemplateItemIn,
+    ChecklistTemplateItemOut,
+    ChecklistTemplateOut,
+    ChecklistTemplatePatch,
     ContractIn,
     ContractOut,
     ContractPatch,
     CreateEmployeeParams,
     CustomFieldIn,
     CustomFieldOut,
+    DocumentIn,
+    DocumentOut,
+    DocumentPatch,
     EducationIn,
     EducationOut,
     EducationPatch,
@@ -40,9 +54,14 @@ from easybiz.modules.hr.types import (
     LeaveTypeIn,
     LeaveTypeOut,
     LeaveTypePatch,
+    PolicyAckOut,
+    PolicyIn,
+    PolicyOut,
+    PolicyPatch,
     PositionIn,
     PositionOut,
     PositionPatch,
+    ProbationRowOut,
     TerminateIn,
 )
 
@@ -126,6 +145,16 @@ def terminate_employee(request, employee_id: UUID, data: TerminateIn):
 def employee_history(request, employee_id: UUID):
     """An employee's employment-event history, newest first."""
     return [EmploymentEventOut.of(e) for e in queries.employee_history(employee_id)]
+
+
+@router.get(
+    "/employees/{employee_id}/checklists",
+    auth=perm("hr.employee.read"),
+    response=list[ChecklistRunOut],
+)
+def list_checklist_runs(request, employee_id: UUID):
+    """An employee's checklist runs, with their items, oldest first."""
+    return [ChecklistRunOut.of(r) for r in queries.list_checklist_runs(employee_id)]
 
 
 @router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])
@@ -276,6 +305,58 @@ def remove_contract(request, employee_id: UUID, contract_id: UUID):
     return Status(204, None)
 
 
+@router.get(
+    "/employees/{employee_id}/documents",
+    auth=perm("hr.document.read"),
+    response=list[DocumentOut],
+)
+def list_documents(request, employee_id: UUID):
+    """An employee's documents, oldest first."""
+    return [DocumentOut.of(d) for d in queries.list_documents(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/documents",
+    auth=perm("hr.document.manage"),
+    response={201: DocumentOut},
+)
+def add_document(request, employee_id: UUID, data: DocumentIn):
+    """Add a document to an employee; 404 if the employee doesn't exist."""
+    return Status(201, commands.add_document(employee_id, data, request.auth.id))
+
+
+@router.patch(
+    "/employees/{employee_id}/documents/{document_id}",
+    auth=perm("hr.document.manage"),
+    response=DocumentOut,
+)
+def update_document(request, employee_id: UUID, document_id: UUID, data: DocumentPatch):
+    """Edit a document; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_document(employee_id, document_id, changes, request.auth.id)
+
+
+@router.delete(
+    "/employees/{employee_id}/documents/{document_id}",
+    auth=perm("hr.document.manage"),
+    response={204: None},
+)
+def remove_document(request, employee_id: UUID, document_id: UUID):
+    """Remove a document."""
+    commands.remove_document(employee_id, document_id, request.auth.id)
+    return Status(204, None)
+
+
+@router.get(
+    "/documents/expiring", auth=perm("hr.document.read"), response=list[DocumentOut]
+)
+def documents_expiring(request, within_days: int = 30):
+    """Documents expiring within `within_days` of today (inclusive), ordered by expiry."""
+    return [
+        DocumentOut.of(d) for d in queries.expiring_documents(within_days, date.today())
+    ]
+
+
 @router.get("/leave-types", auth=perm("hr.employee.read"), response=list[LeaveTypeOut])
 def list_leave_types(request):
     """Every leave type, ordered by name."""
@@ -347,6 +428,119 @@ def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
     """Remove a holiday belonging to the calendar."""
     commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
     return Status(204, None)
+
+
+@router.get("/policies", auth=authenticated, response=list[PolicyOut])
+def list_policies(request, active_only: bool = False):
+    """Every policy, optionally filtered to active only; any authenticated member may read."""
+    return [PolicyOut.of(p) for p in queries.list_policies(active_only=active_only)]
+
+
+@router.post("/policies", auth=perm("hr.settings.manage"), response={201: PolicyOut})
+def create_policy(request, data: PolicyIn):
+    """Create a policy; `code` must be unique (409)."""
+    policy = commands.create_policy(data, actor_id=request.auth.id)
+    return Status(201, policy)
+
+
+@router.patch("/policies/{policy_id}", auth=perm("hr.settings.manage"), response=PolicyOut)
+def update_policy(request, policy_id: UUID, data: PolicyPatch):
+    """Edit a policy; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_policy(policy_id, changes, request.auth.id)
+
+
+@router.post("/policies/{policy_id}/ack", auth=authenticated, response=PolicyAckOut)
+def ack_policy(request, policy_id: UUID):
+    """Acknowledge a policy for the caller's own employee record; idempotent per version."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    ack = commands.acknowledge_policy(policy_id, employee.id, request.auth.id)
+    return PolicyAckOut.of(ack)
+
+
+@router.get(
+    "/policies/{policy_id}/acks", auth=perm("hr.employee.read"), response=list[PolicyAckOut]
+)
+def list_policy_acks(request, policy_id: UUID):
+    """Every acknowledgement recorded for a policy."""
+    return [PolicyAckOut.of(a) for a in queries.list_acks(policy_id=policy_id)]
+
+
+@router.get(
+    "/checklist-templates",
+    auth=perm("hr.checklist.manage"),
+    response=list[ChecklistTemplateOut],
+)
+def list_checklist_templates(request, trigger: str | None = None):
+    """Every checklist template, optionally filtered by trigger."""
+    return [
+        ChecklistTemplateOut.of(t) for t in queries.list_checklist_templates(trigger=trigger)
+    ]
+
+
+@router.post(
+    "/checklist-templates",
+    auth=perm("hr.checklist.manage"),
+    response={201: ChecklistTemplateOut},
+)
+def create_checklist_template(request, data: ChecklistTemplateIn):
+    """Create a checklist template."""
+    template = commands.create_checklist_template(data, actor_id=request.auth.id)
+    return Status(201, template)
+
+
+@router.patch(
+    "/checklist-templates/{template_id}",
+    auth=perm("hr.checklist.manage"),
+    response=ChecklistTemplateOut,
+)
+def update_checklist_template(request, template_id: UUID, data: ChecklistTemplatePatch):
+    """Edit a checklist template; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_checklist_template(template_id, changes, actor_id=request.auth.id)
+
+
+@router.get(
+    "/checklist-templates/{template_id}/items",
+    auth=perm("hr.checklist.manage"),
+    response=list[ChecklistTemplateItemOut],
+)
+def list_template_items(request, template_id: UUID):
+    """A checklist template's items, ordered by order."""
+    return [ChecklistTemplateItemOut.of(i) for i in queries.list_template_items(template_id)]
+
+
+@router.post(
+    "/checklist-templates/{template_id}/items",
+    auth=perm("hr.checklist.manage"),
+    response={201: ChecklistTemplateItemOut},
+)
+def add_template_item(request, template_id: UUID, data: ChecklistTemplateItemIn):
+    """Add an item to a checklist template; 404 if the template doesn't exist."""
+    return Status(201, commands.add_template_item(template_id, data, request.auth.id))
+
+
+@router.delete(
+    "/checklist-templates/{template_id}/items/{item_id}",
+    auth=perm("hr.checklist.manage"),
+    response={204: None},
+)
+def remove_template_item(request, template_id: UUID, item_id: UUID):
+    """Remove an item belonging to the checklist template."""
+    commands.remove_template_item(template_id, item_id, request.auth.id)
+    return Status(204, None)
+
+
+@router.post(
+    "/checklists/{run_id}/items/{item_id}/complete",
+    auth=perm("hr.checklist.manage"),
+    response=ChecklistItemOut,
+)
+def complete_checklist_item(request, run_id: UUID, item_id: UUID):
+    """Mark a checklist run's item done; completing the last item flips the run to done."""
+    return commands.complete_checklist_item(run_id, item_id, request.auth.id)
 
 
 def _has(request, code: str) -> bool:
@@ -439,3 +633,40 @@ def list_balances(request, employee_id: UUID | None = None, year: int | None = N
     else:
         balances = []
     return [LeaveBalanceOut.of(b) for b in balances]
+
+
+@router.get("/cases", auth=perm("hr.case.read"), response=list[CaseOut])
+def list_cases(request, employee_id: UUID | None = None, status: str | None = None):
+    """Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included."""
+    cases = queries.list_cases(employee_id=employee_id, status=status)
+    return [CaseOut.of(c, include_notes=True) for c in cases]
+
+
+@router.post("/cases", auth=perm("hr.case.manage"), response={201: CaseOut})
+def open_case(request, data: CaseIn):
+    """Open an HR case; `notes` is only echoed back if the caller also holds `hr.case.read`."""
+    case = commands.open_case(data, request.auth.id)
+    return Status(201, CaseOut.of(case, include_notes=_has(request, "hr.case.read")))
+
+
+@router.patch("/cases/{case_id}", auth=perm("hr.case.manage"), response=CaseOut)
+def update_case(request, case_id: UUID, data: CasePatch):
+    """Edit a case; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    case = commands.update_case(case_id, changes, request.auth.id)
+    return CaseOut.of(case, include_notes=_has(request, "hr.case.read"))
+
+
+@router.post("/cases/{case_id}/close", auth=perm("hr.case.manage"), response=CaseOut)
+def close_case(request, case_id: UUID):
+    """Close a case, stamping `closed_at`."""
+    case = commands.close_case(case_id, request.auth.id)
+    return CaseOut.of(case, include_notes=_has(request, "hr.case.read"))
+
+
+@router.get("/probation-ending", auth=perm("hr.employee.read"), response=list[ProbationRowOut])
+def probation_ending(request, within_days: int = 30):
+    """Active employees whose probation ends within `within_days` of today."""
+    return [
+        ProbationRowOut.of(e) for e in queries.probation_ending(within_days, date.today())
+    ]
