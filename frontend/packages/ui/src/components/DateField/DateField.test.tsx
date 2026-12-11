@@ -57,4 +57,30 @@ describe('DateField', () => {
     render(<DateField value={null} onChange={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Clear date' })).not.toBeInTheDocument()
   })
+
+  it('with showTime, formats the trigger with date and time', () => {
+    render(<DateField value={new Date(2026, 10, 23, 14, 30)} onChange={vi.fn()} showTime />)
+    expect(screen.getByRole('button', { name: /23 Nov 2026, 14:30/ })).toBeInTheDocument()
+  })
+
+  it('with showTime, selecting a day keeps the popover open and Done closes it', async () => {
+    const onChange = vi.fn()
+    render(<DateField value={null} onChange={onChange} placeholder="Pick a date" showTime />)
+
+    await userEvent.click(screen.getByRole('button', { name: /Pick a date/ }))
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+
+    const day15 = screen.getAllByRole('button').find((button) => button.textContent === '15')
+    expect(day15).toBeDefined()
+    await userEvent.click(day15!)
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    // Popover stays open — the Calendar grid and the Done button are still visible.
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+    const doneButton = screen.getByRole('button', { name: 'Done' })
+    expect(doneButton).toBeInTheDocument()
+
+    await userEvent.click(doneButton)
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
 })

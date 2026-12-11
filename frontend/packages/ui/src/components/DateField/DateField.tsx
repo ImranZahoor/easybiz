@@ -12,6 +12,8 @@ export interface DateFieldProps {
   min?: Date
   max?: Date
   disabled?: boolean
+  /** Shows an hour/minute control in the Calendar and formats the trigger with time. Default false. */
+  showTime?: boolean
   className?: string
 }
 
@@ -38,6 +40,15 @@ function formatDate(date: Date): string {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 }
 
+/** "23 Nov 2026, 14:30" — always carries the year, since the time makes the label long either way. */
+function formatDateTime(date: Date): string {
+  const datePart = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+  const timePart = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(
+    date,
+  )
+  return `${datePart}, ${timePart}`
+}
+
 function CalendarGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
@@ -62,6 +73,7 @@ export function DateField({
   min,
   max,
   disabled,
+  showTime = false,
   className,
 }: DateFieldProps) {
   const [open, setOpen] = useState(false)
@@ -69,7 +81,9 @@ export function DateField({
   function handleSelect(next: Date) {
     if (isOutOfRange(next, min, max)) return
     onChange(next)
-    setOpen(false)
+    // With `showTime`, the popover stays open so the user can also set the time; the "Done"
+    // button closes it. Date-only keeps closing on select, as before.
+    if (!showTime) setOpen(false)
   }
 
   return (
@@ -88,12 +102,23 @@ export function DateField({
               !value && 'text-muted',
             )}
           >
-            <span>{value ? formatDate(value) : placeholder}</span>
+            <span>{value ? (showTime ? formatDateTime(value) : formatDate(value)) : placeholder}</span>
             <CalendarGlyph />
           </button>
         }
       >
-        <Calendar mode="date" value={value} onChange={(next) => handleSelect(next as Date)} />
+        <div className="flex flex-col gap-2">
+          <Calendar mode="date" value={value} onChange={(next) => handleSelect(next as Date)} time={showTime} />
+          {showTime && (
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="self-end rounded-md border border-line px-3 py-1 text-small text-ink hover:bg-surface-subtle"
+            >
+              Done
+            </button>
+          )}
+        </div>
       </Popover>
       {value && !disabled && (
         <button

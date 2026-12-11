@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '../../cn'
+import { Input } from '../Input/Input'
 
 export interface DateRange {
   start: Date
@@ -10,10 +11,12 @@ export interface CalendarProps {
   mode?: 'date' | 'range'
   value: Date | DateRange | null
   onChange: (value: Date | DateRange) => void
-  /** The month to display; defaults to the current month. */
+  /** The INITIAL month to display; after mount, navigation is driven by internal state. */
   month?: Date
   /** Overrides "today" for the quick-range chips and the today-highlight — mainly for tests. */
   today?: Date
+  /** Shows an hour/minute control below the grid and carries time on the emitted Date. Default false. */
+  time?: boolean
   className?: string
 }
 
@@ -23,8 +26,29 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
+function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function addMonths(date: Date, delta: number): Date {
+  // The Date constructor normalizes an out-of-range month into year rollover for us.
+  return new Date(date.getFullYear(), date.getMonth() + delta, 1)
+}
+
 function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
+
+function isSameMonth(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0')
 }
 
 /** Monday-start week containing `date`. */
@@ -56,19 +80,45 @@ function isInRange(date: Date, range: DateRange): boolean {
 
 /**
  * Date + week-range picker. In `range` mode, quick-range chips (Today / This week / Last week)
- * select a full Mon–Sun (or single-day) range in one click.
+ * select a full Mon–Sun (or single-day) range in one click. Navigation (prev/next month, prev/next
+ * year) is internal state seeded from `month` — `month` is only the initial view, not a controlled
+ * value. With `time`, an hour/minute control is rendered below the grid (single-date mode only) and
+ * the emitted `Date` carries the selected time.
  */
-export function Calendar({ mode = 'date', value, onChange, month, today: todayOverride, className }: CalendarProps) {
+export function Calendar({
+  mode = 'date',
+  value,
+  onChange,
+  month,
+  today: todayOverride,
+  time = false,
+  className,
+}: CalendarProps) {
   const today = startOfDay(todayOverride ?? new Date())
-  const displayMonth = month ?? today
-  const days = useMemo(() => buildMonthGrid(displayMonth), [displayMonth])
+  const selectedDate = value && 'start' in value ? value.start : value instanceof Date ? value : null
+
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(month ?? selectedDate ?? today))
+
+  // `month` is the INITIAL view — resync only when the prop itself changes (e.g. the caller
+  // swaps to a different record); navigation after mount is owned by `viewMonth`.
+  useEffect(() => {
+    if (month) setViewMonth(startOfMonth(month))
+  }, [month])
+
+  const [timeValue, setTimeValue] = useState(() =>
+    value instanceof Date ? { hour: value.getHours(), minute: value.getMinutes() } : { hour: 9, minute: 0 },
+  )
+  useEffect(() => {
+    if (value instanceof Date) setTimeValue({ hour: value.getHours(), minute: value.getMinutes() })
+  }, [value])
+
+  const days = useMemo(() => buildMonthGrid(viewMonth), [viewMonth])
   const dayRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   // Roving tabindex (ARIA grid date-picker pattern): exactly one day cell is in the tab
   // order at a time. Default it to the selected day if visible, else today, else the first
   // cell of the grid.
   const defaultActiveIndex = useMemo(() => {
-    const selectedDate = value && 'start' in value ? value.start : value instanceof Date ? value : null
     if (selectedDate) {
       const index = days.findIndex((d) => isSameDay(d, selectedDate))
       if (index !== -1) return index
@@ -77,7 +127,6 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
     return todayIndex !== -1 ? todayIndex : 0
     // Recomputed only when the grid itself changes — the active cell then moves with the
     // keyboard independently of further selection changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days])
   const [activeIndex, setActiveIndex] = useState(defaultActiveIndex)
   const resolvedActiveIndex = activeIndex >= 0 && activeIndex < days.length ? activeIndex : defaultActiveIndex
@@ -121,18 +170,29 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
   }
 
   function selectDate(date: Date) {
+    if (!isSameMonth(date, viewMonth)) setViewMonth(startOfMonth(date))
     if (mode === 'date') {
-      onChange(date)
+      onChange(time ? withTime(date, timeValue) : date)
     } else {
       onChange({ start: date, end: date })
     }
+  }
+
+  function withTime(date: Date, at: { hour: number; minute: number }): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), at.hour, at.minute)
+  }
+
+  function commitTime(hour: number, minute: number) {
+    setTimeValue({ hour, minute })
+    const base = value instanceof Date ? value : selectedDate ?? today
+    onChange(withTime(base, { hour, minute }))
   }
 
   function selectQuickRange(range: DateRange) {
     onChange(range)
   }
 
-  const monthLabel = displayMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const monthLabel = viewMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
   return (
     <div className={cn('inline-flex flex-col gap-3 rounded-lg border border-line bg-surface p-3', className)}>
@@ -165,7 +225,45 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
           </button>
         </div>
       )}
-      <p className="text-section-title font-semibold text-ink">{monthLabel}</p>
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="Previous year"
+            onClick={() => setViewMonth((current) => addMonths(current, -12))}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-small text-ink-soft hover:bg-surface-subtle"
+          >
+            «
+          </button>
+          <button
+            type="button"
+            aria-label="Previous month"
+            onClick={() => setViewMonth((current) => addMonths(current, -1))}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-small text-ink-soft hover:bg-surface-subtle"
+          >
+            ‹
+          </button>
+        </div>
+        <p className="text-section-title font-semibold text-ink">{monthLabel}</p>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="Next month"
+            onClick={() => setViewMonth((current) => addMonths(current, 1))}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-small text-ink-soft hover:bg-surface-subtle"
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            aria-label="Next year"
+            onClick={() => setViewMonth((current) => addMonths(current, 12))}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-small text-ink-soft hover:bg-surface-subtle"
+          >
+            »
+          </button>
+        </div>
+      </div>
       <div role="grid" aria-label={monthLabel} className="grid grid-cols-7 gap-1 text-center">
         <div role="row" className="contents">
           {WEEKDAY_LABELS.map((label) => (
@@ -178,7 +276,7 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
           <div key={week} role="row" className="contents">
             {days.slice(week * 7, week * 7 + 7).map((date, column) => {
               const index = week * 7 + column
-              const inMonth = date.getMonth() === displayMonth.getMonth()
+              const inMonth = date.getMonth() === viewMonth.getMonth()
               const selected =
                 value && 'start' in value
                   ? isInRange(date, value)
@@ -216,6 +314,33 @@ export function Calendar({ mode = 'date', value, onChange, month, today: todayOv
           </div>
         ))}
       </div>
+      {time && mode === 'date' && (
+        <div className="flex items-center gap-2 border-t border-line pt-2">
+          <span className="text-small text-muted">Time</span>
+          <Input
+            type="number"
+            min={0}
+            max={23}
+            value={pad2(timeValue.hour)}
+            aria-label="Hour"
+            onChange={(event) => commitTime(clamp(Number(event.target.value) || 0, 0, 23), timeValue.minute)}
+            className="h-8 w-14 px-1 text-center"
+          />
+          <span aria-hidden="true" className="text-ink">
+            :
+          </span>
+          <Input
+            type="number"
+            min={0}
+            max={59}
+            step={5}
+            value={pad2(timeValue.minute)}
+            aria-label="Minute"
+            onChange={(event) => commitTime(timeValue.hour, clamp(Number(event.target.value) || 0, 0, 59))}
+            className="h-8 w-14 px-1 text-center"
+          />
+        </div>
+      )}
     </div>
   )
 }
