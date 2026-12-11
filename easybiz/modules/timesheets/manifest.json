@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "manifest_version": 2,
   "requires": [],
-  "optional": [],
+  "optional": [{"module": "hr", "range": "^0.1"}],
   "provides": [{"contract": "AttendanceProvider", "version": "1.0.0"}],
-  "consumes": [],
+  "consumes": [{"contract": "EmployeeProvider", "range": "*", "optional": true}],
   "permissions": [
     {"code": "timesheets.project.read", "description": "View projects"},
     {"code": "timesheets.project.manage", "description": "Create and manage projects"},
@@ -34,7 +34,7 @@
   ],
   "events": {
     "publishes": ["timesheets.entry.approved", "timesheets.entry.rejected"],
-    "subscribes": ["core.membership.removed"]
+    "subscribes": ["core.membership.removed", "hr.employee.terminated"]
   },
   "menu": [
     {"label": "My time", "route": "/timesheets", "permission": "timesheets.entry.read"},
