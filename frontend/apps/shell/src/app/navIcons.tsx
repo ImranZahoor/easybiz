@@ -140,6 +140,50 @@ export function MonitorIcon() {
   )
 }
 
+export function BriefcaseIcon() {
+  return (
+    <Icon>
+      <path d="M2 6h12v6.5H2Z" />
+      <path d="M6 6V4.3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6" />
+    </Icon>
+  )
+}
+
+export function CalendarIcon() {
+  return (
+    <Icon>
+      <path d="M3 3.5h10v9.5H3Z" />
+      <path d="M3 6.5h10M5.5 2v2.5M10.5 2v2.5" />
+    </Icon>
+  )
+}
+
+export function TagIcon() {
+  return (
+    <Icon>
+      <path d="M2.5 8.2 8.2 2.5h3.3l2 2v3.3L7.8 13.5Z" />
+      <circle cx="9.3" cy="6.7" r="0.9" />
+    </Icon>
+  )
+}
+
+export function RepeatIcon() {
+  return (
+    <Icon>
+      <path d="M3.5 6.5a4.5 4.5 0 0 1 7.6-3.2l1.4 1.3M12.5 9.5a4.5 4.5 0 0 1-7.6 3.2l-1.4-1.3" />
+      <path d="M11.5 2.3v2.4H9.1M4.5 13.7v-2.4h2.4" />
+    </Icon>
+  )
+}
+
+export function ListIcon() {
+  return (
+    <Icon>
+      <path d="M3 4.5h10M3 8h10M3 11.5h7" />
+    </Icon>
+  )
+}
+
 export function DefaultIcon() {
   return (
     <Icon>

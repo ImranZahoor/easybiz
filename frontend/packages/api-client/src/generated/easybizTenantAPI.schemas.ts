@@ -423,6 +423,791 @@ export interface TimesheetsSummaryOut {
   review: TimesheetsReviewOut | null;
 }
 
+export interface PositionOut {
+  id: string;
+  code: string | null;
+  title: string;
+  grade: string | null;
+  description: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+/**
+ * Create-position request body; `code` is optional but must be unique when given.
+ */
+export interface PositionIn {
+  title: string;
+  code?: string | null;
+  grade?: string | null;
+  description?: string;
+}
+
+/**
+ * Edit-position request body; an omitted field leaves the existing value unchanged.
+ */
+export interface PositionPatch {
+  title?: string | null;
+  code?: string | null;
+  grade?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export type EmployeeOutCustom = { [key: string]: unknown };
+
+/**
+ * Lifecycle status of an employee record (slice 1: active/terminated only).
+ */
+export type EmployeeStatus = typeof EmployeeStatus[keyof typeof EmployeeStatus];
+
+
+export const EmployeeStatus = {
+  active: 'active',
+  terminated: 'terminated',
+} as const;
+
+export interface EmployeeOut {
+  id: string;
+  employee_no: string;
+  user_id: string | null;
+  user?: Ref | null;
+  first_name: string;
+  last_name: string;
+  middle_name: string;
+  preferred_name: string;
+  date_of_birth: string | null;
+  gender: string;
+  nationality: string;
+  email: string;
+  personal_email: string;
+  phone: string;
+  phone_alt: string;
+  address_line1: string;
+  address_line2: string;
+  city: string;
+  region: string;
+  postal_code: string;
+  country_code: string;
+  emergency_name: string;
+  emergency_phone: string;
+  emergency_relationship: string;
+  org_unit_id: string | null;
+  position_id: string | null;
+  manager_id: string | null;
+  manager?: Ref | null;
+  status: EmployeeStatus;
+  hire_date: string;
+  termination_date: string | null;
+  probation_end: string | null;
+  bank_ref: string;
+  photo_ref: string;
+  custom: EmployeeOutCustom;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EmployeeInCustom = { [key: string]: unknown };
+
+/**
+ * Create-employee request body.
+ */
+export interface EmployeeIn {
+  employee_no: string;
+  user_id?: string | null;
+  first_name: string;
+  last_name: string;
+  middle_name?: string;
+  preferred_name?: string;
+  date_of_birth?: string | null;
+  gender?: string;
+  nationality?: string;
+  email?: string;
+  personal_email?: string;
+  phone?: string;
+  phone_alt?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  region?: string;
+  postal_code?: string;
+  country_code?: string;
+  emergency_name?: string;
+  emergency_phone?: string;
+  emergency_relationship?: string;
+  org_unit_id?: string | null;
+  position_id?: string | null;
+  manager_id?: string | null;
+  hire_date: string;
+  bank_ref?: string;
+  photo_ref?: string;
+  custom?: EmployeeInCustom;
+}
+
+export type EmployeePatchCustom = { [key: string]: unknown } | null;
+
+/**
+ * Edit-employee request body; an omitted field leaves the existing value unchanged.
+ */
+export interface EmployeePatch {
+  employee_no?: string | null;
+  user_id?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  middle_name?: string | null;
+  preferred_name?: string | null;
+  date_of_birth?: string | null;
+  gender?: string | null;
+  nationality?: string | null;
+  email?: string | null;
+  personal_email?: string | null;
+  phone?: string | null;
+  phone_alt?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  region?: string | null;
+  postal_code?: string | null;
+  country_code?: string | null;
+  emergency_name?: string | null;
+  emergency_phone?: string | null;
+  emergency_relationship?: string | null;
+  org_unit_id?: string | null;
+  position_id?: string | null;
+  manager_id?: string | null;
+  hire_date?: string | null;
+  bank_ref?: string | null;
+  photo_ref?: string | null;
+  custom?: EmployeePatchCustom;
+}
+
+/**
+ * Terminate-employee request body.
+ */
+export interface TerminateIn {
+  effective_date: string;
+  note?: string;
+}
+
+/**
+ * Kind of employment-history event recorded against an employee.
+ */
+export type EmploymentEventKind = typeof EmploymentEventKind[keyof typeof EmploymentEventKind];
+
+
+export const EmploymentEventKind = {
+  hired: 'hired',
+  transferred: 'transferred',
+  promoted: 'promoted',
+  status_changed: 'status_changed',
+  terminated: 'terminated',
+} as const;
+
+export interface EmploymentEventOut {
+  id: string;
+  employee_id: string;
+  kind: EmploymentEventKind;
+  effective_date: string;
+  from_value: string;
+  to_value: string;
+  note: string;
+  actor_id: string | null;
+  created_at: string;
+}
+
+export interface ChecklistItemOut {
+  id: string;
+  run_id: string;
+  order: number;
+  label: string;
+  assignee_role: string;
+  status: string;
+  completed_by: string | null;
+  completed_at: string | null;
+}
+
+/**
+ * Lifecycle event that spawns runs from a checklist template.
+ */
+export type ChecklistTrigger = typeof ChecklistTrigger[keyof typeof ChecklistTrigger];
+
+
+export const ChecklistTrigger = {
+  onboarding: 'onboarding',
+  offboarding: 'offboarding',
+} as const;
+
+export interface ChecklistRunOut {
+  id: string;
+  employee_id: string;
+  template_id: string;
+  trigger: ChecklistTrigger;
+  status: string;
+  created_at: string;
+  items: ChecklistItemOut[];
+}
+
+export interface CustomFieldOut {
+  id: string;
+  key: string;
+  label: string;
+  kind: string;
+  options: unknown[];
+  required: boolean;
+  employee_editable: boolean;
+  is_active: boolean;
+  order: number;
+  created_at: string;
+}
+
+/**
+ * Register-custom-field request body; `key` must be unique.
+ */
+export interface CustomFieldIn {
+  key: string;
+  label: string;
+  kind: string;
+  options?: unknown[];
+  required?: boolean;
+  employee_editable?: boolean;
+}
+
+export type MePatchCustom = { [key: string]: unknown } | null;
+
+/**
+ * Self-service edit body; structurally limited to safe personal-contact fields.
+ */
+export interface MePatch {
+  first_name?: string | null;
+  last_name?: string | null;
+  middle_name?: string | null;
+  preferred_name?: string | null;
+  phone?: string | null;
+  phone_alt?: string | null;
+  personal_email?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  region?: string | null;
+  postal_code?: string | null;
+  country_code?: string | null;
+  emergency_name?: string | null;
+  emergency_phone?: string | null;
+  emergency_relationship?: string | null;
+  photo_ref?: string | null;
+  custom?: MePatchCustom;
+}
+
+/**
+ * Reduced MSS roster view for `/me/reports`; omits bank/identity/sensitive PII.
+ */
+export interface TeamMemberOut {
+  id: string;
+  employee_no: string;
+  first_name: string;
+  last_name: string;
+  preferred_name: string;
+  email: string;
+  phone: string;
+  org_unit_id: string | null;
+  position_id: string | null;
+  manager_id: string | null;
+  manager?: Ref | null;
+  status: EmployeeStatus;
+  hire_date: string;
+}
+
+/**
+ * Lifecycle status of a leave request.
+ */
+export type LeaveStatus = typeof LeaveStatus[keyof typeof LeaveStatus];
+
+
+export const LeaveStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+} as const;
+
+export interface LeaveRequestOut {
+  id: string;
+  employee_id: string;
+  leave_type_code: string;
+  start_date: string;
+  end_date: string;
+  start_half: boolean;
+  end_half: boolean;
+  working_days: string;
+  status: LeaveStatus;
+  reason: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
+
+export interface EducationOut {
+  id: string;
+  employee_id: string;
+  institution: string;
+  degree: string;
+  field_of_study: string;
+  start_date: string | null;
+  end_date: string | null;
+  grade: string;
+  notes: string;
+  created_at: string;
+}
+
+/**
+ * Create-education request body.
+ */
+export interface EducationIn {
+  institution: string;
+  degree?: string;
+  field_of_study?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  grade?: string;
+  notes?: string;
+}
+
+/**
+ * Edit-education request body; an omitted field leaves the existing value unchanged.
+ */
+export interface EducationPatch {
+  institution?: string | null;
+  degree?: string | null;
+  field_of_study?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  grade?: string | null;
+  notes?: string | null;
+}
+
+export interface ExperienceOut {
+  id: string;
+  employee_id: string;
+  employer: string;
+  title: string;
+  start_date: string | null;
+  end_date: string | null;
+  location: string;
+  description: string;
+  created_at: string;
+}
+
+/**
+ * Create-experience request body.
+ */
+export interface ExperienceIn {
+  employer: string;
+  title?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  location?: string;
+  description?: string;
+}
+
+/**
+ * Edit-experience request body; an omitted field leaves the existing value unchanged.
+ */
+export interface ExperiencePatch {
+  employer?: string | null;
+  title?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  location?: string | null;
+  description?: string | null;
+}
+
+/**
+ * Type of employment contract.
+ */
+export type ContractKind = typeof ContractKind[keyof typeof ContractKind];
+
+
+export const ContractKind = {
+  permanent: 'permanent',
+  fixed_term: 'fixed_term',
+  contractor: 'contractor',
+} as const;
+
+export interface ContractOut {
+  id: string;
+  employee_id: string;
+  kind: ContractKind;
+  start_date: string;
+  end_date: string | null;
+  weekly_hours: string | null;
+  created_at: string;
+}
+
+/**
+ * Create-contract request body.
+ */
+export interface ContractIn {
+  kind: ContractKind;
+  start_date: string;
+  end_date?: string | null;
+  weekly_hours?: number | string | null;
+}
+
+/**
+ * Edit-contract request body; an omitted field leaves the existing value unchanged.
+ */
+export interface ContractPatch {
+  kind?: ContractKind | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  weekly_hours?: number | string | null;
+}
+
+export interface DocumentOut {
+  id: string;
+  employee_id: string;
+  kind: string;
+  name: string;
+  issued_date: string | null;
+  expiry_date: string | null;
+  file_ref: string;
+  created_at: string;
+}
+
+/**
+ * Add-document request body.
+ */
+export interface DocumentIn {
+  kind: string;
+  name: string;
+  issued_date?: string | null;
+  expiry_date?: string | null;
+  file_ref?: string;
+}
+
+/**
+ * Edit-document request body; an omitted field leaves the existing value unchanged.
+ */
+export interface DocumentPatch {
+  kind?: string | null;
+  name?: string | null;
+  issued_date?: string | null;
+  expiry_date?: string | null;
+  file_ref?: string | null;
+}
+
+/**
+ * How often a leave type's balance accrues.
+ */
+export type AccrualPeriod = typeof AccrualPeriod[keyof typeof AccrualPeriod];
+
+
+export const AccrualPeriod = {
+  none: 'none',
+  monthly: 'monthly',
+  annual: 'annual',
+} as const;
+
+export interface LeaveTypeOut {
+  id: string;
+  code: string;
+  name: string;
+  paid: boolean;
+  requires_approval: boolean;
+  accrual_rate: string;
+  accrual_period: AccrualPeriod;
+  carryover_cap: string | null;
+  max_balance: string | null;
+  allow_negative: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+/**
+ * Create-leave-type request body; `code` must be unique.
+ */
+export interface LeaveTypeIn {
+  code: string;
+  name: string;
+  paid?: boolean;
+  requires_approval?: boolean;
+  accrual_rate?: number | string;
+  accrual_period?: AccrualPeriod;
+  carryover_cap?: number | string | null;
+  max_balance?: number | string | null;
+  allow_negative?: boolean;
+}
+
+/**
+ * Edit-leave-type request body; an omitted field leaves the existing value unchanged.
+ */
+export interface LeaveTypePatch {
+  code?: string | null;
+  name?: string | null;
+  paid?: boolean | null;
+  requires_approval?: boolean | null;
+  accrual_rate?: number | string | null;
+  accrual_period?: AccrualPeriod | null;
+  carryover_cap?: number | string | null;
+  max_balance?: number | string | null;
+  allow_negative?: boolean | null;
+  is_active?: boolean | null;
+}
+
+export interface CalendarOut {
+  id: string;
+  code: string;
+  name: string;
+  is_default: boolean;
+  weekend_days: number[];
+  created_at: string;
+}
+
+/**
+ * Create-calendar request body; `code` must be unique; `weekend_days` defaults to [5, 6].
+ */
+export interface CalendarIn {
+  code: string;
+  name: string;
+  is_default?: boolean;
+  weekend_days?: number[] | null;
+}
+
+/**
+ * Edit-calendar request body; an omitted field leaves the existing value unchanged.
+ */
+export interface CalendarPatch {
+  code?: string | null;
+  name?: string | null;
+  is_default?: boolean | null;
+  weekend_days?: number[] | null;
+}
+
+export interface HolidayOut {
+  id: string;
+  calendar_id: string;
+  date: string;
+  name: string;
+  created_at: string;
+}
+
+/**
+ * Add-holiday request body; `date` must be unique within the calendar.
+ */
+export interface HolidayIn {
+  date: string;
+  name: string;
+}
+
+export interface HrPolicyOut {
+  id: string;
+  code: string;
+  name: string;
+  version: string;
+  body: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+/**
+ * Create-policy request body; `code` must be unique.
+ */
+export interface HrPolicyIn {
+  code: string;
+  name: string;
+  version?: string;
+  body?: string;
+}
+
+/**
+ * Edit-policy request body; an omitted field leaves the existing value unchanged.
+ */
+export interface HrPolicyPatch {
+  code?: string | null;
+  name?: string | null;
+  version?: string | null;
+  body?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface PolicyAckOut {
+  id: string;
+  policy_id: string;
+  employee_id: string;
+  version: string;
+  created_at: string;
+}
+
+export interface ChecklistTemplateItemOut {
+  id: string;
+  template_id: string;
+  order: number;
+  label: string;
+  assignee_role: string;
+}
+
+export interface ChecklistTemplateOut {
+  id: string;
+  name: string;
+  trigger: ChecklistTrigger;
+  is_active: boolean;
+  created_at: string;
+  items: ChecklistTemplateItemOut[];
+}
+
+/**
+ * Create-checklist-template request body.
+ */
+export interface ChecklistTemplateIn {
+  name: string;
+  trigger: ChecklistTrigger;
+}
+
+/**
+ * Edit-checklist-template request body; an omitted field leaves the value unchanged.
+ */
+export interface ChecklistTemplatePatch {
+  name?: string | null;
+  trigger?: ChecklistTrigger | null;
+  is_active?: boolean | null;
+}
+
+/**
+ * Add-template-item request body.
+ */
+export interface ChecklistTemplateItemIn {
+  order?: number;
+  label: string;
+  assignee_role?: string;
+}
+
+/**
+ * Create-leave-request body; `employee_id` is honored only for hr.employee.manage callers.
+ */
+export interface LeaveRequestIn {
+  leave_type_code: string;
+  start_date: string;
+  end_date: string;
+  start_half?: boolean;
+  end_half?: boolean;
+  employee_id?: string | null;
+  reason?: string;
+}
+
+/**
+ * Decision-note body for reject.
+ */
+export interface LeaveDecisionIn {
+  note?: string;
+}
+
+export interface AccrualRunOut {
+  granted: number;
+}
+
+/**
+ * Run-accrual request body; `period_key` is caller-supplied and opaque.
+ */
+export interface AccrualRunIn {
+  leave_type_id: string;
+  period_key: string;
+  as_of: string;
+}
+
+export interface LeaveBalanceOut {
+  id: string;
+  employee_id: string;
+  leave_type_id: string;
+  year: number;
+  balance: string;
+}
+
+export interface CaseOut {
+  id: string;
+  employee_id: string;
+  kind: string;
+  subject: string;
+  notes: string;
+  status: string;
+  opened_by: string | null;
+  created_at: string;
+  closed_at: string | null;
+}
+
+/**
+ * Category of an HR case.
+ */
+export type CaseKind = typeof CaseKind[keyof typeof CaseKind];
+
+
+export const CaseKind = {
+  grievance: 'grievance',
+  disciplinary: 'disciplinary',
+  other: 'other',
+} as const;
+
+/**
+ * Open-case request body.
+ */
+export interface CaseIn {
+  employee_id: string;
+  kind: CaseKind;
+  subject: string;
+  notes?: string;
+}
+
+/**
+ * Lifecycle status of an HR case.
+ */
+export type CaseStatus = typeof CaseStatus[keyof typeof CaseStatus];
+
+
+export const CaseStatus = {
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+/**
+ * Edit-case request body; an omitted field leaves the existing value unchanged.
+ */
+export interface CasePatch {
+  subject?: string | null;
+  kind?: CaseKind | null;
+  notes?: string | null;
+  status?: CaseStatus | null;
+}
+
+export interface ProbationRowOut {
+  employee_id: string;
+  name: string;
+  probation_end: string;
+}
+
+export interface HeadcountRowOut {
+  key: string | null;
+  count: number;
+}
+
+export interface TurnoverOut {
+  hires: number;
+  terminations: number;
+  net: number;
+}
+
+export type TenureOutBuckets = { [key: string]: unknown };
+
+export interface TenureOut {
+  employee_count: number;
+  average_days: number;
+  buckets: TenureOutBuckets;
+}
+
+export interface LeaveUtilizationRowOut {
+  leave_type_code: string;
+  total_balance: string;
+  approved_days: string;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -452,5 +1237,53 @@ export type EasybizModulesTimesheetsApiListEntriesParams = {
   user_id?: string | null;
   from?: string | null;
   to?: string | null;
+};
+
+export type EasybizModulesHrApiMyReportsLeaveParams = {
+  status?: string | null;
+};
+
+export type EasybizModulesHrApiDocumentsExpiringParams = {
+  within_days?: number;
+};
+
+export type EasybizModulesHrApiListPoliciesParams = {
+  active_only?: boolean;
+};
+
+export type EasybizModulesHrApiListChecklistTemplatesParams = {
+  trigger?: string | null;
+};
+
+export type EasybizModulesHrApiListLeaveParams = {
+  employee_id?: string | null;
+  status?: string | null;
+};
+
+export type EasybizModulesHrApiListBalancesParams = {
+  employee_id?: string | null;
+  year?: number | null;
+};
+
+export type EasybizModulesHrApiListCasesParams = {
+  employee_id?: string | null;
+  status?: string | null;
+};
+
+export type EasybizModulesHrApiProbationEndingParams = {
+  within_days?: number;
+};
+
+export type EasybizModulesHrApiHeadcountReportParams = {
+  group_by?: string;
+};
+
+export type EasybizModulesHrApiTurnoverReportParams = {
+  start: string;
+  end: string;
+};
+
+export type EasybizModulesHrApiLeaveUtilizationReportParams = {
+  year?: number | null;
 };
 

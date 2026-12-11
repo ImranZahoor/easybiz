@@ -25,38 +25,102 @@ import type {
 
 import type {
   AcceptInviteIn,
+  AccrualRunIn,
+  AccrualRunOut,
   ApiKeyCreatedOut,
   ApiKeyIn,
   ApiKeyOut,
   AttributesIn,
   AttributesOut,
   AuditOut,
+  CalendarIn,
+  CalendarOut,
+  CalendarPatch,
+  CaseIn,
+  CaseOut,
+  CasePatch,
   ChangePasswordIn,
+  ChecklistItemOut,
+  ChecklistRunOut,
+  ChecklistTemplateIn,
+  ChecklistTemplateItemIn,
+  ChecklistTemplateItemOut,
+  ChecklistTemplateOut,
+  ChecklistTemplatePatch,
   ContextOut,
+  ContractIn,
+  ContractOut,
+  ContractPatch,
+  CustomFieldIn,
+  CustomFieldOut,
+  DocumentIn,
+  DocumentOut,
+  DocumentPatch,
   EasybizCoreApiCoreRoutesDeleteRoleParams,
   EasybizCoreApiCoreRoutesGetSettingsParams,
   EasybizCoreApiCoreRoutesListAuditParams,
   EasybizCoreApiCoreRoutesPutSettingsParams,
   EasybizCoreApiCoreRoutesRemoveDataParams,
   EasybizCoreApiToolsRoutesListToolsParams,
+  EasybizModulesHrApiDocumentsExpiringParams,
+  EasybizModulesHrApiHeadcountReportParams,
+  EasybizModulesHrApiLeaveUtilizationReportParams,
+  EasybizModulesHrApiListBalancesParams,
+  EasybizModulesHrApiListCasesParams,
+  EasybizModulesHrApiListChecklistTemplatesParams,
+  EasybizModulesHrApiListLeaveParams,
+  EasybizModulesHrApiListPoliciesParams,
+  EasybizModulesHrApiMyReportsLeaveParams,
+  EasybizModulesHrApiProbationEndingParams,
+  EasybizModulesHrApiTurnoverReportParams,
   EasybizModulesTimesheetsApiListEntriesParams,
+  EducationIn,
+  EducationOut,
+  EducationPatch,
+  EmployeeIn,
+  EmployeeOut,
+  EmployeePatch,
+  EmploymentEventOut,
   EntryIn,
   EntryOut,
   EntryUpdateIn,
   EvaluateIn,
   EvaluateOut,
+  ExperienceIn,
+  ExperienceOut,
+  ExperiencePatch,
+  HeadcountRowOut,
+  HolidayIn,
+  HolidayOut,
   HomeOut,
+  HrPolicyIn,
+  HrPolicyOut,
+  HrPolicyPatch,
+  LeaveBalanceOut,
+  LeaveDecisionIn,
+  LeaveRequestIn,
+  LeaveRequestOut,
+  LeaveTypeIn,
+  LeaveTypeOut,
+  LeaveTypePatch,
+  LeaveUtilizationRowOut,
   LoginIn,
   MeOut,
+  MePatch,
   ModuleOut,
   OrgMembersIn,
   OrgUnitIn,
   OrgUnitOut,
   OrgUnitPatch,
   PermissionGroupOut,
+  PolicyAckOut,
   PolicyIn,
   PolicyOut,
   PolicyPatch,
+  PositionIn,
+  PositionOut,
+  PositionPatch,
+  ProbationRowOut,
   ProjectIn,
   ProjectOut,
   RejectIn,
@@ -69,10 +133,14 @@ import type {
   SettingsIn,
   SettingsNamespaceOut,
   SettingsOut,
+  TeamMemberOut,
+  TenureOut,
+  TerminateIn,
   TimesheetsSummaryOut,
   TokenOut,
   ToolDetailOut,
   ToolSummaryOut,
+  TurnoverOut,
   UserCreatedOut,
   UserIn,
   UserOut,
@@ -5085,6 +5153,5899 @@ export function useEasybizModulesTimesheetsApiSummary<TData = Awaited<ReturnType
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEasybizModulesTimesheetsApiSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Every position, ordered by title.
+ * @summary List Positions
+ */
+export const easybizModulesHrApiListPositions = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PositionOut[]>(
+      {url: `/api/hr/positions`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListPositionsQueryKey = () => {
+    return [
+    `/api/hr/positions`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListPositionsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListPositionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>> = ({ signal }) => easybizModulesHrApiListPositions(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>>
+export type EasybizModulesHrApiListPositionsQueryError = unknown
+
+
+/**
+ * Every position, ordered by title.
+ * @summary List Positions
+ */
+export function useEasybizModulesHrApiListPositions<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every position, ordered by title.
+ * @summary List Positions
+ */
+export function useEasybizModulesHrApiListPositions<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every position, ordered by title.
+ * @summary List Positions
+ */
+export function useEasybizModulesHrApiListPositions<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every position, ordered by title.
+ * @summary List Positions
+ */
+export function useEasybizModulesHrApiListPositions<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPositions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListPositionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a position; `code`, if given, must be unique (409).
+ * @summary Create Position
+ */
+export const easybizModulesHrApiCreatePosition = (
+    positionIn: PositionIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PositionOut>(
+      {url: `/api/hr/positions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: positionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreatePositionMutationKey = () => ['easybizModulesHrApiCreatePosition'] as const;
+
+export const getEasybizModulesHrApiCreatePositionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>, TError,EasybizModulesHrApiCreatePositionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>, TError,EasybizModulesHrApiCreatePositionMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreatePositionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>, EasybizModulesHrApiCreatePositionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreatePosition(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreatePositionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>>
+    export type EasybizModulesHrApiCreatePositionMutationBody = PositionIn
+    export type EasybizModulesHrApiCreatePositionMutationError = unknown
+    export type EasybizModulesHrApiCreatePositionMutationVariables = {data: PositionIn}
+
+    /**
+ * Create a position; `code`, if given, must be unique (409).
+ * @summary Create Position
+ */
+export const useEasybizModulesHrApiCreatePosition = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>, TError,EasybizModulesHrApiCreatePositionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreatePosition>>,
+        TError,
+        EasybizModulesHrApiCreatePositionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreatePositionMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a position; omitted fields are left unchanged.
+ * @summary Update Position
+ */
+export const easybizModulesHrApiUpdatePosition = (
+    positionId: string,
+    positionPatch: PositionPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PositionOut>(
+      {url: `/api/hr/positions/${positionId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: positionPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdatePositionMutationKey = () => ['easybizModulesHrApiUpdatePosition'] as const;
+
+export const getEasybizModulesHrApiUpdatePositionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>, TError,EasybizModulesHrApiUpdatePositionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>, TError,EasybizModulesHrApiUpdatePositionMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdatePositionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>, EasybizModulesHrApiUpdatePositionMutationVariables> = (props) => {
+          const {positionId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdatePosition(positionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdatePositionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>>
+    export type EasybizModulesHrApiUpdatePositionMutationBody = PositionPatch
+    export type EasybizModulesHrApiUpdatePositionMutationError = unknown
+    export type EasybizModulesHrApiUpdatePositionMutationVariables = {positionId: string;data: PositionPatch}
+
+    /**
+ * Edit a position; omitted fields are left unchanged.
+ * @summary Update Position
+ */
+export const useEasybizModulesHrApiUpdatePosition = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>, TError,EasybizModulesHrApiUpdatePositionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdatePosition>>,
+        TError,
+        EasybizModulesHrApiUpdatePositionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdatePositionMutationOptions(options), queryClient);
+    }
+    /**
+ * Every employee, ordered by employee_no.
+ * @summary List Employees
+ */
+export const easybizModulesHrApiListEmployees = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut[]>(
+      {url: `/api/hr/employees`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListEmployeesQueryKey = () => {
+    return [
+    `/api/hr/employees`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListEmployeesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListEmployeesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>> = ({ signal }) => easybizModulesHrApiListEmployees(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListEmployeesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>>
+export type EasybizModulesHrApiListEmployeesQueryError = unknown
+
+
+/**
+ * Every employee, ordered by employee_no.
+ * @summary List Employees
+ */
+export function useEasybizModulesHrApiListEmployees<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every employee, ordered by employee_no.
+ * @summary List Employees
+ */
+export function useEasybizModulesHrApiListEmployees<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every employee, ordered by employee_no.
+ * @summary List Employees
+ */
+export function useEasybizModulesHrApiListEmployees<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every employee, ordered by employee_no.
+ * @summary List Employees
+ */
+export function useEasybizModulesHrApiListEmployees<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListEmployeesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create an employee; `employee_no` and a live `user_id` link must each be unique (409).
+ * @summary Create Employee
+ */
+export const easybizModulesHrApiCreateEmployee = (
+    employeeIn: EmployeeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/employees`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: employeeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateEmployeeMutationKey = () => ['easybizModulesHrApiCreateEmployee'] as const;
+
+export const getEasybizModulesHrApiCreateEmployeeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>, TError,EasybizModulesHrApiCreateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>, TError,EasybizModulesHrApiCreateEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>, EasybizModulesHrApiCreateEmployeeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateEmployee(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>>
+    export type EasybizModulesHrApiCreateEmployeeMutationBody = EmployeeIn
+    export type EasybizModulesHrApiCreateEmployeeMutationError = unknown
+    export type EasybizModulesHrApiCreateEmployeeMutationVariables = {data: EmployeeIn}
+
+    /**
+ * Create an employee; `employee_no` and a live `user_id` link must each be unique (409).
+ * @summary Create Employee
+ */
+export const useEasybizModulesHrApiCreateEmployee = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>, TError,EasybizModulesHrApiCreateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateEmployee>>,
+        TError,
+        EasybizModulesHrApiCreateEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateEmployeeMutationOptions(options), queryClient);
+    }
+    /**
+ * A single employee by id.
+ * @summary Get Employee
+ */
+export const easybizModulesHrApiGetEmployee = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/employees/${employeeId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiGetEmployeeQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiGetEmployeeQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiGetEmployeeQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>> = ({ signal }) => easybizModulesHrApiGetEmployee(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiGetEmployeeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>>
+export type EasybizModulesHrApiGetEmployeeQueryError = unknown
+
+
+/**
+ * A single employee by id.
+ * @summary Get Employee
+ */
+export function useEasybizModulesHrApiGetEmployee<TData = Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A single employee by id.
+ * @summary Get Employee
+ */
+export function useEasybizModulesHrApiGetEmployee<TData = Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A single employee by id.
+ * @summary Get Employee
+ */
+export function useEasybizModulesHrApiGetEmployee<TData = Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A single employee by id.
+ * @summary Get Employee
+ */
+export function useEasybizModulesHrApiGetEmployee<TData = Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiGetEmployee>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiGetEmployeeQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Edit an employee; omitted fields are left unchanged.
+ * @summary Update Employee
+ */
+export const easybizModulesHrApiUpdateEmployee = (
+    employeeId: string,
+    employeePatch: EmployeePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/employees/${employeeId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: employeePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateEmployeeMutationKey = () => ['easybizModulesHrApiUpdateEmployee'] as const;
+
+export const getEasybizModulesHrApiUpdateEmployeeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>, TError,EasybizModulesHrApiUpdateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>, TError,EasybizModulesHrApiUpdateEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>, EasybizModulesHrApiUpdateEmployeeMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateEmployee(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>>
+    export type EasybizModulesHrApiUpdateEmployeeMutationBody = EmployeePatch
+    export type EasybizModulesHrApiUpdateEmployeeMutationError = unknown
+    export type EasybizModulesHrApiUpdateEmployeeMutationVariables = {employeeId: string;data: EmployeePatch}
+
+    /**
+ * Edit an employee; omitted fields are left unchanged.
+ * @summary Update Employee
+ */
+export const useEasybizModulesHrApiUpdateEmployee = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>, TError,EasybizModulesHrApiUpdateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateEmployee>>,
+        TError,
+        EasybizModulesHrApiUpdateEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateEmployeeMutationOptions(options), queryClient);
+    }
+    /**
+ * Terminate an employee; terminating an already-terminated employee is a 409.
+ * @summary Terminate Employee
+ */
+export const easybizModulesHrApiTerminateEmployee = (
+    employeeId: string,
+    terminateIn: TerminateIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/employees/${employeeId}/terminate`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: terminateIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiTerminateEmployeeMutationKey = () => ['easybizModulesHrApiTerminateEmployee'] as const;
+
+export const getEasybizModulesHrApiTerminateEmployeeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>, TError,EasybizModulesHrApiTerminateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>, TError,EasybizModulesHrApiTerminateEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiTerminateEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>, EasybizModulesHrApiTerminateEmployeeMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiTerminateEmployee(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiTerminateEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>>
+    export type EasybizModulesHrApiTerminateEmployeeMutationBody = TerminateIn
+    export type EasybizModulesHrApiTerminateEmployeeMutationError = unknown
+    export type EasybizModulesHrApiTerminateEmployeeMutationVariables = {employeeId: string;data: TerminateIn}
+
+    /**
+ * Terminate an employee; terminating an already-terminated employee is a 409.
+ * @summary Terminate Employee
+ */
+export const useEasybizModulesHrApiTerminateEmployee = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>, TError,EasybizModulesHrApiTerminateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiTerminateEmployee>>,
+        TError,
+        EasybizModulesHrApiTerminateEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiTerminateEmployeeMutationOptions(options), queryClient);
+    }
+    /**
+ * An employee's employment-event history, newest first.
+ * @summary Employee History
+ */
+export const easybizModulesHrApiEmployeeHistory = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmploymentEventOut[]>(
+      {url: `/api/hr/employees/${employeeId}/history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiEmployeeHistoryQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/history`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiEmployeeHistoryQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiEmployeeHistoryQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>> = ({ signal }) => easybizModulesHrApiEmployeeHistory(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiEmployeeHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>>
+export type EasybizModulesHrApiEmployeeHistoryQueryError = unknown
+
+
+/**
+ * An employee's employment-event history, newest first.
+ * @summary Employee History
+ */
+export function useEasybizModulesHrApiEmployeeHistory<TData = Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment-event history, newest first.
+ * @summary Employee History
+ */
+export function useEasybizModulesHrApiEmployeeHistory<TData = Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment-event history, newest first.
+ * @summary Employee History
+ */
+export function useEasybizModulesHrApiEmployeeHistory<TData = Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment-event history, newest first.
+ * @summary Employee History
+ */
+export function useEasybizModulesHrApiEmployeeHistory<TData = Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiEmployeeHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiEmployeeHistoryQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * An employee's checklist runs, with their items, oldest first.
+ * @summary List Checklist Runs
+ */
+export const easybizModulesHrApiListChecklistRuns = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistRunOut[]>(
+      {url: `/api/hr/employees/${employeeId}/checklists`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListChecklistRunsQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/checklists`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListChecklistRunsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListChecklistRunsQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>> = ({ signal }) => easybizModulesHrApiListChecklistRuns(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListChecklistRunsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>>
+export type EasybizModulesHrApiListChecklistRunsQueryError = unknown
+
+
+/**
+ * An employee's checklist runs, with their items, oldest first.
+ * @summary List Checklist Runs
+ */
+export function useEasybizModulesHrApiListChecklistRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's checklist runs, with their items, oldest first.
+ * @summary List Checklist Runs
+ */
+export function useEasybizModulesHrApiListChecklistRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's checklist runs, with their items, oldest first.
+ * @summary List Checklist Runs
+ */
+export function useEasybizModulesHrApiListChecklistRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's checklist runs, with their items, oldest first.
+ * @summary List Checklist Runs
+ */
+export function useEasybizModulesHrApiListChecklistRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListChecklistRunsQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Every registered custom field, ordered by order then label.
+ * @summary List Custom Fields
+ */
+export const easybizModulesHrApiListCustomFields = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CustomFieldOut[]>(
+      {url: `/api/hr/custom-fields`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListCustomFieldsQueryKey = () => {
+    return [
+    `/api/hr/custom-fields`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListCustomFieldsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListCustomFieldsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>> = ({ signal }) => easybizModulesHrApiListCustomFields(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListCustomFieldsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>>
+export type EasybizModulesHrApiListCustomFieldsQueryError = unknown
+
+
+/**
+ * Every registered custom field, ordered by order then label.
+ * @summary List Custom Fields
+ */
+export function useEasybizModulesHrApiListCustomFields<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every registered custom field, ordered by order then label.
+ * @summary List Custom Fields
+ */
+export function useEasybizModulesHrApiListCustomFields<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every registered custom field, ordered by order then label.
+ * @summary List Custom Fields
+ */
+export function useEasybizModulesHrApiListCustomFields<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every registered custom field, ordered by order then label.
+ * @summary List Custom Fields
+ */
+export function useEasybizModulesHrApiListCustomFields<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCustomFields>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListCustomFieldsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Register a custom field; `key` must be unique (409).
+ * @summary Create Custom Field
+ */
+export const easybizModulesHrApiCreateCustomField = (
+    customFieldIn: CustomFieldIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CustomFieldOut>(
+      {url: `/api/hr/custom-fields`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: customFieldIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateCustomFieldMutationKey = () => ['easybizModulesHrApiCreateCustomField'] as const;
+
+export const getEasybizModulesHrApiCreateCustomFieldMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>, TError,EasybizModulesHrApiCreateCustomFieldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>, TError,EasybizModulesHrApiCreateCustomFieldMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateCustomFieldMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>, EasybizModulesHrApiCreateCustomFieldMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateCustomField(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateCustomFieldMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>>
+    export type EasybizModulesHrApiCreateCustomFieldMutationBody = CustomFieldIn
+    export type EasybizModulesHrApiCreateCustomFieldMutationError = unknown
+    export type EasybizModulesHrApiCreateCustomFieldMutationVariables = {data: CustomFieldIn}
+
+    /**
+ * Register a custom field; `key` must be unique (409).
+ * @summary Create Custom Field
+ */
+export const useEasybizModulesHrApiCreateCustomField = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>, TError,EasybizModulesHrApiCreateCustomFieldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateCustomField>>,
+        TError,
+        EasybizModulesHrApiCreateCustomFieldMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateCustomFieldMutationOptions(options), queryClient);
+    }
+    /**
+ * The caller's own employee record; 404 if the caller is not an employee.
+ * @summary Me
+ */
+export const easybizModulesHrApiMe = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/me`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiMeQueryKey = () => {
+    return [
+    `/api/hr/me`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiMeQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiMe>>> = ({ signal }) => easybizModulesHrApiMe(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiMeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiMe>>>
+export type EasybizModulesHrApiMeQueryError = unknown
+
+
+/**
+ * The caller's own employee record; 404 if the caller is not an employee.
+ * @summary Me
+ */
+export function useEasybizModulesHrApiMe<TData = Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMe>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own employee record; 404 if the caller is not an employee.
+ * @summary Me
+ */
+export function useEasybizModulesHrApiMe<TData = Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMe>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own employee record; 404 if the caller is not an employee.
+ * @summary Me
+ */
+export function useEasybizModulesHrApiMe<TData = Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own employee record; 404 if the caller is not an employee.
+ * @summary Me
+ */
+export function useEasybizModulesHrApiMe<TData = Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiMeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Self-service edit; only safe contact fields and employee-editable custom keys apply.
+ * @summary Update Me
+ */
+export const easybizModulesHrApiUpdateMe = (
+    mePatch: MePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/me`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: mePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateMeMutationKey = () => ['easybizModulesHrApiUpdateMe'] as const;
+
+export const getEasybizModulesHrApiUpdateMeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>, TError,EasybizModulesHrApiUpdateMeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>, TError,EasybizModulesHrApiUpdateMeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateMeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>, EasybizModulesHrApiUpdateMeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateMe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateMeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>>
+    export type EasybizModulesHrApiUpdateMeMutationBody = MePatch
+    export type EasybizModulesHrApiUpdateMeMutationError = unknown
+    export type EasybizModulesHrApiUpdateMeMutationVariables = {data: MePatch}
+
+    /**
+ * Self-service edit; only safe contact fields and employee-editable custom keys apply.
+ * @summary Update Me
+ */
+export const useEasybizModulesHrApiUpdateMe = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>, TError,EasybizModulesHrApiUpdateMeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateMe>>,
+        TError,
+        EasybizModulesHrApiUpdateMeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateMeMutationOptions(options), queryClient);
+    }
+    /**
+ * The caller's transitive reports via the manager chain; 404 if not an employee.
+ * @summary My Reports
+ */
+export const easybizModulesHrApiMyReports = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TeamMemberOut[]>(
+      {url: `/api/hr/me/reports`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiMyReportsQueryKey = () => {
+    return [
+    `/api/hr/me/reports`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiMyReportsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiMyReportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>> = ({ signal }) => easybizModulesHrApiMyReports(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiMyReportsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>>
+export type EasybizModulesHrApiMyReportsQueryError = unknown
+
+
+/**
+ * The caller's transitive reports via the manager chain; 404 if not an employee.
+ * @summary My Reports
+ */
+export function useEasybizModulesHrApiMyReports<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's transitive reports via the manager chain; 404 if not an employee.
+ * @summary My Reports
+ */
+export function useEasybizModulesHrApiMyReports<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's transitive reports via the manager chain; 404 if not an employee.
+ * @summary My Reports
+ */
+export function useEasybizModulesHrApiMyReports<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's transitive reports via the manager chain; 404 if not an employee.
+ * @summary My Reports
+ */
+export function useEasybizModulesHrApiMyReports<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiMyReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Leave requests belonging to the caller's reports; 404 if not an employee.
+ * @summary My Reports Leave
+ */
+export const easybizModulesHrApiMyReportsLeave = (
+    params?: EasybizModulesHrApiMyReportsLeaveParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut[]>(
+      {url: `/api/hr/me/reports/leave`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiMyReportsLeaveQueryKey = (params?: EasybizModulesHrApiMyReportsLeaveParams,) => {
+    return [
+    `/api/hr/me/reports/leave`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiMyReportsLeaveQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError = unknown>(params?: EasybizModulesHrApiMyReportsLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiMyReportsLeaveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>> = ({ signal }) => easybizModulesHrApiMyReportsLeave(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiMyReportsLeaveQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>>
+export type EasybizModulesHrApiMyReportsLeaveQueryError = unknown
+
+
+/**
+ * Leave requests belonging to the caller's reports; 404 if not an employee.
+ * @summary My Reports Leave
+ */
+export function useEasybizModulesHrApiMyReportsLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiMyReportsLeaveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Leave requests belonging to the caller's reports; 404 if not an employee.
+ * @summary My Reports Leave
+ */
+export function useEasybizModulesHrApiMyReportsLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiMyReportsLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Leave requests belonging to the caller's reports; 404 if not an employee.
+ * @summary My Reports Leave
+ */
+export function useEasybizModulesHrApiMyReportsLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiMyReportsLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Leave requests belonging to the caller's reports; 404 if not an employee.
+ * @summary My Reports Leave
+ */
+export function useEasybizModulesHrApiMyReportsLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiMyReportsLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyReportsLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiMyReportsLeaveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * An employee's education records, oldest first.
+ * @summary List Education
+ */
+export const easybizModulesHrApiListEducation = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EducationOut[]>(
+      {url: `/api/hr/employees/${employeeId}/education`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListEducationQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/education`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListEducationQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListEducationQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>> = ({ signal }) => easybizModulesHrApiListEducation(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListEducationQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>>
+export type EasybizModulesHrApiListEducationQueryError = unknown
+
+
+/**
+ * An employee's education records, oldest first.
+ * @summary List Education
+ */
+export function useEasybizModulesHrApiListEducation<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's education records, oldest first.
+ * @summary List Education
+ */
+export function useEasybizModulesHrApiListEducation<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's education records, oldest first.
+ * @summary List Education
+ */
+export function useEasybizModulesHrApiListEducation<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's education records, oldest first.
+ * @summary List Education
+ */
+export function useEasybizModulesHrApiListEducation<TData = Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListEducation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListEducationQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add an education record to an employee's profile; 404 if the employee doesn't exist.
+ * @summary Add Education
+ */
+export const easybizModulesHrApiAddEducation = (
+    employeeId: string,
+    educationIn: EducationIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EducationOut>(
+      {url: `/api/hr/employees/${employeeId}/education`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: educationIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddEducationMutationKey = () => ['easybizModulesHrApiAddEducation'] as const;
+
+export const getEasybizModulesHrApiAddEducationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>, TError,EasybizModulesHrApiAddEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>, TError,EasybizModulesHrApiAddEducationMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddEducationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>, EasybizModulesHrApiAddEducationMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddEducation(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddEducationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>>
+    export type EasybizModulesHrApiAddEducationMutationBody = EducationIn
+    export type EasybizModulesHrApiAddEducationMutationError = unknown
+    export type EasybizModulesHrApiAddEducationMutationVariables = {employeeId: string;data: EducationIn}
+
+    /**
+ * Add an education record to an employee's profile; 404 if the employee doesn't exist.
+ * @summary Add Education
+ */
+export const useEasybizModulesHrApiAddEducation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>, TError,EasybizModulesHrApiAddEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddEducation>>,
+        TError,
+        EasybizModulesHrApiAddEducationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddEducationMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit an education record; omitted fields are left unchanged.
+ * @summary Update Education
+ */
+export const easybizModulesHrApiUpdateEducation = (
+    employeeId: string,
+    eduId: string,
+    educationPatch: EducationPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EducationOut>(
+      {url: `/api/hr/employees/${employeeId}/education/${eduId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: educationPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateEducationMutationKey = () => ['easybizModulesHrApiUpdateEducation'] as const;
+
+export const getEasybizModulesHrApiUpdateEducationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>, TError,EasybizModulesHrApiUpdateEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>, TError,EasybizModulesHrApiUpdateEducationMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateEducationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>, EasybizModulesHrApiUpdateEducationMutationVariables> = (props) => {
+          const {employeeId,eduId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateEducation(employeeId,eduId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateEducationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>>
+    export type EasybizModulesHrApiUpdateEducationMutationBody = EducationPatch
+    export type EasybizModulesHrApiUpdateEducationMutationError = unknown
+    export type EasybizModulesHrApiUpdateEducationMutationVariables = {employeeId: string;eduId: string;data: EducationPatch}
+
+    /**
+ * Edit an education record; omitted fields are left unchanged.
+ * @summary Update Education
+ */
+export const useEasybizModulesHrApiUpdateEducation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>, TError,EasybizModulesHrApiUpdateEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateEducation>>,
+        TError,
+        EasybizModulesHrApiUpdateEducationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateEducationMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove an education record.
+ * @summary Remove Education
+ */
+export const easybizModulesHrApiRemoveEducation = (
+    employeeId: string,
+    eduId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/education/${eduId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveEducationMutationKey = () => ['easybizModulesHrApiRemoveEducation'] as const;
+
+export const getEasybizModulesHrApiRemoveEducationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>, TError,EasybizModulesHrApiRemoveEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>, TError,EasybizModulesHrApiRemoveEducationMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveEducationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>, EasybizModulesHrApiRemoveEducationMutationVariables> = (props) => {
+          const {employeeId,eduId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveEducation(employeeId,eduId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveEducationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>>
+
+    export type EasybizModulesHrApiRemoveEducationMutationError = unknown
+    export type EasybizModulesHrApiRemoveEducationMutationVariables = {employeeId: string;eduId: string}
+
+    /**
+ * Remove an education record.
+ * @summary Remove Education
+ */
+export const useEasybizModulesHrApiRemoveEducation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>, TError,EasybizModulesHrApiRemoveEducationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveEducation>>,
+        TError,
+        EasybizModulesHrApiRemoveEducationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveEducationMutationOptions(options), queryClient);
+    }
+    /**
+ * An employee's work-experience records, oldest first.
+ * @summary List Experience
+ */
+export const easybizModulesHrApiListExperience = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ExperienceOut[]>(
+      {url: `/api/hr/employees/${employeeId}/experience`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListExperienceQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/experience`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListExperienceQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListExperienceQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>> = ({ signal }) => easybizModulesHrApiListExperience(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListExperienceQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>>
+export type EasybizModulesHrApiListExperienceQueryError = unknown
+
+
+/**
+ * An employee's work-experience records, oldest first.
+ * @summary List Experience
+ */
+export function useEasybizModulesHrApiListExperience<TData = Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's work-experience records, oldest first.
+ * @summary List Experience
+ */
+export function useEasybizModulesHrApiListExperience<TData = Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's work-experience records, oldest first.
+ * @summary List Experience
+ */
+export function useEasybizModulesHrApiListExperience<TData = Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's work-experience records, oldest first.
+ * @summary List Experience
+ */
+export function useEasybizModulesHrApiListExperience<TData = Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListExperience>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListExperienceQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add a work-experience record to an employee's profile; 404 if the employee doesn't exist.
+ * @summary Add Experience
+ */
+export const easybizModulesHrApiAddExperience = (
+    employeeId: string,
+    experienceIn: ExperienceIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ExperienceOut>(
+      {url: `/api/hr/employees/${employeeId}/experience`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: experienceIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddExperienceMutationKey = () => ['easybizModulesHrApiAddExperience'] as const;
+
+export const getEasybizModulesHrApiAddExperienceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>, TError,EasybizModulesHrApiAddExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>, TError,EasybizModulesHrApiAddExperienceMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddExperienceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>, EasybizModulesHrApiAddExperienceMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddExperience(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddExperienceMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>>
+    export type EasybizModulesHrApiAddExperienceMutationBody = ExperienceIn
+    export type EasybizModulesHrApiAddExperienceMutationError = unknown
+    export type EasybizModulesHrApiAddExperienceMutationVariables = {employeeId: string;data: ExperienceIn}
+
+    /**
+ * Add a work-experience record to an employee's profile; 404 if the employee doesn't exist.
+ * @summary Add Experience
+ */
+export const useEasybizModulesHrApiAddExperience = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>, TError,EasybizModulesHrApiAddExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddExperience>>,
+        TError,
+        EasybizModulesHrApiAddExperienceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddExperienceMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a work-experience record; omitted fields are left unchanged.
+ * @summary Update Experience
+ */
+export const easybizModulesHrApiUpdateExperience = (
+    employeeId: string,
+    expId: string,
+    experiencePatch: ExperiencePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ExperienceOut>(
+      {url: `/api/hr/employees/${employeeId}/experience/${expId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: experiencePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateExperienceMutationKey = () => ['easybizModulesHrApiUpdateExperience'] as const;
+
+export const getEasybizModulesHrApiUpdateExperienceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>, TError,EasybizModulesHrApiUpdateExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>, TError,EasybizModulesHrApiUpdateExperienceMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateExperienceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>, EasybizModulesHrApiUpdateExperienceMutationVariables> = (props) => {
+          const {employeeId,expId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateExperience(employeeId,expId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateExperienceMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>>
+    export type EasybizModulesHrApiUpdateExperienceMutationBody = ExperiencePatch
+    export type EasybizModulesHrApiUpdateExperienceMutationError = unknown
+    export type EasybizModulesHrApiUpdateExperienceMutationVariables = {employeeId: string;expId: string;data: ExperiencePatch}
+
+    /**
+ * Edit a work-experience record; omitted fields are left unchanged.
+ * @summary Update Experience
+ */
+export const useEasybizModulesHrApiUpdateExperience = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>, TError,EasybizModulesHrApiUpdateExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateExperience>>,
+        TError,
+        EasybizModulesHrApiUpdateExperienceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateExperienceMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove a work-experience record.
+ * @summary Remove Experience
+ */
+export const easybizModulesHrApiRemoveExperience = (
+    employeeId: string,
+    expId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/experience/${expId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveExperienceMutationKey = () => ['easybizModulesHrApiRemoveExperience'] as const;
+
+export const getEasybizModulesHrApiRemoveExperienceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>, TError,EasybizModulesHrApiRemoveExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>, TError,EasybizModulesHrApiRemoveExperienceMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveExperienceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>, EasybizModulesHrApiRemoveExperienceMutationVariables> = (props) => {
+          const {employeeId,expId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveExperience(employeeId,expId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveExperienceMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>>
+
+    export type EasybizModulesHrApiRemoveExperienceMutationError = unknown
+    export type EasybizModulesHrApiRemoveExperienceMutationVariables = {employeeId: string;expId: string}
+
+    /**
+ * Remove a work-experience record.
+ * @summary Remove Experience
+ */
+export const useEasybizModulesHrApiRemoveExperience = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>, TError,EasybizModulesHrApiRemoveExperienceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveExperience>>,
+        TError,
+        EasybizModulesHrApiRemoveExperienceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveExperienceMutationOptions(options), queryClient);
+    }
+    /**
+ * An employee's employment contracts, oldest first.
+ * @summary List Contracts
+ */
+export const easybizModulesHrApiListContracts = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ContractOut[]>(
+      {url: `/api/hr/employees/${employeeId}/contracts`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListContractsQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/contracts`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListContractsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListContractsQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>> = ({ signal }) => easybizModulesHrApiListContracts(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListContractsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>>
+export type EasybizModulesHrApiListContractsQueryError = unknown
+
+
+/**
+ * An employee's employment contracts, oldest first.
+ * @summary List Contracts
+ */
+export function useEasybizModulesHrApiListContracts<TData = Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment contracts, oldest first.
+ * @summary List Contracts
+ */
+export function useEasybizModulesHrApiListContracts<TData = Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment contracts, oldest first.
+ * @summary List Contracts
+ */
+export function useEasybizModulesHrApiListContracts<TData = Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's employment contracts, oldest first.
+ * @summary List Contracts
+ */
+export function useEasybizModulesHrApiListContracts<TData = Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListContracts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListContractsQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add an employment contract to an employee; 404 if the employee doesn't exist.
+ * @summary Add Contract
+ */
+export const easybizModulesHrApiAddContract = (
+    employeeId: string,
+    contractIn: ContractIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ContractOut>(
+      {url: `/api/hr/employees/${employeeId}/contracts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: contractIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddContractMutationKey = () => ['easybizModulesHrApiAddContract'] as const;
+
+export const getEasybizModulesHrApiAddContractMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>, TError,EasybizModulesHrApiAddContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>, TError,EasybizModulesHrApiAddContractMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddContractMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>, EasybizModulesHrApiAddContractMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddContract(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddContractMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>>
+    export type EasybizModulesHrApiAddContractMutationBody = ContractIn
+    export type EasybizModulesHrApiAddContractMutationError = unknown
+    export type EasybizModulesHrApiAddContractMutationVariables = {employeeId: string;data: ContractIn}
+
+    /**
+ * Add an employment contract to an employee; 404 if the employee doesn't exist.
+ * @summary Add Contract
+ */
+export const useEasybizModulesHrApiAddContract = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>, TError,EasybizModulesHrApiAddContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddContract>>,
+        TError,
+        EasybizModulesHrApiAddContractMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddContractMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a contract; omitted fields are left unchanged.
+ * @summary Update Contract
+ */
+export const easybizModulesHrApiUpdateContract = (
+    employeeId: string,
+    contractId: string,
+    contractPatch: ContractPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ContractOut>(
+      {url: `/api/hr/employees/${employeeId}/contracts/${contractId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: contractPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateContractMutationKey = () => ['easybizModulesHrApiUpdateContract'] as const;
+
+export const getEasybizModulesHrApiUpdateContractMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>, TError,EasybizModulesHrApiUpdateContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>, TError,EasybizModulesHrApiUpdateContractMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateContractMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>, EasybizModulesHrApiUpdateContractMutationVariables> = (props) => {
+          const {employeeId,contractId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateContract(employeeId,contractId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateContractMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>>
+    export type EasybizModulesHrApiUpdateContractMutationBody = ContractPatch
+    export type EasybizModulesHrApiUpdateContractMutationError = unknown
+    export type EasybizModulesHrApiUpdateContractMutationVariables = {employeeId: string;contractId: string;data: ContractPatch}
+
+    /**
+ * Edit a contract; omitted fields are left unchanged.
+ * @summary Update Contract
+ */
+export const useEasybizModulesHrApiUpdateContract = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>, TError,EasybizModulesHrApiUpdateContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateContract>>,
+        TError,
+        EasybizModulesHrApiUpdateContractMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateContractMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove a contract.
+ * @summary Remove Contract
+ */
+export const easybizModulesHrApiRemoveContract = (
+    employeeId: string,
+    contractId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/contracts/${contractId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveContractMutationKey = () => ['easybizModulesHrApiRemoveContract'] as const;
+
+export const getEasybizModulesHrApiRemoveContractMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>, TError,EasybizModulesHrApiRemoveContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>, TError,EasybizModulesHrApiRemoveContractMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveContractMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>, EasybizModulesHrApiRemoveContractMutationVariables> = (props) => {
+          const {employeeId,contractId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveContract(employeeId,contractId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveContractMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>>
+
+    export type EasybizModulesHrApiRemoveContractMutationError = unknown
+    export type EasybizModulesHrApiRemoveContractMutationVariables = {employeeId: string;contractId: string}
+
+    /**
+ * Remove a contract.
+ * @summary Remove Contract
+ */
+export const useEasybizModulesHrApiRemoveContract = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>, TError,EasybizModulesHrApiRemoveContractMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveContract>>,
+        TError,
+        EasybizModulesHrApiRemoveContractMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveContractMutationOptions(options), queryClient);
+    }
+    /**
+ * An employee's documents, oldest first.
+ * @summary List Documents
+ */
+export const easybizModulesHrApiListDocuments = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentOut[]>(
+      {url: `/api/hr/employees/${employeeId}/documents`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListDocumentsQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/documents`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListDocumentsQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>> = ({ signal }) => easybizModulesHrApiListDocuments(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>>
+export type EasybizModulesHrApiListDocumentsQueryError = unknown
+
+
+/**
+ * An employee's documents, oldest first.
+ * @summary List Documents
+ */
+export function useEasybizModulesHrApiListDocuments<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's documents, oldest first.
+ * @summary List Documents
+ */
+export function useEasybizModulesHrApiListDocuments<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's documents, oldest first.
+ * @summary List Documents
+ */
+export function useEasybizModulesHrApiListDocuments<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * An employee's documents, oldest first.
+ * @summary List Documents
+ */
+export function useEasybizModulesHrApiListDocuments<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListDocumentsQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add a document to an employee; 404 if the employee doesn't exist.
+ * @summary Add Document
+ */
+export const easybizModulesHrApiAddDocument = (
+    employeeId: string,
+    documentIn: DocumentIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentOut>(
+      {url: `/api/hr/employees/${employeeId}/documents`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: documentIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddDocumentMutationKey = () => ['easybizModulesHrApiAddDocument'] as const;
+
+export const getEasybizModulesHrApiAddDocumentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>, TError,EasybizModulesHrApiAddDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>, TError,EasybizModulesHrApiAddDocumentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>, EasybizModulesHrApiAddDocumentMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddDocument(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>>
+    export type EasybizModulesHrApiAddDocumentMutationBody = DocumentIn
+    export type EasybizModulesHrApiAddDocumentMutationError = unknown
+    export type EasybizModulesHrApiAddDocumentMutationVariables = {employeeId: string;data: DocumentIn}
+
+    /**
+ * Add a document to an employee; 404 if the employee doesn't exist.
+ * @summary Add Document
+ */
+export const useEasybizModulesHrApiAddDocument = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>, TError,EasybizModulesHrApiAddDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddDocument>>,
+        TError,
+        EasybizModulesHrApiAddDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddDocumentMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a document; omitted fields are left unchanged.
+ * @summary Update Document
+ */
+export const easybizModulesHrApiUpdateDocument = (
+    employeeId: string,
+    documentId: string,
+    documentPatch: DocumentPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentOut>(
+      {url: `/api/hr/employees/${employeeId}/documents/${documentId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: documentPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateDocumentMutationKey = () => ['easybizModulesHrApiUpdateDocument'] as const;
+
+export const getEasybizModulesHrApiUpdateDocumentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>, TError,EasybizModulesHrApiUpdateDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>, TError,EasybizModulesHrApiUpdateDocumentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>, EasybizModulesHrApiUpdateDocumentMutationVariables> = (props) => {
+          const {employeeId,documentId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateDocument(employeeId,documentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>>
+    export type EasybizModulesHrApiUpdateDocumentMutationBody = DocumentPatch
+    export type EasybizModulesHrApiUpdateDocumentMutationError = unknown
+    export type EasybizModulesHrApiUpdateDocumentMutationVariables = {employeeId: string;documentId: string;data: DocumentPatch}
+
+    /**
+ * Edit a document; omitted fields are left unchanged.
+ * @summary Update Document
+ */
+export const useEasybizModulesHrApiUpdateDocument = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>, TError,EasybizModulesHrApiUpdateDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocument>>,
+        TError,
+        EasybizModulesHrApiUpdateDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateDocumentMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove a document.
+ * @summary Remove Document
+ */
+export const easybizModulesHrApiRemoveDocument = (
+    employeeId: string,
+    documentId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/documents/${documentId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveDocumentMutationKey = () => ['easybizModulesHrApiRemoveDocument'] as const;
+
+export const getEasybizModulesHrApiRemoveDocumentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>, TError,EasybizModulesHrApiRemoveDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>, TError,EasybizModulesHrApiRemoveDocumentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>, EasybizModulesHrApiRemoveDocumentMutationVariables> = (props) => {
+          const {employeeId,documentId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveDocument(employeeId,documentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>>
+
+    export type EasybizModulesHrApiRemoveDocumentMutationError = unknown
+    export type EasybizModulesHrApiRemoveDocumentMutationVariables = {employeeId: string;documentId: string}
+
+    /**
+ * Remove a document.
+ * @summary Remove Document
+ */
+export const useEasybizModulesHrApiRemoveDocument = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>, TError,EasybizModulesHrApiRemoveDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveDocument>>,
+        TError,
+        EasybizModulesHrApiRemoveDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveDocumentMutationOptions(options), queryClient);
+    }
+    /**
+ * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * @summary Documents Expiring
+ */
+export const easybizModulesHrApiDocumentsExpiring = (
+    params?: EasybizModulesHrApiDocumentsExpiringParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentOut[]>(
+      {url: `/api/hr/documents/expiring`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiDocumentsExpiringQueryKey = (params?: EasybizModulesHrApiDocumentsExpiringParams,) => {
+    return [
+    `/api/hr/documents/expiring`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiDocumentsExpiringQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(params?: EasybizModulesHrApiDocumentsExpiringParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiDocumentsExpiringQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>> = ({ signal }) => easybizModulesHrApiDocumentsExpiring(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiDocumentsExpiringQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>>
+export type EasybizModulesHrApiDocumentsExpiringQueryError = unknown
+
+
+/**
+ * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * @summary Documents Expiring
+ */
+export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiDocumentsExpiringParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * @summary Documents Expiring
+ */
+export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
+ params?: EasybizModulesHrApiDocumentsExpiringParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * @summary Documents Expiring
+ */
+export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
+ params?: EasybizModulesHrApiDocumentsExpiringParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * @summary Documents Expiring
+ */
+export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
+ params?: EasybizModulesHrApiDocumentsExpiringParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiDocumentsExpiringQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Every leave type, ordered by name.
+ * @summary List Leave Types
+ */
+export const easybizModulesHrApiListLeaveTypes = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveTypeOut[]>(
+      {url: `/api/hr/leave-types`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListLeaveTypesQueryKey = () => {
+    return [
+    `/api/hr/leave-types`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListLeaveTypesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListLeaveTypesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>> = ({ signal }) => easybizModulesHrApiListLeaveTypes(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListLeaveTypesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>>
+export type EasybizModulesHrApiListLeaveTypesQueryError = unknown
+
+
+/**
+ * Every leave type, ordered by name.
+ * @summary List Leave Types
+ */
+export function useEasybizModulesHrApiListLeaveTypes<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every leave type, ordered by name.
+ * @summary List Leave Types
+ */
+export function useEasybizModulesHrApiListLeaveTypes<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every leave type, ordered by name.
+ * @summary List Leave Types
+ */
+export function useEasybizModulesHrApiListLeaveTypes<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every leave type, ordered by name.
+ * @summary List Leave Types
+ */
+export function useEasybizModulesHrApiListLeaveTypes<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeaveTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListLeaveTypesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a leave type; `code` must be unique (409).
+ * @summary Create Leave Type
+ */
+export const easybizModulesHrApiCreateLeaveType = (
+    leaveTypeIn: LeaveTypeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveTypeOut>(
+      {url: `/api/hr/leave-types`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: leaveTypeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateLeaveTypeMutationKey = () => ['easybizModulesHrApiCreateLeaveType'] as const;
+
+export const getEasybizModulesHrApiCreateLeaveTypeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>, TError,EasybizModulesHrApiCreateLeaveTypeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>, TError,EasybizModulesHrApiCreateLeaveTypeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateLeaveTypeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>, EasybizModulesHrApiCreateLeaveTypeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateLeaveType(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateLeaveTypeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>>
+    export type EasybizModulesHrApiCreateLeaveTypeMutationBody = LeaveTypeIn
+    export type EasybizModulesHrApiCreateLeaveTypeMutationError = unknown
+    export type EasybizModulesHrApiCreateLeaveTypeMutationVariables = {data: LeaveTypeIn}
+
+    /**
+ * Create a leave type; `code` must be unique (409).
+ * @summary Create Leave Type
+ */
+export const useEasybizModulesHrApiCreateLeaveType = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>, TError,EasybizModulesHrApiCreateLeaveTypeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateLeaveType>>,
+        TError,
+        EasybizModulesHrApiCreateLeaveTypeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateLeaveTypeMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a leave type; omitted fields are left unchanged.
+ * @summary Update Leave Type
+ */
+export const easybizModulesHrApiUpdateLeaveType = (
+    leaveTypeId: string,
+    leaveTypePatch: LeaveTypePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveTypeOut>(
+      {url: `/api/hr/leave-types/${leaveTypeId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: leaveTypePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateLeaveTypeMutationKey = () => ['easybizModulesHrApiUpdateLeaveType'] as const;
+
+export const getEasybizModulesHrApiUpdateLeaveTypeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>, TError,EasybizModulesHrApiUpdateLeaveTypeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>, TError,EasybizModulesHrApiUpdateLeaveTypeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateLeaveTypeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>, EasybizModulesHrApiUpdateLeaveTypeMutationVariables> = (props) => {
+          const {leaveTypeId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateLeaveType(leaveTypeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateLeaveTypeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>>
+    export type EasybizModulesHrApiUpdateLeaveTypeMutationBody = LeaveTypePatch
+    export type EasybizModulesHrApiUpdateLeaveTypeMutationError = unknown
+    export type EasybizModulesHrApiUpdateLeaveTypeMutationVariables = {leaveTypeId: string;data: LeaveTypePatch}
+
+    /**
+ * Edit a leave type; omitted fields are left unchanged.
+ * @summary Update Leave Type
+ */
+export const useEasybizModulesHrApiUpdateLeaveType = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>, TError,EasybizModulesHrApiUpdateLeaveTypeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateLeaveType>>,
+        TError,
+        EasybizModulesHrApiUpdateLeaveTypeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateLeaveTypeMutationOptions(options), queryClient);
+    }
+    /**
+ * Every work calendar, ordered by name.
+ * @summary List Calendars
+ */
+export const easybizModulesHrApiListCalendars = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CalendarOut[]>(
+      {url: `/api/hr/calendars`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListCalendarsQueryKey = () => {
+    return [
+    `/api/hr/calendars`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListCalendarsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListCalendarsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>> = ({ signal }) => easybizModulesHrApiListCalendars(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListCalendarsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>>
+export type EasybizModulesHrApiListCalendarsQueryError = unknown
+
+
+/**
+ * Every work calendar, ordered by name.
+ * @summary List Calendars
+ */
+export function useEasybizModulesHrApiListCalendars<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every work calendar, ordered by name.
+ * @summary List Calendars
+ */
+export function useEasybizModulesHrApiListCalendars<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every work calendar, ordered by name.
+ * @summary List Calendars
+ */
+export function useEasybizModulesHrApiListCalendars<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every work calendar, ordered by name.
+ * @summary List Calendars
+ */
+export function useEasybizModulesHrApiListCalendars<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCalendars>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListCalendarsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a work calendar; `code` must be unique (409); weekends default to Sat/Sun.
+ * @summary Create Calendar
+ */
+export const easybizModulesHrApiCreateCalendar = (
+    calendarIn: CalendarIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CalendarOut>(
+      {url: `/api/hr/calendars`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: calendarIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateCalendarMutationKey = () => ['easybizModulesHrApiCreateCalendar'] as const;
+
+export const getEasybizModulesHrApiCreateCalendarMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>, TError,EasybizModulesHrApiCreateCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>, TError,EasybizModulesHrApiCreateCalendarMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateCalendarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>, EasybizModulesHrApiCreateCalendarMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateCalendar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>>
+    export type EasybizModulesHrApiCreateCalendarMutationBody = CalendarIn
+    export type EasybizModulesHrApiCreateCalendarMutationError = unknown
+    export type EasybizModulesHrApiCreateCalendarMutationVariables = {data: CalendarIn}
+
+    /**
+ * Create a work calendar; `code` must be unique (409); weekends default to Sat/Sun.
+ * @summary Create Calendar
+ */
+export const useEasybizModulesHrApiCreateCalendar = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>, TError,EasybizModulesHrApiCreateCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateCalendar>>,
+        TError,
+        EasybizModulesHrApiCreateCalendarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateCalendarMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a calendar; omitted fields are left unchanged.
+ * @summary Update Calendar
+ */
+export const easybizModulesHrApiUpdateCalendar = (
+    calendarId: string,
+    calendarPatch: CalendarPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CalendarOut>(
+      {url: `/api/hr/calendars/${calendarId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: calendarPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateCalendarMutationKey = () => ['easybizModulesHrApiUpdateCalendar'] as const;
+
+export const getEasybizModulesHrApiUpdateCalendarMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>, TError,EasybizModulesHrApiUpdateCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>, TError,EasybizModulesHrApiUpdateCalendarMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateCalendarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>, EasybizModulesHrApiUpdateCalendarMutationVariables> = (props) => {
+          const {calendarId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateCalendar(calendarId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>>
+    export type EasybizModulesHrApiUpdateCalendarMutationBody = CalendarPatch
+    export type EasybizModulesHrApiUpdateCalendarMutationError = unknown
+    export type EasybizModulesHrApiUpdateCalendarMutationVariables = {calendarId: string;data: CalendarPatch}
+
+    /**
+ * Edit a calendar; omitted fields are left unchanged.
+ * @summary Update Calendar
+ */
+export const useEasybizModulesHrApiUpdateCalendar = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>, TError,EasybizModulesHrApiUpdateCalendarMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateCalendar>>,
+        TError,
+        EasybizModulesHrApiUpdateCalendarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateCalendarMutationOptions(options), queryClient);
+    }
+    /**
+ * A calendar's holidays, ordered by date.
+ * @summary List Holidays
+ */
+export const easybizModulesHrApiListHolidays = (
+    calendarId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HolidayOut[]>(
+      {url: `/api/hr/calendars/${calendarId}/holidays`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListHolidaysQueryKey = (calendarId: string,) => {
+    return [
+    `/api/hr/calendars/${calendarId}/holidays`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListHolidaysQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError = unknown>(calendarId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListHolidaysQueryKey(calendarId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>> = ({ signal }) => easybizModulesHrApiListHolidays(calendarId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: calendarId !== null && calendarId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListHolidaysQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>>
+export type EasybizModulesHrApiListHolidaysQueryError = unknown
+
+
+/**
+ * A calendar's holidays, ordered by date.
+ * @summary List Holidays
+ */
+export function useEasybizModulesHrApiListHolidays<TData = Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError = unknown>(
+ calendarId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A calendar's holidays, ordered by date.
+ * @summary List Holidays
+ */
+export function useEasybizModulesHrApiListHolidays<TData = Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError = unknown>(
+ calendarId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A calendar's holidays, ordered by date.
+ * @summary List Holidays
+ */
+export function useEasybizModulesHrApiListHolidays<TData = Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError = unknown>(
+ calendarId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A calendar's holidays, ordered by date.
+ * @summary List Holidays
+ */
+export function useEasybizModulesHrApiListHolidays<TData = Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError = unknown>(
+ calendarId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListHolidays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListHolidaysQueryOptions(calendarId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add a holiday to a calendar; 404 if the calendar doesn't exist, 409 on duplicate date.
+ * @summary Add Holiday
+ */
+export const easybizModulesHrApiAddHoliday = (
+    calendarId: string,
+    holidayIn: HolidayIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HolidayOut>(
+      {url: `/api/hr/calendars/${calendarId}/holidays`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: holidayIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddHolidayMutationKey = () => ['easybizModulesHrApiAddHoliday'] as const;
+
+export const getEasybizModulesHrApiAddHolidayMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>, TError,EasybizModulesHrApiAddHolidayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>, TError,EasybizModulesHrApiAddHolidayMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddHolidayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>, EasybizModulesHrApiAddHolidayMutationVariables> = (props) => {
+          const {calendarId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddHoliday(calendarId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddHolidayMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>>
+    export type EasybizModulesHrApiAddHolidayMutationBody = HolidayIn
+    export type EasybizModulesHrApiAddHolidayMutationError = unknown
+    export type EasybizModulesHrApiAddHolidayMutationVariables = {calendarId: string;data: HolidayIn}
+
+    /**
+ * Add a holiday to a calendar; 404 if the calendar doesn't exist, 409 on duplicate date.
+ * @summary Add Holiday
+ */
+export const useEasybizModulesHrApiAddHoliday = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>, TError,EasybizModulesHrApiAddHolidayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddHoliday>>,
+        TError,
+        EasybizModulesHrApiAddHolidayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddHolidayMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove a holiday belonging to the calendar.
+ * @summary Remove Holiday
+ */
+export const easybizModulesHrApiRemoveHoliday = (
+    calendarId: string,
+    holidayId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/calendars/${calendarId}/holidays/${holidayId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveHolidayMutationKey = () => ['easybizModulesHrApiRemoveHoliday'] as const;
+
+export const getEasybizModulesHrApiRemoveHolidayMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>, TError,EasybizModulesHrApiRemoveHolidayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>, TError,EasybizModulesHrApiRemoveHolidayMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveHolidayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>, EasybizModulesHrApiRemoveHolidayMutationVariables> = (props) => {
+          const {calendarId,holidayId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveHoliday(calendarId,holidayId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveHolidayMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>>
+
+    export type EasybizModulesHrApiRemoveHolidayMutationError = unknown
+    export type EasybizModulesHrApiRemoveHolidayMutationVariables = {calendarId: string;holidayId: string}
+
+    /**
+ * Remove a holiday belonging to the calendar.
+ * @summary Remove Holiday
+ */
+export const useEasybizModulesHrApiRemoveHoliday = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>, TError,EasybizModulesHrApiRemoveHolidayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveHoliday>>,
+        TError,
+        EasybizModulesHrApiRemoveHolidayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveHolidayMutationOptions(options), queryClient);
+    }
+    /**
+ * Every policy, optionally filtered to active only; any authenticated member may read.
+ * @summary List Policies
+ */
+export const easybizModulesHrApiListPolicies = (
+    params?: EasybizModulesHrApiListPoliciesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HrPolicyOut[]>(
+      {url: `/api/hr/policies`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListPoliciesQueryKey = (params?: EasybizModulesHrApiListPoliciesParams,) => {
+    return [
+    `/api/hr/policies`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError = unknown>(params?: EasybizModulesHrApiListPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListPoliciesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>> = ({ signal }) => easybizModulesHrApiListPolicies(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>>
+export type EasybizModulesHrApiListPoliciesQueryError = unknown
+
+
+/**
+ * Every policy, optionally filtered to active only; any authenticated member may read.
+ * @summary List Policies
+ */
+export function useEasybizModulesHrApiListPolicies<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiListPoliciesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every policy, optionally filtered to active only; any authenticated member may read.
+ * @summary List Policies
+ */
+export function useEasybizModulesHrApiListPolicies<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError = unknown>(
+ params?: EasybizModulesHrApiListPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every policy, optionally filtered to active only; any authenticated member may read.
+ * @summary List Policies
+ */
+export function useEasybizModulesHrApiListPolicies<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError = unknown>(
+ params?: EasybizModulesHrApiListPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every policy, optionally filtered to active only; any authenticated member may read.
+ * @summary List Policies
+ */
+export function useEasybizModulesHrApiListPolicies<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError = unknown>(
+ params?: EasybizModulesHrApiListPoliciesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListPoliciesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a policy; `code` must be unique (409).
+ * @summary Create Policy
+ */
+export const easybizModulesHrApiCreatePolicy = (
+    hrPolicyIn: HrPolicyIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HrPolicyOut>(
+      {url: `/api/hr/policies`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: hrPolicyIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreatePolicyMutationKey = () => ['easybizModulesHrApiCreatePolicy'] as const;
+
+export const getEasybizModulesHrApiCreatePolicyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>, TError,EasybizModulesHrApiCreatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>, TError,EasybizModulesHrApiCreatePolicyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreatePolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>, EasybizModulesHrApiCreatePolicyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreatePolicy(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreatePolicyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>>
+    export type EasybizModulesHrApiCreatePolicyMutationBody = HrPolicyIn
+    export type EasybizModulesHrApiCreatePolicyMutationError = unknown
+    export type EasybizModulesHrApiCreatePolicyMutationVariables = {data: HrPolicyIn}
+
+    /**
+ * Create a policy; `code` must be unique (409).
+ * @summary Create Policy
+ */
+export const useEasybizModulesHrApiCreatePolicy = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>, TError,EasybizModulesHrApiCreatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreatePolicy>>,
+        TError,
+        EasybizModulesHrApiCreatePolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreatePolicyMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a policy; omitted fields are left unchanged.
+ * @summary Update Policy
+ */
+export const easybizModulesHrApiUpdatePolicy = (
+    policyId: string,
+    hrPolicyPatch: HrPolicyPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HrPolicyOut>(
+      {url: `/api/hr/policies/${policyId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: hrPolicyPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdatePolicyMutationKey = () => ['easybizModulesHrApiUpdatePolicy'] as const;
+
+export const getEasybizModulesHrApiUpdatePolicyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>, TError,EasybizModulesHrApiUpdatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>, TError,EasybizModulesHrApiUpdatePolicyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdatePolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>, EasybizModulesHrApiUpdatePolicyMutationVariables> = (props) => {
+          const {policyId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdatePolicy(policyId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdatePolicyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>>
+    export type EasybizModulesHrApiUpdatePolicyMutationBody = HrPolicyPatch
+    export type EasybizModulesHrApiUpdatePolicyMutationError = unknown
+    export type EasybizModulesHrApiUpdatePolicyMutationVariables = {policyId: string;data: HrPolicyPatch}
+
+    /**
+ * Edit a policy; omitted fields are left unchanged.
+ * @summary Update Policy
+ */
+export const useEasybizModulesHrApiUpdatePolicy = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>, TError,EasybizModulesHrApiUpdatePolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdatePolicy>>,
+        TError,
+        EasybizModulesHrApiUpdatePolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdatePolicyMutationOptions(options), queryClient);
+    }
+    /**
+ * Acknowledge a policy for the caller's own employee record; idempotent per version.
+ * @summary Ack Policy
+ */
+export const easybizModulesHrApiAckPolicy = (
+    policyId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PolicyAckOut>(
+      {url: `/api/hr/policies/${policyId}/ack`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAckPolicyMutationKey = () => ['easybizModulesHrApiAckPolicy'] as const;
+
+export const getEasybizModulesHrApiAckPolicyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>, TError,EasybizModulesHrApiAckPolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>, TError,EasybizModulesHrApiAckPolicyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAckPolicyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>, EasybizModulesHrApiAckPolicyMutationVariables> = (props) => {
+          const {policyId} = props ?? {};
+
+          return  easybizModulesHrApiAckPolicy(policyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAckPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>>
+
+    export type EasybizModulesHrApiAckPolicyMutationError = unknown
+    export type EasybizModulesHrApiAckPolicyMutationVariables = {policyId: string}
+
+    /**
+ * Acknowledge a policy for the caller's own employee record; idempotent per version.
+ * @summary Ack Policy
+ */
+export const useEasybizModulesHrApiAckPolicy = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>, TError,EasybizModulesHrApiAckPolicyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAckPolicy>>,
+        TError,
+        EasybizModulesHrApiAckPolicyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAckPolicyMutationOptions(options), queryClient);
+    }
+    /**
+ * Every acknowledgement recorded for a policy.
+ * @summary List Policy Acks
+ */
+export const easybizModulesHrApiListPolicyAcks = (
+    policyId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PolicyAckOut[]>(
+      {url: `/api/hr/policies/${policyId}/acks`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListPolicyAcksQueryKey = (policyId: string,) => {
+    return [
+    `/api/hr/policies/${policyId}/acks`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListPolicyAcksQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError = unknown>(policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListPolicyAcksQueryKey(policyId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>> = ({ signal }) => easybizModulesHrApiListPolicyAcks(policyId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: policyId !== null && policyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListPolicyAcksQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>>
+export type EasybizModulesHrApiListPolicyAcksQueryError = unknown
+
+
+/**
+ * Every acknowledgement recorded for a policy.
+ * @summary List Policy Acks
+ */
+export function useEasybizModulesHrApiListPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError = unknown>(
+ policyId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every acknowledgement recorded for a policy.
+ * @summary List Policy Acks
+ */
+export function useEasybizModulesHrApiListPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError = unknown>(
+ policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every acknowledgement recorded for a policy.
+ * @summary List Policy Acks
+ */
+export function useEasybizModulesHrApiListPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError = unknown>(
+ policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every acknowledgement recorded for a policy.
+ * @summary List Policy Acks
+ */
+export function useEasybizModulesHrApiListPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError = unknown>(
+ policyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListPolicyAcksQueryOptions(policyId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Every checklist template, optionally filtered by trigger.
+ * @summary List Checklist Templates
+ */
+export const easybizModulesHrApiListChecklistTemplates = (
+    params?: EasybizModulesHrApiListChecklistTemplatesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistTemplateOut[]>(
+      {url: `/api/hr/checklist-templates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListChecklistTemplatesQueryKey = (params?: EasybizModulesHrApiListChecklistTemplatesParams,) => {
+    return [
+    `/api/hr/checklist-templates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListChecklistTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError = unknown>(params?: EasybizModulesHrApiListChecklistTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListChecklistTemplatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>> = ({ signal }) => easybizModulesHrApiListChecklistTemplates(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListChecklistTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>>
+export type EasybizModulesHrApiListChecklistTemplatesQueryError = unknown
+
+
+/**
+ * Every checklist template, optionally filtered by trigger.
+ * @summary List Checklist Templates
+ */
+export function useEasybizModulesHrApiListChecklistTemplates<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiListChecklistTemplatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every checklist template, optionally filtered by trigger.
+ * @summary List Checklist Templates
+ */
+export function useEasybizModulesHrApiListChecklistTemplates<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError = unknown>(
+ params?: EasybizModulesHrApiListChecklistTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every checklist template, optionally filtered by trigger.
+ * @summary List Checklist Templates
+ */
+export function useEasybizModulesHrApiListChecklistTemplates<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError = unknown>(
+ params?: EasybizModulesHrApiListChecklistTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every checklist template, optionally filtered by trigger.
+ * @summary List Checklist Templates
+ */
+export function useEasybizModulesHrApiListChecklistTemplates<TData = Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError = unknown>(
+ params?: EasybizModulesHrApiListChecklistTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListChecklistTemplatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a checklist template.
+ * @summary Create Checklist Template
+ */
+export const easybizModulesHrApiCreateChecklistTemplate = (
+    checklistTemplateIn: ChecklistTemplateIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistTemplateOut>(
+      {url: `/api/hr/checklist-templates`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: checklistTemplateIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateChecklistTemplateMutationKey = () => ['easybizModulesHrApiCreateChecklistTemplate'] as const;
+
+export const getEasybizModulesHrApiCreateChecklistTemplateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>, TError,EasybizModulesHrApiCreateChecklistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>, TError,EasybizModulesHrApiCreateChecklistTemplateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateChecklistTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>, EasybizModulesHrApiCreateChecklistTemplateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateChecklistTemplate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateChecklistTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>>
+    export type EasybizModulesHrApiCreateChecklistTemplateMutationBody = ChecklistTemplateIn
+    export type EasybizModulesHrApiCreateChecklistTemplateMutationError = unknown
+    export type EasybizModulesHrApiCreateChecklistTemplateMutationVariables = {data: ChecklistTemplateIn}
+
+    /**
+ * Create a checklist template.
+ * @summary Create Checklist Template
+ */
+export const useEasybizModulesHrApiCreateChecklistTemplate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>, TError,EasybizModulesHrApiCreateChecklistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateChecklistTemplate>>,
+        TError,
+        EasybizModulesHrApiCreateChecklistTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateChecklistTemplateMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a checklist template; omitted fields are left unchanged.
+ * @summary Update Checklist Template
+ */
+export const easybizModulesHrApiUpdateChecklistTemplate = (
+    templateId: string,
+    checklistTemplatePatch: ChecklistTemplatePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistTemplateOut>(
+      {url: `/api/hr/checklist-templates/${templateId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: checklistTemplatePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateChecklistTemplateMutationKey = () => ['easybizModulesHrApiUpdateChecklistTemplate'] as const;
+
+export const getEasybizModulesHrApiUpdateChecklistTemplateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>, TError,EasybizModulesHrApiUpdateChecklistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>, TError,EasybizModulesHrApiUpdateChecklistTemplateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateChecklistTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>, EasybizModulesHrApiUpdateChecklistTemplateMutationVariables> = (props) => {
+          const {templateId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateChecklistTemplate(templateId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateChecklistTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>>
+    export type EasybizModulesHrApiUpdateChecklistTemplateMutationBody = ChecklistTemplatePatch
+    export type EasybizModulesHrApiUpdateChecklistTemplateMutationError = unknown
+    export type EasybizModulesHrApiUpdateChecklistTemplateMutationVariables = {templateId: string;data: ChecklistTemplatePatch}
+
+    /**
+ * Edit a checklist template; omitted fields are left unchanged.
+ * @summary Update Checklist Template
+ */
+export const useEasybizModulesHrApiUpdateChecklistTemplate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>, TError,EasybizModulesHrApiUpdateChecklistTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateChecklistTemplate>>,
+        TError,
+        EasybizModulesHrApiUpdateChecklistTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateChecklistTemplateMutationOptions(options), queryClient);
+    }
+    /**
+ * A checklist template's items, ordered by order.
+ * @summary List Template Items
+ */
+export const easybizModulesHrApiListTemplateItems = (
+    templateId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistTemplateItemOut[]>(
+      {url: `/api/hr/checklist-templates/${templateId}/items`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListTemplateItemsQueryKey = (templateId: string,) => {
+    return [
+    `/api/hr/checklist-templates/${templateId}/items`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListTemplateItemsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError = unknown>(templateId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListTemplateItemsQueryKey(templateId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>> = ({ signal }) => easybizModulesHrApiListTemplateItems(templateId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: templateId !== null && templateId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListTemplateItemsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>>
+export type EasybizModulesHrApiListTemplateItemsQueryError = unknown
+
+
+/**
+ * A checklist template's items, ordered by order.
+ * @summary List Template Items
+ */
+export function useEasybizModulesHrApiListTemplateItems<TData = Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError = unknown>(
+ templateId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A checklist template's items, ordered by order.
+ * @summary List Template Items
+ */
+export function useEasybizModulesHrApiListTemplateItems<TData = Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError = unknown>(
+ templateId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A checklist template's items, ordered by order.
+ * @summary List Template Items
+ */
+export function useEasybizModulesHrApiListTemplateItems<TData = Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError = unknown>(
+ templateId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A checklist template's items, ordered by order.
+ * @summary List Template Items
+ */
+export function useEasybizModulesHrApiListTemplateItems<TData = Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError = unknown>(
+ templateId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListTemplateItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListTemplateItemsQueryOptions(templateId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Add an item to a checklist template; 404 if the template doesn't exist.
+ * @summary Add Template Item
+ */
+export const easybizModulesHrApiAddTemplateItem = (
+    templateId: string,
+    checklistTemplateItemIn: ChecklistTemplateItemIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistTemplateItemOut>(
+      {url: `/api/hr/checklist-templates/${templateId}/items`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: checklistTemplateItemIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiAddTemplateItemMutationKey = () => ['easybizModulesHrApiAddTemplateItem'] as const;
+
+export const getEasybizModulesHrApiAddTemplateItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>, TError,EasybizModulesHrApiAddTemplateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>, TError,EasybizModulesHrApiAddTemplateItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiAddTemplateItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>, EasybizModulesHrApiAddTemplateItemMutationVariables> = (props) => {
+          const {templateId,data} = props ?? {};
+
+          return  easybizModulesHrApiAddTemplateItem(templateId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiAddTemplateItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>>
+    export type EasybizModulesHrApiAddTemplateItemMutationBody = ChecklistTemplateItemIn
+    export type EasybizModulesHrApiAddTemplateItemMutationError = unknown
+    export type EasybizModulesHrApiAddTemplateItemMutationVariables = {templateId: string;data: ChecklistTemplateItemIn}
+
+    /**
+ * Add an item to a checklist template; 404 if the template doesn't exist.
+ * @summary Add Template Item
+ */
+export const useEasybizModulesHrApiAddTemplateItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>, TError,EasybizModulesHrApiAddTemplateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiAddTemplateItem>>,
+        TError,
+        EasybizModulesHrApiAddTemplateItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiAddTemplateItemMutationOptions(options), queryClient);
+    }
+    /**
+ * Remove an item belonging to the checklist template.
+ * @summary Remove Template Item
+ */
+export const easybizModulesHrApiRemoveTemplateItem = (
+    templateId: string,
+    itemId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/checklist-templates/${templateId}/items/${itemId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRemoveTemplateItemMutationKey = () => ['easybizModulesHrApiRemoveTemplateItem'] as const;
+
+export const getEasybizModulesHrApiRemoveTemplateItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>, TError,EasybizModulesHrApiRemoveTemplateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>, TError,EasybizModulesHrApiRemoveTemplateItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRemoveTemplateItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>, EasybizModulesHrApiRemoveTemplateItemMutationVariables> = (props) => {
+          const {templateId,itemId} = props ?? {};
+
+          return  easybizModulesHrApiRemoveTemplateItem(templateId,itemId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRemoveTemplateItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>>
+
+    export type EasybizModulesHrApiRemoveTemplateItemMutationError = unknown
+    export type EasybizModulesHrApiRemoveTemplateItemMutationVariables = {templateId: string;itemId: string}
+
+    /**
+ * Remove an item belonging to the checklist template.
+ * @summary Remove Template Item
+ */
+export const useEasybizModulesHrApiRemoveTemplateItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>, TError,EasybizModulesHrApiRemoveTemplateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRemoveTemplateItem>>,
+        TError,
+        EasybizModulesHrApiRemoveTemplateItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRemoveTemplateItemMutationOptions(options), queryClient);
+    }
+    /**
+ * Mark a checklist run's item done; completing the last item flips the run to done.
+ * @summary Complete Checklist Item
+ */
+export const easybizModulesHrApiCompleteChecklistItem = (
+    runId: string,
+    itemId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistItemOut>(
+      {url: `/api/hr/checklists/${runId}/items/${itemId}/complete`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCompleteChecklistItemMutationKey = () => ['easybizModulesHrApiCompleteChecklistItem'] as const;
+
+export const getEasybizModulesHrApiCompleteChecklistItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>, TError,EasybizModulesHrApiCompleteChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>, TError,EasybizModulesHrApiCompleteChecklistItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCompleteChecklistItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>, EasybizModulesHrApiCompleteChecklistItemMutationVariables> = (props) => {
+          const {runId,itemId} = props ?? {};
+
+          return  easybizModulesHrApiCompleteChecklistItem(runId,itemId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCompleteChecklistItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>>
+
+    export type EasybizModulesHrApiCompleteChecklistItemMutationError = unknown
+    export type EasybizModulesHrApiCompleteChecklistItemMutationVariables = {runId: string;itemId: string}
+
+    /**
+ * Mark a checklist run's item done; completing the last item flips the run to done.
+ * @summary Complete Checklist Item
+ */
+export const useEasybizModulesHrApiCompleteChecklistItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>, TError,EasybizModulesHrApiCompleteChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCompleteChecklistItem>>,
+        TError,
+        EasybizModulesHrApiCompleteChecklistItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCompleteChecklistItemMutationOptions(options), queryClient);
+    }
+    /**
+ * Request leave for the caller's own employee, or on behalf of another with manage rights.
+ * @summary Create Leave
+ */
+export const easybizModulesHrApiCreateLeave = (
+    leaveRequestIn: LeaveRequestIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut>(
+      {url: `/api/hr/leave`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: leaveRequestIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateLeaveMutationKey = () => ['easybizModulesHrApiCreateLeave'] as const;
+
+export const getEasybizModulesHrApiCreateLeaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>, TError,EasybizModulesHrApiCreateLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>, TError,EasybizModulesHrApiCreateLeaveMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateLeaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>, EasybizModulesHrApiCreateLeaveMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateLeave(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>>
+    export type EasybizModulesHrApiCreateLeaveMutationBody = LeaveRequestIn
+    export type EasybizModulesHrApiCreateLeaveMutationError = unknown
+    export type EasybizModulesHrApiCreateLeaveMutationVariables = {data: LeaveRequestIn}
+
+    /**
+ * Request leave for the caller's own employee, or on behalf of another with manage rights.
+ * @summary Create Leave
+ */
+export const useEasybizModulesHrApiCreateLeave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>, TError,EasybizModulesHrApiCreateLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateLeave>>,
+        TError,
+        EasybizModulesHrApiCreateLeaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateLeaveMutationOptions(options), queryClient);
+    }
+    /**
+ * Own requests for a plain requester; all requests (optionally filtered) for read_all.
+ * @summary List Leave
+ */
+export const easybizModulesHrApiListLeave = (
+    params?: EasybizModulesHrApiListLeaveParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut[]>(
+      {url: `/api/hr/leave`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListLeaveQueryKey = (params?: EasybizModulesHrApiListLeaveParams,) => {
+    return [
+    `/api/hr/leave`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListLeaveQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError = unknown>(params?: EasybizModulesHrApiListLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListLeaveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>> = ({ signal }) => easybizModulesHrApiListLeave(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListLeaveQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>>
+export type EasybizModulesHrApiListLeaveQueryError = unknown
+
+
+/**
+ * Own requests for a plain requester; all requests (optionally filtered) for read_all.
+ * @summary List Leave
+ */
+export function useEasybizModulesHrApiListLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiListLeaveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own requests for a plain requester; all requests (optionally filtered) for read_all.
+ * @summary List Leave
+ */
+export function useEasybizModulesHrApiListLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiListLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own requests for a plain requester; all requests (optionally filtered) for read_all.
+ * @summary List Leave
+ */
+export function useEasybizModulesHrApiListLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiListLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own requests for a plain requester; all requests (optionally filtered) for read_all.
+ * @summary List Leave
+ */
+export function useEasybizModulesHrApiListLeave<TData = Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError = unknown>(
+ params?: EasybizModulesHrApiListLeaveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListLeave>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListLeaveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Approve a pending leave request (not the requester's own); publishes hr.leave.approved.
+ * @summary Approve Leave
+ */
+export const easybizModulesHrApiApproveLeave = (
+    requestId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut>(
+      {url: `/api/hr/leave/${requestId}/approve`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiApproveLeaveMutationKey = () => ['easybizModulesHrApiApproveLeave'] as const;
+
+export const getEasybizModulesHrApiApproveLeaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>, TError,EasybizModulesHrApiApproveLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>, TError,EasybizModulesHrApiApproveLeaveMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiApproveLeaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>, EasybizModulesHrApiApproveLeaveMutationVariables> = (props) => {
+          const {requestId} = props ?? {};
+
+          return  easybizModulesHrApiApproveLeave(requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiApproveLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>>
+
+    export type EasybizModulesHrApiApproveLeaveMutationError = unknown
+    export type EasybizModulesHrApiApproveLeaveMutationVariables = {requestId: string}
+
+    /**
+ * Approve a pending leave request (not the requester's own); publishes hr.leave.approved.
+ * @summary Approve Leave
+ */
+export const useEasybizModulesHrApiApproveLeave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>, TError,EasybizModulesHrApiApproveLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiApproveLeave>>,
+        TError,
+        EasybizModulesHrApiApproveLeaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiApproveLeaveMutationOptions(options), queryClient);
+    }
+    /**
+ * Reject a pending leave request; no balance effect.
+ * @summary Reject Leave
+ */
+export const easybizModulesHrApiRejectLeave = (
+    requestId: string,
+    leaveDecisionIn: LeaveDecisionIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut>(
+      {url: `/api/hr/leave/${requestId}/reject`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: leaveDecisionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRejectLeaveMutationKey = () => ['easybizModulesHrApiRejectLeave'] as const;
+
+export const getEasybizModulesHrApiRejectLeaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>, TError,EasybizModulesHrApiRejectLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>, TError,EasybizModulesHrApiRejectLeaveMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRejectLeaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>, EasybizModulesHrApiRejectLeaveMutationVariables> = (props) => {
+          const {requestId,data} = props ?? {};
+
+          return  easybizModulesHrApiRejectLeave(requestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRejectLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>>
+    export type EasybizModulesHrApiRejectLeaveMutationBody = LeaveDecisionIn
+    export type EasybizModulesHrApiRejectLeaveMutationError = unknown
+    export type EasybizModulesHrApiRejectLeaveMutationVariables = {requestId: string;data: LeaveDecisionIn}
+
+    /**
+ * Reject a pending leave request; no balance effect.
+ * @summary Reject Leave
+ */
+export const useEasybizModulesHrApiRejectLeave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>, TError,EasybizModulesHrApiRejectLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRejectLeave>>,
+        TError,
+        EasybizModulesHrApiRejectLeaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRejectLeaveMutationOptions(options), queryClient);
+    }
+    /**
+ * Cancel a request: own request (hr.leave.request) or any (hr.leave.approve/read_all).
+ * @summary Cancel Leave
+ */
+export const easybizModulesHrApiCancelLeave = (
+    requestId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveRequestOut>(
+      {url: `/api/hr/leave/${requestId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCancelLeaveMutationKey = () => ['easybizModulesHrApiCancelLeave'] as const;
+
+export const getEasybizModulesHrApiCancelLeaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>, TError,EasybizModulesHrApiCancelLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>, TError,EasybizModulesHrApiCancelLeaveMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCancelLeaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>, EasybizModulesHrApiCancelLeaveMutationVariables> = (props) => {
+          const {requestId} = props ?? {};
+
+          return  easybizModulesHrApiCancelLeave(requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCancelLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>>
+
+    export type EasybizModulesHrApiCancelLeaveMutationError = unknown
+    export type EasybizModulesHrApiCancelLeaveMutationVariables = {requestId: string}
+
+    /**
+ * Cancel a request: own request (hr.leave.request) or any (hr.leave.approve/read_all).
+ * @summary Cancel Leave
+ */
+export const useEasybizModulesHrApiCancelLeave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>, TError,EasybizModulesHrApiCancelLeaveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCancelLeave>>,
+        TError,
+        EasybizModulesHrApiCancelLeaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCancelLeaveMutationOptions(options), queryClient);
+    }
+    /**
+ * Run one period's accrual for a leave type across active employees; idempotent.
+ * @summary Run Accrual
+ */
+export const easybizModulesHrApiRunAccrual = (
+    accrualRunIn: AccrualRunIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<AccrualRunOut>(
+      {url: `/api/hr/leave/accrual`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: accrualRunIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiRunAccrualMutationKey = () => ['easybizModulesHrApiRunAccrual'] as const;
+
+export const getEasybizModulesHrApiRunAccrualMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>, TError,EasybizModulesHrApiRunAccrualMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>, TError,EasybizModulesHrApiRunAccrualMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiRunAccrualMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>, EasybizModulesHrApiRunAccrualMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiRunAccrual(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiRunAccrualMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>>
+    export type EasybizModulesHrApiRunAccrualMutationBody = AccrualRunIn
+    export type EasybizModulesHrApiRunAccrualMutationError = unknown
+    export type EasybizModulesHrApiRunAccrualMutationVariables = {data: AccrualRunIn}
+
+    /**
+ * Run one period's accrual for a leave type across active employees; idempotent.
+ * @summary Run Accrual
+ */
+export const useEasybizModulesHrApiRunAccrual = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>, TError,EasybizModulesHrApiRunAccrualMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiRunAccrual>>,
+        TError,
+        EasybizModulesHrApiRunAccrualMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiRunAccrualMutationOptions(options), queryClient);
+    }
+    /**
+ * Own balances for a plain requester; all balances (optionally filtered) for read_all.
+ * @summary List Balances
+ */
+export const easybizModulesHrApiListBalances = (
+    params?: EasybizModulesHrApiListBalancesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveBalanceOut[]>(
+      {url: `/api/hr/leave/balances`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListBalancesQueryKey = (params?: EasybizModulesHrApiListBalancesParams,) => {
+    return [
+    `/api/hr/leave/balances`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListBalancesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError = unknown>(params?: EasybizModulesHrApiListBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListBalancesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>> = ({ signal }) => easybizModulesHrApiListBalances(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListBalancesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>>
+export type EasybizModulesHrApiListBalancesQueryError = unknown
+
+
+/**
+ * Own balances for a plain requester; all balances (optionally filtered) for read_all.
+ * @summary List Balances
+ */
+export function useEasybizModulesHrApiListBalances<TData = Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiListBalancesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own balances for a plain requester; all balances (optionally filtered) for read_all.
+ * @summary List Balances
+ */
+export function useEasybizModulesHrApiListBalances<TData = Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError = unknown>(
+ params?: EasybizModulesHrApiListBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own balances for a plain requester; all balances (optionally filtered) for read_all.
+ * @summary List Balances
+ */
+export function useEasybizModulesHrApiListBalances<TData = Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError = unknown>(
+ params?: EasybizModulesHrApiListBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Own balances for a plain requester; all balances (optionally filtered) for read_all.
+ * @summary List Balances
+ */
+export function useEasybizModulesHrApiListBalances<TData = Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError = unknown>(
+ params?: EasybizModulesHrApiListBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListBalances>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListBalancesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included.
+ * @summary List Cases
+ */
+export const easybizModulesHrApiListCases = (
+    params?: EasybizModulesHrApiListCasesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CaseOut[]>(
+      {url: `/api/hr/cases`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListCasesQueryKey = (params?: EasybizModulesHrApiListCasesParams,) => {
+    return [
+    `/api/hr/cases`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListCasesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError = unknown>(params?: EasybizModulesHrApiListCasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListCasesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>> = ({ signal }) => easybizModulesHrApiListCases(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListCasesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>>
+export type EasybizModulesHrApiListCasesQueryError = unknown
+
+
+/**
+ * Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included.
+ * @summary List Cases
+ */
+export function useEasybizModulesHrApiListCases<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiListCasesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCases>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included.
+ * @summary List Cases
+ */
+export function useEasybizModulesHrApiListCases<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError = unknown>(
+ params?: EasybizModulesHrApiListCasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCases>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included.
+ * @summary List Cases
+ */
+export function useEasybizModulesHrApiListCases<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError = unknown>(
+ params?: EasybizModulesHrApiListCasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cases, optionally filtered; caller holds `hr.case.read` so `notes` is included.
+ * @summary List Cases
+ */
+export function useEasybizModulesHrApiListCases<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError = unknown>(
+ params?: EasybizModulesHrApiListCasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCases>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListCasesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Open an HR case; `notes` is only echoed back if the caller also holds `hr.case.read`.
+ * @summary Open Case
+ */
+export const easybizModulesHrApiOpenCase = (
+    caseIn: CaseIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CaseOut>(
+      {url: `/api/hr/cases`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: caseIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiOpenCaseMutationKey = () => ['easybizModulesHrApiOpenCase'] as const;
+
+export const getEasybizModulesHrApiOpenCaseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>, TError,EasybizModulesHrApiOpenCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>, TError,EasybizModulesHrApiOpenCaseMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiOpenCaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>, EasybizModulesHrApiOpenCaseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiOpenCase(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiOpenCaseMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>>
+    export type EasybizModulesHrApiOpenCaseMutationBody = CaseIn
+    export type EasybizModulesHrApiOpenCaseMutationError = unknown
+    export type EasybizModulesHrApiOpenCaseMutationVariables = {data: CaseIn}
+
+    /**
+ * Open an HR case; `notes` is only echoed back if the caller also holds `hr.case.read`.
+ * @summary Open Case
+ */
+export const useEasybizModulesHrApiOpenCase = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>, TError,EasybizModulesHrApiOpenCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiOpenCase>>,
+        TError,
+        EasybizModulesHrApiOpenCaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiOpenCaseMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a case; omitted fields are left unchanged.
+ * @summary Update Case
+ */
+export const easybizModulesHrApiUpdateCase = (
+    caseId: string,
+    casePatch: CasePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CaseOut>(
+      {url: `/api/hr/cases/${caseId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: casePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateCaseMutationKey = () => ['easybizModulesHrApiUpdateCase'] as const;
+
+export const getEasybizModulesHrApiUpdateCaseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>, TError,EasybizModulesHrApiUpdateCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>, TError,EasybizModulesHrApiUpdateCaseMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateCaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>, EasybizModulesHrApiUpdateCaseMutationVariables> = (props) => {
+          const {caseId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateCase(caseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateCaseMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>>
+    export type EasybizModulesHrApiUpdateCaseMutationBody = CasePatch
+    export type EasybizModulesHrApiUpdateCaseMutationError = unknown
+    export type EasybizModulesHrApiUpdateCaseMutationVariables = {caseId: string;data: CasePatch}
+
+    /**
+ * Edit a case; omitted fields are left unchanged.
+ * @summary Update Case
+ */
+export const useEasybizModulesHrApiUpdateCase = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>, TError,EasybizModulesHrApiUpdateCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateCase>>,
+        TError,
+        EasybizModulesHrApiUpdateCaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateCaseMutationOptions(options), queryClient);
+    }
+    /**
+ * Close a case, stamping `closed_at`.
+ * @summary Close Case
+ */
+export const easybizModulesHrApiCloseCase = (
+    caseId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CaseOut>(
+      {url: `/api/hr/cases/${caseId}/close`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCloseCaseMutationKey = () => ['easybizModulesHrApiCloseCase'] as const;
+
+export const getEasybizModulesHrApiCloseCaseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>, TError,EasybizModulesHrApiCloseCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>, TError,EasybizModulesHrApiCloseCaseMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCloseCaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>, EasybizModulesHrApiCloseCaseMutationVariables> = (props) => {
+          const {caseId} = props ?? {};
+
+          return  easybizModulesHrApiCloseCase(caseId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCloseCaseMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>>
+
+    export type EasybizModulesHrApiCloseCaseMutationError = unknown
+    export type EasybizModulesHrApiCloseCaseMutationVariables = {caseId: string}
+
+    /**
+ * Close a case, stamping `closed_at`.
+ * @summary Close Case
+ */
+export const useEasybizModulesHrApiCloseCase = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>, TError,EasybizModulesHrApiCloseCaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCloseCase>>,
+        TError,
+        EasybizModulesHrApiCloseCaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCloseCaseMutationOptions(options), queryClient);
+    }
+    /**
+ * Active employees whose probation ends within `within_days` of today.
+ * @summary Probation Ending
+ */
+export const easybizModulesHrApiProbationEnding = (
+    params?: EasybizModulesHrApiProbationEndingParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ProbationRowOut[]>(
+      {url: `/api/hr/probation-ending`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiProbationEndingQueryKey = (params?: EasybizModulesHrApiProbationEndingParams,) => {
+    return [
+    `/api/hr/probation-ending`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiProbationEndingQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError = unknown>(params?: EasybizModulesHrApiProbationEndingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiProbationEndingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>> = ({ signal }) => easybizModulesHrApiProbationEnding(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiProbationEndingQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>>
+export type EasybizModulesHrApiProbationEndingQueryError = unknown
+
+
+/**
+ * Active employees whose probation ends within `within_days` of today.
+ * @summary Probation Ending
+ */
+export function useEasybizModulesHrApiProbationEnding<TData = Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiProbationEndingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active employees whose probation ends within `within_days` of today.
+ * @summary Probation Ending
+ */
+export function useEasybizModulesHrApiProbationEnding<TData = Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError = unknown>(
+ params?: EasybizModulesHrApiProbationEndingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active employees whose probation ends within `within_days` of today.
+ * @summary Probation Ending
+ */
+export function useEasybizModulesHrApiProbationEnding<TData = Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError = unknown>(
+ params?: EasybizModulesHrApiProbationEndingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active employees whose probation ends within `within_days` of today.
+ * @summary Probation Ending
+ */
+export function useEasybizModulesHrApiProbationEnding<TData = Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError = unknown>(
+ params?: EasybizModulesHrApiProbationEndingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiProbationEnding>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiProbationEndingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Employee counts grouped by status, org_unit, or position.
+ * @summary Headcount Report
+ */
+export const easybizModulesHrApiHeadcountReport = (
+    params?: EasybizModulesHrApiHeadcountReportParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<HeadcountRowOut[]>(
+      {url: `/api/hr/reports/headcount`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiHeadcountReportQueryKey = (params?: EasybizModulesHrApiHeadcountReportParams,) => {
+    return [
+    `/api/hr/reports/headcount`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiHeadcountReportQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError = unknown>(params?: EasybizModulesHrApiHeadcountReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiHeadcountReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>> = ({ signal }) => easybizModulesHrApiHeadcountReport(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiHeadcountReportQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>>
+export type EasybizModulesHrApiHeadcountReportQueryError = unknown
+
+
+/**
+ * Employee counts grouped by status, org_unit, or position.
+ * @summary Headcount Report
+ */
+export function useEasybizModulesHrApiHeadcountReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiHeadcountReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Employee counts grouped by status, org_unit, or position.
+ * @summary Headcount Report
+ */
+export function useEasybizModulesHrApiHeadcountReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiHeadcountReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Employee counts grouped by status, org_unit, or position.
+ * @summary Headcount Report
+ */
+export function useEasybizModulesHrApiHeadcountReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiHeadcountReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Employee counts grouped by status, org_unit, or position.
+ * @summary Headcount Report
+ */
+export function useEasybizModulesHrApiHeadcountReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiHeadcountReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiHeadcountReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiHeadcountReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Hires and terminations with dates falling within `[start, end]`.
+ * @summary Turnover Report
+ */
+export const easybizModulesHrApiTurnoverReport = (
+    params: EasybizModulesHrApiTurnoverReportParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TurnoverOut>(
+      {url: `/api/hr/reports/turnover`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiTurnoverReportQueryKey = (params?: EasybizModulesHrApiTurnoverReportParams,) => {
+    return [
+    `/api/hr/reports/turnover`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiTurnoverReportQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError = unknown>(params: EasybizModulesHrApiTurnoverReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiTurnoverReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>> = ({ signal }) => easybizModulesHrApiTurnoverReport(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiTurnoverReportQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>>
+export type EasybizModulesHrApiTurnoverReportQueryError = unknown
+
+
+/**
+ * Hires and terminations with dates falling within `[start, end]`.
+ * @summary Turnover Report
+ */
+export function useEasybizModulesHrApiTurnoverReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError = unknown>(
+ params: EasybizModulesHrApiTurnoverReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Hires and terminations with dates falling within `[start, end]`.
+ * @summary Turnover Report
+ */
+export function useEasybizModulesHrApiTurnoverReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError = unknown>(
+ params: EasybizModulesHrApiTurnoverReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Hires and terminations with dates falling within `[start, end]`.
+ * @summary Turnover Report
+ */
+export function useEasybizModulesHrApiTurnoverReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError = unknown>(
+ params: EasybizModulesHrApiTurnoverReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Hires and terminations with dates falling within `[start, end]`.
+ * @summary Turnover Report
+ */
+export function useEasybizModulesHrApiTurnoverReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError = unknown>(
+ params: EasybizModulesHrApiTurnoverReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTurnoverReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiTurnoverReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Active-employee tenure: count, average days since hire, and bucket breakdown.
+ * @summary Tenure Report
+ */
+export const easybizModulesHrApiTenureReport = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TenureOut>(
+      {url: `/api/hr/reports/tenure`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiTenureReportQueryKey = () => {
+    return [
+    `/api/hr/reports/tenure`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiTenureReportQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiTenureReportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>> = ({ signal }) => easybizModulesHrApiTenureReport(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiTenureReportQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>>
+export type EasybizModulesHrApiTenureReportQueryError = unknown
+
+
+/**
+ * Active-employee tenure: count, average days since hire, and bucket breakdown.
+ * @summary Tenure Report
+ */
+export function useEasybizModulesHrApiTenureReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active-employee tenure: count, average days since hire, and bucket breakdown.
+ * @summary Tenure Report
+ */
+export function useEasybizModulesHrApiTenureReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active-employee tenure: count, average days since hire, and bucket breakdown.
+ * @summary Tenure Report
+ */
+export function useEasybizModulesHrApiTenureReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active-employee tenure: count, average days since hire, and bucket breakdown.
+ * @summary Tenure Report
+ */
+export function useEasybizModulesHrApiTenureReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiTenureReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiTenureReportQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Per leave type: current balance and approved days taken, for `year` (default: this year).
+ * @summary Leave Utilization Report
+ */
+export const easybizModulesHrApiLeaveUtilizationReport = (
+    params?: EasybizModulesHrApiLeaveUtilizationReportParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LeaveUtilizationRowOut[]>(
+      {url: `/api/hr/reports/leave-utilization`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiLeaveUtilizationReportQueryKey = (params?: EasybizModulesHrApiLeaveUtilizationReportParams,) => {
+    return [
+    `/api/hr/reports/leave-utilization`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiLeaveUtilizationReportQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError = unknown>(params?: EasybizModulesHrApiLeaveUtilizationReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiLeaveUtilizationReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>> = ({ signal }) => easybizModulesHrApiLeaveUtilizationReport(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiLeaveUtilizationReportQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>>
+export type EasybizModulesHrApiLeaveUtilizationReportQueryError = unknown
+
+
+/**
+ * Per leave type: current balance and approved days taken, for `year` (default: this year).
+ * @summary Leave Utilization Report
+ */
+export function useEasybizModulesHrApiLeaveUtilizationReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError = unknown>(
+ params: undefined |  EasybizModulesHrApiLeaveUtilizationReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Per leave type: current balance and approved days taken, for `year` (default: this year).
+ * @summary Leave Utilization Report
+ */
+export function useEasybizModulesHrApiLeaveUtilizationReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiLeaveUtilizationReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Per leave type: current balance and approved days taken, for `year` (default: this year).
+ * @summary Leave Utilization Report
+ */
+export function useEasybizModulesHrApiLeaveUtilizationReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiLeaveUtilizationReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Per leave type: current balance and approved days taken, for `year` (default: this year).
+ * @summary Leave Utilization Report
+ */
+export function useEasybizModulesHrApiLeaveUtilizationReport<TData = Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError = unknown>(
+ params?: EasybizModulesHrApiLeaveUtilizationReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiLeaveUtilizationReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiLeaveUtilizationReportQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

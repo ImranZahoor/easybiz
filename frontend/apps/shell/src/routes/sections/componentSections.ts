@@ -24,6 +24,7 @@ export const COMPONENT_SECTIONS = [
   'TextArea',
   'PasswordField',
   'Calendar',
+  'DateField',
   'PageHeader',
   'Tabs',
   'Pagination',

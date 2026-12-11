@@ -95,6 +95,39 @@ describe('appChildRoutes', () => {
     expect(await screen.findByText('ACCOUNT')).toBeInTheDocument()
   })
 
+  it.each([
+    ['/hrms/employees', 'Employees'],
+    ['/hrms/positions', 'Positions'],
+    ['/hrms/leave', 'Leave inbox'],
+    ['/hrms/leave-types', 'Leave types'],
+    ['/hrms/calendars', 'Work calendars'],
+    ['/hrms/accrual', 'Accrual run'],
+    ['/hrms/custom-fields', 'Custom fields'],
+  ])('resolves %s to a titled ComingSoon placeholder, never NotFound', (path, title) => {
+    renderAt(path)
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    expect(screen.getByText('Coming soon')).toBeInTheDocument()
+    expect(screen.queryByText('NOT_FOUND')).not.toBeInTheDocument()
+  })
+
+  it('redirects /my-hr to /my-hr/profile', async () => {
+    renderAt('/my-hr')
+    expect(await screen.findByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My profile', selected: true })).toBeInTheDocument()
+  })
+
+  it('resolves /my-hr/profile to the My profile tab', () => {
+    renderAt('/my-hr/profile')
+    expect(screen.getByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My profile', selected: true })).toBeInTheDocument()
+  })
+
+  it('resolves /my-hr/leave to the My leave tab', () => {
+    renderAt('/my-hr/leave')
+    expect(screen.getByRole('heading', { name: 'My HR' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'My leave', selected: true })).toBeInTheDocument()
+  })
+
   it('renders NotFound for an unmatched path instead of white-screening', () => {
     renderAt('/does-not-exist')
     expect(screen.getByText('NOT_FOUND')).toBeInTheDocument()

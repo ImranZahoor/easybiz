@@ -165,6 +165,7 @@ export function AppLayout() {
             onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}
+            onMyHrOpen={() => navigate('/my-hr')}
             onNotificationsOpen={() => setNotificationsOpen(true)}
             notificationCount={unreadCount}
             onUserMenuOpen={() => setUserMenuOpen((open) => !open)}

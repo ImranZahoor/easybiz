@@ -24,6 +24,13 @@ describe('StatusChip', () => {
       'missing_code',
       'revoked',
       'expired',
+      'pending',
+      'cancelled',
+      'terminated',
+      'on_leave',
+      'open',
+      'closed',
+      'done',
     ] as const) {
       render(<StatusChip status={status} />)
     }
@@ -41,6 +48,13 @@ describe('StatusChip', () => {
     expect(screen.getByText('Missing code')).toBeInTheDocument()
     expect(screen.getByText('Revoked')).toBeInTheDocument()
     expect(screen.getByText('Expired')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
+    expect(screen.getByText('Cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Terminated')).toBeInTheDocument()
+    expect(screen.getByText('On leave')).toBeInTheDocument()
+    expect(screen.getByText('Open')).toBeInTheDocument()
+    expect(screen.getByText('Closed')).toBeInTheDocument()
+    expect(screen.getByText('Done')).toBeInTheDocument()
   })
 
   it('styles active as an ink fill, suspended as warn, provisioning as accent', () => {
@@ -60,5 +74,28 @@ describe('StatusChip', () => {
 
     render(<StatusChip status="expired" />)
     expect(screen.getByText('Expired')).toHaveClass('border-warn', 'bg-warn-tint', 'text-warn-ink')
+  })
+
+  it('styles the HR statuses: pending/on_leave/open as accent, cancelled/terminated as muted, closed as neutral, done as an ink fill', () => {
+    render(<StatusChip status="pending" />)
+    expect(screen.getByText('Pending')).toHaveClass('border-accent-line', 'bg-accent-tint', 'text-accent-ink')
+
+    render(<StatusChip status="on_leave" />)
+    expect(screen.getByText('On leave')).toHaveClass('border-accent-line', 'bg-accent-tint', 'text-accent-ink')
+
+    render(<StatusChip status="open" />)
+    expect(screen.getByText('Open')).toHaveClass('border-accent-line', 'bg-accent-tint', 'text-accent-ink')
+
+    render(<StatusChip status="cancelled" />)
+    expect(screen.getByText('Cancelled')).toHaveClass('border-line', 'bg-surface-subtle', 'text-muted')
+
+    render(<StatusChip status="terminated" />)
+    expect(screen.getByText('Terminated')).toHaveClass('border-line', 'bg-surface-subtle', 'text-muted')
+
+    render(<StatusChip status="closed" />)
+    expect(screen.getByText('Closed')).toHaveClass('border-line', 'bg-surface-subtle', 'text-ink')
+
+    render(<StatusChip status="done" />)
+    expect(screen.getByText('Done')).toHaveClass('border-ink', 'bg-ink', 'text-on-ink')
   })
 })

@@ -3,8 +3,11 @@ import { cn } from '../../cn'
 /**
  * Mirrors the backend `EntryStatus` for timesheet entries, plus a neutral "primary" variant,
  * the platform tenant lifecycle (`active`/`suspended`/`provisioning`), the platform module
- * catalog lifecycle (`installed`/`upgrade_pending`/`not_installed`/`missing_code`), and the
- * tenant API key lifecycle (`revoked`/`expired` — `active` is shared with the tenant lifecycle).
+ * catalog lifecycle (`installed`/`upgrade_pending`/`not_installed`/`missing_code`), the
+ * tenant API key lifecycle (`revoked`/`expired` — `active` is shared with the tenant lifecycle),
+ * and the HR module: leave requests (`pending`/`cancelled` — `approved`/`rejected` are shared
+ * with timesheet entries), the employee lifecycle (`terminated`/`on_leave` — `active` is
+ * shared), a case lifecycle (`open`/`closed`), and a checklist item (`done`).
  */
 export type Status =
   | 'draft'
@@ -21,6 +24,13 @@ export type Status =
   | 'missing_code'
   | 'revoked'
   | 'expired'
+  | 'pending'
+  | 'cancelled'
+  | 'terminated'
+  | 'on_leave'
+  | 'open'
+  | 'closed'
+  | 'done'
 
 export interface StatusChipProps {
   status: Status
@@ -42,6 +52,13 @@ const labels: Record<Status, string> = {
   missing_code: 'Missing code',
   revoked: 'Revoked',
   expired: 'Expired',
+  pending: 'Pending',
+  cancelled: 'Cancelled',
+  terminated: 'Terminated',
+  on_leave: 'On leave',
+  open: 'Open',
+  closed: 'Closed',
+  done: 'Done',
 }
 
 const styles: Record<Status, string> = {
@@ -59,12 +76,20 @@ const styles: Record<Status, string> = {
   missing_code: 'border border-warn bg-warn-tint text-warn-ink',
   revoked: 'border border-line bg-surface-subtle text-muted',
   expired: 'border border-warn bg-warn-tint text-warn-ink',
+  pending: 'border border-accent-line bg-accent-tint text-accent-ink',
+  cancelled: 'border border-line bg-surface-subtle text-muted',
+  terminated: 'border border-line bg-surface-subtle text-muted',
+  on_leave: 'border border-accent-line bg-accent-tint text-accent-ink',
+  open: 'border border-accent-line bg-accent-tint text-accent-ink',
+  closed: 'border border-line bg-surface-subtle text-ink',
+  done: 'border border-ink bg-ink text-on-ink',
 }
 
 /**
- * Status pill. Draft/Not installed = dashed/muted, Submitted/Provisioning/Upgrade pending = accent,
- * Approved/Primary/Up to date = neutral, Rejected/Suspended/Missing code/Expired = warn,
- * Revoked = muted, Active = ink fill.
+ * Status pill. Draft/Not installed = dashed/muted, Submitted/Provisioning/Upgrade
+ * pending/Pending/On leave/Open = accent, Approved/Primary/Up to date/Closed = neutral,
+ * Rejected/Suspended/Missing code/Expired = warn, Revoked/Cancelled/Terminated = muted,
+ * Active/Done = ink fill.
  */
 export function StatusChip({ status, className }: StatusChipProps) {
   return (

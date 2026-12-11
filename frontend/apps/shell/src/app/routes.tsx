@@ -11,6 +11,8 @@ import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
+import { ComingSoon } from '../routes/hrms/ComingSoon'
+import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
 import { Roles } from '../routes/roles/Roles'
@@ -32,6 +34,48 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'timesheets/my-time', element: <MyTime />, errorElement: <ErrorBoundary /> },
   { path: 'timesheets/review', element: <ReviewQueue />, errorElement: <ErrorBoundary /> },
   { path: 'timesheets/projects', element: <Projects />, errorElement: <ErrorBoundary /> },
+  // HR admin screens (module "hr") — placeholders only; each is replaced by its own screen in
+  // a later PR. Titled per the sidebar item (see `menuToNav.ts`) so none of them 404.
+  {
+    path: 'hrms/employees',
+    element: <ComingSoon breadcrumb={['People', 'Employees']} title="Employees" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/positions',
+    element: <ComingSoon breadcrumb={['People', 'Positions']} title="Positions" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/leave',
+    element: <ComingSoon breadcrumb={['Leave', 'Leave inbox']} title="Leave inbox" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/leave-types',
+    element: <ComingSoon breadcrumb={['HR settings', 'Leave types']} title="Leave types" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/calendars',
+    element: <ComingSoon breadcrumb={['HR settings', 'Work calendars']} title="Work calendars" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/accrual',
+    element: <ComingSoon breadcrumb={['HR settings', 'Accrual run']} title="Accrual run" />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: 'hrms/custom-fields',
+    element: <ComingSoon breadcrumb={['HR settings', 'Custom fields']} title="Custom fields" />,
+    errorElement: <ErrorBoundary />,
+  },
+  // "My HR" self-service area — available to every authenticated member (no permission gate),
+  // reached via the TopBar's "My HR" button. `/my-hr` redirects to its default tab.
+  { path: 'my-hr', element: <Navigate to="/my-hr/profile" replace />, errorElement: <ErrorBoundary /> },
+  { path: 'my-hr/profile', element: <MyHrLayout />, errorElement: <ErrorBoundary /> },
+  { path: 'my-hr/leave', element: <MyHrLayout />, errorElement: <ErrorBoundary /> },
   { path: 'users', element: <Users />, errorElement: <ErrorBoundary /> },
   { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
   { path: 'org-tree', element: <OrgTree />, errorElement: <ErrorBoundary /> },

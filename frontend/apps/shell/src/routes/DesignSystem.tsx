@@ -8,6 +8,7 @@ import { CheckboxSection } from './sections/CheckboxSection'
 import { ChoiceSection } from './sections/ChoiceSection'
 import { CommandPaletteSection } from './sections/CommandPaletteSection'
 import { DataGridSection } from './sections/DataGridSection'
+import { DateFieldSection } from './sections/DateFieldSection'
 import { DetailListSection } from './sections/DetailListSection'
 import { DialogSection } from './sections/DialogSection'
 import { EmptyStateSection } from './sections/EmptyStateSection'
@@ -62,6 +63,7 @@ function Showcase() {
       <TextAreaSection />
       <PasswordFieldSection />
       <CalendarSection />
+      <DateFieldSection />
       <PageHeaderSection />
       <TabsSection />
       <PaginationSection />
