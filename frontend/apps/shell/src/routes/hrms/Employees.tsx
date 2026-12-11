@@ -66,35 +66,6 @@ export function Employees() {
     [orgUnitsFlat],
   )
 
-  const [statusFilter, setStatusFilter] = useState(ALL_VALUE)
-  const [orgUnitFilter, setOrgUnitFilter] = useState(ALL_VALUE)
-  const [positionFilter, setPositionFilter] = useState(ALL_VALUE)
-
-  const statusOptions = [
-    { value: ALL_VALUE, label: 'All' },
-    { value: 'active', label: 'Active' },
-    { value: 'terminated', label: 'Terminated' },
-  ]
-  const orgUnitOptions = [
-    { value: ALL_VALUE, label: 'All' },
-    ...orgUnitsFlat.map(({ unit, depth }) => ({ value: unit.id, label: `${'— '.repeat(depth)}${unit.name}` })),
-  ]
-  const positionOptions = [
-    { value: ALL_VALUE, label: 'All' },
-    ...positions.map((position) => ({ value: position.id, label: position.title })),
-  ]
-
-  const filteredEmployees = useMemo(
-    () =>
-      employees.filter(
-        (employee) =>
-          (statusFilter === ALL_VALUE || employee.status === statusFilter) &&
-          (orgUnitFilter === ALL_VALUE || employee.org_unit_id === orgUnitFilter) &&
-          (positionFilter === ALL_VALUE || employee.position_id === positionFilter),
-      ),
-    [employees, statusFilter, orgUnitFilter, positionFilter],
-  )
-
   const managerOptions = useMemo(
     () => employees.map((employee) => ({ value: employee.id, label: `${employee.first_name} ${employee.last_name}` })),
     [employees],
@@ -178,12 +149,14 @@ export function Employees() {
         id: 'employee_no',
         header: 'No',
         mono: true,
+        filter: 'text',
         filterValue: (employee) => employee.employee_no,
         cell: (employee) => employee.employee_no,
       },
       {
         id: 'name',
         header: 'Name',
+        filter: 'text',
         filterValue: (employee) => `${employee.first_name} ${employee.last_name}`,
         cell: (employee) => (
           <span className="font-semibold text-ink">
@@ -194,22 +167,29 @@ export function Employees() {
       {
         id: 'position',
         header: 'Position',
+        filter: 'select',
         filterValue: (employee) => (employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—'),
         cell: (employee) => (employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—'),
       },
       {
         id: 'org_unit',
         header: 'Org unit',
+        filter: 'select',
+        filterValue: (employee) => (employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—'),
         cell: (employee) => (employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—'),
       },
       {
         id: 'manager',
         header: 'Manager',
+        filter: 'select',
+        filterValue: (employee) => employee.manager?.label ?? '—',
         cell: (employee) => employee.manager?.label ?? '—',
       },
       {
         id: 'status',
         header: 'Status',
+        filter: 'select',
+        filterValue: (employee) => (employee.status === 'terminated' ? 'Terminated' : 'Active'),
         cell: (employee) => <StatusChip status={employee.status} />,
       },
     ],
@@ -220,30 +200,11 @@ export function Employees() {
     <PageLayout breadcrumb={['HR', 'Employees']} title="Employees" count={employees.length}>
       <DataGrid
         columns={columns}
-        rows={filteredEmployees}
+        rows={employees}
         rowKey={(employee) => employee.id}
         loading={isLoading}
         onRowClick={(employee) => navigate(`/hrms/employees/${employee.id}`)}
         searchPlaceholder="Filter by name, number, position"
-        filters={
-          <>
-            <Select aria-label="Status" options={statusOptions} value={statusFilter} onValueChange={setStatusFilter} className="w-36" />
-            <Select
-              aria-label="Org unit"
-              options={orgUnitOptions}
-              value={orgUnitFilter}
-              onValueChange={setOrgUnitFilter}
-              className="w-40"
-            />
-            <Select
-              aria-label="Position"
-              options={positionOptions}
-              value={positionFilter}
-              onValueChange={setPositionFilter}
-              className="w-40"
-            />
-          </>
-        }
         actions={canManage ? <Button onClick={openAddPanel}>Add employee</Button> : undefined}
         pageSize={12}
         emptyLabel="No employees yet"
