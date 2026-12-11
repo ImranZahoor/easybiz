@@ -1,5 +1,7 @@
-import { EmptyState, PageLayout, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
+import { PageLayout, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { MyLeave } from './MyLeave'
+import { MyProfile } from './MyProfile'
 
 const TABS = ['profile', 'leave'] as const
 type MyHrTab = (typeof TABS)[number]
@@ -17,8 +19,7 @@ function pathForTab(tab: MyHrTab): string {
 /**
  * The "My HR" self-service area: reached via the TopBar's "My HR" button, available to every
  * authenticated member (no permission gate — unlike the admin HR sidebar items). My profile /
- * My leave tabs, deep-linkable at `/my-hr/profile` and `/my-hr/leave`. Real content lands in
- * later screen PRs; for now each tab is a placeholder.
+ * My leave tabs, deep-linkable at `/my-hr/profile` and `/my-hr/leave`.
  */
 export function MyHrLayout() {
   const navigate = useNavigate()
@@ -33,10 +34,10 @@ export function MyHrLayout() {
           <TabsTrigger value="leave">My leave</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
-          <EmptyState title="My profile" description="Coming soon." />
+          <MyProfile />
         </TabsContent>
         <TabsContent value="leave">
-          <EmptyState title="My leave" description="Coming soon." />
+          <MyLeave />
         </TabsContent>
       </Tabs>
     </PageLayout>

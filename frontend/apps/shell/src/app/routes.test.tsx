@@ -22,6 +22,8 @@ vi.mock('../routes/hrms/CustomFields', () => ({ CustomFields: () => <div>CUSTOM_
 vi.mock('../routes/hrms/LeaveInbox', () => ({ LeaveInbox: () => <div>LEAVE_INBOX</div> }))
 vi.mock('../routes/hrms/LeaveTypes', () => ({ LeaveTypes: () => <div>LEAVE_TYPES</div> }))
 vi.mock('../routes/hrms/Calendars', () => ({ Calendars: () => <div>CALENDARS</div> }))
+vi.mock('../routes/myhr/MyProfile', () => ({ MyProfile: () => <div>MY_PROFILE</div> }))
+vi.mock('../routes/myhr/MyLeave', () => ({ MyLeave: () => <div>MY_LEAVE</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
 vi.mock('./errorPages/NotFound', () => ({ NotFound: () => <div>NOT_FOUND</div> }))
 
