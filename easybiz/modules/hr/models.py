@@ -378,6 +378,18 @@ class Case(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
 
 
+class AccrualRun(models.Model):
+    """A history row for one accrual run across a leave type's active employees."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.PROTECT)
+    period_key = models.CharField(max_length=20)
+    as_of = models.DateField()
+    granted = models.IntegerField()
+    actor_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class AccrualGrant(models.Model):
     """A ledger row recording one period's accrual credit to a balance (idempotency guard)."""
 

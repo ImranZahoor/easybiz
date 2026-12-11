@@ -7,6 +7,7 @@ from django.db.models import Count, Q, Sum
 from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
     AccrualGrant,
+    AccrualRun,
     Calendar,
     Case,
     ChecklistItem,
@@ -285,6 +286,10 @@ def run_exists(employee_id: UUID, template_id: UUID) -> bool:
 
 def grant_exists(balance_id: UUID, period_key: str) -> bool:
     return AccrualGrant.objects.filter(balance_id=balance_id, period_key=period_key).exists()
+
+
+def list_accrual_runs() -> list[AccrualRun]:
+    return list(AccrualRun.objects.select_related("leave_type").order_by("-created_at"))
 
 
 def list_balances(

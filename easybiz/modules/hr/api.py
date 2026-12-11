@@ -13,6 +13,7 @@ from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
     AccrualRunIn,
     AccrualRunOut,
+    AccrualRunRowOut,
     CalendarIn,
     CalendarOut,
     CalendarPatch,
@@ -654,6 +655,12 @@ def run_accrual(request, data: AccrualRunIn):
         data.leave_type_id, data.period_key, data.as_of, request.auth.id
     )
     return AccrualRunOut(granted=granted)
+
+
+@router.get("/leave/accrual-runs", auth=perm("hr.settings.manage"), response=list[AccrualRunRowOut])
+def list_accrual_runs(request):
+    """History of accrual runs, newest first."""
+    return [AccrualRunRowOut.of(r) for r in queries.list_accrual_runs()]
 
 
 @router.get("/leave/balances", auth=authenticated, response=list[LeaveBalanceOut])

@@ -101,6 +101,26 @@ def test_accrual_run_requires_settings_manage_403(synced, provision):
     assert r.status_code == 403
 
 
+def test_list_accrual_runs_newest_first_requires_settings_manage(synced, provision):
+    tenant, owner = _setup(provision, "hracc6")
+    lt = _mk_leave_type(owner, "hracc6")
+    _mk_employee(owner, "hracc6")
+    _run_accrual(owner, "hracc6", lt["id"], "2026-01", "2026-01-31")
+    _run_accrual(owner, "hracc6", lt["id"], "2026-02", "2026-02-28")
+
+    r = _get("/api/hr/leave/accrual-runs", owner, slug="hracc6")
+    assert r.status_code == 200
+    rows = r.json()
+    assert len(rows) == 2
+    assert [row["period_key"] for row in rows] == ["2026-02", "2026-01"]
+    assert [row["granted"] for row in rows] == [1, 1]
+    assert all(row["leave_type_code"] == "ANNUAL" for row in rows)
+
+    _, tok = _add_user(tenant, "u@hracc6.test", ["hr_manager"])
+    r = _get("/api/hr/leave/accrual-runs", tok, slug="hracc6")
+    assert r.status_code == 403
+
+
 def test_get_balances_read_all_sees_all_and_filters(synced, provision):
     tenant, owner = _setup(provision, "hracc3")
     lt = _mk_leave_type(owner, "hracc3")
