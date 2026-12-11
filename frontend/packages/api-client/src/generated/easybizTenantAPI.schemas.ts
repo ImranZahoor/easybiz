@@ -1117,6 +1117,17 @@ export interface AccrualRunIn {
   as_of: string;
 }
 
+export interface AccrualRunRowOut {
+  id: string;
+  leave_type_id: string;
+  leave_type_code: string;
+  period_key: string;
+  as_of: string;
+  granted: number;
+  actor_id: string | null;
+  created_at: string;
+}
+
 export interface LeaveBalanceOut {
   id: string;
   employee_id: string;

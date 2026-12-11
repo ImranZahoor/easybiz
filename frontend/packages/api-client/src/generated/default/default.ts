@@ -27,6 +27,7 @@ import type {
   AcceptInviteIn,
   AccrualRunIn,
   AccrualRunOut,
+  AccrualRunRowOut,
   ApiKeyCreatedOut,
   ApiKeyIn,
   ApiKeyOut,
@@ -10111,6 +10112,111 @@ export const useEasybizModulesHrApiRunAccrual = <TError = unknown,
       return useMutation(getEasybizModulesHrApiRunAccrualMutationOptions(options), queryClient);
     }
     /**
+ * History of accrual runs, newest first.
+ * @summary List Accrual Runs
+ */
+export const easybizModulesHrApiListAccrualRuns = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<AccrualRunRowOut[]>(
+      {url: `/api/hr/leave/accrual-runs`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListAccrualRunsQueryKey = () => {
+    return [
+    `/api/hr/leave/accrual-runs`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListAccrualRunsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListAccrualRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>> = ({ signal }) => easybizModulesHrApiListAccrualRuns(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListAccrualRunsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>>
+export type EasybizModulesHrApiListAccrualRunsQueryError = unknown
+
+
+/**
+ * History of accrual runs, newest first.
+ * @summary List Accrual Runs
+ */
+export function useEasybizModulesHrApiListAccrualRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * History of accrual runs, newest first.
+ * @summary List Accrual Runs
+ */
+export function useEasybizModulesHrApiListAccrualRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * History of accrual runs, newest first.
+ * @summary List Accrual Runs
+ */
+export function useEasybizModulesHrApiListAccrualRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * History of accrual runs, newest first.
+ * @summary List Accrual Runs
+ */
+export function useEasybizModulesHrApiListAccrualRuns<TData = Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListAccrualRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListAccrualRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Own balances for a plain requester; all balances (optionally filtered) for read_all.
  * @summary List Balances
  */

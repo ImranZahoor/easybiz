@@ -22,6 +22,7 @@ vi.mock('../routes/hrms/CustomFields', () => ({ CustomFields: () => <div>CUSTOM_
 vi.mock('../routes/hrms/LeaveInbox', () => ({ LeaveInbox: () => <div>LEAVE_INBOX</div> }))
 vi.mock('../routes/hrms/LeaveTypes', () => ({ LeaveTypes: () => <div>LEAVE_TYPES</div> }))
 vi.mock('../routes/hrms/Calendars', () => ({ Calendars: () => <div>CALENDARS</div> }))
+vi.mock('../routes/hrms/Accrual', () => ({ Accrual: () => <div>ACCRUAL</div> }))
 vi.mock('../routes/myhr/MyProfile', () => ({ MyProfile: () => <div>MY_PROFILE</div> }))
 vi.mock('../routes/myhr/MyLeave', () => ({ MyLeave: () => <div>MY_LEAVE</div> }))
 vi.mock('../routes/Home', () => ({ Home: () => <div>HOME</div> }))
@@ -139,11 +140,9 @@ describe('appChildRoutes', () => {
     expect(screen.getByText('CALENDARS')).toBeInTheDocument()
   })
 
-  it.each([['/hrms/accrual', 'Accrual run']])('resolves %s to a titled ComingSoon placeholder, never NotFound', (path, title) => {
-    renderAt(path)
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
-    expect(screen.getByText('Coming soon')).toBeInTheDocument()
-    expect(screen.queryByText('NOT_FOUND')).not.toBeInTheDocument()
+  it('resolves /hrms/accrual to the Accrual screen', () => {
+    renderAt('/hrms/accrual')
+    expect(screen.getByText('ACCRUAL')).toBeInTheDocument()
   })
 
   it('redirects /my-hr to /my-hr/profile', async () => {

@@ -11,8 +11,8 @@ import { Home } from '../routes/Home'
 import { Login } from '../routes/Login'
 import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
+import { Accrual } from '../routes/hrms/Accrual'
 import { Calendars } from '../routes/hrms/Calendars'
-import { ComingSoon } from '../routes/hrms/ComingSoon'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
 import { Employees } from '../routes/hrms/Employees'
@@ -49,11 +49,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/leave', element: <LeaveInbox />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
-  {
-    path: 'hrms/accrual',
-    element: <ComingSoon breadcrumb={['HR settings', 'Accrual run']} title="Accrual run" />,
-    errorElement: <ErrorBoundary />,
-  },
+  { path: 'hrms/accrual', element: <Accrual />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/custom-fields', element: <CustomFields />, errorElement: <ErrorBoundary /> },
   // "My HR" self-service area — available to every authenticated member (no permission gate),
   // reached via the TopBar's "My HR" button. `/my-hr` redirects to its default tab.
