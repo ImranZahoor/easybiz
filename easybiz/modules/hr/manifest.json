@@ -79,5 +79,14 @@
       "hr.employee.hired",
       "hr.employee.terminated"
     ]
-  }
+  },
+  "menu": [
+    {"label": "Employees", "route": "/hrms/employees", "permission": "hr.employee.read"},
+    {"label": "Positions", "route": "/hrms/positions", "permission": "hr.position.manage"},
+    {"label": "Leave inbox", "route": "/hrms/leave", "permission": "hr.leave.approve"},
+    {"label": "Leave types", "route": "/hrms/leave-types", "permission": "hr.settings.manage"},
+    {"label": "Work calendars", "route": "/hrms/calendars", "permission": "hr.settings.manage"},
+    {"label": "Accrual run", "route": "/hrms/accrual", "permission": "hr.settings.manage"},
+    {"label": "Custom fields", "route": "/hrms/custom-fields", "permission": "hr.customfield.manage"}
+  ]
 }

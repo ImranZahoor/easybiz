@@ -753,7 +753,7 @@ class LeaveBalanceOut(Schema):
 # --- Policies --------------------------------------------------------------------
 
 
-class PolicyIn(Schema):
+class HrPolicyIn(Schema):
     """Create-policy request body; `code` must be unique."""
 
     code: str
@@ -762,7 +762,7 @@ class PolicyIn(Schema):
     body: str = ""
 
 
-class PolicyPatch(Schema):
+class HrPolicyPatch(Schema):
     """Edit-policy request body; an omitted field leaves the existing value unchanged."""
 
     code: str | None = None
@@ -772,7 +772,7 @@ class PolicyPatch(Schema):
     is_active: bool | None = None
 
 
-class PolicyOut(Schema):
+class HrPolicyOut(Schema):
     id: str
     code: str
     name: str
@@ -782,7 +782,7 @@ class PolicyOut(Schema):
     created_at: str
 
     @classmethod
-    def of(cls, policy) -> PolicyOut:
+    def of(cls, policy) -> HrPolicyOut:
         return cls(
             id=str(policy.id),
             code=policy.code,
