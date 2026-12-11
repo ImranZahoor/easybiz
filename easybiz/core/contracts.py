@@ -51,3 +51,26 @@ class DemoGreeter(Protocol):
     __contract_version__: str = "1.0.0"
 
     def greet(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class LeaveCheck:
+    """A leave request/approval snapshot to validate, shared via LeaveValidator."""
+
+    employee_id: UUID
+    employee_user_id: UUID | None
+    leave_type_code: str
+    start_date: date
+    end_date: date
+    working_days: Decimal
+    phase: str
+    actor_id: UUID | None
+
+
+@runtime_checkable
+class LeaveValidator(Protocol):
+    """Validate a leave request/approval (hosted by the HR module)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def validate(self, check: LeaveCheck) -> list[str]: ...

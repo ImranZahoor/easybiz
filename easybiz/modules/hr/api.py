@@ -6,8 +6,15 @@ from ninja.responses import Status
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
+from easybiz.core.iam import cache as iam_cache
+from easybiz.core.iam import service as iam
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
+    AccrualRunIn,
+    AccrualRunOut,
+    CalendarIn,
+    CalendarOut,
+    CalendarPatch,
     ContractIn,
     ContractOut,
     ContractPatch,
@@ -24,6 +31,15 @@ from easybiz.modules.hr.types import (
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
+    HolidayIn,
+    HolidayOut,
+    LeaveBalanceOut,
+    LeaveDecisionIn,
+    LeaveRequestIn,
+    LeaveRequestOut,
+    LeaveTypeIn,
+    LeaveTypeOut,
+    LeaveTypePatch,
     PositionIn,
     PositionOut,
     PositionPatch,
@@ -258,3 +274,168 @@ def remove_contract(request, employee_id: UUID, contract_id: UUID):
     """Remove a contract."""
     commands.remove_contract(employee_id, contract_id, request.auth.id)
     return Status(204, None)
+
+
+@router.get("/leave-types", auth=perm("hr.employee.read"), response=list[LeaveTypeOut])
+def list_leave_types(request):
+    """Every leave type, ordered by name."""
+    return [LeaveTypeOut.of(lt) for lt in queries.list_leave_types()]
+
+
+@router.post("/leave-types", auth=perm("hr.settings.manage"), response={201: LeaveTypeOut})
+def create_leave_type(request, data: LeaveTypeIn):
+    """Create a leave type; `code` must be unique (409)."""
+    leave_type = commands.create_leave_type(data, actor_id=request.auth.id)
+    return Status(201, leave_type)
+
+
+@router.patch(
+    "/leave-types/{leave_type_id}", auth=perm("hr.settings.manage"), response=LeaveTypeOut
+)
+def update_leave_type(request, leave_type_id: UUID, data: LeaveTypePatch):
+    """Edit a leave type; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_leave_type(leave_type_id, changes, actor_id=request.auth.id)
+
+
+@router.get("/calendars", auth=perm("hr.employee.read"), response=list[CalendarOut])
+def list_calendars(request):
+    """Every work calendar, ordered by name."""
+    return [CalendarOut.of(c) for c in queries.list_calendars()]
+
+
+@router.post("/calendars", auth=perm("hr.settings.manage"), response={201: CalendarOut})
+def create_calendar(request, data: CalendarIn):
+    """Create a work calendar; `code` must be unique (409); weekends default to Sat/Sun."""
+    calendar = commands.create_calendar(data, actor_id=request.auth.id)
+    return Status(201, calendar)
+
+
+@router.patch("/calendars/{calendar_id}", auth=perm("hr.settings.manage"), response=CalendarOut)
+def update_calendar(request, calendar_id: UUID, data: CalendarPatch):
+    """Edit a calendar; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return commands.update_calendar(calendar_id, changes, actor_id=request.auth.id)
+
+
+@router.get(
+    "/calendars/{calendar_id}/holidays",
+    auth=perm("hr.employee.read"),
+    response=list[HolidayOut],
+)
+def list_holidays(request, calendar_id: UUID):
+    """A calendar's holidays, ordered by date."""
+    return [HolidayOut.of(h) for h in queries.list_holidays(calendar_id)]
+
+
+@router.post(
+    "/calendars/{calendar_id}/holidays",
+    auth=perm("hr.settings.manage"),
+    response={201: HolidayOut},
+)
+def add_holiday(request, calendar_id: UUID, data: HolidayIn):
+    """Add a holiday to a calendar; 404 if the calendar doesn't exist, 409 on duplicate date."""
+    return Status(201, commands.add_holiday(calendar_id, data, request.auth.id))
+
+
+@router.delete(
+    "/calendars/{calendar_id}/holidays/{holiday_id}",
+    auth=perm("hr.settings.manage"),
+    response={204: None},
+)
+def remove_holiday(request, calendar_id: UUID, holiday_id: UUID):
+    """Remove a holiday belonging to the calendar."""
+    commands.remove_holiday(calendar_id, holiday_id, request.auth.id)
+    return Status(204, None)
+
+
+def _has(request, code: str) -> bool:
+    return iam.has_permission(iam_cache.cached_permissions_for(request.auth.id), code)
+
+
+@router.post("/leave", auth=perm("hr.leave.request"), response={201: LeaveRequestOut})
+def create_leave(request, data: LeaveRequestIn):
+    """Request leave for the caller's own employee, or on behalf of another with manage rights."""
+    if data.employee_id is not None:
+        if not _has(request, "hr.employee.manage"):
+            raise HttpError(403, "cannot request leave on behalf of another employee")
+    else:
+        employee = queries.employee_for_user(request.auth.id)
+        if employee is None:
+            raise HttpError(404, "not an employee")
+        data = data.model_copy(update={"employee_id": employee.id})
+    return Status(201, commands.create_leave(data, request.auth.id))
+
+
+@router.get("/leave", auth=authenticated, response=list[LeaveRequestOut])
+def list_leave(request, employee_id: UUID | None = None, status: str | None = None):
+    """Own requests for a plain requester; all requests (optionally filtered) for read_all."""
+    if not (
+        _has(request, "hr.leave.request")
+        or _has(request, "hr.leave.approve")
+        or _has(request, "hr.leave.read_all")
+    ):
+        raise HttpError(403, "Missing permission hr.leave.request")
+    if _has(request, "hr.leave.read_all"):
+        requests = queries.list_leave_requests(employee_id=employee_id, status=status)
+    elif employee := queries.employee_for_user(request.auth.id):
+        requests = queries.list_leave_requests(employee_id=employee.id, status=status)
+    else:
+        requests = []
+    return [LeaveRequestOut.of(r) for r in requests]
+
+
+@router.post("/leave/{request_id}/approve", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
+def approve_leave(request, request_id: UUID):
+    """Approve a pending leave request (not the requester's own); publishes hr.leave.approved."""
+    return commands.approve_leave(request_id, request.auth.id)
+
+
+@router.post("/leave/{request_id}/reject", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
+def reject_leave(request, request_id: UUID, data: LeaveDecisionIn):
+    """Reject a pending leave request; no balance effect."""
+    return commands.reject_leave(request_id, request.auth.id, note=data.note)
+
+
+@router.post("/leave/{request_id}/cancel", auth=authenticated, response=LeaveRequestOut)
+def cancel_leave(request, request_id: UUID):
+    """Cancel a request: own request (hr.leave.request) or any (hr.leave.approve/read_all)."""
+    can_manage = _has(request, "hr.leave.approve") or _has(request, "hr.leave.read_all")
+    can_request = _has(request, "hr.leave.request")
+    if not (can_manage or can_request):
+        raise HttpError(403, "Missing permission hr.leave.request")
+    req = queries.get_leave_request(request_id)
+    if req is None:
+        raise HttpError(404, "leave request not found")
+    if not can_manage:
+        own = queries.employee_for_user(request.auth.id)
+        if own is None or req.employee_id != own.id:
+            raise HttpError(404, "leave request not found")
+    return commands.cancel_leave(request_id, request.auth.id)
+
+
+@router.post("/leave/accrual", auth=perm("hr.settings.manage"), response=AccrualRunOut)
+def run_accrual(request, data: AccrualRunIn):
+    """Run one period's accrual for a leave type across active employees; idempotent."""
+    granted = commands.run_accrual(
+        data.leave_type_id, data.period_key, data.as_of, request.auth.id
+    )
+    return AccrualRunOut(granted=granted)
+
+
+@router.get("/leave/balances", auth=authenticated, response=list[LeaveBalanceOut])
+def list_balances(request, employee_id: UUID | None = None, year: int | None = None):
+    """Own balances for a plain requester; all balances (optionally filtered) for read_all."""
+    if not (
+        _has(request, "hr.leave.request")
+        or _has(request, "hr.leave.approve")
+        or _has(request, "hr.leave.read_all")
+    ):
+        raise HttpError(403, "Missing permission hr.leave.request")
+    if _has(request, "hr.leave.read_all"):
+        balances = queries.list_balances(employee_id=employee_id, year=year)
+    elif employee := queries.employee_for_user(request.auth.id):
+        balances = queries.list_balances(employee_id=employee.id, year=year)
+    else:
+        balances = []
+    return [LeaveBalanceOut.of(b) for b in balances]

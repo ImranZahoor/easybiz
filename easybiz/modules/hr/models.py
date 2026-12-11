@@ -4,10 +4,12 @@ from django.db import models
 from django.db.models import Q
 
 from easybiz.modules.hr.enums import (
+    AccrualPeriod,
     ContractKind,
     CustomFieldKind,
     EmployeeStatus,
     EmploymentEventKind,
+    LeaveStatus,
 )
 
 
@@ -161,3 +163,107 @@ class Experience(models.Model):
     location = models.CharField(max_length=150, blank=True, default="")
     description = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Calendar(models.Model):
+    """A work calendar defining weekend days, used to compute leave duration."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=150)
+    is_default = models.BooleanField(default=False)
+    weekend_days = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Holiday(models.Model):
+    """A non-working date on a calendar."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    calendar = models.ForeignKey(Calendar, on_delete=models.CASCADE, related_name="holidays")
+    date = models.DateField()
+    name = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["calendar", "date"], name="hr_holiday_once"),
+        ]
+
+
+class LeaveType(models.Model):
+    """A configured kind of leave (e.g. annual, sick) governing accrual and approval rules."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=150)
+    paid = models.BooleanField(default=True)
+    requires_approval = models.BooleanField(default=True)
+    accrual_rate = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    accrual_period = models.CharField(
+        max_length=10, choices=AccrualPeriod.choices(), default=AccrualPeriod.NONE.value
+    )
+    carryover_cap = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    max_balance = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    allow_negative = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LeaveBalance(models.Model):
+    """An employee's leave balance for a leave type in a given year."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="leave_balances"
+    )
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.PROTECT)
+    year = models.IntegerField()
+    balance = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "leave_type", "year"], name="hr_leavebalance_once"
+            ),
+        ]
+
+
+class LeaveRequest(models.Model):
+    """A requested leave period for an employee, moving pending -> approved/rejected/cancelled."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="leave_requests"
+    )
+    leave_type = models.ForeignKey(LeaveType, on_delete=models.PROTECT)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_half = models.BooleanField(default=False)
+    end_half = models.BooleanField(default=False)
+    working_days = models.DecimalField(max_digits=6, decimal_places=2)
+    status = models.CharField(
+        max_length=10, choices=LeaveStatus.choices(), default=LeaveStatus.PENDING.value
+    )
+    reason = models.CharField(max_length=300, blank=True, default="")
+    decided_by = models.UUIDField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AccrualGrant(models.Model):
+    """A ledger row recording one period's accrual credit to a balance (idempotency guard)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    balance = models.ForeignKey(LeaveBalance, on_delete=models.CASCADE, related_name="grants")
+    period_key = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=7, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["balance", "period_key"], name="hr_accrualgrant_once"
+            ),
+        ]

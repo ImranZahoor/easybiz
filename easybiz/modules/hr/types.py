@@ -7,7 +7,13 @@ from uuid import UUID
 from ninja import Schema
 
 from easybiz.core.api.types import Ref
-from easybiz.modules.hr.enums import ContractKind, EmployeeStatus, EmploymentEventKind
+from easybiz.modules.hr.enums import (
+    AccrualPeriod,
+    ContractKind,
+    EmployeeStatus,
+    EmploymentEventKind,
+    LeaveStatus,
+)
 
 # --- Positions ----------------------------------------------------------------
 
@@ -450,4 +456,230 @@ class ExperienceOut(Schema):
             location=experience.location,
             description=experience.description,
             created_at=experience.created_at.isoformat(),
+        )
+
+
+# --- Calendars -----------------------------------------------------------------
+
+
+class CalendarIn(Schema):
+    """Create-calendar request body; `code` must be unique; `weekend_days` defaults to [5, 6]."""
+
+    code: str
+    name: str
+    is_default: bool = False
+    weekend_days: list[int] | None = None
+
+
+class CalendarPatch(Schema):
+    """Edit-calendar request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    is_default: bool | None = None
+    weekend_days: list[int] | None = None
+
+
+class CalendarOut(Schema):
+    id: str
+    code: str
+    name: str
+    is_default: bool
+    weekend_days: list[int]
+    created_at: str
+
+    @classmethod
+    def of(cls, calendar) -> CalendarOut:
+        return cls(
+            id=str(calendar.id),
+            code=calendar.code,
+            name=calendar.name,
+            is_default=calendar.is_default,
+            weekend_days=calendar.weekend_days,
+            created_at=calendar.created_at.isoformat(),
+        )
+
+
+class HolidayIn(Schema):
+    """Add-holiday request body; `date` must be unique within the calendar."""
+
+    date: date
+    name: str
+
+
+class HolidayOut(Schema):
+    id: str
+    calendar_id: str
+    date: str
+    name: str
+    created_at: str
+
+    @classmethod
+    def of(cls, holiday) -> HolidayOut:
+        return cls(
+            id=str(holiday.id),
+            calendar_id=str(holiday.calendar_id),
+            date=holiday.date.isoformat(),
+            name=holiday.name,
+            created_at=holiday.created_at.isoformat(),
+        )
+
+
+# --- Leave types -----------------------------------------------------------------
+
+
+class LeaveTypeFields(Schema):
+    code: str
+    name: str
+    paid: bool = True
+    requires_approval: bool = True
+    accrual_rate: Decimal = Decimal("0")
+    accrual_period: AccrualPeriod = AccrualPeriod.NONE
+    carryover_cap: Decimal | None = None
+    max_balance: Decimal | None = None
+    allow_negative: bool = False
+
+
+class LeaveTypeIn(LeaveTypeFields):
+    """Create-leave-type request body; `code` must be unique."""
+
+
+class LeaveTypePatch(Schema):
+    """Edit-leave-type request body; an omitted field leaves the existing value unchanged."""
+
+    code: str | None = None
+    name: str | None = None
+    paid: bool | None = None
+    requires_approval: bool | None = None
+    accrual_rate: Decimal | None = None
+    accrual_period: AccrualPeriod | None = None
+    carryover_cap: Decimal | None = None
+    max_balance: Decimal | None = None
+    allow_negative: bool | None = None
+    is_active: bool | None = None
+
+
+class LeaveTypeOut(Schema):
+    id: str
+    code: str
+    name: str
+    paid: bool
+    requires_approval: bool
+    accrual_rate: str
+    accrual_period: AccrualPeriod
+    carryover_cap: str | None
+    max_balance: str | None
+    allow_negative: bool
+    is_active: bool
+    created_at: str
+
+    @classmethod
+    def of(cls, leave_type) -> LeaveTypeOut:
+        return cls(
+            id=str(leave_type.id),
+            code=leave_type.code,
+            name=leave_type.name,
+            paid=leave_type.paid,
+            requires_approval=leave_type.requires_approval,
+            accrual_rate=str(leave_type.accrual_rate),
+            accrual_period=leave_type.accrual_period,
+            carryover_cap=(
+                str(leave_type.carryover_cap) if leave_type.carryover_cap is not None else None
+            ),
+            max_balance=(
+                str(leave_type.max_balance) if leave_type.max_balance is not None else None
+            ),
+            allow_negative=leave_type.allow_negative,
+            is_active=leave_type.is_active,
+            created_at=leave_type.created_at.isoformat(),
+        )
+
+
+# --- Leave requests --------------------------------------------------------------
+
+
+class LeaveRequestIn(Schema):
+    """Create-leave-request body; `employee_id` is honored only for hr.employee.manage callers."""
+
+    leave_type_code: str
+    start_date: date
+    end_date: date
+    start_half: bool = False
+    end_half: bool = False
+    employee_id: UUID | None = None
+    reason: str = ""
+
+
+class LeaveDecisionIn(Schema):
+    """Decision-note body for reject."""
+
+    note: str = ""
+
+
+class LeaveRequestOut(Schema):
+    id: str
+    employee_id: str
+    leave_type_code: str
+    start_date: str
+    end_date: str
+    start_half: bool
+    end_half: bool
+    working_days: str
+    status: LeaveStatus
+    reason: str
+    decided_by: str | None
+    decided_at: str | None
+    created_at: str
+
+    @classmethod
+    def of(cls, leave_request) -> LeaveRequestOut:
+        return cls(
+            id=str(leave_request.id),
+            employee_id=str(leave_request.employee_id),
+            leave_type_code=leave_request.leave_type.code,
+            start_date=leave_request.start_date.isoformat(),
+            end_date=leave_request.end_date.isoformat(),
+            start_half=leave_request.start_half,
+            end_half=leave_request.end_half,
+            working_days=str(leave_request.working_days),
+            status=leave_request.status,
+            reason=leave_request.reason,
+            decided_by=str(leave_request.decided_by) if leave_request.decided_by else None,
+            decided_at=(
+                leave_request.decided_at.isoformat() if leave_request.decided_at else None
+            ),
+            created_at=leave_request.created_at.isoformat(),
+        )
+
+
+# --- Accrual + balances ----------------------------------------------------------
+
+
+class AccrualRunIn(Schema):
+    """Run-accrual request body; `period_key` is caller-supplied and opaque."""
+
+    leave_type_id: UUID
+    period_key: str
+    as_of: date
+
+
+class AccrualRunOut(Schema):
+    granted: int
+
+
+class LeaveBalanceOut(Schema):
+    id: str
+    employee_id: str
+    leave_type_id: str
+    year: int
+    balance: str
+
+    @classmethod
+    def of(cls, balance) -> LeaveBalanceOut:
+        return cls(
+            id=str(balance.id),
+            employee_id=str(balance.employee_id),
+            leave_type_id=str(balance.leave_type_id),
+            year=balance.year,
+            balance=str(balance.balance),
         )

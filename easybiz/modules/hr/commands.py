@@ -1,25 +1,41 @@
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
+from django.utils import timezone
 
 from easybiz.core.api.refs import label_users
 from easybiz.core.audit import service as audit
+from easybiz.core.contracts import LeaveCheck
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
 from easybiz.modules.hr import queries
-from easybiz.modules.hr.enums import CustomFieldKind, EmployeeStatus, EmploymentEventKind
+from easybiz.modules.hr.enums import (
+    CustomFieldKind,
+    EmployeeStatus,
+    EmploymentEventKind,
+    LeaveStatus,
+)
 from easybiz.modules.hr.models import (
+    AccrualGrant,
+    Calendar,
     Contract,
     CustomField,
     Education,
     Employee,
     EmploymentEvent,
     Experience,
+    Holiday,
+    LeaveBalance,
+    LeaveRequest,
+    LeaveType,
     Position,
 )
 from easybiz.modules.hr.types import (
+    CalendarIn,
+    CalendarOut,
     ContractIn,
     ContractOut,
     CreateEmployeeParams,
@@ -28,6 +44,12 @@ from easybiz.modules.hr.types import (
     EmployeeOut,
     ExperienceIn,
     ExperienceOut,
+    HolidayIn,
+    HolidayOut,
+    LeaveRequestIn,
+    LeaveRequestOut,
+    LeaveTypeIn,
+    LeaveTypeOut,
 )
 
 
@@ -411,3 +433,315 @@ def remove_experience(employee_id: UUID, exp_id: UUID) -> None:
     if experience is None:
         raise HrError("experience record not found", 404)
     experience.delete()
+
+
+def create_leave_type(params: LeaveTypeIn, *, actor_id: UUID) -> LeaveTypeOut:
+    """Create a leave type; `code` must be unique (409)."""
+    if queries.leave_type_code_exists(params.code):
+        raise HrError(f"leave type code {params.code!r} already exists", 409)
+    leave_type = LeaveType.objects.create(**params.model_dump())
+    audit.record(
+        actor_id, "hr.leavetype.created", entity="leavetype", entity_id=str(leave_type.id)
+    )
+    return LeaveTypeOut.of(leave_type)
+
+
+def update_leave_type(leave_type_id: UUID, changes: dict, *, actor_id: UUID) -> LeaveTypeOut:
+    """Edit a leave type; only keys present in `changes` are touched."""
+    leave_type = queries.get_leave_type(leave_type_id)
+    if leave_type is None:
+        raise HrError("leave type not found", 404)
+    code = changes.get("code")
+    if code and code != leave_type.code and queries.leave_type_code_exists(code):
+        raise HrError(f"leave type code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(leave_type, field, value)
+    if fields:
+        leave_type.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.leavetype.updated", entity="leavetype", entity_id=str(leave_type.id)
+        )
+    return LeaveTypeOut.of(leave_type)
+
+
+def create_calendar(params: CalendarIn, *, actor_id: UUID) -> CalendarOut:
+    """Create a work calendar; `code` must be unique (409); defaults weekends to Sat/Sun."""
+    if queries.calendar_code_exists(params.code):
+        raise HrError(f"calendar code {params.code!r} already exists", 409)
+    weekend_days = params.weekend_days if params.weekend_days is not None else [5, 6]
+    calendar = Calendar.objects.create(
+        code=params.code,
+        name=params.name,
+        is_default=params.is_default,
+        weekend_days=weekend_days,
+    )
+    audit.record(
+        actor_id, "hr.calendar.created", entity="calendar", entity_id=str(calendar.id)
+    )
+    return CalendarOut.of(calendar)
+
+
+def update_calendar(calendar_id: UUID, changes: dict, *, actor_id: UUID) -> CalendarOut:
+    """Edit a calendar; only keys present in `changes` are touched."""
+    calendar = queries.get_calendar(calendar_id)
+    if calendar is None:
+        raise HrError("calendar not found", 404)
+    code = changes.get("code")
+    if code and code != calendar.code and queries.calendar_code_exists(code):
+        raise HrError(f"calendar code {code!r} already exists", 409)
+    fields = list(changes)
+    for field, value in changes.items():
+        setattr(calendar, field, value)
+    if fields:
+        calendar.save(update_fields=fields)
+        audit.record(
+            actor_id, "hr.calendar.updated", entity="calendar", entity_id=str(calendar.id)
+        )
+    return CalendarOut.of(calendar)
+
+
+def add_holiday(calendar_id: UUID, params: HolidayIn, actor_id: UUID) -> HolidayOut:
+    """Add a holiday to a calendar; the (calendar, date) pair must be unique (409)."""
+    calendar = queries.get_calendar(calendar_id)
+    if calendar is None:
+        raise HrError("calendar not found", 404)
+    if queries.holiday_date_exists(calendar_id, params.date):
+        raise HrError(f"holiday on {params.date} already exists", 409)
+    holiday = Holiday.objects.create(calendar=calendar, **params.model_dump())
+    audit.record(actor_id, "hr.holiday.created", entity="holiday", entity_id=str(holiday.id))
+    return HolidayOut.of(holiday)
+
+
+def remove_holiday(calendar_id: UUID, holiday_id: UUID, actor_id: UUID) -> None:
+    """Remove a holiday belonging to the calendar."""
+    holiday = queries.get_holiday(calendar_id, holiday_id)
+    if holiday is None:
+        raise HrError("holiday not found", 404)
+    holiday.delete()
+    audit.record(actor_id, "hr.holiday.deleted", entity="holiday", entity_id=str(holiday_id))
+
+
+class HrBuiltinLeaveValidator:
+    """HR's own LeaveValidator contribution: terminated/type/days, self-approval, balance."""
+
+    def validate(self, check: LeaveCheck) -> list[str]:
+        issues: list[str] = []
+        if check.phase == "request":
+            employee = queries.get_employee(check.employee_id)
+            if employee is not None and employee.status == EmployeeStatus.TERMINATED.value:
+                issues.append("employee is terminated")
+            lt = queries.leave_type_by_code(check.leave_type_code)
+            if lt is None or not lt.is_active:
+                issues.append("leave type unavailable")
+            if check.working_days <= 0:
+                issues.append("no working days in range")
+            if queries.overlapping_requests(check.employee_id, check.start_date, check.end_date):
+                issues.append("overlaps an existing leave request")
+        elif check.phase == "approve":
+            if check.actor_id is not None and check.actor_id == check.employee_user_id:
+                issues.append("approver cannot be the requester")
+            lt = queries.leave_type_by_code(check.leave_type_code)
+            if lt is not None and not lt.allow_negative:
+                bal = queries.get_balance(check.employee_id, lt.id, check.start_date.year)
+                current = bal.balance if bal else Decimal("0")
+                if current - check.working_days < 0:
+                    issues.append("insufficient leave balance")
+        return issues
+
+
+def run_leave_validators(check: LeaveCheck) -> None:
+    """Fan a leave check out to every enabled contributor; raise HrError(422) if any object."""
+    from easybiz.core.kernel import extensions
+
+    issues = [m for v in extensions.contributors("hr.leave_validators") for m in v.validate(check)]
+    if issues:
+        raise HrError("; ".join(issues), 422)
+
+
+def _balance_for(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBalance:
+    """The employee's balance row for (leave_type, year), created at 0 if absent."""
+    balance, _ = LeaveBalance.objects.get_or_create(
+        employee_id=employee_id,
+        leave_type_id=leave_type_id,
+        year=year,
+        defaults={"balance": Decimal("0")},
+    )
+    return balance
+
+
+def _apply_approval(leave_request: LeaveRequest, actor_id: UUID | None) -> None:
+    """Approve-phase validate, debit the balance, mark approved, audit, publish the event once."""
+    check = LeaveCheck(
+        employee_id=leave_request.employee_id,
+        employee_user_id=leave_request.employee.user_id,
+        leave_type_code=leave_request.leave_type.code,
+        start_date=leave_request.start_date,
+        end_date=leave_request.end_date,
+        working_days=leave_request.working_days,
+        phase="approve",
+        actor_id=actor_id,
+    )
+    run_leave_validators(check)
+    balance = _balance_for(
+        leave_request.employee_id, leave_request.leave_type_id, leave_request.start_date.year
+    )
+    balance.balance -= leave_request.working_days
+    balance.save(update_fields=["balance"])
+    leave_request.status = LeaveStatus.APPROVED.value
+    leave_request.decided_by = actor_id
+    leave_request.decided_at = timezone.now()
+    leave_request.save(update_fields=["status", "decided_by", "decided_at"])
+    audit.record(
+        actor_id, "hr.leave.approved", entity="leaverequest", entity_id=str(leave_request.id)
+    )
+    events.publish(
+        "hr.leave.approved",
+        {
+            "request_id": str(leave_request.id),
+            "employee_id": str(leave_request.employee_id),
+            "user_id": (
+                str(leave_request.employee.user_id) if leave_request.employee.user_id else None
+            ),
+            "leave_type_code": leave_request.leave_type.code,
+            "start_date": leave_request.start_date.isoformat(),
+            "end_date": leave_request.end_date.isoformat(),
+            "working_days": str(leave_request.working_days),
+        },
+        producer="hr",
+    )
+
+
+def create_leave(params: LeaveRequestIn, actor_id: UUID) -> LeaveRequestOut:
+    """Create a leave request; auto-approves immediately when the type skips approval."""
+    employee = queries.get_employee(params.employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    leave_type = queries.leave_type_by_code(params.leave_type_code)
+    if leave_type is None:
+        raise HrError("leave type unavailable", 422)
+    calendar = queries.default_calendar() or Calendar(weekend_days=[])
+    working_days = queries.working_days(
+        calendar, params.start_date, params.end_date, params.start_half, params.end_half
+    )
+    check = LeaveCheck(
+        employee_id=employee.id,
+        employee_user_id=employee.user_id,
+        leave_type_code=params.leave_type_code,
+        start_date=params.start_date,
+        end_date=params.end_date,
+        working_days=working_days,
+        phase="request",
+        actor_id=actor_id,
+    )
+    run_leave_validators(check)
+    with transaction.atomic():
+        leave_request = LeaveRequest.objects.create(
+            employee=employee,
+            leave_type=leave_type,
+            start_date=params.start_date,
+            end_date=params.end_date,
+            start_half=params.start_half,
+            end_half=params.end_half,
+            working_days=working_days,
+            reason=params.reason,
+        )
+        audit.record(
+            actor_id, "hr.leave.requested", entity="leaverequest", entity_id=str(leave_request.id)
+        )
+        if not leave_type.requires_approval:
+            _apply_approval(leave_request, actor_id=None)
+    return LeaveRequestOut.of(leave_request)
+
+
+def approve_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
+    """Approve a pending leave request; debits the balance and publishes hr.leave.approved."""
+    leave_request = queries.get_leave_request(request_id)
+    if leave_request is None:
+        raise HrError("leave request not found", 404)
+    if leave_request.status != LeaveStatus.PENDING.value:
+        raise HrError("leave request is not pending", 409)
+    with transaction.atomic():
+        _apply_approval(leave_request, actor_id)
+    return LeaveRequestOut.of(leave_request)
+
+
+def reject_leave(request_id: UUID, actor_id: UUID, note: str = "") -> LeaveRequestOut:
+    """Reject a pending leave request; no balance effect, no event."""
+    leave_request = queries.get_leave_request(request_id)
+    if leave_request is None:
+        raise HrError("leave request not found", 404)
+    if leave_request.status != LeaveStatus.PENDING.value:
+        raise HrError("leave request is not pending", 409)
+    with transaction.atomic():
+        leave_request.status = LeaveStatus.REJECTED.value
+        leave_request.decided_by = actor_id
+        leave_request.decided_at = timezone.now()
+        leave_request.save(update_fields=["status", "decided_by", "decided_at"])
+        audit.record(
+            actor_id,
+            "hr.leave.rejected",
+            entity="leaverequest",
+            entity_id=str(leave_request.id),
+            after={"note": note} if note else None,
+        )
+    return LeaveRequestOut.of(leave_request)
+
+
+def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
+    """Cancel a request; credits its working days back to the balance if it was approved."""
+    leave_request = queries.get_leave_request(request_id)
+    if leave_request is None:
+        raise HrError("leave request not found", 404)
+    if leave_request.status in (LeaveStatus.REJECTED.value, LeaveStatus.CANCELLED.value):
+        raise HrError("leave request cannot be cancelled", 409)
+    with transaction.atomic():
+        if leave_request.status == LeaveStatus.APPROVED.value:
+            balance = _balance_for(
+                leave_request.employee_id,
+                leave_request.leave_type_id,
+                leave_request.start_date.year,
+            )
+            balance.balance += leave_request.working_days
+            balance.save(update_fields=["balance"])
+        leave_request.status = LeaveStatus.CANCELLED.value
+        leave_request.decided_by = actor_id
+        leave_request.decided_at = timezone.now()
+        leave_request.save(update_fields=["status", "decided_by", "decided_at"])
+        audit.record(
+            actor_id, "hr.leave.cancelled", entity="leaverequest", entity_id=str(leave_request.id)
+        )
+    return LeaveRequestOut.of(leave_request)
+
+
+def run_accrual(leave_type_id: UUID, period_key: str, as_of: date, actor_id: UUID) -> int:
+    """Credit one period's accrual to every active employee's balance; idempotent per period."""
+    leave_type = queries.get_leave_type(leave_type_id)
+    if leave_type is None:
+        raise HrError("leave type not found", 404)
+    year = as_of.year
+    granted = 0
+    with transaction.atomic():
+        for employee in queries.list_active(as_of):
+            balance = _balance_for(employee.id, leave_type.id, year)
+            if queries.grant_exists(balance.id, period_key):
+                continue
+            target = balance.balance + leave_type.accrual_rate
+            new_balance = (
+                min(target, leave_type.max_balance)
+                if leave_type.max_balance is not None
+                else target
+            )
+            delta = new_balance - balance.balance
+            balance.balance = new_balance
+            balance.save(update_fields=["balance"])
+            AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=delta)
+            granted += 1
+        audit.record(
+            actor_id,
+            "hr.leave.accrual_run",
+            entity="leavetype",
+            entity_id=str(leave_type.id),
+            after={"period_key": period_key, "as_of": as_of.isoformat(), "granted": granted},
+        )
+    return granted

@@ -1,16 +1,23 @@
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from django.db.models import Q
 
-from easybiz.modules.hr.enums import EmployeeStatus
+from easybiz.modules.hr.enums import EmployeeStatus, LeaveStatus
 from easybiz.modules.hr.models import (
+    AccrualGrant,
+    Calendar,
     Contract,
     CustomField,
     Education,
     Employee,
     EmploymentEvent,
     Experience,
+    Holiday,
+    LeaveBalance,
+    LeaveRequest,
+    LeaveType,
     Position,
 )
 
@@ -102,3 +109,143 @@ def get_contract(employee_id: UUID, contract_id: UUID) -> Contract | None:
 
 def employee_history(employee_id: UUID) -> list[EmploymentEvent]:
     return list(EmploymentEvent.objects.filter(employee_id=employee_id).order_by("-created_at"))
+
+
+def list_leave_types() -> list[LeaveType]:
+    return list(LeaveType.objects.order_by("name"))
+
+
+def get_leave_type(leave_type_id: UUID) -> LeaveType | None:
+    return LeaveType.objects.filter(id=leave_type_id).first()
+
+
+def leave_type_by_code(code: str) -> LeaveType | None:
+    return LeaveType.objects.filter(code=code).first()
+
+
+def leave_type_code_exists(code: str) -> bool:
+    return LeaveType.objects.filter(code=code).exists()
+
+
+def list_calendars() -> list[Calendar]:
+    return list(Calendar.objects.order_by("name"))
+
+
+def get_calendar(calendar_id: UUID) -> Calendar | None:
+    return Calendar.objects.filter(id=calendar_id).first()
+
+
+def default_calendar() -> Calendar | None:
+    return Calendar.objects.filter(is_default=True).first()
+
+
+def calendar_code_exists(code: str) -> bool:
+    return Calendar.objects.filter(code=code).exists()
+
+
+def list_holidays(calendar_id: UUID) -> list[Holiday]:
+    return list(Holiday.objects.filter(calendar_id=calendar_id).order_by("date"))
+
+
+def get_holiday(calendar_id: UUID, holiday_id: UUID) -> Holiday | None:
+    return Holiday.objects.filter(id=holiday_id, calendar_id=calendar_id).first()
+
+
+def holiday_date_exists(calendar_id: UUID, on: date) -> bool:
+    return Holiday.objects.filter(calendar_id=calendar_id, date=on).exists()
+
+
+def get_balance(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBalance | None:
+    return LeaveBalance.objects.filter(
+        employee_id=employee_id, leave_type_id=leave_type_id, year=year
+    ).first()
+
+
+def list_leave_requests(
+    employee_id: UUID | None = None, status: str | None = None
+) -> list[LeaveRequest]:
+    qs = LeaveRequest.objects.select_related("leave_type")
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
+
+
+def get_leave_request(request_id: UUID) -> LeaveRequest | None:
+    return (
+        LeaveRequest.objects.select_related("employee", "leave_type")
+        .filter(id=request_id)
+        .first()
+    )
+
+
+def overlapping_requests(
+    employee_id: UUID, start: date, end: date, exclude_id: UUID | None = None
+) -> list[LeaveRequest]:
+    """Pending/approved requests for the employee whose [start_date, end_date] intersects."""
+    qs = LeaveRequest.objects.filter(
+        employee_id=employee_id,
+        status__in=[LeaveStatus.PENDING.value, LeaveStatus.APPROVED.value],
+        start_date__lte=end,
+        end_date__gte=start,
+    )
+    if exclude_id is not None:
+        qs = qs.exclude(id=exclude_id)
+    return list(qs)
+
+
+def grant_exists(balance_id: UUID, period_key: str) -> bool:
+    return AccrualGrant.objects.filter(balance_id=balance_id, period_key=period_key).exists()
+
+
+def list_balances(
+    employee_id: UUID | None = None, year: int | None = None
+) -> list[LeaveBalance]:
+    qs = LeaveBalance.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if year is not None:
+        qs = qs.filter(year=year)
+    return list(qs.order_by("employee_id", "leave_type_id"))
+
+
+def working_days(
+    calendar: Calendar,
+    start: date,
+    end: date,
+    start_half: bool = False,
+    end_half: bool = False,
+) -> Decimal:
+    """Working days in `[start, end]` per `calendar`'s weekends/holidays; half-day aware.
+
+    Imports `HrError` from `commands` inside the function body (rather than at module
+    level) to avoid a circular import, since `commands.py` imports this module.
+    """
+    from easybiz.modules.hr.commands import HrError
+
+    if end < start:
+        raise HrError("end before start", 422)
+    holidays = set(Holiday.objects.filter(calendar_id=calendar.id).values_list("date", flat=True))
+    weekends = set(calendar.weekend_days)
+
+    def counts(d: date) -> bool:
+        return d.weekday() not in weekends and d not in holidays
+
+    count = 0
+    d = start
+    while d <= end:
+        if counts(d):
+            count += 1
+        d += timedelta(days=1)
+
+    result = Decimal(count)
+    if start == end:
+        if (start_half or end_half) and counts(start):
+            result -= Decimal("0.5")
+        return result
+    if start_half and counts(start):
+        result -= Decimal("0.5")
+    if end_half and counts(end):
+        result -= Decimal("0.5")
+    return result
