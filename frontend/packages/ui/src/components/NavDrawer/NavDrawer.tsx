@@ -16,6 +16,12 @@ export interface NavDrawerProps {
   header?: ReactNode
   /** Identity + actions (e.g. Account/Logout), rendered below the nav. */
   footer?: ReactNode
+  /** Passed through to the inner `Sidebar` — collapsible accordion sections. */
+  collapsible?: boolean
+  /** Passed through to the inner `Sidebar` — groups pinned below the scrolling area. */
+  footerGroups?: SidebarGroup[]
+  /** Passed through to the inner `Sidebar` — localStorage key for collapsed-section state. */
+  persistKey?: string
 }
 
 /**
@@ -23,7 +29,20 @@ export interface NavDrawerProps {
  * body-scroll lock, slide-in transition. Wraps the same `Sidebar` used on desktop/tablet
  * (always full, never collapsed). Selecting a nav item navigates and closes the drawer.
  */
-export function NavDrawer({ open, onOpenChange, groups, activeKey, onSelect, brand, tenant, header, footer }: NavDrawerProps) {
+export function NavDrawer({
+  open,
+  onOpenChange,
+  groups,
+  activeKey,
+  onSelect,
+  brand,
+  tenant,
+  header,
+  footer,
+  collapsible,
+  footerGroups,
+  persistKey,
+}: NavDrawerProps) {
   function handleSelect(key: string) {
     onSelect(key)
     onOpenChange(false)
@@ -44,6 +63,9 @@ export function NavDrawer({ open, onOpenChange, groups, activeKey, onSelect, bra
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Sidebar
               groups={groups}
+              footerGroups={footerGroups}
+              collapsible={collapsible}
+              persistKey={persistKey}
               activeKey={activeKey}
               onSelect={handleSelect}
               brand={brand}

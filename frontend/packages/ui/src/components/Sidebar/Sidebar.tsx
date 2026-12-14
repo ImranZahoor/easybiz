@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { cn } from '../../cn'
 import { Avatar } from '../Avatar/Avatar'
 
@@ -35,6 +35,15 @@ export interface SidebarProps {
   tenant?: SidebarTenant
   /** Renders a Collapse/Expand control as the sidebar's footer. */
   onToggleCollapse?: () => void
+  /**
+   * Opt-in: labeled sections become collapsible accordions (chevron header). The section
+   * holding the active item always stays open. Off by default so other consumers are unchanged.
+   */
+  collapsible?: boolean
+  /** Groups pinned below the scrolling area (always visible, never collapsed) — e.g. a Company block. */
+  footerGroups?: SidebarGroup[]
+  /** localStorage key under which the set of collapsed section labels is persisted. */
+  persistKey?: string
   className?: string
 }
 
@@ -53,6 +62,22 @@ function PanelIcon() {
   )
 }
 
+/** Small disclosure chevron for collapsible section headers (points down when open). */
+function DisclosureIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="12"
+      height="12"
+      fill="none"
+      aria-hidden="true"
+      className={cn('shrink-0 transition-transform', open ? 'rotate-0' : '-rotate-90')}
+    >
+      <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /** Grouped left nav (section labels + icon/shortcut/badge items; active = accent-tint + aria-current). */
 export function Sidebar({
   groups,
@@ -62,9 +87,137 @@ export function Sidebar({
   brand,
   tenant,
   onToggleCollapse,
+  collapsible = false,
+  footerGroups,
+  persistKey,
   className,
 }: SidebarProps) {
   const showHeader = Boolean(brand || tenant || onToggleCollapse)
+
+  const [collapsedLabels, setCollapsedLabels] = useState<Set<string>>(() => {
+    if (!persistKey || typeof window === 'undefined') return new Set()
+    try {
+      const raw = window.localStorage.getItem(persistKey)
+      return raw ? new Set<string>(JSON.parse(raw) as string[]) : new Set()
+    } catch {
+      return new Set()
+    }
+  })
+
+  useEffect(() => {
+    if (!persistKey || typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(persistKey, JSON.stringify([...collapsedLabels]))
+    } catch {
+      // storage unavailable (private mode / quota) — collapse state just won't persist.
+    }
+  }, [collapsedLabels, persistKey])
+
+  const toggleSection = useCallback((label: string) => {
+    setCollapsedLabels((prev) => {
+      const next = new Set(prev)
+      if (next.has(label)) next.delete(label)
+      else next.add(label)
+      return next
+    })
+  }, [])
+
+  function renderItems(group: SidebarGroup, listId?: string) {
+    return (
+      <ul id={listId} className="flex w-full flex-col gap-0.5">
+        {group.items.map((item) => {
+          const active = item.key === activeKey
+          const itemClassName = cn(
+            'flex items-center gap-2 rounded-md px-2 py-1.5 text-body text-ink-soft hover:bg-surface-subtle',
+            // Full width so the selected/hover fill spans the whole nav column (not just the
+            // text), matching the design.
+            collapsed ? 'justify-center px-0' : 'w-full',
+            active && 'bg-accent-tint font-semibold text-accent-ink',
+          )
+          const content = collapsed ? (
+            <span aria-hidden="true">{item.icon}</span>
+          ) : (
+            <>
+              {item.icon && <span aria-hidden="true">{item.icon}</span>}
+              <span className="flex-1 truncate text-left">{item.label}</span>
+              {item.shortcut && <span className="font-mono text-[11px] text-muted">{item.shortcut}</span>}
+              {item.badge !== undefined && (
+                <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-ink px-1.5 font-mono text-[11px] font-medium text-on-accent">
+                  {item.badge}
+                </span>
+              )}
+            </>
+          )
+          const handleClick = () => onSelect?.(item.key)
+          return (
+            <li key={item.key}>
+              {item.href ? (
+                <a
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  title={collapsed ? item.label : undefined}
+                  className={itemClassName}
+                  onClick={handleClick}
+                >
+                  {content}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  title={collapsed ? item.label : undefined}
+                  className={itemClassName}
+                  onClick={handleClick}
+                >
+                  {content}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+
+  function renderGroup(group: SidebarGroup, { accordion }: { accordion: boolean }) {
+    // Rail mode or label-less groups (e.g. Home): render items directly, no header/accordion.
+    if (collapsed || !group.label) {
+      return (
+        <div key={group.label} className="flex w-full flex-col gap-1">
+          {renderItems(group)}
+        </div>
+      )
+    }
+    if (!accordion) {
+      return (
+        <div key={group.label} className="flex w-full flex-col gap-1">
+          <p className="px-2 pb-1 text-label font-semibold uppercase tracking-[0.06em] text-muted">{group.label}</p>
+          {renderItems(group)}
+        </div>
+      )
+    }
+    // Accordion: the section holding the active item is forced open.
+    const hasActive = group.items.some((item) => item.key === activeKey)
+    const open = hasActive || !collapsedLabels.has(group.label)
+    const listId = `sidebar-section-${group.label.replace(/\s+/g, '-').toLowerCase()}`
+    return (
+      <div key={group.label} className="flex w-full flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => toggleSection(group.label)}
+          aria-expanded={open}
+          aria-controls={listId}
+          className="flex w-full items-center gap-1.5 rounded-md px-2 pb-1 pt-1 text-label font-semibold uppercase tracking-[0.06em] text-muted hover:text-ink"
+        >
+          <DisclosureIcon open={open} />
+          <span className="flex-1 truncate text-left">{group.label}</span>
+        </button>
+        {open && renderItems(group, listId)}
+      </div>
+    )
+  }
 
   return (
     <nav
@@ -113,68 +266,13 @@ export function Sidebar({
         </div>
       )}
       <div className="flex w-full flex-1 flex-col gap-4 overflow-y-auto">
-        {groups.map((group) => (
-          <div key={group.label} className="flex w-full flex-col gap-1">
-            {!collapsed && group.label && (
-              <p className="px-2 pb-1 text-label font-semibold uppercase tracking-[0.06em] text-muted">{group.label}</p>
-            )}
-            <ul className="flex w-full flex-col gap-0.5">
-              {group.items.map((item) => {
-                const active = item.key === activeKey
-                const itemClassName = cn(
-                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-body text-ink-soft hover:bg-surface-subtle',
-                  // Full width so the selected/hover fill spans the whole nav column (not just the
-                  // text), matching the design.
-                  collapsed ? 'justify-center px-0' : 'w-full',
-                  active && 'bg-accent-tint font-semibold text-accent-ink',
-                )
-                const content = collapsed ? (
-                  <span aria-hidden="true">{item.icon}</span>
-                ) : (
-                  <>
-                    {item.icon && <span aria-hidden="true">{item.icon}</span>}
-                    <span className="flex-1 truncate text-left">{item.label}</span>
-                    {item.shortcut && <span className="font-mono text-[11px] text-muted">{item.shortcut}</span>}
-                    {item.badge !== undefined && (
-                      <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-ink px-1.5 font-mono text-[11px] font-medium text-on-accent">
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
-                )
-                const handleClick = () => onSelect?.(item.key)
-                return (
-                  <li key={item.key}>
-                    {item.href ? (
-                      <a
-                        href={item.href}
-                        aria-current={active ? 'page' : undefined}
-                        aria-label={collapsed ? item.label : undefined}
-                        title={collapsed ? item.label : undefined}
-                        className={itemClassName}
-                        onClick={handleClick}
-                      >
-                        {content}
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-current={active ? 'page' : undefined}
-                        aria-label={collapsed ? item.label : undefined}
-                        title={collapsed ? item.label : undefined}
-                        className={itemClassName}
-                        onClick={handleClick}
-                      >
-                        {content}
-                      </button>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+        {groups.map((group) => renderGroup(group, { accordion: collapsible && !collapsed }))}
       </div>
+      {footerGroups && footerGroups.length > 0 && (
+        <div className={cn('mt-2 flex w-full flex-col gap-4 border-t border-line pt-3', collapsed && 'items-center')}>
+          {footerGroups.map((group) => renderGroup(group, { accordion: false }))}
+        </div>
+      )}
     </nav>
   )
 }

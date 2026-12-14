@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, EmptyState, Kbd, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
-import { menuShortcuts, menuToNav } from './menuToNav'
+import { COMPANY_GROUP_LABEL, menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
@@ -68,6 +68,9 @@ export function AppLayout() {
     return result
   }, [waitingCount])
   const groups = useMemo(() => menuToNav(menu, badges), [menu, badges])
+  // Pin the Company block to the sidebar's bottom; module sections scroll + collapse above it.
+  const mainGroups = useMemo(() => groups.filter((g) => g.label !== COMPANY_GROUP_LABEL), [groups])
+  const footerGroups = useMemo(() => groups.filter((g) => g.label === COMPANY_GROUP_LABEL), [groups])
   const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
@@ -149,7 +152,10 @@ export function AppLayout() {
     <div className="flex h-screen overflow-hidden bg-canvas">
       {breakpoint !== 'mobile' && (
         <Sidebar
-          groups={groups}
+          groups={mainGroups}
+          footerGroups={footerGroups}
+          collapsible
+          persistKey="easybiz-sidebar-sections"
           activeKey={activeKey}
           collapsed={collapsed}
           onSelect={(key) => navigate(key)}
@@ -206,7 +212,10 @@ export function AppLayout() {
       <NavDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        groups={groups}
+        groups={mainGroups}
+        footerGroups={footerGroups}
+        collapsible
+        persistKey="easybiz-sidebar-sections"
         activeKey={activeKey}
         onSelect={navigateTo}
         brand="easybiz"
