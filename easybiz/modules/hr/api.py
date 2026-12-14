@@ -9,6 +9,7 @@ from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import cache as iam_cache
 from easybiz.core.iam import service as iam
+from easybiz.core.settings import service as settings
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
     AccrualRunIn,
@@ -390,8 +391,10 @@ def remove_document(request, employee_id: UUID, document_id: UUID):
 @router.get(
     "/documents/expiring", auth=perm("hr.document.read"), response=list[DocumentOut]
 )
-def documents_expiring(request, within_days: int = 30):
-    """Documents expiring within `within_days` of today (inclusive), ordered by expiry."""
+def documents_expiring(request, within_days: int | None = None):
+    """Documents expiring within `within_days` of today; default from the HR expiry setting."""
+    if within_days is None:
+        within_days = int(settings.get_value("hr", "document_expiry_alert_days"))
     return [
         DocumentOut.of(d) for d in queries.expiring_documents(within_days, date.today())
     ]

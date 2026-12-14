@@ -88,5 +88,25 @@
     {"label": "Work calendars", "route": "/hrms/calendars", "permission": "hr.settings.manage"},
     {"label": "Accrual run", "route": "/hrms/accrual", "permission": "hr.settings.manage"},
     {"label": "Custom fields", "route": "/hrms/custom-fields", "permission": "hr.customfield.manage"}
-  ]
+  ],
+  "settings": {
+    "schema": {
+      "document_expiry_alert_days": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 365,
+        "title": "Document expiry alert window (days)"
+      },
+      "probation_period_days": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 730,
+        "title": "Default probation period (days)"
+      }
+    },
+    "defaults": {
+      "document_expiry_alert_days": 30,
+      "probation_period_days": 0
+    }
+  }
 }
