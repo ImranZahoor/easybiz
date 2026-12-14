@@ -5,27 +5,84 @@
   "manifest_version": 2,
   "requires": [],
   "optional": [],
-  "provides": [{"contract": "EmployeeProvider", "version": "1.0.0"}],
+  "provides": [
+    {
+      "contract": "EmployeeProvider",
+      "version": "1.0.0"
+    }
+  ],
   "extension_points": [
-    {"name": "hr.leave_validators", "contract": "LeaveValidator", "version": "1.0.0"}
+    {
+      "name": "hr.leave_validators",
+      "contract": "LeaveValidator",
+      "version": "1.0.0"
+    }
   ],
   "permissions": [
-    {"code": "hr.employee.read", "description": "View employees"},
-    {"code": "hr.employee.manage", "description": "Create and manage employees"},
-    {"code": "hr.position.manage", "description": "Create and manage positions"},
-    {"code": "hr.customfield.manage", "description": "Register and manage custom fields"},
-    {"code": "hr.contract.read", "description": "View employment contracts"},
-    {"code": "hr.contract.manage", "description": "Create and manage employment contracts"},
-    {"code": "hr.leave.request", "description": "Request leave for oneself"},
-    {"code": "hr.leave.approve", "description": "Approve or reject leave requests"},
-    {"code": "hr.leave.read_all", "description": "View leave requests for all employees"},
-    {"code": "hr.settings.manage", "description": "Manage HR settings (leave types, calendars)"},
-    {"code": "hr.checklist.manage", "description": "Manage onboarding/offboarding checklist templates"},
-    {"code": "hr.document.read", "description": "View employee documents"},
-    {"code": "hr.document.manage", "description": "Create and manage employee documents"},
-    {"code": "hr.case.read", "description": "View HR cases, including confidential notes"},
-    {"code": "hr.case.manage", "description": "Open, edit, and close HR cases"},
-    {"code": "hr.report.read", "description": "View HR reports and analytics"}
+    {
+      "code": "hr.employee.read",
+      "description": "View employees"
+    },
+    {
+      "code": "hr.employee.manage",
+      "description": "Create and manage employees"
+    },
+    {
+      "code": "hr.position.manage",
+      "description": "Create and manage positions"
+    },
+    {
+      "code": "hr.customfield.manage",
+      "description": "Register and manage custom fields"
+    },
+    {
+      "code": "hr.contract.read",
+      "description": "View employment contracts"
+    },
+    {
+      "code": "hr.contract.manage",
+      "description": "Create and manage employment contracts"
+    },
+    {
+      "code": "hr.leave.request",
+      "description": "Request leave for oneself"
+    },
+    {
+      "code": "hr.leave.approve",
+      "description": "Approve or reject leave requests"
+    },
+    {
+      "code": "hr.leave.read_all",
+      "description": "View leave requests for all employees"
+    },
+    {
+      "code": "hr.settings.manage",
+      "description": "Manage HR settings (leave types, calendars)"
+    },
+    {
+      "code": "hr.checklist.manage",
+      "description": "Manage onboarding/offboarding checklist templates"
+    },
+    {
+      "code": "hr.document.read",
+      "description": "View employee documents"
+    },
+    {
+      "code": "hr.document.manage",
+      "description": "Create and manage employee documents"
+    },
+    {
+      "code": "hr.case.read",
+      "description": "View HR cases, including confidential notes"
+    },
+    {
+      "code": "hr.case.manage",
+      "description": "Open, edit, and close HR cases"
+    },
+    {
+      "code": "hr.report.read",
+      "description": "View HR reports and analytics"
+    }
   ],
   "roles": [
     {
@@ -64,7 +121,9 @@
     {
       "name": "hr_employee",
       "description": "Requests leave for oneself",
-      "permissions": ["hr.leave.request"]
+      "permissions": [
+        "hr.leave.request"
+      ]
     }
   ],
   "events": {
@@ -81,13 +140,46 @@
     ]
   },
   "menu": [
-    {"label": "Employees", "route": "/hrms/employees", "permission": "hr.employee.read"},
-    {"label": "Positions", "route": "/hrms/positions", "permission": "hr.position.manage"},
-    {"label": "Leave inbox", "route": "/hrms/leave", "permission": "hr.leave.approve"},
-    {"label": "Leave types", "route": "/hrms/leave-types", "permission": "hr.settings.manage"},
-    {"label": "Work calendars", "route": "/hrms/calendars", "permission": "hr.settings.manage"},
-    {"label": "Accrual run", "route": "/hrms/accrual", "permission": "hr.settings.manage"},
-    {"label": "Custom fields", "route": "/hrms/custom-fields", "permission": "hr.customfield.manage"}
+    {
+      "label": "Employees",
+      "route": "/hrms/employees",
+      "permission": "hr.employee.read"
+    },
+    {
+      "label": "Positions",
+      "route": "/hrms/positions",
+      "permission": "hr.position.manage"
+    },
+    {
+      "label": "Leave inbox",
+      "route": "/hrms/leave",
+      "permission": "hr.leave.approve"
+    },
+    {
+      "label": "Compliance",
+      "route": "/hrms/compliance",
+      "permission": "hr.document.read"
+    },
+    {
+      "label": "Leave types",
+      "route": "/hrms/leave-types",
+      "permission": "hr.settings.manage"
+    },
+    {
+      "label": "Work calendars",
+      "route": "/hrms/calendars",
+      "permission": "hr.settings.manage"
+    },
+    {
+      "label": "Accrual run",
+      "route": "/hrms/accrual",
+      "permission": "hr.settings.manage"
+    },
+    {
+      "label": "Custom fields",
+      "route": "/hrms/custom-fields",
+      "permission": "hr.customfield.manage"
+    }
   ],
   "settings": {
     "schema": {

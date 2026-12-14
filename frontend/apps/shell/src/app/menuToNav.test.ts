@@ -6,6 +6,7 @@ import {
   TIMESHEETS_GROUP_LABEL,
   PEOPLE_GROUP_LABEL,
   LEAVE_GROUP_LABEL,
+  COMPLIANCE_GROUP_LABEL,
   HR_SETTINGS_GROUP_LABEL,
   COMPANY_GROUP_LABEL,
   HOME_GROUP_LABEL,
@@ -95,7 +96,7 @@ describe('menuToNav', () => {
     expect(menuToNav([])).toEqual([])
   })
 
-  it('splits the flat hr module menu into PEOPLE/LEAVE/HR SETTINGS, ordered after TIMESHEETS and before COMPANY', () => {
+  it('splits the flat hr module menu into PEOPLE/LEAVE/LIFECYCLE & COMPLIANCE/HR SETTINGS, ordered after TIMESHEETS and before COMPANY', () => {
     const menu: MenuItemOut[] = [
       { module: 'core', label: 'Users', route: '/users' },
       { module: 'timesheets', label: 'My time', route: '/timesheets' },
@@ -103,6 +104,7 @@ describe('menuToNav', () => {
       { module: 'hr', label: 'Accrual run', route: '/hrms/accrual' },
       { module: 'hr', label: 'Work calendars', route: '/hrms/calendars' },
       { module: 'hr', label: 'Leave types', route: '/hrms/leave-types' },
+      { module: 'hr', label: 'Compliance', route: '/hrms/compliance' },
       { module: 'hr', label: 'Leave inbox', route: '/hrms/leave' },
       { module: 'hr', label: 'Positions', route: '/hrms/positions' },
       { module: 'hr', label: 'Employees', route: '/hrms/employees' },
@@ -114,6 +116,7 @@ describe('menuToNav', () => {
       TIMESHEETS_GROUP_LABEL,
       PEOPLE_GROUP_LABEL,
       LEAVE_GROUP_LABEL,
+      COMPLIANCE_GROUP_LABEL,
       HR_SETTINGS_GROUP_LABEL,
       COMPANY_GROUP_LABEL,
     ])
@@ -125,6 +128,9 @@ describe('menuToNav', () => {
     // Accrual run is a leave operation (you run it), so it sits with Leave, not HR Settings.
     expect(leave.items.map((i) => i.key)).toEqual(['/hrms/leave', '/hrms/accrual'])
 
+    const compliance = groups.find((g) => g.label === COMPLIANCE_GROUP_LABEL)!
+    expect(compliance.items.map((i) => i.key)).toEqual(['/hrms/compliance'])
+
     const hrSettings = groups.find((g) => g.label === HR_SETTINGS_GROUP_LABEL)!
     expect(hrSettings.items.map((i) => i.key)).toEqual([
       '/hrms/leave-types',
@@ -133,7 +139,7 @@ describe('menuToNav', () => {
     ])
 
     // Every HR item still gets a mapped (non-default) icon.
-    for (const group of [people, leave, hrSettings]) {
+    for (const group of [people, leave, compliance, hrSettings]) {
       for (const item of group.items) {
         expect(item.icon).toBeTruthy()
       }

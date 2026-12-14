@@ -13,6 +13,7 @@ import { ApiKeys } from '../routes/apikeys/ApiKeys'
 import { AuditLog } from '../routes/audit/AuditLog'
 import { Accrual } from '../routes/hrms/Accrual'
 import { Calendars } from '../routes/hrms/Calendars'
+import { Compliance } from '../routes/hrms/Compliance'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
 import { Employees } from '../routes/hrms/Employees'
@@ -47,6 +48,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/employees/:id', element: <EmployeeDetail />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/positions', element: <Positions />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/leave', element: <LeaveInbox />, errorElement: <ErrorBoundary /> },
+  { path: 'hrms/compliance', element: <Compliance />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/accrual', element: <Accrual />, errorElement: <ErrorBoundary /> },

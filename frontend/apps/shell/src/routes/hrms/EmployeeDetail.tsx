@@ -26,7 +26,7 @@ import {
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import type { ContractKind, ContractOut, CustomFieldOut, EducationOut, ExperienceOut } from '@easybiz/api-client'
+import type { ContractKind, ContractOut, CustomFieldOut, DocumentOut, EducationOut, ExperienceOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
@@ -34,18 +34,22 @@ import { buildCustomPayload, dateToIso } from './employeeForm'
 import { useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
 import {
   useAddContract,
+  useAddDocument,
   useAddEducation,
   useAddExperience,
   useContracts,
+  useDocuments,
   useEducation,
   useEmployee,
   useEmployeeHistory,
   useExperience,
   useRemoveContract,
+  useRemoveDocument,
   useRemoveEducation,
   useRemoveExperience,
   useTerminateEmployee,
   useUpdateContract,
+  useUpdateDocument,
   useUpdateEducation,
   useUpdateEmployee,
   useUpdateExperience,
@@ -57,6 +61,7 @@ import {
   contractKindLabel,
   customValueDisplay,
   dateRangeLabel,
+  documentFileRefLabel,
   employeeFullName,
   formatEmployeeDate,
   formatWeeklyHours,
@@ -72,6 +77,7 @@ const NONE = '' // the "unset" sentinel for org unit/position/manager Selects
 type ContractPanelState = { mode: 'add' } | { mode: 'edit'; contract: ContractOut } | null
 type EducationPanelState = { mode: 'add' } | { mode: 'edit'; item: EducationOut } | null
 type ExperiencePanelState = { mode: 'add' } | { mode: 'edit'; item: ExperienceOut } | null
+type DocumentPanelState = { mode: 'add' } | { mode: 'edit'; document: DocumentOut } | null
 
 interface ProfileEditForm {
   first_name: string
@@ -134,11 +140,13 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
 }
 
 /**
- * Employee detail (v1): Profile / Employment / Education and experience tabs only — Documents,
- * Checklists, Leave and Cases are later units and are omitted entirely, not disabled. Employment
- * is the default tab: contracts, a history timeline, and an employment summary card. A terminated
- * employee is shown read-only — Terminate and every Edit/Add/Remove action disappear, per the
- * terminated-employee read-only decision.
+ * Employee detail: Profile / Employment / Education and experience / Documents tabs — Checklists,
+ * Leave and Cases are later units and are omitted entirely, not disabled. Employment is the
+ * default tab: contracts, a history timeline, and an employment summary card. Documents is a
+ * per-employee list (kind/name/issued/expiry/file reference) feeding the Compliance dashboard's
+ * cross-employee expiring-documents view; `file_ref` is metadata-only until file storage ships —
+ * there's no upload widget. A terminated employee is shown read-only — Terminate and every
+ * Edit/Add/Remove action disappear, per the terminated-employee read-only decision.
  *
  * A 404 from `GetEmployee` is handled upstream: the shared `queryClient` throws on an initial-load
  * failure, which the route's `errorElement` (`ErrorBoundary`) catches and renders as `NotFound`.
@@ -152,6 +160,8 @@ export function EmployeeDetail() {
   const canManageEmployee = hasPermission('hr.employee.manage')
   const canReadContracts = hasPermission('hr.contract.read')
   const canManageContracts = hasPermission('hr.contract.manage')
+  const canReadDocuments = hasPermission('hr.document.read')
+  const canManageDocuments = hasPermission('hr.document.manage')
   const canReadUsers = hasPermission('core.user.read')
 
   const { data: employee, isLoading, refetch: refetchEmployee } = useEmployee(id)
@@ -159,6 +169,7 @@ export function EmployeeDetail() {
   const { data: contractsData, refetch: refetchContracts } = useContracts(id, canReadContracts)
   const { data: educationData, refetch: refetchEducation } = useEducation(id)
   const { data: experienceData, refetch: refetchExperience } = useExperience(id)
+  const { data: documentsData, refetch: refetchDocuments } = useDocuments(id, canReadDocuments)
   const { data: positionsData } = usePositions()
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
@@ -176,11 +187,15 @@ export function EmployeeDetail() {
   const addExperience = useAddExperience()
   const updateExperience = useUpdateExperience()
   const removeExperience = useRemoveExperience()
+  const addDocument = useAddDocument()
+  const updateDocument = useUpdateDocument()
+  const removeDocument = useRemoveDocument()
 
   const history = historyData ?? []
   const contracts = contractsData ?? []
   const education = educationData ?? []
   const experience = experienceData ?? []
+  const documents = documentsData ?? []
   const positions = positionsData ?? []
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
@@ -230,6 +245,14 @@ export function EmployeeDetail() {
   const [expDescription, setExpDescription] = useState('')
   const [expRemoveConfirm, setExpRemoveConfirm] = useState(false)
 
+  // Documents
+  const [documentPanel, setDocumentPanel] = useState<DocumentPanelState>(null)
+  const [docKind, setDocKind] = useState('')
+  const [docName, setDocName] = useState('')
+  const [docIssued, setDocIssued] = useState<Date | null>(null)
+  const [docExpiry, setDocExpiry] = useState<Date | null>(null)
+  const [docRemoveConfirm, setDocRemoveConfirm] = useState(false)
+
   if (isLoading || !employee) {
     return (
       <div className="flex items-center justify-center p-12">
@@ -242,6 +265,7 @@ export function EmployeeDetail() {
   const canEditProfile = canManageEmployee && !terminated
   const canManageContractRecords = canManageContracts && !terminated
   const canManageRecords = canManageEmployee && !terminated
+  const canManageDocumentRecords = canManageDocuments && !terminated
   const canTerminate = canManageEmployee && !terminated
 
   function openTerminate() {
@@ -618,6 +642,91 @@ export function EmployeeDetail() {
     return columns
   }, [canManageRecords])
 
+  // --- Documents -------------------------------------------------------------------------------
+
+  function openAddDocument() {
+    setDocKind('')
+    setDocName('')
+    setDocIssued(null)
+    setDocExpiry(null)
+    setDocRemoveConfirm(false)
+    setDocumentPanel({ mode: 'add' })
+  }
+
+  function openEditDocument(document: DocumentOut) {
+    setDocKind(document.kind)
+    setDocName(document.name)
+    setDocIssued(parseIsoDate(document.issued_date))
+    setDocExpiry(parseIsoDate(document.expiry_date))
+    setDocRemoveConfirm(false)
+    setDocumentPanel({ mode: 'edit', document })
+  }
+
+  const canSubmitDocument = docKind.trim().length > 0 && docName.trim().length > 0
+
+  async function handleSaveDocument() {
+    if (!employee || !canSubmitDocument) return
+    const data = {
+      kind: docKind.trim(),
+      name: docName.trim(),
+      issued_date: dateToIso(docIssued),
+      expiry_date: dateToIso(docExpiry),
+    }
+    try {
+      if (documentPanel?.mode === 'edit') {
+        await updateDocument.mutateAsync({ employeeId: employee.id, documentId: documentPanel.document.id, data })
+      } else {
+        await addDocument.mutateAsync({ employeeId: employee.id, data })
+      }
+      await refetchDocuments()
+      toast.success(documentPanel?.mode === 'edit' ? 'Document updated' : 'Document added')
+      setDocumentPanel(null)
+    } catch (error) {
+      handleMutationError(error, documentPanel?.mode === 'edit' ? "Couldn't update document" : "Couldn't add document")
+    }
+  }
+
+  async function handleRemoveDocument() {
+    if (!employee || documentPanel?.mode !== 'edit') return
+    try {
+      await removeDocument.mutateAsync({ employeeId: employee.id, documentId: documentPanel.document.id })
+      await refetchDocuments()
+      toast.success('Document removed')
+      setDocumentPanel(null)
+    } catch (error) {
+      handleMutationError(error, "Couldn't remove document")
+    } finally {
+      setDocRemoveConfirm(false)
+    }
+  }
+
+  const documentColumns = useMemo<DataGridColumn<DocumentOut>[]>(() => {
+    const columns: DataGridColumn<DocumentOut>[] = [
+      { id: 'kind', header: 'Kind', cell: (document) => document.kind },
+      { id: 'name', header: 'Name', cell: (document) => document.name },
+      { id: 'issued', header: 'Issued', cell: (document) => formatEmployeeDate(document.issued_date) },
+      { id: 'expires', header: 'Expires', cell: (document) => formatEmployeeDate(document.expiry_date) },
+      {
+        id: 'file_ref',
+        header: 'File',
+        cell: (document) => <span className="text-muted">{documentFileRefLabel(document.file_ref)}</span>,
+      },
+    ]
+    if (canManageDocumentRecords) {
+      columns.push({
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (document) => (
+          <Button size="sm" variant="secondary" onClick={() => openEditDocument(document)}>
+            Edit
+          </Button>
+        ),
+      })
+    }
+    return columns
+  }, [canManageDocumentRecords])
+
   // --- Derived display values ------------------------------------------------------------------
 
   const positionOptions = positions.map((position) => ({ value: position.id, label: position.title }))
@@ -665,6 +774,7 @@ export function EmployeeDetail() {
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="employment">Employment</TabsTrigger>
           <TabsTrigger value="education">Education and experience</TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile">
@@ -818,6 +928,22 @@ export function EmployeeDetail() {
               />
             </section>
           </div>
+        </TabsContent>
+
+        <TabsContent value="documents">
+          {canReadDocuments && (
+            <section className="flex flex-col gap-3">
+              <SectionHeading>Documents</SectionHeading>
+              <DataGrid
+                columns={documentColumns}
+                rows={documents}
+                rowKey={(document) => document.id}
+                emptyLabel="No documents yet"
+                actions={canManageDocumentRecords ? <Button onClick={openAddDocument}>Add document</Button> : undefined}
+                pageSize={12}
+              />
+            </section>
+          )}
         </TabsContent>
       </Tabs>
 
@@ -1180,6 +1306,61 @@ export function EmployeeDetail() {
           <Field label="Description">
             <TextArea value={expDescription} onChange={(event) => setExpDescription(event.target.value)} />
           </Field>
+        </div>
+      </SidePanel>
+
+      {/* Add/Edit document */}
+      <SidePanel
+        open={documentPanel !== null}
+        onOpenChange={(open) => !open && setDocumentPanel(null)}
+        title={documentPanel?.mode === 'edit' ? 'Edit document' : 'Add document'}
+        onConfirm={() => void handleSaveDocument()}
+        footer={
+          <DialogFooter
+            primaryLabel={documentPanel?.mode === 'edit' ? 'Save' : 'Add document'}
+            onCancel={() => setDocumentPanel(null)}
+            onPrimary={() => void handleSaveDocument()}
+            primaryLoading={addDocument.isPending || updateDocument.isPending}
+            primaryDisabled={!canSubmitDocument}
+          />
+        }
+        bottomActions={
+          documentPanel?.mode !== 'edit' ? undefined : docRemoveConfirm ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-small text-muted">Remove this document? Can't be undone.</p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" onClick={() => setDocRemoveConfirm(false)}>
+                  Cancel
+                </Button>
+                <Button variant="danger" loading={removeDocument.isPending} onClick={() => void handleRemoveDocument()}>
+                  Confirm remove
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <Button variant="danger-outline" onClick={() => setDocRemoveConfirm(true)}>
+                Remove document…
+              </Button>
+            </div>
+          )
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Field label="Kind" help="e.g. Permit, Licence, Identity, Insurance, Certificate">
+            <Input value={docKind} onChange={(event) => setDocKind(event.target.value)} />
+          </Field>
+          <Field label="Name">
+            <Input value={docName} onChange={(event) => setDocName(event.target.value)} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Issued date">
+              <DateField value={docIssued} onChange={setDocIssued} aria-label="Issued date" />
+            </Field>
+            <Field label="Expiry date">
+              <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
+            </Field>
+          </div>
         </div>
       </SidePanel>
     </PageLayout>

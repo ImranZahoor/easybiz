@@ -25,6 +25,7 @@ import {
 export const TIMESHEETS_GROUP_LABEL = 'TIMESHEETS'
 export const PEOPLE_GROUP_LABEL = 'PEOPLE'
 export const LEAVE_GROUP_LABEL = 'LEAVE'
+export const COMPLIANCE_GROUP_LABEL = 'LIFECYCLE & COMPLIANCE'
 export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
@@ -67,6 +68,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/positions': { icon: BriefcaseIcon, order: 50 },
   '/hrms/leave': { icon: InboxIcon, shortcut: 'G L', order: 60 },
   '/hrms/accrual': { icon: RepeatIcon, order: 65 },
+  '/hrms/compliance': { icon: ShieldIcon, shortcut: 'G C', order: 66 },
   '/hrms/leave-types': { icon: TagIcon, order: 70 },
   '/hrms/calendars': { icon: CalendarIcon, order: 80 },
   '/hrms/custom-fields': { icon: ListIcon, order: 95 },
@@ -77,6 +79,8 @@ const HR_PEOPLE_ROUTES = new Set(['/hrms/employees', '/hrms/positions'])
 /** `/hrms/*` routes that bucket into the sidebar's LEAVE group. Accrual run is a leave
  *  operation (you *run* it), not configuration — it lives with Leave, not HR Settings. */
 const HR_LEAVE_ROUTES = new Set(['/hrms/leave', '/hrms/accrual'])
+/** `/hrms/*` routes that bucket into the sidebar's LIFECYCLE & COMPLIANCE group. */
+const HR_COMPLIANCE_ROUTES = new Set(['/hrms/compliance'])
 /** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group (config collections). */
 const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/custom-fields'])
 
@@ -93,15 +97,17 @@ function metaFor(item: MenuItemOut): NavMeta {
 
 /**
  * `module`/`route` → group label. Any `timesheets*` module goes under TIMESHEETS. The `hr`
- * module's flat item list is split by route prefix into three sidebar sections — PEOPLE,
- * LEAVE, HR SETTINGS (see `HR_PEOPLE_ROUTES`/`HR_LEAVE_ROUTES`/`HR_SETTINGS_ROUTES` above).
- * Everything else (`core.*` and any other module) goes under COMPANY.
+ * module's flat item list is split by route prefix into four sidebar sections — PEOPLE, LEAVE,
+ * LIFECYCLE & COMPLIANCE, HR SETTINGS (see `HR_PEOPLE_ROUTES`/`HR_LEAVE_ROUTES`/
+ * `HR_COMPLIANCE_ROUTES`/`HR_SETTINGS_ROUTES` above). Everything else (`core.*` and any other
+ * module) goes under COMPANY.
  */
 function groupLabelFor(item: MenuItemOut): string {
   if (item.route === '/') return HOME_GROUP_LABEL
   if (item.module.startsWith('timesheets')) return TIMESHEETS_GROUP_LABEL
   if (HR_PEOPLE_ROUTES.has(item.route)) return PEOPLE_GROUP_LABEL
   if (HR_LEAVE_ROUTES.has(item.route)) return LEAVE_GROUP_LABEL
+  if (HR_COMPLIANCE_ROUTES.has(item.route)) return COMPLIANCE_GROUP_LABEL
   if (HR_SETTINGS_ROUTES.has(item.route)) return HR_SETTINGS_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
@@ -149,6 +155,7 @@ export function menuToNav(
     TIMESHEETS_GROUP_LABEL,
     PEOPLE_GROUP_LABEL,
     LEAVE_GROUP_LABEL,
+    COMPLIANCE_GROUP_LABEL,
     HR_SETTINGS_GROUP_LABEL,
     COMPANY_GROUP_LABEL,
   ]

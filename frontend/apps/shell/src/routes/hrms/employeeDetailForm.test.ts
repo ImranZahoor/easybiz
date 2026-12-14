@@ -5,6 +5,7 @@ import {
   contractKindLabel,
   customValueDisplay,
   dateRangeLabel,
+  documentFileRefLabel,
   employeeFullName,
   formatEmployeeDate,
   formatWeeklyHours,
@@ -169,5 +170,15 @@ describe('customValueDisplay', () => {
     expect(customValueDisplay({ kind: 'string' }, null)).toBe('—')
     expect(customValueDisplay({ kind: 'string' }, undefined)).toBe('—')
     expect(customValueDisplay({ kind: 'string' }, '')).toBe('—')
+  })
+})
+
+describe('documentFileRefLabel', () => {
+  it('reads a muted metadata-only placeholder for an empty file_ref', () => {
+    expect(documentFileRefLabel('')).toBe('— (metadata only)')
+  })
+
+  it('passes through a stored file_ref', () => {
+    expect(documentFileRefLabel('files/doc-1.pdf')).toBe('files/doc-1.pdf')
   })
 })
