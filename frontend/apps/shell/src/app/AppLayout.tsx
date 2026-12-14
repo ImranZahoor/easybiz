@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, EmptyState, Kbd, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
 import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
-import { COMPANY_GROUP_LABEL, menuShortcuts, menuToNav } from './menuToNav'
+import { COMPANY_GROUP_LABEL, HR_SETTINGS_GROUP_LABEL, menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
@@ -156,6 +156,7 @@ export function AppLayout() {
           footerGroups={footerGroups}
           collapsible
           persistKey="easybiz-sidebar-sections"
+          defaultCollapsed={[HR_SETTINGS_GROUP_LABEL]}
           activeKey={activeKey}
           collapsed={collapsed}
           onSelect={(key) => navigate(key)}
@@ -216,6 +217,7 @@ export function AppLayout() {
         footerGroups={footerGroups}
         collapsible
         persistKey="easybiz-sidebar-sections"
+        defaultCollapsed={[HR_SETTINGS_GROUP_LABEL]}
         activeKey={activeKey}
         onSelect={navigateTo}
         brand="easybiz"

@@ -22,6 +22,8 @@ export interface NavDrawerProps {
   footerGroups?: SidebarGroup[]
   /** Passed through to the inner `Sidebar` — localStorage key for collapsed-section state. */
   persistKey?: string
+  /** Passed through to the inner `Sidebar` — sections collapsed on first load. */
+  defaultCollapsed?: string[]
 }
 
 /**
@@ -42,6 +44,7 @@ export function NavDrawer({
   collapsible,
   footerGroups,
   persistKey,
+  defaultCollapsed,
 }: NavDrawerProps) {
   function handleSelect(key: string) {
     onSelect(key)
@@ -66,6 +69,7 @@ export function NavDrawer({
               footerGroups={footerGroups}
               collapsible={collapsible}
               persistKey={persistKey}
+              defaultCollapsed={defaultCollapsed}
               activeKey={activeKey}
               onSelect={handleSelect}
               brand={brand}

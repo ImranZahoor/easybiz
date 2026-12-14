@@ -66,18 +66,19 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/employees': { icon: UsersIcon, shortcut: 'G E', order: 40 },
   '/hrms/positions': { icon: BriefcaseIcon, order: 50 },
   '/hrms/leave': { icon: InboxIcon, shortcut: 'G L', order: 60 },
+  '/hrms/accrual': { icon: RepeatIcon, order: 65 },
   '/hrms/leave-types': { icon: TagIcon, order: 70 },
   '/hrms/calendars': { icon: CalendarIcon, order: 80 },
-  '/hrms/accrual': { icon: RepeatIcon, order: 90 },
   '/hrms/custom-fields': { icon: ListIcon, order: 95 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
 const HR_PEOPLE_ROUTES = new Set(['/hrms/employees', '/hrms/positions'])
-/** `/hrms/*` routes that bucket into the sidebar's LEAVE group. */
-const HR_LEAVE_ROUTES = new Set(['/hrms/leave'])
-/** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group. */
-const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/accrual', '/hrms/custom-fields'])
+/** `/hrms/*` routes that bucket into the sidebar's LEAVE group. Accrual run is a leave
+ *  operation (you *run* it), not configuration — it lives with Leave, not HR Settings. */
+const HR_LEAVE_ROUTES = new Set(['/hrms/leave', '/hrms/accrual'])
+/** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group (config collections). */
+const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/custom-fields'])
 
 const MODULE_META: Record<string, NavMeta> = {
   timesheets: { icon: ClockIcon, order: 15 },
