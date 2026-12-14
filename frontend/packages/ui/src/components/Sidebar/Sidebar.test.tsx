@@ -117,3 +117,37 @@ describe('Sidebar', () => {
     expect(screen.queryByRole('button', { name: /^(Collapse|Expand)$/ })).not.toBeInTheDocument()
   })
 })
+
+describe('Sidebar collapsible sections + footer', () => {
+  const twoGroups: SidebarGroup[] = [
+    { label: 'PEOPLE', items: [{ key: 'emp', label: 'Employees' }] },
+    { label: 'LEAVE', items: [{ key: 'inbox', label: 'Leave inbox' }] },
+  ]
+  const footer: SidebarGroup[] = [{ label: 'COMPANY', items: [{ key: 'users', label: 'Users' }] }]
+
+  it('collapses and expands a section via its header', async () => {
+    const user = userEvent.setup()
+    render(<Sidebar groups={twoGroups} collapsible />)
+    expect(screen.getByRole('button', { name: 'Employees' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'PEOPLE' }))
+    expect(screen.queryByRole('button', { name: 'Employees' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'PEOPLE' }))
+    expect(screen.getByRole('button', { name: 'Employees' })).toBeInTheDocument()
+  })
+
+  it('keeps the active section open even when collapse is requested', async () => {
+    const user = userEvent.setup()
+    render(<Sidebar groups={twoGroups} collapsible activeKey="emp" />)
+    // PEOPLE holds the active item — clicking its header cannot hide it.
+    await user.click(screen.getByRole('button', { name: 'PEOPLE' }))
+    expect(screen.getByRole('button', { name: 'Employees' })).toBeInTheDocument()
+  })
+
+  it('renders footerGroups (not collapsible)', () => {
+    render(<Sidebar groups={twoGroups} collapsible footerGroups={footer} />)
+    // Company label is a plain heading (no accordion toggle button), its item visible.
+    expect(screen.getByText('COMPANY')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Users' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'COMPANY' })).not.toBeInTheDocument()
+  })
+})

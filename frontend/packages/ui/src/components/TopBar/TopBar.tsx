@@ -12,6 +12,8 @@ export interface TopBarProps {
   onMenuOpen?: () => void
   onSearchOpen?: () => void
   onShortcutsOpen?: () => void
+  /** When provided, shows a "My HR" button that opens the self-service area — every authenticated member gets it, unlike the (permission-gated) admin HR sidebar items. */
+  onMyHrOpen?: () => void
   onNotificationsOpen?: () => void
   notificationCount?: number
   user: TopBarUser
@@ -36,6 +38,7 @@ export function TopBar({
   onMenuOpen,
   onSearchOpen,
   onShortcutsOpen,
+  onMyHrOpen,
   onNotificationsOpen,
   notificationCount = 0,
   user,
@@ -70,6 +73,15 @@ export function TopBar({
         <Kbd>Ctrl K</Kbd>
       </button>
       <div className="flex items-center gap-3">
+        {onMyHrOpen && (
+          <button
+            type="button"
+            onClick={onMyHrOpen}
+            className="flex h-[var(--size-control-md)] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-small text-ink-soft hover:bg-surface-subtle"
+          >
+            My HR
+          </button>
+        )}
         <button
           type="button"
           onClick={onShortcutsOpen}

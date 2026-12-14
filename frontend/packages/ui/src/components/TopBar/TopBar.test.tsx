@@ -54,6 +54,18 @@ describe('TopBar', () => {
     expect(onUserMenuOpen).toHaveBeenCalled()
   })
 
+  it('omits the My HR button when onMyHrOpen is not passed', () => {
+    render(<TopBar user={{ name: 'Sam Malik' }} />)
+    expect(screen.queryByRole('button', { name: 'My HR' })).not.toBeInTheDocument()
+  })
+
+  it('renders a My HR button that fires onMyHrOpen when passed', async () => {
+    const onMyHrOpen = vi.fn()
+    render(<TopBar user={{ name: 'Sam Malik' }} onMyHrOpen={onMyHrOpen} />)
+    await userEvent.click(screen.getByRole('button', { name: 'My HR' }))
+    expect(onMyHrOpen).toHaveBeenCalled()
+  })
+
   it('omits the hamburger when onMenuOpen is not passed', () => {
     render(<TopBar user={{ name: 'Sam Malik' }} />)
     expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()

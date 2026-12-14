@@ -1,0 +1,336 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ApiError, type CustomFieldOut, type EmployeeOut, type OrgUnitOut, type PositionOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
+import { Employees } from './Employees'
+import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
+import { useCreateEmployee, useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => vi.fn() }
+})
+
+vi.mock('./employeeAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./employeeAdmin')>('./employeeAdmin')
+  return {
+    ...actual,
+    useEmployees: vi.fn(),
+    usePositions: vi.fn(),
+    useOrgUnits: vi.fn(),
+    useCustomFields: vi.fn(),
+    useCreateEmployee: vi.fn(),
+  }
+})
+
+const engineering: PositionOut = {
+  id: 'pos-1',
+  code: 'ENG',
+  title: 'Engineering Manager',
+  grade: null,
+  description: '',
+  is_active: true,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+const engineeringUnit: OrgUnitOut = {
+  id: 'org-1',
+  name: 'Engineering',
+  parent_id: null,
+  manager: null,
+  member_count: 2,
+  members: [],
+  children: [],
+}
+
+const sana: EmployeeOut = {
+  id: 'emp-1',
+  employee_no: 'EB-0001',
+  user_id: null,
+  first_name: 'Sana',
+  last_name: 'Malik',
+  middle_name: '',
+  preferred_name: '',
+  date_of_birth: null,
+  gender: '',
+  nationality: '',
+  email: '',
+  personal_email: '',
+  phone: '',
+  phone_alt: '',
+  address_line1: '',
+  address_line2: '',
+  city: '',
+  region: '',
+  postal_code: '',
+  country_code: '',
+  emergency_name: '',
+  emergency_phone: '',
+  emergency_relationship: '',
+  org_unit_id: null,
+  position_id: null,
+  manager_id: null,
+  manager: null,
+  status: 'active',
+  hire_date: '2024-01-01',
+  termination_date: null,
+  probation_end: null,
+  bank_ref: '',
+  photo_ref: '',
+  custom: {},
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+}
+
+const daniyal: EmployeeOut = {
+  ...sana,
+  id: 'emp-2',
+  employee_no: 'EB-0023',
+  first_name: 'Daniyal',
+  last_name: 'Sheikh',
+  org_unit_id: 'org-1',
+  position_id: 'pos-1',
+  manager_id: 'emp-1',
+  manager: { id: 'emp-1', label: 'Sana Malik' },
+  status: 'terminated',
+}
+
+const assetTagField: CustomFieldOut = {
+  id: 'cf-1',
+  key: 'asset_tag',
+  label: 'Laptop asset tag',
+  kind: 'string',
+  options: [],
+  required: false,
+  employee_editable: true,
+  is_active: true,
+  order: 0,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+function mockAuth(overrides: Partial<AuthContextValue> = {}) {
+  vi.mocked(useAuth).mockReturnValue({
+    status: 'authed',
+    me: { id: 'viewer-1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
+    permissions: new Set(),
+    login: vi.fn(),
+    logout: vi.fn(),
+    hasPermission: vi.fn().mockReturnValue(true),
+    ...overrides,
+  })
+}
+
+function mockEmployees(employees: EmployeeOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useEmployees).mockReturnValue({
+    data: employees,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useEmployees>)
+  return refetch
+}
+
+function mockPositions(positions: PositionOut[]) {
+  vi.mocked(usePositions).mockReturnValue({ data: positions, isLoading: false } as unknown as ReturnType<typeof usePositions>)
+}
+
+function mockOrgUnits(units: OrgUnitOut[]) {
+  vi.mocked(useOrgUnits).mockReturnValue({ data: units, isLoading: false } as unknown as ReturnType<typeof useOrgUnits>)
+}
+
+function mockCustomFields(fields: CustomFieldOut[]) {
+  vi.mocked(useCustomFields).mockReturnValue({ data: fields, isLoading: false } as unknown as ReturnType<typeof useCustomFields>)
+}
+
+function mockCreateEmployee(mutateAsync = vi.fn().mockResolvedValue(sana)) {
+  vi.mocked(useCreateEmployee).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useCreateEmployee>)
+  return mutateAsync
+}
+
+function mockDefaults() {
+  mockAuth()
+  mockEmployees([sana, daniyal])
+  mockPositions([engineering])
+  mockOrgUnits([engineeringUnit])
+  mockCustomFields([])
+  mockCreateEmployee()
+}
+
+function renderEmployees() {
+  return render(
+    <ToastProvider>
+      <Employees />
+    </ToastProvider>,
+  )
+}
+
+setupVirtualizerStub()
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+/** Picks the 15th of whatever month the (freshly opened) calendar grid is showing. */
+async function pickADay(dateFieldName: string) {
+  await userEvent.click(screen.getByRole('button', { name: dateFieldName }))
+  const grid = screen.getByRole('grid')
+  const day = within(grid)
+    .getAllByRole('button')
+    .find((button) => button.textContent === '15')
+  expect(day).toBeDefined()
+  await userEvent.click(day!)
+}
+
+describe('Employees', () => {
+  it('renders a row per employee with No/Name/Position/Org unit/Manager/Status, resolving ids to names', () => {
+    mockDefaults()
+
+    renderEmployees()
+
+    expect(screen.getByText('EB-0001')).toBeInTheDocument()
+    expect(screen.getByText('EB-0023')).toBeInTheDocument()
+    expect(screen.getByText('Daniyal Sheikh')).toBeInTheDocument()
+    expect(screen.getByText('Engineering Manager')).toBeInTheDocument()
+    expect(screen.getByText('Engineering')).toBeInTheDocument()
+    // "Sana Malik" appears twice: the Name cell (row 1) and the Manager cell (row 2, Daniyal's manager).
+    expect(screen.getAllByText('Sana Malik')).toHaveLength(2)
+    // Daniyal's manager is Sana (a resolved Ref label); Sana herself has no manager.
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(screen.getByText('Terminated')).toBeInTheDocument()
+  })
+
+  it('hides the Add employee button without hr.employee.manage', () => {
+    mockDefaults()
+    mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
+
+    renderEmployees()
+
+    expect(screen.queryByRole('button', { name: 'Add employee' })).not.toBeInTheDocument()
+  })
+
+  it('shows the Add employee button with hr.employee.manage', () => {
+    mockDefaults()
+
+    renderEmployees()
+
+    expect(screen.getByRole('button', { name: 'Add employee' })).toBeInTheDocument()
+  })
+
+  describe('Add employee', () => {
+    it('submits the required fields plus hire date to CreateEmployee and refetches on success', async () => {
+      mockDefaults()
+      const createMutate = mockCreateEmployee(vi.fn().mockResolvedValue(sana))
+      const refetch = mockEmployees([sana, daniyal])
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await pickADay('Hire date')
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+
+      await waitFor(() => expect(createMutate).toHaveBeenCalled())
+      const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
+      expect(call.data).toMatchObject({ employee_no: 'EB-0099', first_name: 'Ali', last_name: 'Raza' })
+      expect(call.data.hire_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      await waitFor(() => expect(refetch).toHaveBeenCalled())
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('disables Add employee until employee no, first/last name and hire date are set', async () => {
+      mockDefaults()
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByRole('button', { name: 'Add employee' })).toBeDisabled()
+
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      expect(within(dialog).getByRole('button', { name: 'Add employee' })).toBeDisabled()
+
+      await pickADay('Hire date')
+      expect(within(dialog).getByRole('button', { name: 'Add employee' })).not.toBeDisabled()
+    })
+
+    it('renders a registered custom field and sends its value in the custom map', async () => {
+      mockDefaults()
+      mockCustomFields([assetTagField])
+      const createMutate = mockCreateEmployee(vi.fn().mockResolvedValue(sana))
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByText('Custom fields')).toBeInTheDocument()
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await userEvent.type(within(dialog).getByLabelText('Laptop asset tag'), 'LT-001')
+      await pickADay('Hire date')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+
+      await waitFor(() => expect(createMutate).toHaveBeenCalled())
+      const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
+      expect(call.data.custom).toEqual({ asset_tag: 'LT-001' })
+    })
+
+    it('a 409 on a duplicate employee_no shows the inline error under the field and keeps the dialog open', async () => {
+      mockDefaults()
+      mockCreateEmployee(
+        vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'EB-0001 is taken' })),
+      )
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0001')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await pickADay('Hire date')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+
+      expect(await within(dialog).findByText('EB-0001 is taken')).toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('a non-409 error shows a toast instead of the inline field error', async () => {
+      mockDefaults()
+      mockCreateEmployee(
+        vi.fn().mockRejectedValue(new ApiError({ status: 422, code: 'validation', detail: 'invalid payload' })),
+      )
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await pickADay('Hire date')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+
+      expect(await screen.findByText("Couldn't add employee")).toBeInTheDocument()
+      expect(within(dialog).queryByText('invalid payload')).not.toBeInTheDocument()
+    })
+  })
+})
