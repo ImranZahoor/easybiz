@@ -156,6 +156,11 @@
       "permission": "hr.leave.approve"
     },
     {
+      "label": "My team",
+      "route": "/hrms/my-team",
+      "permission": "hr.leave.approve"
+    },
+    {
       "label": "Compliance",
       "route": "/hrms/compliance",
       "permission": "hr.document.read"
