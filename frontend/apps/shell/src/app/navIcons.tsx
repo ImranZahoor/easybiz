@@ -122,6 +122,15 @@ export function AuditListIcon() {
   )
 }
 
+export function ChartIcon() {
+  return (
+    <Icon>
+      <path d="M2.5 2v11.5H14" />
+      <path d="M5 11V8m3 3V5.5m3 5.5V7.5" />
+    </Icon>
+  )
+}
+
 export function KeyIcon() {
   return (
     <Icon>

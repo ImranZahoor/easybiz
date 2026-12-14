@@ -122,7 +122,7 @@ function mockCases(cases: CaseOut[], refetch = vi.fn().mockResolvedValue(undefin
 }
 
 function mockMutation(hook: typeof useOpenCase | typeof useUpdateCase | typeof useCloseCase, mutateAsync = vi.fn().mockResolvedValue(grievance)) {
-  vi.mocked(hook).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useOpenCase>)
+  vi.mocked(hook as (...args: never[]) => unknown).mockReturnValue({ mutateAsync, isPending: false })
   return mutateAsync
 }
 
