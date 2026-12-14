@@ -122,13 +122,13 @@ describe('menuToNav', () => {
     expect(people.items.map((i) => i.key)).toEqual(['/hrms/employees', '/hrms/positions'])
 
     const leave = groups.find((g) => g.label === LEAVE_GROUP_LABEL)!
-    expect(leave.items.map((i) => i.key)).toEqual(['/hrms/leave'])
+    // Accrual run is a leave operation (you run it), so it sits with Leave, not HR Settings.
+    expect(leave.items.map((i) => i.key)).toEqual(['/hrms/leave', '/hrms/accrual'])
 
     const hrSettings = groups.find((g) => g.label === HR_SETTINGS_GROUP_LABEL)!
     expect(hrSettings.items.map((i) => i.key)).toEqual([
       '/hrms/leave-types',
       '/hrms/calendars',
-      '/hrms/accrual',
       '/hrms/custom-fields',
     ])
 
