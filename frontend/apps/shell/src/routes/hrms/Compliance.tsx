@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Alert, DataGrid, PageLayout, SectionHeading, StatusChip, type DataGridColumn } from '@easybiz/ui'
+import { DataGrid, PageLayout, SectionHeading, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { DocumentOut, ProbationRowOut } from '@easybiz/api-client'
 import { useEmployees } from './employeeAdmin'
 import { employeeFullName } from './employeeDetailForm'
@@ -94,8 +94,6 @@ export function Compliance() {
 
   return (
     <PageLayout breadcrumb={['HR', 'Compliance']} title="Compliance">
-      <Alert variant="info">Documents hold dates only for now — files attach once file storage arrives.</Alert>
-
       <section className="flex flex-col gap-3">
         <SectionHeading>Expiring documents</SectionHeading>
         <DataGrid
