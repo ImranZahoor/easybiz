@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -11,6 +11,7 @@ from easybiz.core.contracts import LeaveCheck
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.org import service as org
+from easybiz.core.settings import service as settings
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
     CaseStatus,
@@ -209,6 +210,10 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
         org.get_unit(params.org_unit_id)
     position = _resolve_position(params.position_id)
     fields = params.model_dump(exclude={"actor_id", "position_id"})
+    if fields.get("probation_end") is None:
+        probation_days = int(settings.get_value("hr", "probation_period_days") or 0)
+        if probation_days > 0:
+            fields["probation_end"] = fields["hire_date"] + timedelta(days=probation_days)
     with transaction.atomic():
         employee = Employee.objects.create(position=position, **fields)
         audit.record(
