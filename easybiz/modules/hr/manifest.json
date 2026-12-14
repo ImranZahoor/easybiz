@@ -161,6 +161,11 @@
       "permission": "hr.document.read"
     },
     {
+      "label": "Cases",
+      "route": "/hrms/cases",
+      "permission": "hr.case.read"
+    },
+    {
       "label": "Leave types",
       "route": "/hrms/leave-types",
       "permission": "hr.settings.manage"
