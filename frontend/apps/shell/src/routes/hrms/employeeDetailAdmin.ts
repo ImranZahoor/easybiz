@@ -1,18 +1,22 @@
 import {
   useEasybizCoreApiCoreRoutesListUsers,
   useEasybizModulesHrApiAddContract,
+  useEasybizModulesHrApiAddDocument,
   useEasybizModulesHrApiAddEducation,
   useEasybizModulesHrApiAddExperience,
   useEasybizModulesHrApiEmployeeHistory,
   useEasybizModulesHrApiGetEmployee,
   useEasybizModulesHrApiListContracts,
+  useEasybizModulesHrApiListDocuments,
   useEasybizModulesHrApiListEducation,
   useEasybizModulesHrApiListExperience,
   useEasybizModulesHrApiRemoveContract,
+  useEasybizModulesHrApiRemoveDocument,
   useEasybizModulesHrApiRemoveEducation,
   useEasybizModulesHrApiRemoveExperience,
   useEasybizModulesHrApiTerminateEmployee,
   useEasybizModulesHrApiUpdateContract,
+  useEasybizModulesHrApiUpdateDocument,
   useEasybizModulesHrApiUpdateEducation,
   useEasybizModulesHrApiUpdateEmployee,
   useEasybizModulesHrApiUpdateExperience,
@@ -99,4 +103,24 @@ export function useUpdateExperience() {
 
 export function useRemoveExperience() {
   return useEasybizModulesHrApiRemoveExperience()
+}
+
+/**
+ * An employee's documents — `GET /hr/employees/{id}/documents`. Requires `hr.document.read`;
+ * pass `enabled: false` when the caller lacks it so the Documents tab doesn't 403 on mount.
+ */
+export function useDocuments(employeeId: string, enabled: boolean) {
+  return useEasybizModulesHrApiListDocuments(employeeId, { query: { enabled } })
+}
+
+export function useAddDocument() {
+  return useEasybizModulesHrApiAddDocument()
+}
+
+export function useUpdateDocument() {
+  return useEasybizModulesHrApiUpdateDocument()
+}
+
+export function useRemoveDocument() {
+  return useEasybizModulesHrApiRemoveDocument()
 }

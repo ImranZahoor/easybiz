@@ -96,6 +96,12 @@ export function employeeFullName(employee: Pick<EmployeeOut, 'first_name' | 'las
   return `${employee.first_name} ${employee.last_name}`
 }
 
+/** A document's `file_ref` is empty until file storage ships — reads a muted placeholder instead
+ *  of a blank cell, with no upload widget offered. */
+export function documentFileRefLabel(fileRef: string): string {
+  return fileRef || '— (metadata only)'
+}
+
 /** A custom field's stored value rendered for read-only display, per its registered `kind`. */
 export function customValueDisplay(field: Pick<CustomFieldOut, 'kind'>, value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'

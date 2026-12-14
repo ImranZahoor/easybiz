@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type {
   ContractOut,
+  DocumentOut,
   EducationOut,
   EmployeeOut,
   EmploymentEventOut,
@@ -20,18 +21,22 @@ import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
 import {
   useAddContract,
+  useAddDocument,
   useAddEducation,
   useAddExperience,
   useContracts,
+  useDocuments,
   useEducation,
   useEmployee,
   useEmployeeHistory,
   useExperience,
   useRemoveContract,
+  useRemoveDocument,
   useRemoveEducation,
   useRemoveExperience,
   useTerminateEmployee,
   useUpdateContract,
+  useUpdateDocument,
   useUpdateEducation,
   useUpdateEmployee,
   useUpdateExperience,
@@ -68,6 +73,7 @@ vi.mock('./employeeDetailAdmin', async () => {
     useContracts: vi.fn(),
     useEducation: vi.fn(),
     useExperience: vi.fn(),
+    useDocuments: vi.fn(),
     useUpdateEmployee: vi.fn(),
     useTerminateEmployee: vi.fn(),
     useAddContract: vi.fn(),
@@ -79,6 +85,9 @@ vi.mock('./employeeDetailAdmin', async () => {
     useAddExperience: vi.fn(),
     useUpdateExperience: vi.fn(),
     useRemoveExperience: vi.fn(),
+    useAddDocument: vi.fn(),
+    useUpdateDocument: vi.fn(),
+    useRemoveDocument: vi.fn(),
     useUsers: vi.fn(),
   }
 })
@@ -189,6 +198,17 @@ const permanentContract: ContractOut = {
   created_at: '2023-03-01T00:00:00Z',
 }
 
+const workPermitDocument: DocumentOut = {
+  id: 'doc-1',
+  employee_id: 'emp-1',
+  kind: 'Permit',
+  name: 'Work permit',
+  issued_date: '2024-12-08',
+  expiry_date: '2026-12-08',
+  file_ref: '',
+  created_at: '2024-12-08T00:00:00Z',
+}
+
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
@@ -246,6 +266,15 @@ function mockExperience(items: ExperienceOut[], refetch = vi.fn().mockResolvedVa
   return refetch
 }
 
+function mockDocuments(items: DocumentOut[], refetch = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useDocuments).mockReturnValue({
+    data: items,
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useDocuments>)
+  return refetch
+}
+
 function mockUsers(users: UserOut[]) {
   vi.mocked(useUsers).mockReturnValue({ data: users, isLoading: false } as unknown as ReturnType<typeof useUsers>)
 }
@@ -261,6 +290,7 @@ function mockDefaults() {
   mockContracts([permanentContract])
   mockEducation([])
   mockExperience([])
+  mockDocuments([workPermitDocument])
   mockUsers([sanaMalik])
   vi.mocked(usePositions).mockReturnValue({ data: [engineering], isLoading: false } as unknown as ReturnType<typeof usePositions>)
   vi.mocked(useOrgUnits).mockReturnValue({ data: [engineeringUnit], isLoading: false } as unknown as ReturnType<typeof useOrgUnits>)
@@ -277,6 +307,9 @@ function mockDefaults() {
   vi.mocked(useAddExperience).mockReturnValue(mockMutation<ExperienceOut>() as unknown as ReturnType<typeof useAddExperience>)
   vi.mocked(useUpdateExperience).mockReturnValue(mockMutation<ExperienceOut>() as unknown as ReturnType<typeof useUpdateExperience>)
   vi.mocked(useRemoveExperience).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveExperience>)
+  vi.mocked(useAddDocument).mockReturnValue(mockMutation<DocumentOut>() as unknown as ReturnType<typeof useAddDocument>)
+  vi.mocked(useUpdateDocument).mockReturnValue(mockMutation<DocumentOut>() as unknown as ReturnType<typeof useUpdateDocument>)
+  vi.mocked(useRemoveDocument).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveDocument>)
 }
 
 function renderDetail() {
@@ -308,7 +341,7 @@ afterEach(() => {
 })
 
 describe('EmployeeDetail', () => {
-  it('renders the name, employee number and status, and exactly the v1 tabs', () => {
+  it('renders the name, employee number and status, and exactly the built tabs', () => {
     mockDefaults()
 
     renderDetail()
@@ -320,9 +353,9 @@ describe('EmployeeDetail', () => {
     expect(screen.getByRole('tab', { name: 'Profile' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Employment' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Education and experience' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Documents' })).toBeInTheDocument()
 
-    // The later units are omitted entirely — not just disabled.
-    expect(screen.queryByText('Documents')).not.toBeInTheDocument()
+    // Checklists/Leave/Cases are later units, still omitted entirely — not just disabled.
     expect(screen.queryByText('Checklists')).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Leave' })).not.toBeInTheDocument()
     expect(screen.queryByText('Cases')).not.toBeInTheDocument()
@@ -539,6 +572,108 @@ describe('EmployeeDetail', () => {
       await userEvent.click(screen.getByRole('tab', { name: 'Education and experience' }))
       expect(screen.getByRole('button', { name: 'Add education' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Add experience' })).toBeInTheDocument()
+    })
+  })
+
+  describe('Documents tab', () => {
+    it('renders the documents list, with file_ref shown as metadata-only', async () => {
+      mockDefaults()
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      expect(screen.getByText('Work permit')).toBeInTheDocument()
+      expect(screen.getByText('Permit')).toBeInTheDocument()
+      expect(screen.getByText('— (metadata only)')).toBeInTheDocument()
+    })
+
+    it('hides the Documents list without hr.document.read', async () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn((perm: string) => perm !== 'hr.document.read') })
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      expect(screen.queryByText('Work permit')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add document' })).not.toBeInTheDocument()
+    })
+
+    it('hides Add document (and per-row Edit) without hr.document.manage, but still lists documents', async () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn((perm: string) => perm !== 'hr.document.manage') })
+      renderDetail()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      expect(screen.getByText('Work permit')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add document' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    })
+
+    it('submits a new document to AddDocument and refetches on success', async () => {
+      mockDefaults()
+      const addMutate = vi.fn().mockResolvedValue(workPermitDocument)
+      vi.mocked(useAddDocument).mockReturnValue(mockMutation(addMutate) as unknown as ReturnType<typeof useAddDocument>)
+      const refetchDocuments = mockDocuments([workPermitDocument])
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Add document' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByRole('button', { name: 'Add document' })).toBeDisabled()
+      await userEvent.type(within(dialog).getByLabelText('Kind'), 'Licence')
+      await userEvent.type(within(dialog).getByLabelText('Name'), 'Forklift licence')
+      expect(within(dialog).getByRole('button', { name: 'Add document' })).not.toBeDisabled()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add document' }))
+
+      await waitFor(() => expect(addMutate).toHaveBeenCalled())
+      const call = addMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }
+      expect(call.employeeId).toBe('emp-1')
+      expect(call.data).toMatchObject({ kind: 'Licence', name: 'Forklift licence' })
+      await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
+    })
+
+    it('edits a document via UpdateDocument, prefilling the panel', async () => {
+      mockDefaults()
+      const updateMutate = vi.fn().mockResolvedValue(workPermitDocument)
+      vi.mocked(useUpdateDocument).mockReturnValue(
+        mockMutation(updateMutate) as unknown as ReturnType<typeof useUpdateDocument>,
+      )
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByLabelText('Kind')).toHaveValue('Permit')
+      expect(within(dialog).getByLabelText('Name')).toHaveValue('Work permit')
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(updateMutate).toHaveBeenCalled())
+      const call = updateMutate.mock.calls[0]![0] as { employeeId: string; documentId: string; data: Record<string, unknown> }
+      expect(call.employeeId).toBe('emp-1')
+      expect(call.documentId).toBe('doc-1')
+    })
+
+    it('removes a document via a two-step confirm', async () => {
+      mockDefaults()
+      const removeMutate = vi.fn().mockResolvedValue(undefined)
+      vi.mocked(useRemoveDocument).mockReturnValue(
+        mockMutation(removeMutate) as unknown as ReturnType<typeof useRemoveDocument>,
+      )
+      const refetchDocuments = mockDocuments([workPermitDocument])
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Remove document…' }))
+      expect(within(dialog).queryByRole('button', { name: 'Remove document…' })).not.toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm remove' }))
+
+      await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ employeeId: 'emp-1', documentId: 'doc-1' }))
+      await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
     })
   })
 })
