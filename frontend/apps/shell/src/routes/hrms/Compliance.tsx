@@ -1,40 +1,23 @@
-import { useMemo, useState } from 'react'
-import { Alert, DataGrid, Input, PageLayout, SectionHeading, StatusChip, type DataGridColumn } from '@easybiz/ui'
+import { useMemo } from 'react'
+import { Alert, DataGrid, PageLayout, SectionHeading, StatusChip, type DataGridColumn } from '@easybiz/ui'
 import type { DocumentOut, ProbationRowOut } from '@easybiz/api-client'
 import { useEmployees } from './employeeAdmin'
 import { employeeFullName } from './employeeDetailForm'
 import { useDocumentsExpiring, useProbationEnding } from './complianceAdmin'
-import {
-  daysUntil,
-  documentDaysLeft,
-  documentStatusLabel,
-  formatComplianceDate,
-  parseWithinDays,
-} from './complianceForm'
-
-const PROBATION_DEFAULT_WITHIN_DAYS = '30'
+import { daysUntil, documentDaysLeft, documentStatusLabel, dueBucket, formatComplianceDate } from './complianceForm'
 
 /**
- * Compliance → Documents: a cross-employee view of expiring/expired documents and employees
- * whose probation is ending soon. Policies and Cases are later units and are omitted entirely
- * (no empty tabs for them) — see the HR module screen guide's "Compliance, documents" row.
- *
- * Both tables take their own "within days" toolbar input. The expiring-documents one defaults to
- * blank — omitting `within_days` so the backend uses the tenant's HR expiry-window setting —
- * while probation-ending defaults to 30, per the design. Either can be overridden or cleared.
+ * Compliance → Documents: a cross-employee view of expiring documents and employees whose
+ * probation is ending. The documents window comes from the tenant's HR expiry-window setting
+ * (Settings → HR); probation uses the API default. Narrowing is via per-column filters (house
+ * style), never separate toolbar filter fields. Policies and Cases are later units, omitted here.
  */
 export function Compliance() {
-  const [docsWithinDaysInput, setDocsWithinDaysInput] = useState('')
-  const [probationWithinDaysInput, setProbationWithinDaysInput] = useState(PROBATION_DEFAULT_WITHIN_DAYS)
-
-  const docsWithinDays = parseWithinDays(docsWithinDaysInput)
-  // Probation has no tenant-level default to fall back to — an invalid/blank input reverts to
-  // the design's 30-day default rather than omitting `within_days` entirely.
-  const probationWithinDays = parseWithinDays(probationWithinDaysInput) ?? Number(PROBATION_DEFAULT_WITHIN_DAYS)
-
   const { data: employeesData } = useEmployees()
-  const { data: expiringData, isLoading: expiringLoading } = useDocumentsExpiring(docsWithinDays)
-  const { data: probationData, isLoading: probationLoading } = useProbationEnding(probationWithinDays)
+  // Omit within_days: the backend uses the tenant's HR expiry-window setting (documents) and its
+  // own default (probation). The per-column filters below do the narrowing.
+  const { data: expiringData, isLoading: expiringLoading } = useDocumentsExpiring(undefined)
+  const { data: probationData, isLoading: probationLoading } = useProbationEnding(undefined)
 
   const employees = employeesData ?? []
   const expiringDocuments = expiringData ?? []
@@ -50,12 +33,14 @@ export function Compliance() {
       {
         id: 'employee',
         header: 'Employee',
+        filter: 'text',
         filterValue: (document) => employeeNameById.get(document.employee_id) ?? '—',
         cell: (document) => employeeNameById.get(document.employee_id) ?? '—',
       },
       {
         id: 'document',
         header: 'Document',
+        filter: 'text',
         filterValue: (document) => document.name,
         cell: (document) => document.name,
       },
@@ -72,6 +57,8 @@ export function Compliance() {
         id: 'status',
         header: 'Status',
         align: 'right',
+        filter: 'select',
+        filterValue: (document) => dueBucket(documentDaysLeft(document.expiry_date)),
         cell: (document) => {
           const daysLeft = documentDaysLeft(document.expiry_date)
           if (daysLeft === null) return '—'
@@ -84,13 +71,21 @@ export function Compliance() {
 
   const probationColumns = useMemo<DataGridColumn<ProbationRowOut>[]>(
     () => [
-      { id: 'employee', header: 'Employee', cell: (row) => row.name },
+      {
+        id: 'employee',
+        header: 'Employee',
+        filter: 'text',
+        filterValue: (row) => row.name,
+        cell: (row) => row.name,
+      },
       { id: 'probation_end', header: 'Probation ends', cell: (row) => formatComplianceDate(row.probation_end) },
       {
         id: 'days_left',
         header: 'Days left',
         align: 'right',
         mono: true,
+        filter: 'select',
+        filterValue: (row) => dueBucket(daysUntil(row.probation_end)),
         cell: (row) => daysUntil(row.probation_end),
       },
     ],
@@ -109,14 +104,6 @@ export function Compliance() {
           rowKey={(document) => document.id}
           loading={expiringLoading}
           searchPlaceholder="Filter by person or document"
-          filters={
-            <WithinDaysControl
-              label="Documents within"
-              value={docsWithinDaysInput}
-              onChange={setDocsWithinDaysInput}
-              placeholder="Tenant default"
-            />
-          }
           pageSize={12}
           emptyLabel="No documents expiring"
         />
@@ -129,45 +116,11 @@ export function Compliance() {
           rows={probationRows}
           rowKey={(row) => row.employee_id}
           loading={probationLoading}
-          filters={
-            <WithinDaysControl
-              label="Probation ending within"
-              value={probationWithinDaysInput}
-              onChange={setProbationWithinDaysInput}
-            />
-          }
+          searchPlaceholder="Filter by person"
           pageSize={12}
           emptyLabel="No probations ending soon"
         />
       </section>
     </PageLayout>
-  )
-}
-
-interface WithinDaysControlProps {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder?: string
-}
-
-/** The toolbar's "within N days" number input — a plain `Input`, never a `<Select>` dropdown
- *  (house style). Shared shape for the documents and probation tables, each with its own label. */
-function WithinDaysControl({ label, value, onChange, placeholder }: WithinDaysControlProps) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-small text-muted">{label}</span>
-      <Input
-        type="number"
-        min={0}
-        inputMode="numeric"
-        aria-label={label}
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-[var(--size-control-sm)] w-20"
-      />
-      <span className="text-small text-muted">days</span>
-    </div>
   )
 }

@@ -3,8 +3,8 @@ import {
   daysUntil,
   documentDaysLeft,
   documentStatusLabel,
+  dueBucket,
   formatComplianceDate,
-  parseWithinDays,
 } from './complianceForm'
 
 const TODAY = new Date('2026-12-14T15:00:00Z')
@@ -66,23 +66,26 @@ describe('documentStatusLabel', () => {
   })
 })
 
-describe('parseWithinDays', () => {
-  it('returns undefined for a blank string (omit — use the tenant default)', () => {
-    expect(parseWithinDays('')).toBeUndefined()
-    expect(parseWithinDays('   ')).toBeUndefined()
+describe('dueBucket', () => {
+  it('is an em dash when there is no day count', () => {
+    expect(dueBucket(null)).toBe('—')
   })
 
-  it('parses a non-negative integer', () => {
-    expect(parseWithinDays('30')).toBe(30)
-    expect(parseWithinDays('0')).toBe(0)
+  it('buckets a negative day count as Expired', () => {
+    expect(dueBucket(-1)).toBe('Expired')
   })
 
-  it('truncates a decimal', () => {
-    expect(parseWithinDays('30.9')).toBe(30)
+  it('buckets the first week inclusively', () => {
+    expect(dueBucket(0)).toBe('Within a week')
+    expect(dueBucket(7)).toBe('Within a week')
   })
 
-  it('returns undefined for a negative or non-numeric value', () => {
-    expect(parseWithinDays('-5')).toBeUndefined()
-    expect(parseWithinDays('abc')).toBeUndefined()
+  it('buckets the rest of the month inclusively', () => {
+    expect(dueBucket(8)).toBe('Within a month')
+    expect(dueBucket(30)).toBe('Within a month')
+  })
+
+  it('buckets anything further out as Later', () => {
+    expect(dueBucket(31)).toBe('Later')
   })
 })

@@ -29,13 +29,11 @@ export function documentStatusLabel(daysLeft: number): string {
   return `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`
 }
 
-/**
- * Parses a toolbar "within days" number input: blank or not a non-negative integer -> `undefined`
- * (omit the param so the backend falls back to the tenant's HR expiry-window setting).
- */
-export function parseWithinDays(raw: string): number | undefined {
-  const trimmed = raw.trim()
-  if (trimmed === '') return undefined
-  const parsed = Number(trimmed)
-  return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : undefined
+/** Bucketed label for a days-until value — powers the per-column select filter (few stable options). */
+export function dueBucket(daysLeft: number | null): string {
+  if (daysLeft === null) return '—'
+  if (daysLeft < 0) return 'Expired'
+  if (daysLeft <= 7) return 'Within a week'
+  if (daysLeft <= 30) return 'Within a month'
+  return 'Later'
 }

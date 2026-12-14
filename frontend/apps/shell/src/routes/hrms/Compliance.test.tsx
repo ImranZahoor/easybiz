@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import type { DocumentOut, EmployeeOut, ProbationRowOut } from '@easybiz/api-client'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Compliance } from './Compliance'
@@ -173,22 +172,22 @@ describe('Compliance', () => {
     expect(useDocumentsExpiring).toHaveBeenCalledWith(undefined)
   })
 
-  it('defaults probation-ending to a 30-day window', () => {
+  it('omits within_days for the probation-ending query (API default)', () => {
     mockDefaults()
 
     renderCompliance()
 
-    expect(useProbationEnding).toHaveBeenCalledWith(30)
+    expect(useProbationEnding).toHaveBeenCalledWith(undefined)
   })
 
-  it('lets the viewer override the documents within-days window', async () => {
+  it('narrows via a Status column filter, not a toolbar within-days input', () => {
     mockDefaults()
 
     renderCompliance()
-    const input = screen.getByRole('spinbutton', { name: 'Documents within' })
-    await userEvent.type(input, '7')
 
-    expect(useDocumentsExpiring).toHaveBeenLastCalledWith(7)
+    expect(screen.getByRole('button', { name: 'Filter Status' })).toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: 'Documents within' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: 'Probation ending within' })).not.toBeInTheDocument()
   })
 
   it('shows an empty state when there are no expiring documents', () => {
