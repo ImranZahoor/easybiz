@@ -151,3 +151,22 @@ describe('Sidebar collapsible sections + footer', () => {
     expect(screen.queryByRole('button', { name: 'COMPANY' })).not.toBeInTheDocument()
   })
 })
+
+describe('Sidebar defaultCollapsed', () => {
+  const twoGroups: SidebarGroup[] = [
+    { label: 'PEOPLE', items: [{ key: 'emp', label: 'Employees' }] },
+    { label: 'HR SETTINGS', items: [{ key: 'types', label: 'Leave types' }] },
+  ]
+
+  it('starts a section collapsed when listed in defaultCollapsed', () => {
+    render(<Sidebar groups={twoGroups} collapsible defaultCollapsed={['HR SETTINGS']} />)
+    // People (not defaulted) is open; HR SETTINGS is collapsed.
+    expect(screen.getByRole('button', { name: 'Employees' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave types' })).not.toBeInTheDocument()
+  })
+
+  it('still forces a defaulted section open when it holds the active item', () => {
+    render(<Sidebar groups={twoGroups} collapsible defaultCollapsed={['HR SETTINGS']} activeKey="types" />)
+    expect(screen.getByRole('button', { name: 'Leave types' })).toBeInTheDocument()
+  })
+})

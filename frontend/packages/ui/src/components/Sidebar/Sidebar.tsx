@@ -44,6 +44,8 @@ export interface SidebarProps {
   footerGroups?: SidebarGroup[]
   /** localStorage key under which the set of collapsed section labels is persisted. */
   persistKey?: string
+  /** Section labels collapsed on first load (before the user has toggled anything). */
+  defaultCollapsed?: string[]
   className?: string
 }
 
@@ -90,17 +92,20 @@ export function Sidebar({
   collapsible = false,
   footerGroups,
   persistKey,
+  defaultCollapsed,
   className,
 }: SidebarProps) {
   const showHeader = Boolean(brand || tenant || onToggleCollapse)
 
   const [collapsedLabels, setCollapsedLabels] = useState<Set<string>>(() => {
-    if (!persistKey || typeof window === 'undefined') return new Set()
+    const fallback = () => new Set<string>(defaultCollapsed ?? [])
+    if (!persistKey || typeof window === 'undefined') return fallback()
     try {
       const raw = window.localStorage.getItem(persistKey)
-      return raw ? new Set<string>(JSON.parse(raw) as string[]) : new Set()
+      // Persisted choices win once the user has toggled; otherwise start from the defaults.
+      return raw ? new Set<string>(JSON.parse(raw) as string[]) : fallback()
     } catch {
-      return new Set()
+      return fallback()
     }
   })
 
