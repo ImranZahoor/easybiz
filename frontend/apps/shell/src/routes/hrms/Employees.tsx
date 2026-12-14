@@ -27,6 +27,7 @@ import {
   useEmployees,
   useOrgUnits,
   usePositions,
+  useUsers,
 } from './employeeAdmin'
 
 const ALL_VALUE = ''
@@ -53,12 +54,14 @@ export function Employees() {
   const { data: positionsData } = usePositions()
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
+  const { data: usersData } = useUsers(hasPermission('core.user.read'))
   const createEmployee = useCreateEmployee()
 
   const employees = employeesData ?? []
   const positions = positionsData ?? []
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
+  const users = usersData ?? []
 
   const positionById = useMemo(() => new Map(positions.map((position) => [position.id, position])), [positions])
   const orgUnitById = useMemo(
@@ -74,12 +77,14 @@ export function Employees() {
   const [addOpen, setAddOpen] = useState(false)
   const [employeeNo, setEmployeeNo] = useState('')
   const [employeeNoError, setEmployeeNoError] = useState<string | null>(null)
+  const [userIdError, setUserIdError] = useState<string | null>(null)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [positionId, setPositionId] = useState(ALL_VALUE)
   const [orgUnitId, setOrgUnitId] = useState(ALL_VALUE)
   const [managerId, setManagerId] = useState(ALL_VALUE)
+  const [userId, setUserId] = useState(ALL_VALUE)
   const [hireDate, setHireDate] = useState<Date | null>(null)
   const [probationEnd, setProbationEnd] = useState<Date | null>(null)
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({})
@@ -87,12 +92,14 @@ export function Employees() {
   function openAddPanel() {
     setEmployeeNo('')
     setEmployeeNoError(null)
+    setUserIdError(null)
     setFirstName('')
     setLastName('')
     setEmail('')
     setPositionId(ALL_VALUE)
     setOrgUnitId(ALL_VALUE)
     setManagerId(ALL_VALUE)
+    setUserId(ALL_VALUE)
     setHireDate(null)
     setProbationEnd(null)
     setCustomValues({})
@@ -113,6 +120,7 @@ export function Employees() {
   async function handleAddEmployee() {
     if (!canSubmit || !hireDate) return
     setEmployeeNoError(null)
+    setUserIdError(null)
     try {
       await createEmployee.mutateAsync({
         data: {
@@ -123,16 +131,18 @@ export function Employees() {
           position_id: positionId || null,
           org_unit_id: orgUnitId || null,
           manager_id: managerId || null,
+          user_id: userId || null,
           hire_date: dateToIso(hireDate)!,
           probation_end: dateToIso(probationEnd),
           custom: buildCustomPayload(customFields, customValues),
         },
       })
     } catch (error) {
-      // A duplicate employee_no (409) is an expected, recoverable mistake — surface it inline
-      // under the field rather than a toast, and keep the panel open with everything else intact.
+      // A 409 is an expected, recoverable clash — surface it inline under the field it concerns
+      // (a taken employee_no, or a user already linked to another employee) and keep the panel open.
       if (error instanceof ApiError && error.status === 409) {
-        setEmployeeNoError(error.detail)
+        if (error.detail.includes('employee_no')) setEmployeeNoError(error.detail)
+        else setUserIdError(error.detail)
         return
       }
       handleMutationError(error, "Couldn't add employee")
@@ -277,6 +287,15 @@ export function Employees() {
               <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
             </Field>
           </div>
+          <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile)." error={userIdError ?? undefined}>
+            <Select
+              aria-label="Linked user account"
+              options={users.map((user) => ({ value: user.id, label: user.email }))}
+              value={userId}
+              onValueChange={setUserId}
+              placeholder="Not linked"
+            />
+          </Field>
 
           {customFields.length > 0 && (
             <section className="flex flex-col gap-2">

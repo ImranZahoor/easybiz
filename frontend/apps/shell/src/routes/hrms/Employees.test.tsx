@@ -7,7 +7,7 @@ import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Employees } from './Employees'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { useCreateEmployee, useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
+import { useCreateEmployee, useCustomFields, useEmployees, useOrgUnits, usePositions, useUsers } from './employeeAdmin'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -28,6 +28,7 @@ vi.mock('./employeeAdmin', async () => {
     useOrgUnits: vi.fn(),
     useCustomFields: vi.fn(),
     useCreateEmployee: vi.fn(),
+    useUsers: vi.fn(),
   }
 })
 
@@ -157,6 +158,10 @@ function mockCreateEmployee(mutateAsync = vi.fn().mockResolvedValue(sana)) {
   return mutateAsync
 }
 
+function mockUsers(users: { id: string; email: string }[]) {
+  vi.mocked(useUsers).mockReturnValue({ data: users, isLoading: false } as unknown as ReturnType<typeof useUsers>)
+}
+
 function mockDefaults() {
   mockAuth()
   mockEmployees([sana, daniyal])
@@ -164,6 +169,7 @@ function mockDefaults() {
   mockOrgUnits([engineeringUnit])
   mockCustomFields([])
   mockCreateEmployee()
+  mockUsers([{ id: 'user-1', email: 'sana@acme.test' }])
 }
 
 function renderEmployees() {
@@ -249,6 +255,7 @@ describe('Employees', () => {
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
       expect(call.data).toMatchObject({ employee_no: 'EB-0099', first_name: 'Ali', last_name: 'Raza' })
       expect(call.data.hire_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(call.data.user_id).toBeNull() // no account linked unless one is picked
       await waitFor(() => expect(refetch).toHaveBeenCalled())
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
@@ -296,7 +303,9 @@ describe('Employees', () => {
     it('a 409 on a duplicate employee_no shows the inline error under the field and keeps the dialog open', async () => {
       mockDefaults()
       mockCreateEmployee(
-        vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'EB-0001 is taken' })),
+        vi.fn().mockRejectedValue(
+          new ApiError({ status: 409, code: 'resource.conflict', detail: "employee_no 'EB-0001' already exists" }),
+        ),
       )
 
       renderEmployees()
@@ -309,7 +318,39 @@ describe('Employees', () => {
       await pickADay('Hire date')
       await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
 
-      expect(await within(dialog).findByText('EB-0001 is taken')).toBeInTheDocument()
+      expect(await within(dialog).findByText("employee_no 'EB-0001' already exists")).toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('offers a Linked user account field listing the tenant users', async () => {
+      mockDefaults()
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByRole('combobox', { name: 'Linked user account' })).toBeInTheDocument()
+    })
+
+    it('a 409 for an already-linked user surfaces inline, not under employee no', async () => {
+      mockDefaults()
+      mockCreateEmployee(
+        vi.fn().mockRejectedValue(
+          new ApiError({ status: 409, code: 'resource.conflict', detail: 'user is already linked to an employee' }),
+        ),
+      )
+
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await pickADay('Hire date')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+
+      expect(await within(dialog).findByText('user is already linked to an employee')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 

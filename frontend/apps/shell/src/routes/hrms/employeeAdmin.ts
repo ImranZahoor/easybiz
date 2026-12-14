@@ -3,6 +3,7 @@
 // same module path (see `userAdmin.ts` for the same issue with `users.ts`/`Users.tsx`).
 import {
   useEasybizCoreApiCoreRoutesListOrgUnits,
+  useEasybizCoreApiCoreRoutesListUsers,
   useEasybizModulesHrApiCreateEmployee,
   useEasybizModulesHrApiListCustomFields,
   useEasybizModulesHrApiListEmployees,
@@ -38,4 +39,14 @@ export function useCustomFields() {
  */
 export function useOrgUnits() {
   return useEasybizCoreApiCoreRoutesListOrgUnits()
+}
+
+/**
+ * Every tenant user — `GET /users` — for the "Linked user account" dropdown (resolving an
+ * employee to the login that reaches their My HR self-service). Requires `core.user.read`; pass
+ * `enabled: false` when the caller lacks it so the form doesn't 403 on mount (the dropdown is
+ * then simply empty).
+ */
+export function useUsers(enabled: boolean) {
+  return useEasybizCoreApiCoreRoutesListUsers({ query: { enabled } })
 }
