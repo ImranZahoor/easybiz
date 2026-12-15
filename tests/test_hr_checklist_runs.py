@@ -2,8 +2,18 @@ from django_tenants.utils import tenant_context
 
 from easybiz.core.events import service as events
 from easybiz.core.events.models import OutboxEvent
+from easybiz.modules.hr.models import ChecklistTemplate
 from tests.test_hr_employees_api import _employee_body
 from tests.test_hr_positions_api import _get, _post, _setup
+
+
+def _setup_no_templates(provision, slug):
+    """Provision an hr tenant, then clear the templates seeded on enable, so each test controls its
+    own checklist set (the module seeds standard onboarding/offboarding templates — see hr/seed.py)."""
+    tenant, owner = _setup(provision, slug)
+    with tenant_context(tenant):
+        ChecklistTemplate.objects.all().delete()
+    return tenant, owner
 
 
 def _mk_template(owner, slug, trigger="onboarding", labels=("Collect ID", "Order laptop")):
@@ -31,7 +41,7 @@ def _dispatch(tenant):
 
 
 def test_hire_spawns_onboarding_run_with_pending_items(synced, provision):
-    tenant, owner = _setup(provision, "hrck1")
+    tenant, owner = _setup_no_templates(provision, "hrck1")
     _mk_template(owner, "hrck1", trigger="onboarding")
     eid = _hire(owner, "hrck1")
     _dispatch(tenant)
@@ -46,7 +56,7 @@ def test_hire_spawns_onboarding_run_with_pending_items(synced, provision):
 
 
 def test_replayed_hire_event_does_not_duplicate_run(synced, provision):
-    tenant, owner = _setup(provision, "hrck2")
+    tenant, owner = _setup_no_templates(provision, "hrck2")
     _mk_template(owner, "hrck2", trigger="onboarding")
     eid = _hire(owner, "hrck2")
     _dispatch(tenant)
@@ -63,7 +73,7 @@ def test_replayed_hire_event_does_not_duplicate_run(synced, provision):
 
 
 def test_terminate_spawns_offboarding_run(synced, provision):
-    tenant, owner = _setup(provision, "hrck3")
+    tenant, owner = _setup_no_templates(provision, "hrck3")
     _mk_template(owner, "hrck3", trigger="offboarding")
     eid = _hire(owner, "hrck3")
     _dispatch(tenant)
@@ -81,7 +91,7 @@ def test_terminate_spawns_offboarding_run(synced, provision):
 
 
 def test_complete_last_item_flips_run_to_done(synced, provision):
-    tenant, owner = _setup(provision, "hrck4")
+    tenant, owner = _setup_no_templates(provision, "hrck4")
     _mk_template(owner, "hrck4", trigger="onboarding")
     eid = _hire(owner, "hrck4")
     _dispatch(tenant)
@@ -112,7 +122,7 @@ def test_complete_last_item_flips_run_to_done(synced, provision):
 
 
 def test_complete_item_wrong_run_id_404(synced, provision):
-    tenant, owner = _setup(provision, "hrck5")
+    tenant, owner = _setup_no_templates(provision, "hrck5")
     _mk_template(owner, "hrck5", trigger="onboarding")
     _mk_template(owner, "hrck5", trigger="offboarding")
     eid = _hire(owner, "hrck5")
@@ -135,7 +145,7 @@ def test_complete_item_wrong_run_id_404(synced, provision):
 
 
 def test_complete_already_done_item_409(synced, provision):
-    tenant, owner = _setup(provision, "hrck6")
+    tenant, owner = _setup_no_templates(provision, "hrck6")
     _mk_template(owner, "hrck6", trigger="onboarding")
     eid = _hire(owner, "hrck6")
     _dispatch(tenant)
@@ -154,7 +164,7 @@ def test_complete_already_done_item_409(synced, provision):
 
 
 def test_hire_with_no_active_template_spawns_nothing(synced, provision):
-    tenant, owner = _setup(provision, "hrck7")
+    tenant, owner = _setup_no_templates(provision, "hrck7")
     eid = _hire(owner, "hrck7")
     _dispatch(tenant)
 
