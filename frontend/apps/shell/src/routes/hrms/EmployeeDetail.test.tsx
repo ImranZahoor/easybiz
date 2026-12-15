@@ -4,12 +4,16 @@ import { render, screen, cleanup, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type {
+  CaseOut,
+  ChecklistRunOut,
   ContractOut,
   DocumentOut,
   EducationOut,
   EmployeeOut,
   EmploymentEventOut,
   ExperienceOut,
+  LeaveRequestOut,
+  LeaveTypeOut,
   OrgUnitOut,
   PositionOut,
   UserOut,
@@ -41,7 +45,11 @@ import {
   useUpdateEmployee,
   useUpdateExperience,
   useUsers,
+  useEmployeeChecklists,
+  useEmployeeLeave,
+  useEmployeeCases,
 } from './employeeDetailAdmin'
+import { useLeaveTypes } from './leaveTypeAdmin'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -89,7 +97,15 @@ vi.mock('./employeeDetailAdmin', async () => {
     useUpdateDocument: vi.fn(),
     useRemoveDocument: vi.fn(),
     useUsers: vi.fn(),
+    useEmployeeChecklists: vi.fn(),
+    useEmployeeLeave: vi.fn(),
+    useEmployeeCases: vi.fn(),
   }
+})
+
+vi.mock('./leaveTypeAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./leaveTypeAdmin')>('./leaveTypeAdmin')
+  return { ...actual, useLeaveTypes: vi.fn() }
 })
 
 const engineering: PositionOut = {
@@ -310,6 +326,10 @@ function mockDefaults() {
   vi.mocked(useAddDocument).mockReturnValue(mockMutation<DocumentOut>() as unknown as ReturnType<typeof useAddDocument>)
   vi.mocked(useUpdateDocument).mockReturnValue(mockMutation<DocumentOut>() as unknown as ReturnType<typeof useUpdateDocument>)
   vi.mocked(useRemoveDocument).mockReturnValue(mockMutation<void>() as unknown as ReturnType<typeof useRemoveDocument>)
+  vi.mocked(useEmployeeChecklists).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useEmployeeChecklists>)
+  vi.mocked(useEmployeeLeave).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useEmployeeLeave>)
+  vi.mocked(useEmployeeCases).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useEmployeeCases>)
+  vi.mocked(useLeaveTypes).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useLeaveTypes>)
 }
 
 function renderDetail() {
@@ -381,10 +401,10 @@ describe('EmployeeDetail', () => {
     expect(screen.getByRole('tab', { name: 'Education and experience' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Documents' })).toBeInTheDocument()
 
-    // Checklists/Leave/Cases are later units, still omitted entirely — not just disabled.
-    expect(screen.queryByText('Checklists')).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Leave' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Cases')).not.toBeInTheDocument()
+    // Oversight tabs: Checklists always; Leave/Cases with their permissions (all granted in mockDefaults).
+    expect(screen.getByRole('tab', { name: 'Checklists' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Leave' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Cases' })).toBeInTheDocument()
   })
 
   it('defaults to the Employment tab, showing contracts, history and the summary card', () => {
@@ -700,6 +720,69 @@ describe('EmployeeDetail', () => {
 
       await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ employeeId: 'emp-1', documentId: 'doc-1' }))
       await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
+    })
+  })
+
+  describe('Oversight tabs (Checklists / Leave / Cases)', () => {
+    const run = {
+      id: 'run-1',
+      employee_id: 'emp-1',
+      template_id: 'tpl-1',
+      trigger: 'onboarding',
+      status: 'open',
+      created_at: '2026-11-01T00:00:00Z',
+      items: [
+        { id: 'it-1', run_id: 'run-1', order: 0, label: 'Issue laptop', assignee_role: 'IT', status: 'done', completed_by: 'u1', completed_at: '2026-11-02T00:00:00Z' },
+        { id: 'it-2', run_id: 'run-1', order: 1, label: 'Add to payroll', assignee_role: 'HR', status: 'pending', completed_by: null, completed_at: null },
+      ],
+    } as unknown as ChecklistRunOut
+    const leave = { id: 'lr-1', employee_id: 'emp-1', leave_type_code: 'annual', start_date: '2026-12-20', end_date: '2026-12-22', start_half: false, end_half: false, working_days: '3.00', status: 'approved', reason: '', decided_by: null, decided_at: null, created_at: '2026-12-01T00:00:00Z' } as unknown as LeaveRequestOut
+    const annual = { id: 'lt-1', code: 'annual', name: 'Annual leave' } as unknown as LeaveTypeOut
+    const hrCase = { id: 'case-1', employee_id: 'emp-1', kind: 'grievance', subject: 'Pay dispute', notes: '', status: 'open', opened_by: 'u1', created_at: '2026-11-23T00:00:00Z', closed_at: null } as unknown as CaseOut
+
+    it('shows the employee’s checklist runs and items on the Checklists tab', async () => {
+      mockDefaults()
+      vi.mocked(useEmployeeChecklists).mockReturnValue({ data: [run], isLoading: false } as unknown as ReturnType<typeof useEmployeeChecklists>)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Checklists' }))
+
+      expect(await screen.findByText('Onboarding checklist')).toBeInTheDocument()
+      expect(screen.getByText('Issue laptop')).toBeInTheDocument()
+      expect(screen.getByText('Add to payroll')).toBeInTheDocument()
+    })
+
+    it('shows the Leave tab only with hr.leave.read_all, listing the employee’s requests', async () => {
+      mockDefaults()
+      vi.mocked(useEmployeeLeave).mockReturnValue({ data: [leave], isLoading: false } as unknown as ReturnType<typeof useEmployeeLeave>)
+      vi.mocked(useLeaveTypes).mockReturnValue({ data: [annual], isLoading: false } as unknown as ReturnType<typeof useLeaveTypes>)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Leave' }))
+
+      expect(await screen.findByText('Annual leave')).toBeInTheDocument()
+    })
+
+    it('hides the Leave and Cases tabs without their permissions', () => {
+      mockDefaults()
+      mockAuth({ hasPermission: vi.fn((code: string) => code !== 'hr.leave.read_all' && code !== 'hr.case.read') })
+
+      renderDetail()
+
+      expect(screen.queryByRole('tab', { name: 'Leave' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('tab', { name: 'Cases' })).not.toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Checklists' })).toBeInTheDocument() // always visible
+    })
+
+    it('lists the employee’s cases on the Cases tab', async () => {
+      mockDefaults()
+      vi.mocked(useEmployeeCases).mockReturnValue({ data: [hrCase], isLoading: false } as unknown as ReturnType<typeof useEmployeeCases>)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Cases' }))
+
+      expect(await screen.findByText('Pay dispute')).toBeInTheDocument()
+      expect(screen.getByText('Grievance')).toBeInTheDocument()
     })
   })
 })
