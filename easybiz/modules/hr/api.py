@@ -596,6 +596,28 @@ def complete_checklist_item(request, run_id: UUID, item_id: UUID):
     return commands.complete_checklist_item(run_id, item_id, request.auth.id)
 
 
+@router.get("/me/checklists", auth=authenticated, response=list[ChecklistRunOut])
+def my_checklists(request):
+    """The caller's own checklist runs with items (ESS); empty when the caller isn't an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        return []
+    return [ChecklistRunOut.of(r) for r in queries.list_checklist_runs(employee.id)]
+
+
+@router.post(
+    "/me/checklists/{run_id}/items/{item_id}/complete", auth=authenticated, response=ChecklistItemOut
+)
+def complete_my_checklist_item(request, run_id: UUID, item_id: UUID):
+    """Complete an item on the caller's OWN checklist run (ESS) — no hr.checklist.manage needed. 404
+    (not 403) when the run isn't the caller's, so it never discloses another employee's run."""
+    employee = queries.employee_for_user(request.auth.id)
+    item = queries.get_run_item(run_id, item_id) if employee else None
+    if item is None or item.run.employee_id != employee.id:
+        raise HttpError(404, "checklist item not found")
+    return commands.complete_checklist_item(run_id, item_id, request.auth.id)
+
+
 def _has(request, code: str) -> bool:
     return iam.has_permission(iam_cache.cached_permissions_for(request.auth.id), code)
 

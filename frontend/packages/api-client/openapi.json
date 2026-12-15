@@ -4297,6 +4297,81 @@
         ]
       }
     },
+    "/api/hr/me/checklists": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_my_checklists",
+        "summary": "My Checklists",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChecklistRunOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/me/checklists/{run_id}/items/{item_id}/complete": {
+      "post": {
+        "operationId": "easybiz_modules_hr_api_complete_my_checklist_item",
+        "summary": "Complete My Checklist Item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistItemOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Complete an item on the caller's OWN checklist run (ESS) \u2014 no hr.checklist.manage needed. 404\n(not 403) when the run isn't the caller's, so it never discloses another employee's run.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/leave": {
       "post": {
         "operationId": "easybiz_modules_hr_api_create_leave",

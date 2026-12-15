@@ -9774,6 +9774,181 @@ export const useEasybizModulesHrApiCompleteChecklistItem = <TError = unknown,
       return useMutation(getEasybizModulesHrApiCompleteChecklistItemMutationOptions(options), queryClient);
     }
     /**
+ * The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.
+ * @summary My Checklists
+ */
+export const easybizModulesHrApiMyChecklists = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistRunOut[]>(
+      {url: `/api/hr/me/checklists`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiMyChecklistsQueryKey = () => {
+    return [
+    `/api/hr/me/checklists`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiMyChecklistsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiMyChecklistsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>> = ({ signal }) => easybizModulesHrApiMyChecklists(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiMyChecklistsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>>
+export type EasybizModulesHrApiMyChecklistsQueryError = unknown
+
+
+/**
+ * The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.
+ * @summary My Checklists
+ */
+export function useEasybizModulesHrApiMyChecklists<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.
+ * @summary My Checklists
+ */
+export function useEasybizModulesHrApiMyChecklists<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.
+ * @summary My Checklists
+ */
+export function useEasybizModulesHrApiMyChecklists<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own checklist runs with items (ESS); empty when the caller isn't an employee.
+ * @summary My Checklists
+ */
+export function useEasybizModulesHrApiMyChecklists<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyChecklists>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiMyChecklistsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Complete an item on the caller's OWN checklist run (ESS) — no hr.checklist.manage needed. 404
+ * (not 403) when the run isn't the caller's, so it never discloses another employee's run.
+ * @summary Complete My Checklist Item
+ */
+export const easybizModulesHrApiCompleteMyChecklistItem = (
+    runId: string,
+    itemId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ChecklistItemOut>(
+      {url: `/api/hr/me/checklists/${runId}/items/${itemId}/complete`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCompleteMyChecklistItemMutationKey = () => ['easybizModulesHrApiCompleteMyChecklistItem'] as const;
+
+export const getEasybizModulesHrApiCompleteMyChecklistItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>, TError,EasybizModulesHrApiCompleteMyChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>, TError,EasybizModulesHrApiCompleteMyChecklistItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCompleteMyChecklistItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>, EasybizModulesHrApiCompleteMyChecklistItemMutationVariables> = (props) => {
+          const {runId,itemId} = props ?? {};
+
+          return  easybizModulesHrApiCompleteMyChecklistItem(runId,itemId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCompleteMyChecklistItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>>
+
+    export type EasybizModulesHrApiCompleteMyChecklistItemMutationError = unknown
+    export type EasybizModulesHrApiCompleteMyChecklistItemMutationVariables = {runId: string;itemId: string}
+
+    /**
+ * Complete an item on the caller's OWN checklist run (ESS) — no hr.checklist.manage needed. 404
+ * (not 403) when the run isn't the caller's, so it never discloses another employee's run.
+ * @summary Complete My Checklist Item
+ */
+export const useEasybizModulesHrApiCompleteMyChecklistItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>, TError,EasybizModulesHrApiCompleteMyChecklistItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCompleteMyChecklistItem>>,
+        TError,
+        EasybizModulesHrApiCompleteMyChecklistItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCompleteMyChecklistItemMutationOptions(options), queryClient);
+    }
+    /**
  * Request leave for the caller's own employee, or on behalf of another with manage rights.
  * @summary Create Leave
  */

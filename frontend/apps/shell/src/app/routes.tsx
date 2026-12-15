@@ -68,6 +68,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'my-hr', element: <Navigate to="/my-hr/profile" replace />, errorElement: <ErrorBoundary /> },
   { path: 'my-hr/profile', element: <MyHrLayout />, errorElement: <ErrorBoundary /> },
   { path: 'my-hr/leave', element: <MyHrLayout />, errorElement: <ErrorBoundary /> },
+  { path: 'my-hr/checklist', element: <MyHrLayout />, errorElement: <ErrorBoundary /> },
   { path: 'users', element: <Users />, errorElement: <ErrorBoundary /> },
   { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
   { path: 'org-tree', element: <OrgTree />, errorElement: <ErrorBoundary /> },
