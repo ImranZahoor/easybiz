@@ -1,9 +1,10 @@
 import { PageLayout, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { MyChecklist } from './MyChecklist'
 import { MyLeave } from './MyLeave'
 import { MyProfile } from './MyProfile'
 
-const TABS = ['profile', 'leave'] as const
+const TABS = ['profile', 'leave', 'checklist'] as const
 type MyHrTab = (typeof TABS)[number]
 
 /** `/my-hr/<tab>` → that tab; anything else (`/my-hr`, already redirected to `/my-hr/profile`) → profile. */
@@ -32,12 +33,16 @@ export function MyHrLayout() {
         <TabsList aria-label="My HR">
           <TabsTrigger value="profile">My profile</TabsTrigger>
           <TabsTrigger value="leave">My leave</TabsTrigger>
+          <TabsTrigger value="checklist">My checklist</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <MyProfile />
         </TabsContent>
         <TabsContent value="leave">
           <MyLeave />
+        </TabsContent>
+        <TabsContent value="checklist">
+          <MyChecklist />
         </TabsContent>
       </Tabs>
     </PageLayout>

@@ -4,7 +4,7 @@ from easybiz.core.events import service as events
 from easybiz.core.events.models import OutboxEvent
 from easybiz.modules.hr.models import ChecklistTemplate
 from tests.test_hr_employees_api import _employee_body
-from tests.test_hr_positions_api import _get, _post, _setup
+from tests.test_hr_positions_api import _add_user, _get, _post, _setup
 
 
 def _setup_no_templates(provision, slug):
@@ -170,3 +170,56 @@ def test_hire_with_no_active_template_spawns_nothing(synced, provision):
 
     runs = _get(f"/api/hr/employees/{eid}/checklists", owner, slug="hrck7").json()
     assert runs == []
+
+
+def _hire_linked(owner, user_id, slug, no="E-200"):
+    body = _employee_body(employee_no=no)
+    body["user_id"] = str(user_id)
+    return _post("/api/hr/employees", owner, body, slug=slug).json()["id"]
+
+
+def test_my_checklists_returns_the_callers_own_runs(synced, provision):
+    tenant, owner = _setup_no_templates(provision, "hrckme1")
+    _mk_template(owner, "hrckme1", trigger="onboarding")
+    user, tok = _add_user(tenant, "u@hrckme1.test", ["hr_employee"])
+    _hire_linked(owner, user.id, "hrckme1")
+    _dispatch(tenant)
+
+    runs = _get("/api/hr/me/checklists", tok, slug="hrckme1").json()
+    assert len(runs) == 1
+    assert runs[0]["trigger"] == "onboarding"
+
+
+def test_complete_my_checklist_item_without_manage_permission(synced, provision):
+    tenant, owner = _setup_no_templates(provision, "hrckme2")
+    _mk_template(owner, "hrckme2", trigger="onboarding")
+    user, tok = _add_user(tenant, "u@hrckme2.test", ["hr_employee"])  # no hr.checklist.manage
+    _hire_linked(owner, user.id, "hrckme2")
+    _dispatch(tenant)
+
+    run = _get("/api/hr/me/checklists", tok, slug="hrckme2").json()[0]
+    item = run["items"][0]
+    r = _post(f"/api/hr/me/checklists/{run['id']}/items/{item['id']}/complete", tok, {}, slug="hrckme2")
+    assert r.status_code == 200
+    assert r.json()["status"] == "done"
+
+
+def test_cannot_complete_another_employees_checklist_item_404(synced, provision):
+    tenant, owner = _setup_no_templates(provision, "hrckme3")
+    _mk_template(owner, "hrckme3", trigger="onboarding")
+    user_a, tok_a = _add_user(tenant, "a@hrckme3.test", ["hr_employee"])
+    _hire_linked(owner, user_a.id, "hrckme3", no="E-A")
+    _dispatch(tenant)
+    run_a = _get("/api/hr/me/checklists", tok_a, slug="hrckme3").json()[0]
+    item_a = run_a["items"][0]
+
+    user_b, tok_b = _add_user(tenant, "b@hrckme3.test", ["hr_employee"])
+    _hire_linked(owner, user_b.id, "hrckme3", no="E-B")
+    # B tries to complete A's item through B's own /me path -> 404 (never discloses A's run)
+    r = _post(f"/api/hr/me/checklists/{run_a['id']}/items/{item_a['id']}/complete", tok_b, {}, slug="hrckme3")
+    assert r.status_code == 404
+
+
+def test_my_checklists_empty_when_not_an_employee(synced, provision):
+    _, owner = _setup_no_templates(provision, "hrckme4")  # tenant owner isn't an employee
+    assert _get("/api/hr/me/checklists", owner, slug="hrckme4").json() == []
