@@ -104,3 +104,22 @@ def test_ack_by_non_employee_404(synced, provision):
     r = _post(f"/api/hr/policies/{pid}/ack", tok, {}, slug="hrp8")
     assert r.status_code == 404
     assert r.json()["detail"] == "not an employee"
+
+
+def test_my_policy_acks_returns_the_callers_own_acks(synced, provision):
+    tenant, owner = _setup(provision, "hrpme1")
+    pid = _post("/api/hr/policies", owner, _policy_body(), slug="hrpme1").json()["id"]
+    user, tok = _add_user(tenant, "u@hrpme1.test", ["hr_employee"])
+    _mk_employee_for(owner, user.id, "E-1", "hrpme1")
+
+    assert _get("/api/hr/me/policy-acks", tok, slug="hrpme1").json() == []
+
+    _post(f"/api/hr/policies/{pid}/ack", tok, {}, slug="hrpme1")
+    mine = _get("/api/hr/me/policy-acks", tok, slug="hrpme1").json()
+    assert len(mine) == 1
+    assert mine[0]["policy_id"] == pid
+
+
+def test_my_policy_acks_empty_when_caller_is_not_an_employee(synced, provision):
+    _, owner = _setup(provision, "hrpme2")  # tenant owner is not linked to an employee
+    assert _get("/api/hr/me/policy-acks", owner, slug="hrpme2").json() == []

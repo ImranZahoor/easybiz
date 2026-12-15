@@ -21,18 +21,14 @@ import { ApiError, type CustomFieldOut } from '@easybiz/api-client'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { customValueDisplay, formatEmployeeDate, probationLabel } from '../hrms/employeeDetailForm'
 import { buildMePatch, editableCustomFields, EMPTY_ME_EDIT_FORM, type MeEditForm } from './myProfileForm'
-import { useAckPolicy, useCustomFields, useMe, usePolicies, useUpdateMe } from './myProfileAdmin'
+import { useAckPolicy, useCustomFields, useMe, useMyPolicyAcks, usePolicies, useUpdateMe } from './myProfileAdmin'
 
 /**
  * My profile (ESS): the caller's own employee record. Read-only identity/employment + contact/
  * emergency/custom-value sections, an Edit panel limited to the ESS-safe `MePatch` subset, and a
- * Policies card to acknowledge active policies.
- *
- * KNOWN BACKEND GAP: there is no ESS endpoint to list the caller's *existing* acknowledgements, so
- * on first load every active policy shows an Acknowledge button regardless of prior acks — this
- * screen can only reflect "acknowledged" for policies acked in this session (optimistic, from the
- * AckPolicy response), not ones acked earlier. Also no "My checklist" card: there is no ESS
- * checklist endpoint, only the admin `/employees/{id}/checklists` (gated on `hr.employee.read`).
+ * Policies card showing which active policies (at their current version) are already acknowledged,
+ * with an Acknowledge button for the rest. Prior acks come from `GET /hr/me/policy-acks`; a fresh
+ * ack also updates optimistically so the badge flips immediately.
  *
  * Rendered inside `MyHrLayout`'s Tabs — no PageLayout/PageHeader of its own.
  */
@@ -43,11 +39,17 @@ export function MyProfile() {
   const { data: employee, isLoading, error, refetch } = useMe()
   const { data: customFieldsData } = useCustomFields()
   const { data: policiesData } = usePolicies()
+  const { data: myAcksData, refetch: refetchAcks } = useMyPolicyAcks()
   const updateMe = useUpdateMe()
   const ackPolicy = useAckPolicy()
 
   const customFields = customFieldsData ?? []
   const policies = policiesData ?? []
+  // A policy counts as acknowledged when the caller has an ack for its *current* version.
+  const ackedVersions = useMemo(
+    () => new Set((myAcksData ?? []).map((ack) => `${ack.policy_id}@${ack.version}`)),
+    [myAcksData],
+  )
   const editableFields = useMemo(() => editableCustomFields(customFields), [customFields])
 
   const [editOpen, setEditOpen] = useState(false)
@@ -115,6 +117,7 @@ export function MyProfile() {
     setAckedIds((prev) => new Set(prev).add(policyId))
     setAckingId(null)
     toast.success('Policy acknowledged')
+    await refetchAcks()
   }
 
   if (isLoading) {
@@ -226,7 +229,7 @@ export function MyProfile() {
         ) : (
           <div className="flex flex-col gap-3">
             {policies.map((policy) => {
-              const acked = ackedIds.has(policy.id)
+              const acked = ackedVersions.has(`${policy.id}@${policy.version}`) || ackedIds.has(policy.id)
               return (
                 <div
                   key={policy.id}

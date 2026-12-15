@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { ApiError, type CustomFieldOut, type EmployeeOut, type HrPolicyOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { MyProfile } from './MyProfile'
-import { useAckPolicy, useCustomFields, useMe, usePolicies, useUpdateMe } from './myProfileAdmin'
+import { useAckPolicy, useCustomFields, useMe, useMyPolicyAcks, usePolicies, useUpdateMe } from './myProfileAdmin'
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
@@ -21,6 +21,7 @@ vi.mock('./myProfileAdmin', async () => {
     useCustomFields: vi.fn(),
     usePolicies: vi.fn(),
     useAckPolicy: vi.fn(),
+    useMyPolicyAcks: vi.fn(),
   }
 })
 
@@ -129,12 +130,17 @@ function mockAckPolicy(mutateAsync = vi.fn().mockResolvedValue({ id: 'ack-1', po
   return mutateAsync
 }
 
+function mockMyAcks(acks: Array<{ policy_id: string; version: string }> = []) {
+  vi.mocked(useMyPolicyAcks).mockReturnValue({ data: acks, refetch: vi.fn().mockResolvedValue(undefined) } as unknown as ReturnType<typeof useMyPolicyAcks>)
+}
+
 function mockDefaults() {
   mockMe(buildEmployee())
   mockCustomFields([assetTagField, shirtSizeField])
   mockPolicies([conductPolicy])
   mockUpdateMe()
   mockAckPolicy()
+  mockMyAcks()
 }
 
 function renderProfile() {
@@ -171,6 +177,7 @@ describe('MyProfile', () => {
     mockPolicies([])
     mockUpdateMe()
     mockAckPolicy()
+    mockMyAcks()
 
     renderProfile()
 
@@ -231,5 +238,23 @@ describe('MyProfile', () => {
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ policyId: 'pol-1' }))
     expect(await screen.findByText('Acknowledged')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument()
+  })
+
+  it('shows a policy already acknowledged (current version) as acknowledged on load, no button', () => {
+    mockDefaults()
+    mockMyAcks([{ policy_id: 'pol-1', version: 'v3' }]) // persisted ack for the current version
+    renderProfile()
+
+    expect(screen.getByText('Acknowledged')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument()
+  })
+
+  it('still prompts to acknowledge when the only ack is for a prior version', () => {
+    mockDefaults()
+    mockMyAcks([{ policy_id: 'pol-1', version: 'v2' }]) // acked an older version → re-ask for v3
+    renderProfile()
+
+    expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeInTheDocument()
+    expect(screen.queryByText('Acknowledged')).not.toBeInTheDocument()
   })
 })
