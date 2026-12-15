@@ -20,8 +20,9 @@ import { ApiError, type CustomFieldOut, type EmployeeOut } from '@easybiz/api-cl
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
-import { buildCustomPayload, dateToIso } from './employeeForm'
+import { buildCustomPayload, dateToIso, onLeaveEmployeeIds } from './employeeForm'
 import {
+  useApprovedLeave,
   useCreateEmployee,
   useCustomFields,
   useEmployees,
@@ -37,11 +38,11 @@ const ALL_VALUE = ''
  * status, org unit and position, plus a right Add-employee SidePanel. Position and org unit are
  * stored as ids on the employee record and resolved to their display names here; the manager
  * column reads straight off `EmployeeOut.manager` (already a `{id, label}` ref). Row click opens
- * the (not yet built) employee detail route.
+ * the employee detail route.
  *
- * Known v1 gap: the mockup shows an "on leave" status, but `EmployeeOut.status` only ever holds
- * `active`/`terminated` — on-leave is a derived state (an approved leave request covering today)
- * that the API doesn't compute yet. Only the stored status is rendered.
+ * `EmployeeOut.status` only ever holds `active`/`terminated`; "on leave" is derived here — an active
+ * employee with an approved leave request covering today shows the `on_leave` chip. The derivation
+ * needs `hr.leave.read_all` (to see everyone's leave); without it the stored status is rendered.
  */
 export function Employees() {
   const navigate = useNavigate()
@@ -49,15 +50,18 @@ export function Employees() {
   const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
   const canManage = hasPermission('hr.employee.manage')
+  const canReadAllLeave = hasPermission('hr.leave.read_all')
 
   const { data: employeesData, isLoading, refetch } = useEmployees()
   const { data: positionsData } = usePositions()
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
   const { data: usersData } = useUsers(hasPermission('core.user.read'))
+  const { data: approvedLeaveData } = useApprovedLeave(canReadAllLeave)
   const createEmployee = useCreateEmployee()
 
   const employees = employeesData ?? []
+  const onLeaveIds = useMemo(() => onLeaveEmployeeIds(approvedLeaveData ?? []), [approvedLeaveData])
   const positions = positionsData ?? []
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
@@ -199,11 +203,14 @@ export function Employees() {
         id: 'status',
         header: 'Status',
         filter: 'select',
-        filterValue: (employee) => (employee.status === 'terminated' ? 'Terminated' : 'Active'),
-        cell: (employee) => <StatusChip status={employee.status} />,
+        filterValue: (employee) =>
+          employee.status === 'terminated' ? 'Terminated' : onLeaveIds.has(employee.id) ? 'On leave' : 'Active',
+        cell: (employee) => (
+          <StatusChip status={employee.status === 'active' && onLeaveIds.has(employee.id) ? 'on_leave' : employee.status} />
+        ),
       },
     ],
-    [positionById, orgUnitById],
+    [positionById, orgUnitById, onLeaveIds],
   )
 
   return (

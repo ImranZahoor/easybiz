@@ -2,12 +2,27 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, type CustomFieldOut, type EmployeeOut, type OrgUnitOut, type PositionOut } from '@easybiz/api-client'
+import {
+  ApiError,
+  type CustomFieldOut,
+  type EmployeeOut,
+  type LeaveRequestOut,
+  type OrgUnitOut,
+  type PositionOut,
+} from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Employees } from './Employees'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { useCreateEmployee, useCustomFields, useEmployees, useOrgUnits, usePositions, useUsers } from './employeeAdmin'
+import {
+  useApprovedLeave,
+  useCreateEmployee,
+  useCustomFields,
+  useEmployees,
+  useOrgUnits,
+  usePositions,
+  useUsers,
+} from './employeeAdmin'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -29,6 +44,7 @@ vi.mock('./employeeAdmin', async () => {
     useCustomFields: vi.fn(),
     useCreateEmployee: vi.fn(),
     useUsers: vi.fn(),
+    useApprovedLeave: vi.fn(),
   }
 })
 
@@ -162,6 +178,10 @@ function mockUsers(users: { id: string; email: string }[]) {
   vi.mocked(useUsers).mockReturnValue({ data: users, isLoading: false } as unknown as ReturnType<typeof useUsers>)
 }
 
+function mockApprovedLeave(leave: LeaveRequestOut[] = []) {
+  vi.mocked(useApprovedLeave).mockReturnValue({ data: leave } as unknown as ReturnType<typeof useApprovedLeave>)
+}
+
 function mockDefaults() {
   mockAuth()
   mockEmployees([sana, daniyal])
@@ -170,6 +190,7 @@ function mockDefaults() {
   mockCustomFields([])
   mockCreateEmployee()
   mockUsers([{ id: 'user-1', email: 'sana@acme.test' }])
+  mockApprovedLeave([])
 }
 
 function renderEmployees() {
@@ -215,6 +236,34 @@ describe('Employees', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('Terminated')).toBeInTheDocument()
+  })
+
+  it('shows an On leave chip for an active employee with approved leave covering today', () => {
+    mockDefaults()
+    // A range spanning any plausible "today" so the derivation fires regardless of the run date.
+    mockApprovedLeave([
+      {
+        id: 'lr-1',
+        employee_id: 'emp-1',
+        leave_type_code: 'annual',
+        start_date: '2000-01-01',
+        end_date: '2100-01-01',
+        start_half: false,
+        end_half: false,
+        working_days: '1.00',
+        status: 'approved',
+        reason: '',
+        decided_by: null,
+        decided_at: null,
+        created_at: '2024-01-01T00:00:00Z',
+      },
+    ])
+
+    renderEmployees()
+
+    expect(screen.getByText('On leave')).toBeInTheDocument()
+    // Sana (the only active employee) is now On leave, so no row reads plain Active.
+    expect(screen.queryByText('Active')).not.toBeInTheDocument()
   })
 
   it('hides the Add employee button without hr.employee.manage', () => {
