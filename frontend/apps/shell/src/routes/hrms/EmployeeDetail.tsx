@@ -255,15 +255,7 @@ export function EmployeeDetail() {
   const [docExpiry, setDocExpiry] = useState<Date | null>(null)
   const [docRemoveConfirm, setDocRemoveConfirm] = useState(false)
 
-  if (isLoading || !employee) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <Spinner size="lg" label="Loading employee" />
-      </div>
-    )
-  }
-
-  const terminated = employee.status === 'terminated'
+  const terminated = employee?.status === 'terminated'
   const canEditProfile = canManageEmployee && !terminated
   const canManageContractRecords = canManageContracts && !terminated
   const canManageRecords = canManageEmployee && !terminated
@@ -730,6 +722,18 @@ export function EmployeeDetail() {
     }
     return columns
   }, [canManageDocumentRecords])
+
+  // Every hook is above this guard. The early return MUST follow them so the hook count/order stays
+  // stable across the loading→loaded transition; otherwise the first (cold-cache) render returns here
+  // before the column `useMemo`s run and the next render calls more hooks — React throws "Rendered
+  // more hooks than during the previous render" (which the route ErrorBoundary showed as "page not found").
+  if (isLoading || !employee) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <Spinner size="lg" label="Loading employee" />
+      </div>
+    )
+  }
 
   // --- Derived display values ------------------------------------------------------------------
 
