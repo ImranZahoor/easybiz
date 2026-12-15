@@ -341,6 +341,32 @@ afterEach(() => {
 })
 
 describe('EmployeeDetail', () => {
+  it('survives the loading→loaded transition without a hooks-order error (regression)', () => {
+    // Cold cache: `employee` loads after the first render. Every hook (incl. the column useMemos)
+    // must sit above the loading guard, or the second render calls more hooks than the first and
+    // React throws "Rendered more hooks than during the previous render" (shown as "page not found").
+    mockDefaults()
+    vi.mocked(useEmployee).mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useEmployee>)
+
+    // Fresh element each render so React actually re-renders the (same-position) EmployeeDetail
+    // fiber — preserving its hook state — rather than bailing out on an identical element reference.
+    const tree = () => (
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/hrms/employees/emp-1']}>
+          <EmployeeDetail />
+        </MemoryRouter>
+      </ToastProvider>
+    )
+    const { rerender } = render(tree())
+    expect(screen.queryByRole('heading', { name: 'Bilal Ahmed' })).not.toBeInTheDocument()
+
+    // Same component instance re-renders with the resolved employee (the full tree, more hooks).
+    mockEmployee(bilal)
+    rerender(tree())
+
+    expect(screen.getByRole('heading', { name: 'Bilal Ahmed' })).toBeInTheDocument()
+  })
+
   it('renders the name, employee number and status, and exactly the built tabs', () => {
     mockDefaults()
 

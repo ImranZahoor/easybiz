@@ -103,6 +103,7 @@ interface ProfileEditForm {
   org_unit_id: string
   position_id: string
   manager_id: string
+  user_id: string
   probation_end: Date | null
   bank_ref: string
   photo_ref: string
@@ -133,6 +134,7 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
   org_unit_id: NONE,
   position_id: NONE,
   manager_id: NONE,
+  user_id: NONE,
   probation_end: null,
   bank_ref: '',
   photo_ref: '',
@@ -253,15 +255,7 @@ export function EmployeeDetail() {
   const [docExpiry, setDocExpiry] = useState<Date | null>(null)
   const [docRemoveConfirm, setDocRemoveConfirm] = useState(false)
 
-  if (isLoading || !employee) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <Spinner size="lg" label="Loading employee" />
-      </div>
-    )
-  }
-
-  const terminated = employee.status === 'terminated'
+  const terminated = employee?.status === 'terminated'
   const canEditProfile = canManageEmployee && !terminated
   const canManageContractRecords = canManageContracts && !terminated
   const canManageRecords = canManageEmployee && !terminated
@@ -319,6 +313,7 @@ export function EmployeeDetail() {
       org_unit_id: employee.org_unit_id ?? NONE,
       position_id: employee.position_id ?? NONE,
       manager_id: employee.manager_id ?? NONE,
+      user_id: employee.user_id ?? NONE,
       probation_end: parseIsoDate(employee.probation_end),
       bank_ref: employee.bank_ref,
       photo_ref: employee.photo_ref,
@@ -366,6 +361,7 @@ export function EmployeeDetail() {
           org_unit_id: editForm.org_unit_id || null,
           position_id: editForm.position_id || null,
           manager_id: editForm.manager_id || null,
+          user_id: editForm.user_id || null,
           probation_end: dateToIso(editForm.probation_end),
           bank_ref: editForm.bank_ref,
           photo_ref: editForm.photo_ref,
@@ -726,6 +722,18 @@ export function EmployeeDetail() {
     }
     return columns
   }, [canManageDocumentRecords])
+
+  // Every hook is above this guard. The early return MUST follow them so the hook count/order stays
+  // stable across the loading→loaded transition; otherwise the first (cold-cache) render returns here
+  // before the column `useMemo`s run and the next render calls more hooks — React throws "Rendered
+  // more hooks than during the previous render" (which the route ErrorBoundary showed as "page not found").
+  if (isLoading || !employee) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <Spinner size="lg" label="Loading employee" />
+      </div>
+    )
+  }
 
   // --- Derived display values ------------------------------------------------------------------
 
@@ -1097,6 +1105,17 @@ export function EmployeeDetail() {
             <Field label="Probation ends">
               <DateField value={editForm.probation_end} onChange={(value) => setEditField('probation_end', value)} aria-label="Probation ends" />
             </Field>
+            {canReadUsers && (
+              <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile).">
+                <Select
+                  aria-label="Linked user account"
+                  options={users.map((user) => ({ value: user.id, label: user.email }))}
+                  value={editForm.user_id}
+                  onValueChange={(value) => setEditField('user_id', value)}
+                  placeholder="Not linked"
+                />
+              </Field>
+            )}
           </section>
 
           <section className="flex flex-col gap-3">
