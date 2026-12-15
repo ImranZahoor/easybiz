@@ -135,10 +135,10 @@ describe('ChecklistTemplates', () => {
 
     renderScreen()
     await userEvent.click(screen.getByText('New hire setup'))
-    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    await userEvent.click(screen.getByRole('button', { name: 'New item' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.type(within(dialog).getByLabelText('Task'), 'Grant email access')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add item' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(addMutate).toHaveBeenCalled())
     const call = addMutate.mock.calls[0]![0] as { templateId: string; data: Record<string, unknown> }
@@ -176,9 +176,9 @@ describe('ChecklistTemplates', () => {
     mockAuth({ hasPermission: vi.fn((code: string) => code !== 'hr.checklist.manage') })
 
     renderScreen()
-    expect(screen.queryByRole('button', { name: 'Add template' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New template' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add item' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New item' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
   })
 })

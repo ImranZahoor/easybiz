@@ -181,7 +181,7 @@ describe('Cases', () => {
 
     renderCases()
 
-    expect(screen.queryByRole('button', { name: 'Open case' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New case' })).not.toBeInTheDocument()
   })
 
   it('opens a detail panel on row click with the confidential warning and notes', async () => {

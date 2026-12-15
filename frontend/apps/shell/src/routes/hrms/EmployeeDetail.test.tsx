@@ -489,27 +489,27 @@ describe('EmployeeDetail', () => {
       })
       renderDetail()
       expect(screen.getByText('Contracts')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Add contract' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New contract' })).not.toBeInTheDocument()
     })
 
     it('requires an end date for a fixed-term contract before Add contract is enabled', async () => {
       mockDefaults()
       renderDetail()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Add contract' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New contract' }))
       const dialog = screen.getByRole('dialog')
 
       // Permanent (the default kind) only needs a start date.
       await pickADay('Start date')
-      expect(within(dialog).getByRole('button', { name: 'Add contract' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
 
       // Switching to fixed term re-gates on an end date too.
       await userEvent.click(within(dialog).getByRole('combobox', { name: 'Kind' }))
       await userEvent.click(await screen.findByRole('option', { name: 'Fixed term' }))
-      expect(within(dialog).getByRole('button', { name: 'Add contract' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
 
       await pickADay('End date')
-      expect(within(dialog).getByRole('button', { name: 'Add contract' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('submits a new contract to AddContract and refetches on success', async () => {
@@ -519,10 +519,10 @@ describe('EmployeeDetail', () => {
       const refetchContracts = mockContracts([permanentContract])
 
       renderDetail()
-      await userEvent.click(screen.getByRole('button', { name: 'Add contract' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New contract' }))
       const dialog = screen.getByRole('dialog')
       await pickADay('Start date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add contract' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(addMutate).toHaveBeenCalled())
       const call = addMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }
@@ -567,7 +567,7 @@ describe('EmployeeDetail', () => {
       mockEmployee(terminatedBilal)
       renderDetail()
 
-      expect(screen.queryByRole('button', { name: 'Add contract' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New contract' })).not.toBeInTheDocument()
       expect(screen.getAllByText('Terminated').length).toBeGreaterThan(0)
       expect(screen.getByText('30 Jun 2026')).toBeInTheDocument()
     })
@@ -587,8 +587,8 @@ describe('EmployeeDetail', () => {
       renderDetail()
 
       await userEvent.click(screen.getByRole('tab', { name: 'Education and experience' }))
-      expect(screen.queryByRole('button', { name: 'Add education' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Add experience' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New education' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New experience' })).not.toBeInTheDocument()
     })
 
     it('shows Add education/Add experience with hr.employee.manage', async () => {
@@ -596,8 +596,8 @@ describe('EmployeeDetail', () => {
       renderDetail()
 
       await userEvent.click(screen.getByRole('tab', { name: 'Education and experience' }))
-      expect(screen.getByRole('button', { name: 'Add education' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Add experience' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'New education' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'New experience' })).toBeInTheDocument()
     })
   })
 
@@ -619,7 +619,7 @@ describe('EmployeeDetail', () => {
 
       await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
       expect(screen.queryByText('Work permit')).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Add document' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New document' })).not.toBeInTheDocument()
     })
 
     it('hides Add document (and per-row Edit) without hr.document.manage, but still lists documents', async () => {
@@ -629,7 +629,7 @@ describe('EmployeeDetail', () => {
 
       await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
       expect(screen.getByText('Work permit')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Add document' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'New document' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     })
 
@@ -641,15 +641,15 @@ describe('EmployeeDetail', () => {
 
       renderDetail()
       await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
-      await userEvent.click(screen.getByRole('button', { name: 'Add document' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New document' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add document' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Kind'), 'Licence')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Forklift licence')
-      expect(within(dialog).getByRole('button', { name: 'Add document' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
 
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add document' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(addMutate).toHaveBeenCalled())
       const call = addMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }

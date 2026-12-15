@@ -125,7 +125,7 @@ describe('Policies', () => {
 
     renderScreen()
 
-    expect(screen.queryByRole('button', { name: 'Add policy' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New policy' })).not.toBeInTheDocument()
   })
 
   it('surfaces a duplicate-code 409 inline and keeps the panel open', async () => {
@@ -136,11 +136,11 @@ describe('Policies', () => {
     )
 
     renderScreen()
-    await userEvent.click(screen.getByRole('button', { name: 'Add policy' }))
+    await userEvent.click(screen.getByRole('button', { name: 'New policy' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.type(within(dialog).getByLabelText('Code'), 'COND')
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Code of conduct')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add policy' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await within(dialog).findByText("code 'COND' already exists")).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()

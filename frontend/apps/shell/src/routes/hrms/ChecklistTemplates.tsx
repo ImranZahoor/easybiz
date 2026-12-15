@@ -207,7 +207,7 @@ export function ChecklistTemplates() {
         onRowClick={(template) => setSelectedId(template.id)}
         activeRowKey={selected?.id}
         searchPlaceholder="Filter by name"
-        actions={canManage ? <Button onClick={openAddTemplate}>Add template</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddTemplate}>New template</Button> : undefined}
         pageSize={12}
         emptyLabel="No checklist templates yet"
       />
@@ -216,7 +216,7 @@ export function ChecklistTemplates() {
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SectionHeading>{selected.name} · items</SectionHeading>
-            {canManage && <Button onClick={openAddItem}>Add item</Button>}
+            {canManage && <Button onClick={openAddItem}>New item</Button>}
           </div>
 
           {selectedItems.length === 0 ? (
@@ -255,11 +255,11 @@ export function ChecklistTemplates() {
       <SidePanel
         open={templatePanel !== null}
         onOpenChange={(open) => !open && setTemplatePanel(null)}
-        title={isEditTemplate ? 'Edit template' : 'Add template'}
+        title={isEditTemplate ? 'Edit template' : 'New template'}
         onConfirm={() => void handleSubmitTemplate()}
         footer={
           <DialogFooter
-            primaryLabel={isEditTemplate ? 'Save' : 'Add template'}
+            primaryLabel="Save"
             onCancel={() => setTemplatePanel(null)}
             onPrimary={() => void handleSubmitTemplate()}
             primaryLoading={templatePending}
@@ -293,11 +293,11 @@ export function ChecklistTemplates() {
         open={itemPanelOpen}
         onOpenChange={setItemPanelOpen}
         eyebrow={selected ? selected.name : undefined}
-        title="Add item"
+        title="New item"
         onConfirm={() => void handleAddItem()}
         footer={
           <DialogFooter
-            primaryLabel="Add item"
+            primaryLabel="Save"
             onCancel={() => setItemPanelOpen(false)}
             onPrimary={() => void handleAddItem()}
             primaryLoading={addItem.isPending}

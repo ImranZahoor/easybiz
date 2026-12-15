@@ -295,7 +295,7 @@ export function Users() {
         filters={
           <Select aria-label="Role" options={roleOptions} value={roleFilter} onValueChange={setRoleFilter} className="w-40" />
         }
-        actions={<Button onClick={openAddPanel}>Add user</Button>}
+        actions={<Button onClick={openAddPanel}>New user</Button>}
         emptyLabel="No users yet"
       />
 
@@ -374,12 +374,12 @@ export function Users() {
       <SidePanel
         open={addOpen}
         onOpenChange={setAddOpen}
-        title="Add user"
+        title="New user"
         onConfirm={addInvite === null ? () => void handleAddUser() : undefined}
         footer={
           addInvite === null ? (
             <DialogFooter
-              primaryLabel="Add user"
+              primaryLabel="Save"
               onCancel={() => setAddOpen(false)}
               onPrimary={() => void handleAddUser()}
               primaryLoading={createUser.isPending || putUserAttributes.isPending}

@@ -158,7 +158,7 @@ export function CustomFields() {
         rowKey={(field) => field.id}
         loading={isLoading}
         searchPlaceholder="Filter by code or label"
-        actions={canManage ? <Button onClick={openAddPanel}>Add custom field</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New custom field</Button> : undefined}
         pageSize={12}
         emptyLabel="No custom fields yet"
       />
@@ -167,11 +167,11 @@ export function CustomFields() {
       <SidePanel
         open={addOpen}
         onOpenChange={(open) => !open && closeAddPanel()}
-        title="Add custom field"
+        title="New custom field"
         onConfirm={() => void handleAddField()}
         footer={
           <DialogFooter
-            primaryLabel="Add field"
+            primaryLabel="Save"
             onCancel={closeAddPanel}
             onPrimary={() => void handleAddField()}
             primaryLoading={createCustomField.isPending}

@@ -191,7 +191,7 @@ export function Cases() {
         loading={isLoading}
         onRowClick={openViewPanel}
         searchPlaceholder="Filter by employee or subject"
-        actions={canManage ? <Button onClick={openAddPanel}>Open case</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New case</Button> : undefined}
         pageSize={12}
         emptyLabel="No cases"
       />
@@ -200,12 +200,12 @@ export function Cases() {
         open={panel !== null}
         onOpenChange={(open) => !open && closePanel()}
         eyebrow={viewing ? `Case · ${employeeNameById.get(viewing.employee_id) ?? '—'}` : undefined}
-        title={isView ? 'Case detail' : 'Open case'}
+        title={isView ? 'Case detail' : 'New case'}
         onConfirm={canManage ? () => void handleSubmit() : undefined}
         footer={
           canManage ? (
             <DialogFooter
-              primaryLabel={isView ? 'Save' : 'Open case'}
+              primaryLabel="Save"
               onCancel={closePanel}
               onPrimary={() => void handleSubmit()}
               primaryLoading={pending}

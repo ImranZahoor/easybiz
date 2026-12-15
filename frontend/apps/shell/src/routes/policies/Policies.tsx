@@ -345,7 +345,7 @@ export function Policies() {
         onConfirm={() => void handleSave()}
         footer={
           <DialogFooter
-            primaryLabel={panelMode === 'create' ? 'Create' : 'Save'}
+            primaryLabel="Save"
             onCancel={closePanel}
             onPrimary={() => void handleSave()}
             primaryLoading={saving}

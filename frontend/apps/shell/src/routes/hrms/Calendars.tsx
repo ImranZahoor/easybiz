@@ -293,7 +293,7 @@ export function Calendars() {
         onRowClick={openEditCalendarPanel}
         activeRowKey={selectedId ?? undefined}
         searchPlaceholder="Filter by code or name"
-        actions={canManage ? <Button onClick={openAddCalendarPanel}>Add calendar</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddCalendarPanel}>New calendar</Button> : undefined}
         pageSize={12}
         emptyLabel="No calendars yet"
       />
@@ -307,7 +307,7 @@ export function Calendars() {
             rowKey={(holiday) => holiday.id}
             loading={holidaysLoading}
             emptyLabel="No holidays yet"
-            actions={canManage ? <Button onClick={openAddHolidayPanel}>Add holiday</Button> : undefined}
+            actions={canManage ? <Button onClick={openAddHolidayPanel}>New holiday</Button> : undefined}
             pageSize={12}
           />
         </section>
@@ -317,11 +317,11 @@ export function Calendars() {
         open={calendarPanel !== null}
         onOpenChange={(open) => !open && closeCalendarPanel()}
         eyebrow={isEditCalendar ? `Calendar · ${calendarPanel.calendar.code}` : undefined}
-        title={isEditCalendar ? `Edit ${calendarPanel.calendar.name}` : 'Add calendar'}
+        title={isEditCalendar ? `Edit ${calendarPanel.calendar.name}` : 'New calendar'}
         onConfirm={() => void handleSubmitCalendar()}
         footer={
           <DialogFooter
-            primaryLabel={isEditCalendar ? 'Save' : 'Add calendar'}
+            primaryLabel="Save"
             onCancel={closeCalendarPanel}
             onPrimary={() => void handleSubmitCalendar()}
             primaryLoading={calendarPending}
@@ -363,11 +363,11 @@ export function Calendars() {
       <SidePanel
         open={holidayPanelOpen}
         onOpenChange={(open) => !open && closeHolidayPanel()}
-        title="Add holiday"
+        title="New holiday"
         onConfirm={() => void handleAddHoliday()}
         footer={
           <DialogFooter
-            primaryLabel="Add holiday"
+            primaryLabel="Save"
             onCancel={closeHolidayPanel}
             onPrimary={() => void handleAddHoliday()}
             primaryLoading={addHoliday.isPending}

@@ -862,7 +862,7 @@ export function EmployeeDetail() {
                     rows={contracts}
                     rowKey={(contract) => contract.id}
                     emptyLabel="No contracts yet"
-                    actions={canManageContractRecords ? <Button onClick={openAddContract}>Add contract</Button> : undefined}
+                    actions={canManageContractRecords ? <Button onClick={openAddContract}>New contract</Button> : undefined}
                     pageSize={12}
                   />
                 </section>
@@ -920,7 +920,7 @@ export function EmployeeDetail() {
                 rows={education}
                 rowKey={(item) => item.id}
                 emptyLabel="No education records yet"
-                actions={canManageRecords ? <Button onClick={openAddEducation}>Add education</Button> : undefined}
+                actions={canManageRecords ? <Button onClick={openAddEducation}>New education</Button> : undefined}
                 pageSize={12}
               />
             </section>
@@ -931,7 +931,7 @@ export function EmployeeDetail() {
                 rows={experience}
                 rowKey={(item) => item.id}
                 emptyLabel="No experience records yet"
-                actions={canManageRecords ? <Button onClick={openAddExperience}>Add experience</Button> : undefined}
+                actions={canManageRecords ? <Button onClick={openAddExperience}>New experience</Button> : undefined}
                 pageSize={12}
               />
             </section>
@@ -947,7 +947,7 @@ export function EmployeeDetail() {
                 rows={documents}
                 rowKey={(document) => document.id}
                 emptyLabel="No documents yet"
-                actions={canManageDocumentRecords ? <Button onClick={openAddDocument}>Add document</Button> : undefined}
+                actions={canManageDocumentRecords ? <Button onClick={openAddDocument}>New document</Button> : undefined}
                 pageSize={12}
               />
             </section>
@@ -1150,11 +1150,11 @@ export function EmployeeDetail() {
       <SidePanel
         open={contractPanel !== null}
         onOpenChange={(open) => !open && setContractPanel(null)}
-        title={contractPanel?.mode === 'edit' ? 'Edit contract' : 'Add contract'}
+        title={contractPanel?.mode === 'edit' ? 'Edit contract' : 'New contract'}
         onConfirm={() => void handleSaveContract()}
         footer={
           <DialogFooter
-            primaryLabel={contractPanel?.mode === 'edit' ? 'Save' : 'Add contract'}
+            primaryLabel="Save"
             onCancel={() => setContractPanel(null)}
             onPrimary={() => void handleSaveContract()}
             primaryLoading={addContract.isPending || updateContract.isPending}
@@ -1205,11 +1205,11 @@ export function EmployeeDetail() {
       <SidePanel
         open={educationPanel !== null}
         onOpenChange={(open) => !open && setEducationPanel(null)}
-        title={educationPanel?.mode === 'edit' ? 'Edit education' : 'Add education'}
+        title={educationPanel?.mode === 'edit' ? 'Edit education' : 'New education'}
         onConfirm={() => void handleSaveEducation()}
         footer={
           <DialogFooter
-            primaryLabel={educationPanel?.mode === 'edit' ? 'Save' : 'Add education'}
+            primaryLabel="Save"
             onCancel={() => setEducationPanel(null)}
             onPrimary={() => void handleSaveEducation()}
             primaryLoading={addEducation.isPending || updateEducation.isPending}
@@ -1271,11 +1271,11 @@ export function EmployeeDetail() {
       <SidePanel
         open={experiencePanel !== null}
         onOpenChange={(open) => !open && setExperiencePanel(null)}
-        title={experiencePanel?.mode === 'edit' ? 'Edit experience' : 'Add experience'}
+        title={experiencePanel?.mode === 'edit' ? 'Edit experience' : 'New experience'}
         onConfirm={() => void handleSaveExperience()}
         footer={
           <DialogFooter
-            primaryLabel={experiencePanel?.mode === 'edit' ? 'Save' : 'Add experience'}
+            primaryLabel="Save"
             onCancel={() => setExperiencePanel(null)}
             onPrimary={() => void handleSaveExperience()}
             primaryLoading={addExperience.isPending || updateExperience.isPending}
@@ -1332,11 +1332,11 @@ export function EmployeeDetail() {
       <SidePanel
         open={documentPanel !== null}
         onOpenChange={(open) => !open && setDocumentPanel(null)}
-        title={documentPanel?.mode === 'edit' ? 'Edit document' : 'Add document'}
+        title={documentPanel?.mode === 'edit' ? 'Edit document' : 'New document'}
         onConfirm={() => void handleSaveDocument()}
         footer={
           <DialogFooter
-            primaryLabel={documentPanel?.mode === 'edit' ? 'Save' : 'Add document'}
+            primaryLabel="Save"
             onCancel={() => setDocumentPanel(null)}
             onPrimary={() => void handleSaveDocument()}
             primaryLoading={addDocument.isPending || updateDocument.isPending}

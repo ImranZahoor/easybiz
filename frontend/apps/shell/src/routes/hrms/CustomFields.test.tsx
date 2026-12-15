@@ -186,7 +186,7 @@ describe('CustomFields', () => {
 
     renderCustomFields()
 
-    expect(screen.queryByRole('button', { name: 'Add custom field' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New custom field' })).not.toBeInTheDocument()
   })
 
   it('rows are not clickable — there is no edit or remove for a custom field', () => {
@@ -205,12 +205,12 @@ describe('CustomFields', () => {
       const refetch = mockCustomFields([assetTag, tshirtSize])
 
       renderCustomFields()
-      await userEvent.click(screen.getByRole('button', { name: 'Add custom field' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New custom field' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Label'), 'Shirt size')
       await userEvent.type(within(dialog).getByLabelText('Code'), 'shirt_size')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add field' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -223,21 +223,21 @@ describe('CustomFields', () => {
       mockDefaults()
 
       renderCustomFields()
-      await userEvent.click(screen.getByRole('button', { name: 'Add custom field' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New custom field' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add field' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Label'), 'Shirt size')
-      expect(within(dialog).getByRole('button', { name: 'Add field' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Code'), 'shirt_size')
-      expect(within(dialog).getByRole('button', { name: 'Add field' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('shows a Choices input only when Type is Choice, and requires at least one choice', async () => {
       mockDefaults()
 
       renderCustomFields()
-      await userEvent.click(screen.getByRole('button', { name: 'Add custom field' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New custom field' }))
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).queryByLabelText('Choices')).not.toBeInTheDocument()
@@ -248,10 +248,10 @@ describe('CustomFields', () => {
       await userEvent.click(await screen.findByRole('option', { name: 'Choice' }))
 
       expect(within(dialog).getByLabelText('Choices')).toBeInTheDocument()
-      expect(within(dialog).getByRole('button', { name: 'Add field' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
 
       await userEvent.type(within(dialog).getByLabelText('Choices'), 'S{Enter}M{Enter}')
-      expect(within(dialog).getByRole('button', { name: 'Add field' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('a 409 on a duplicate key shows the inline error under the Code field and keeps the panel open', async () => {
@@ -261,12 +261,12 @@ describe('CustomFields', () => {
       )
 
       renderCustomFields()
-      await userEvent.click(screen.getByRole('button', { name: 'Add custom field' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New custom field' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Label'), 'Laptop asset tag')
       await userEvent.type(within(dialog).getByLabelText('Code'), 'asset_tag')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add field' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText('asset_tag is taken')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
