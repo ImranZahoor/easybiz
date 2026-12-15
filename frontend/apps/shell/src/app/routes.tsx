@@ -14,6 +14,7 @@ import { AuditLog } from '../routes/audit/AuditLog'
 import { Accrual } from '../routes/hrms/Accrual'
 import { Calendars } from '../routes/hrms/Calendars'
 import { Cases } from '../routes/hrms/Cases'
+import { ChecklistTemplates } from '../routes/hrms/ChecklistTemplates'
 import { Compliance } from '../routes/hrms/Compliance'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
@@ -59,6 +60,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/accrual', element: <Accrual />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/custom-fields', element: <CustomFields />, errorElement: <ErrorBoundary /> },
+  { path: 'hrms/checklist-templates', element: <ChecklistTemplates />, errorElement: <ErrorBoundary /> },
   // "My HR" self-service area — available to every authenticated member (no permission gate),
   // reached via the TopBar's "My HR" button. `/my-hr` redirects to its default tab.
   { path: 'my-hr', element: <Navigate to="/my-hr/profile" replace />, errorElement: <ErrorBoundary /> },
