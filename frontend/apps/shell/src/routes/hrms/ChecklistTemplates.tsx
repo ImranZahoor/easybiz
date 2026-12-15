@@ -242,7 +242,7 @@ export function ChecklistTemplates() {
                       </div>
                     ) : (
                       <Button variant="ghost" size="sm" onClick={() => setRemovingItemId(item.id)}>
-                        Remove…
+                        Remove
                       </Button>
                     ))}
                 </li>

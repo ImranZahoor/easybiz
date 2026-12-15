@@ -166,7 +166,7 @@ export function ApiKeys() {
         cell: (key) =>
           keyStatus(key) === 'active' ? (
             <Button variant="danger-link" size="sm" onClick={() => setRevokeTarget(key)}>
-              Revoke…
+              Revoke
             </Button>
           ) : null,
       },

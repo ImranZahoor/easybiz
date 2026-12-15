@@ -278,7 +278,7 @@ describe('Calendars', () => {
       const removeMutate = mockRemoveHoliday(vi.fn().mockResolvedValue(undefined))
 
       renderCalendars()
-      await userEvent.click(screen.getByRole('button', { name: 'Remove…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
       await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
       await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ calendarId: 'cal-1', holidayId: 'hol-1' }))

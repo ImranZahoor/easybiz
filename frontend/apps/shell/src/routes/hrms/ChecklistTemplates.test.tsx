@@ -153,7 +153,7 @@ describe('ChecklistTemplates', () => {
     renderScreen()
     await userEvent.click(screen.getByText('New hire setup'))
     const issueRow = screen.getByText('Issue laptop').closest('li')!
-    await userEvent.click(within(issueRow).getByRole('button', { name: 'Remove…' }))
+    await userEvent.click(within(issueRow).getByRole('button', { name: 'Remove' }))
     await userEvent.click(within(issueRow).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ templateId: 'tpl-1', itemId: 'it-1' }))
@@ -179,6 +179,6 @@ describe('ChecklistTemplates', () => {
     expect(screen.queryByRole('button', { name: 'Add template' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add item' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Remove…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
   })
 })

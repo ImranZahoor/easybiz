@@ -248,7 +248,7 @@ export function Calendars() {
     [],
   )
 
-  // Not memoized (unlike `calendarColumns`) — the Remove… confirm cell closes over `selectedId` and
+  // Not memoized (unlike `calendarColumns`) — the Remove confirm cell closes over `selectedId` and
   // `removeConfirmId`, both of which change often enough that memoizing would mean re-deriving the
   // deps list anyway; this table has no filters/sort, so a fresh column identity each render is cheap.
   const holidayColumns: DataGridColumn<HolidayOut>[] = [
@@ -277,7 +277,7 @@ export function Calendars() {
           </div>
         ) : (
           <Button size="sm" variant="danger-outline" onClick={() => setRemoveConfirmId(holiday.id)}>
-            Remove…
+            Remove
           </Button>
         ),
     })

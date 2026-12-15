@@ -22,7 +22,7 @@ export function ButtonSection() {
         <Button variant="ghost">Skip</Button>
       </Example>
       <Example label="Danger link">
-        <Button variant="danger-link">Remove user…</Button>
+        <Button variant="danger-link">Remove user</Button>
       </Example>
       <Example label="Danger">
         <Button variant="danger">Confirm remove</Button>

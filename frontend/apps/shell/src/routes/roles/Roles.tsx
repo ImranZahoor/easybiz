@@ -35,7 +35,7 @@ const NONE_VALUE = ''
  * Tenant Roles: a left list (name + "System · locked" / "Inherits {parent} · N permissions" /
  * "N permissions" subtitle) and a right editor — Description, Inherits-from, and the
  * PermissionMatrix (own/inherited/blank cells, read-only for the system role) — with Clone and
- * Delete… header actions and a bottom unsaved-change bar (Discard / Save).
+ * Delete header actions and a bottom unsaved-change bar (Discard / Save).
  */
 export function Roles() {
   const handleMutationError = useMutationErrorHandler()
@@ -250,7 +250,7 @@ export function Roles() {
                       disabled={role.is_system}
                       onClick={() => setConfirmDelete(true)}
                     >
-                      Delete…
+                      Delete
                     </Button>
                   </div>
                 )}

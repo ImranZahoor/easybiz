@@ -282,7 +282,7 @@ export function Cases() {
                 </div>
               ) : (
                 <Button variant="ghost" onClick={() => setClosing(true)}>
-                  Close case…
+                  Close case
                 </Button>
               )}
             </div>

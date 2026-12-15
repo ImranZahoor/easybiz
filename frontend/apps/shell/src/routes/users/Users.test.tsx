@@ -333,7 +333,7 @@ describe('Users', () => {
 
     renderUsers()
     await userEvent.click(screen.getByText('alice@acme.test'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove user…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove user' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith({ userId: 'user-1' }))
@@ -349,7 +349,7 @@ describe('Users', () => {
 
     renderUsers()
     await userEvent.click(screen.getByText('alice@acme.test'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove user…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove user' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     expect(await screen.findByText("Can't remove the last owner")).toBeInTheDocument()

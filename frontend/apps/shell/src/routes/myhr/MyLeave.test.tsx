@@ -252,12 +252,12 @@ describe('MyLeave', () => {
   })
 
   describe('Cancel', () => {
-    it('shows Cancel… for a pending own request and calls CancelLeave after a two-step confirm', async () => {
+    it('shows Cancel for a pending own request and calls CancelLeave after a two-step confirm', async () => {
       mockDefaults()
       const cancelMutate = mockCancelLeave()
       renderLeave()
 
-      await userEvent.click(screen.getByRole('button', { name: 'Cancel…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(screen.getByText('Cancel this request?')).toBeInTheDocument()
 
       await userEvent.click(screen.getByRole('button', { name: 'Confirm cancel' }))
@@ -270,7 +270,7 @@ describe('MyLeave', () => {
       mockRequests([rejectedRequest])
       renderLeave()
 
-      expect(screen.queryByRole('button', { name: 'Cancel…' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
     })
   })
 })

@@ -256,14 +256,14 @@ describe('Roles', () => {
     expect(call.data).toEqual({ description: 'Owner!' })
   })
 
-  it('a system role disables the Delete… action', async () => {
+  it('a system role disables the Delete action', async () => {
     mockDefaults()
     mockRole(ownerDetail)
 
     renderRoles()
     await userEvent.click(screen.getByText('owner'))
 
-    expect(screen.getByRole('button', { name: 'Delete…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
   })
 
   it('changing Inherits-from PATCHes parent', async () => {
@@ -390,7 +390,7 @@ describe('Roles', () => {
     )
   })
 
-  it('Delete… calls DeleteRole, and a 409 surfaces with a force option', async () => {
+  it('Delete calls DeleteRole, and a 409 surfaces with a force option', async () => {
     mockDefaults()
     mockRole(adminDetail)
     const deleteMutate = mockDeleteRole(
@@ -399,7 +399,7 @@ describe('Roles', () => {
 
     renderRoles()
     await userEvent.click(screen.getByText('admin'))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
 
     await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith({ roleId: 'role-admin', params: undefined }))
@@ -426,10 +426,10 @@ describe('Roles', () => {
     expect(screen.getByLabelText('Description')).toBeDisabled()
     expect(screen.getByRole('combobox', { name: 'Inherits from' })).toBeDisabled()
 
-    // No mutation affordance exists at all — Clone/Delete… are not rendered, and with no
+    // No mutation affordance exists at all — Clone/Delete are not rendered, and with no
     // reachable dirty state there is no Save bar.
     expect(screen.queryByRole('button', { name: 'Clone' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument()
   })

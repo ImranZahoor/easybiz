@@ -200,7 +200,7 @@ describe('Cases', () => {
 
     renderCases()
     await userEvent.click(screen.getByText('Overtime dispute'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Close case…' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Close case' }))
     await userEvent.click(screen.getByRole('button', { name: 'Close case' }))
 
     await waitFor(() => expect(closeCase).toHaveBeenCalledWith({ caseId: 'case-1' }))
@@ -213,6 +213,6 @@ describe('Cases', () => {
     await userEvent.click(screen.getByText('Attendance'))
 
     await screen.findByText(/Confidential/)
-    expect(screen.queryByRole('button', { name: 'Close case…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close case' })).not.toBeInTheDocument()
   })
 })

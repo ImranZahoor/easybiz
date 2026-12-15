@@ -375,7 +375,7 @@ export function Policies() {
               </div>
             ) : (
               <Button variant="danger-outline" onClick={() => setConfirmDelete(true)}>
-                Delete…
+                Delete
               </Button>
             )
           ) : undefined

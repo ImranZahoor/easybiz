@@ -772,7 +772,7 @@ export function EmployeeDetail() {
       actions={
         canTerminate ? (
           <Button variant="danger" onClick={openTerminate}>
-            Terminate…
+            Terminate
           </Button>
         ) : undefined
       }
@@ -1177,7 +1177,7 @@ export function EmployeeDetail() {
           ) : (
             <div className="flex justify-end">
               <Button variant="danger-outline" onClick={() => setContractRemoveConfirm(true)}>
-                Remove contract…
+                Remove contract
               </Button>
             </div>
           )
@@ -1232,7 +1232,7 @@ export function EmployeeDetail() {
           ) : (
             <div className="flex justify-end">
               <Button variant="danger-outline" onClick={() => setEduRemoveConfirm(true)}>
-                Remove…
+                Remove
               </Button>
             </div>
           )
@@ -1298,7 +1298,7 @@ export function EmployeeDetail() {
           ) : (
             <div className="flex justify-end">
               <Button variant="danger-outline" onClick={() => setExpRemoveConfirm(true)}>
-                Remove…
+                Remove
               </Button>
             </div>
           )
@@ -1359,7 +1359,7 @@ export function EmployeeDetail() {
           ) : (
             <div className="flex justify-end">
               <Button variant="danger-outline" onClick={() => setDocRemoveConfirm(true)}>
-                Remove document…
+                Remove document
               </Button>
             </div>
           )

@@ -422,24 +422,24 @@ describe('EmployeeDetail', () => {
   })
 
   describe('Terminate', () => {
-    it('shows the Terminate… button for an active employee with hr.employee.manage', () => {
+    it('shows the Terminate button for an active employee with hr.employee.manage', () => {
       mockDefaults()
       renderDetail()
-      expect(screen.getByRole('button', { name: 'Terminate…' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Terminate' })).toBeInTheDocument()
     })
 
-    it('hides the Terminate… button without hr.employee.manage', () => {
+    it('hides the Terminate button without hr.employee.manage', () => {
       mockDefaults()
       mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
       renderDetail()
-      expect(screen.queryByRole('button', { name: 'Terminate…' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Terminate' })).not.toBeInTheDocument()
     })
 
-    it('hides the Terminate… button for an already-terminated employee', () => {
+    it('hides the Terminate button for an already-terminated employee', () => {
       mockDefaults()
       mockEmployee(terminatedBilal)
       renderDetail()
-      expect(screen.queryByRole('button', { name: 'Terminate…' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Terminate' })).not.toBeInTheDocument()
     })
 
     it('keeps Terminate employee disabled until the full name is typed, then submits and refetches', async () => {
@@ -452,7 +452,7 @@ describe('EmployeeDetail', () => {
       const refetchHistory = mockHistory(historyEvents)
 
       renderDetail()
-      await userEvent.click(screen.getByRole('button', { name: 'Terminate…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Terminate' }))
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).getByRole('button', { name: 'Terminate employee' })).toBeDisabled()
@@ -694,8 +694,8 @@ describe('EmployeeDetail', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
       const dialog = screen.getByRole('dialog')
 
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Remove document…' }))
-      expect(within(dialog).queryByRole('button', { name: 'Remove document…' })).not.toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Remove document' }))
+      expect(within(dialog).queryByRole('button', { name: 'Remove document' })).not.toBeInTheDocument()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm remove' }))
 
       await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ employeeId: 'emp-1', documentId: 'doc-1' }))

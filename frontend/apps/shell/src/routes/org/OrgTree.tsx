@@ -325,7 +325,7 @@ export function OrgTree() {
                 Add sub-unit
               </Button>
               <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
-                Remove unit…
+                Remove unit
               </Button>
             </div>
           )

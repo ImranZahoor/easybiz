@@ -331,7 +331,7 @@ export function Users() {
             </div>
           ) : (
             <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
-              Remove user…
+              Remove user
             </Button>
           )
         }

@@ -170,7 +170,7 @@ describe('OrgTree', () => {
     renderTree()
 
     await userEvent.click(screen.getByText('Sales'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove unit…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove unit' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     await waitFor(() => expect(del).toHaveBeenCalled())
@@ -192,6 +192,6 @@ describe('OrgTree', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'Remove unit…' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Remove unit' })).not.toBeInTheDocument()
   })
 })
