@@ -161,7 +161,7 @@ export function MyLeave() {
           }
           return (
             <Button size="sm" variant="danger-outline" onClick={() => setCancelingId(request.id)}>
-              Cancel…
+              Cancel
             </Button>
           )
         },

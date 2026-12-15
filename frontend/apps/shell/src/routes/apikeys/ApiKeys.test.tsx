@@ -124,7 +124,7 @@ describe('ApiKeys list + revoke', () => {
     renderApiKeys()
 
     expect(screen.getByText('Revoked')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Revoke…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument()
   })
 
   it('shows Expired for a past-expiry unrevoked key', () => {
@@ -132,7 +132,7 @@ describe('ApiKeys list + revoke', () => {
     renderApiKeys()
 
     expect(screen.getByText('Expired')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Revoke…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument()
   })
 
   it('revokes an active key via the confirm panel', async () => {
@@ -140,7 +140,7 @@ describe('ApiKeys list + revoke', () => {
     const revoke = mockRevoke()
     renderApiKeys()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
     await userEvent.click(screen.getByRole('button', { name: 'Revoke key' }))
 
     await waitFor(() => expect(revoke).toHaveBeenCalledWith({ keyId: 'key-1' }))
@@ -152,7 +152,7 @@ describe('ApiKeys list + revoke', () => {
     mockRevoke(vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'conflict', detail: 'key in use' })))
     renderApiKeys()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Revoke…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke' }))
     await userEvent.click(screen.getByRole('button', { name: 'Revoke key' }))
 
     expect(await screen.findByText("Couldn't revoke key")).toBeInTheDocument()

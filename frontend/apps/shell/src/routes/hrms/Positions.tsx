@@ -180,7 +180,7 @@ export function Positions() {
         loading={isLoading}
         onRowClick={openEditPanel}
         searchPlaceholder="Filter by code or title"
-        actions={canManage ? <Button onClick={openAddPanel}>Add position</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New position</Button> : undefined}
         pageSize={12}
         emptyLabel="No positions yet"
       />
@@ -189,11 +189,11 @@ export function Positions() {
         open={panel !== null}
         onOpenChange={(open) => !open && closePanel()}
         eyebrow={isEdit ? `Position · ${panel.position.code ?? panel.position.title}` : undefined}
-        title={isEdit ? `Edit ${panel.position.title}` : 'Add position'}
+        title={isEdit ? `Edit ${panel.position.title}` : 'New position'}
         onConfirm={() => void handleSubmit()}
         footer={
           <DialogFooter
-            primaryLabel={isEdit ? 'Save' : 'Add position'}
+            primaryLabel="Save"
             onCancel={closePanel}
             onPrimary={() => void handleSubmit()}
             primaryLoading={pending}

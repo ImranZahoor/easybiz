@@ -287,7 +287,7 @@ describe('Policies', () => {
     )
   })
 
-  it('Delete… confirms then calls DeletePolicy', async () => {
+  it('Delete confirms then calls DeletePolicy', async () => {
     mockDefaults()
     mockPolicy(policy1)
     const deleteMutate = mockDeletePolicy()
@@ -297,7 +297,7 @@ describe('Policies', () => {
     await userEvent.click(rows[0]!)
     const panel = screen.getByRole('dialog')
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Delete…' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(panel).getByRole('button', { name: 'Confirm delete' }))
 
     await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith({ policyId: 'policy-1' }))

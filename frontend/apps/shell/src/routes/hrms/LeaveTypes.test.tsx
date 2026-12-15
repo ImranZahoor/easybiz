@@ -153,7 +153,7 @@ describe('LeaveTypes', () => {
 
     renderLeaveTypes()
 
-    expect(screen.queryByRole('button', { name: 'Add leave type' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New leave type' })).not.toBeInTheDocument()
   })
 
   describe('Add leave type', () => {
@@ -163,12 +163,12 @@ describe('LeaveTypes', () => {
       const refetch = mockLeaveTypes([annual, unpaid])
 
       renderLeaveTypes()
-      await userEvent.click(screen.getByRole('button', { name: 'Add leave type' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New leave type' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Code'), 'SICK')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Sick leave')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add leave type' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -181,13 +181,13 @@ describe('LeaveTypes', () => {
       mockDefaults()
 
       renderLeaveTypes()
-      await userEvent.click(screen.getByRole('button', { name: 'Add leave type' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New leave type' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add leave type' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Code'), 'SICK')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Sick leave')
-      expect(within(dialog).getByRole('button', { name: 'Add leave type' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('a 409 on a duplicate code shows the inline error under the field and keeps the panel open', async () => {
@@ -195,12 +195,12 @@ describe('LeaveTypes', () => {
       mockCreateLeaveType(vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'ANNUAL is taken' })))
 
       renderLeaveTypes()
-      await userEvent.click(screen.getByRole('button', { name: 'Add leave type' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New leave type' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Code'), 'ANNUAL')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Another annual')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add leave type' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText('ANNUAL is taken')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()

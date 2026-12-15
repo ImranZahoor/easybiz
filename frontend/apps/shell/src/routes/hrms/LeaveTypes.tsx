@@ -211,7 +211,7 @@ export function LeaveTypes() {
         loading={isLoading}
         onRowClick={openEditPanel}
         searchPlaceholder="Filter by code or name"
-        actions={canManage ? <Button onClick={openAddPanel}>Add leave type</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New leave type</Button> : undefined}
         pageSize={12}
         emptyLabel="No leave types yet"
       />
@@ -220,11 +220,11 @@ export function LeaveTypes() {
         open={panel !== null}
         onOpenChange={(open) => !open && closePanel()}
         eyebrow={isEdit ? `Leave type · ${panel.leaveType.code}` : undefined}
-        title={isEdit ? `Edit ${panel.leaveType.name}` : 'Add leave type'}
+        title={isEdit ? `Edit ${panel.leaveType.name}` : 'New leave type'}
         onConfirm={() => void handleSubmit()}
         footer={
           <DialogFooter
-            primaryLabel={isEdit ? 'Save' : 'Add leave type'}
+            primaryLabel="Save"
             onCancel={closePanel}
             onPrimary={() => void handleSubmit()}
             primaryLoading={pending}

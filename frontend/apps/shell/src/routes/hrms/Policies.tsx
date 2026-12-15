@@ -160,7 +160,7 @@ export function Policies() {
         loading={isLoading}
         onRowClick={openEdit}
         searchPlaceholder="Filter by code or name"
-        actions={canManage ? <Button onClick={openAdd}>Add policy</Button> : undefined}
+        actions={canManage ? <Button onClick={openAdd}>New policy</Button> : undefined}
         pageSize={12}
         emptyLabel="No policies yet"
       />
@@ -169,12 +169,12 @@ export function Policies() {
         open={panel !== null}
         onOpenChange={(open) => !open && setPanel(null)}
         eyebrow={isEdit ? `Policy · ${panel.policy.code}` : undefined}
-        title={isEdit ? 'Edit policy' : 'Add policy'}
+        title={isEdit ? 'Edit policy' : 'New policy'}
         onConfirm={canManage ? () => void handleSubmit() : undefined}
         footer={
           canManage ? (
             <DialogFooter
-              primaryLabel={isEdit ? 'Save' : 'Add policy'}
+              primaryLabel="Save"
               onCancel={() => setPanel(null)}
               onPrimary={() => void handleSubmit()}
               primaryLoading={pending}

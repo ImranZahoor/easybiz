@@ -193,7 +193,7 @@ describe('Calendars', () => {
 
     renderCalendars()
 
-    expect(screen.queryByRole('button', { name: 'Add calendar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New calendar' })).not.toBeInTheDocument()
   })
 
   it('auto-selects the default calendar and lists its holidays', () => {
@@ -222,12 +222,12 @@ describe('Calendars', () => {
       const refetch = mockCalendars([pkStandard, warehouse])
 
       renderCalendars()
-      await userEvent.click(screen.getByRole('button', { name: 'Add calendar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New calendar' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Code'), 'US-STD')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'US standard')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add calendar' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -240,13 +240,13 @@ describe('Calendars', () => {
       mockDefaults()
 
       renderCalendars()
-      await userEvent.click(screen.getByRole('button', { name: 'Add calendar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New calendar' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add calendar' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Code'), 'US-STD')
       await userEvent.type(within(dialog).getByLabelText('Name'), 'US standard')
-      expect(within(dialog).getByRole('button', { name: 'Add calendar' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
   })
 
@@ -257,12 +257,12 @@ describe('Calendars', () => {
       const refetchHolidays = mockHolidays([pakistanDay])
 
       renderCalendars()
-      await userEvent.click(screen.getByRole('button', { name: 'Add holiday' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New holiday' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Labour Day')
       await pickADay('Date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add holiday' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(addMutate).toHaveBeenCalled())
       const call = addMutate.mock.calls[0]![0] as { calendarId: string; data: Record<string, unknown> }
@@ -278,7 +278,7 @@ describe('Calendars', () => {
       const removeMutate = mockRemoveHoliday(vi.fn().mockResolvedValue(undefined))
 
       renderCalendars()
-      await userEvent.click(screen.getByRole('button', { name: 'Remove…' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
       await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
       await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ calendarId: 'cal-1', holidayId: 'hol-1' }))

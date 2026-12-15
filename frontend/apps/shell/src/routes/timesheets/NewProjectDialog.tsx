@@ -80,11 +80,11 @@ export function NewProjectDialog({ open, onOpenChange, onCreated }: NewProjectDi
     <SidePanel
       open={open}
       onOpenChange={onOpenChange}
-      title="Add project"
+      title="New project"
       onConfirm={() => void submit()}
       footer={
         <DialogFooter
-          primaryLabel="Add project"
+          primaryLabel="Save"
           onCancel={() => onOpenChange(false)}
           onPrimary={() => void submit()}
           primaryLoading={createProject.isPending}

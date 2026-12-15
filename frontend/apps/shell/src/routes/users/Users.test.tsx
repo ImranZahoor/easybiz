@@ -333,7 +333,7 @@ describe('Users', () => {
 
     renderUsers()
     await userEvent.click(screen.getByText('alice@acme.test'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove user…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove user' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith({ userId: 'user-1' }))
@@ -349,7 +349,7 @@ describe('Users', () => {
 
     renderUsers()
     await userEvent.click(screen.getByText('alice@acme.test'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove user…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove user' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     expect(await screen.findByText("Can't remove the last owner")).toBeInTheDocument()
@@ -362,7 +362,7 @@ describe('Users', () => {
       mockDefaults()
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
 
       const dialog = screen.getByRole('dialog')
       expect(within(dialog).getByLabelText('Work email')).toBeInTheDocument()
@@ -377,11 +377,11 @@ describe('Users', () => {
       const createMutate = mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
       await userEvent.click(within(dialog).getByRole('checkbox', { name: 'admin' }))
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -397,10 +397,10 @@ describe('Users', () => {
       mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByDisplayValue(invite.url)).toBeInTheDocument()
       expect(within(dialog).getByText(/Expires/)).toBeInTheDocument()
@@ -417,11 +417,11 @@ describe('Users', () => {
       mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
       await userEvent.type(within(dialog).getByLabelText('Approval limit'), '8')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() =>
         expect(putMutate).toHaveBeenCalledWith({
@@ -438,11 +438,11 @@ describe('Users', () => {
       mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       expect(within(dialog).queryByLabelText('Approval limit')).not.toBeInTheDocument()
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(putMutate).not.toHaveBeenCalled()
@@ -454,10 +454,10 @@ describe('Users', () => {
       mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'bob@acme.test')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(refetch).toHaveBeenCalled()
@@ -468,7 +468,7 @@ describe('Users', () => {
       const createMutate = mockCreateUser(vi.fn().mockResolvedValue({ user: bob, invite: null }))
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
       await userEvent.keyboard('{Control>}{Enter}{/Control}')
@@ -483,10 +483,10 @@ describe('Users', () => {
       )
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'bad')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await screen.findByText('email is invalid')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -502,11 +502,11 @@ describe('Users', () => {
       )
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
       await userEvent.type(within(dialog).getByLabelText('Approval limit'), '8')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add user' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       // The shown-once link survives the PUT failure, the dialog stays open, and the create is
       // NOT reported as failed — only a secondary warn toast appears.
@@ -532,7 +532,7 @@ describe('Users', () => {
       } as unknown as ReturnType<typeof useCreateUser>)
 
       renderUsers()
-      await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New user' }))
       const dialog = screen.getByRole('dialog')
       await userEvent.type(within(dialog).getByLabelText('Work email'), 'new@acme.test')
       await userEvent.keyboard('{Control>}{Enter}{/Control}')

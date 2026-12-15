@@ -12,7 +12,7 @@ export function leaveTypeNameById(leaveTypes: LeaveTypeOut[], leaveTypeId: strin
 /** Statuses a request can still be cancelled from — a rejected or already-cancelled request can't be. */
 const CANCELLABLE_STATUSES: LeaveStatus[] = ['pending', 'approved']
 
-/** Whether the Cancel… action shows for this (own) request — pending or approved only. */
+/** Whether the Cancel action shows for this (own) request — pending or approved only. */
 export function canCancelRequest(request: Pick<LeaveRequestOut, 'status'>): boolean {
   return CANCELLABLE_STATUSES.includes(request.status)
 }

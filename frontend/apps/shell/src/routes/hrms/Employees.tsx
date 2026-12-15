@@ -215,7 +215,7 @@ export function Employees() {
         loading={isLoading}
         onRowClick={(employee) => navigate(`/hrms/employees/${employee.id}`)}
         searchPlaceholder="Filter by name, number, position"
-        actions={canManage ? <Button onClick={openAddPanel}>Add employee</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New employee</Button> : undefined}
         pageSize={12}
         emptyLabel="No employees yet"
       />
@@ -223,11 +223,11 @@ export function Employees() {
       <SidePanel
         open={addOpen}
         onOpenChange={(open) => !open && closeAddPanel()}
-        title="Add employee"
+        title="New employee"
         onConfirm={() => void handleAddEmployee()}
         footer={
           <DialogFooter
-            primaryLabel="Add employee"
+            primaryLabel="Save"
             onCancel={closeAddPanel}
             onPrimary={() => void handleAddEmployee()}
             primaryLoading={createEmployee.isPending}

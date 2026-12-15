@@ -126,10 +126,10 @@ describe('OrgTree', () => {
     const create = mockMutation(useCreateOrgUnit)
     renderTree()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add unit' }))
+    await userEvent.click(screen.getByRole('button', { name: 'New unit' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Marketing')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add unit' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(create).toHaveBeenCalled())
     expect(create.mock.calls[0]![0]).toEqual({ data: { name: 'Marketing', parent_id: null } })
@@ -170,7 +170,7 @@ describe('OrgTree', () => {
     renderTree()
 
     await userEvent.click(screen.getByText('Sales'))
-    await userEvent.click(screen.getByRole('button', { name: 'Remove unit…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove unit' }))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     await waitFor(() => expect(del).toHaveBeenCalled())
@@ -187,11 +187,11 @@ describe('OrgTree', () => {
     mockMutation(useSetOrgUnitMembers)
     renderTree()
 
-    expect(screen.queryByRole('button', { name: 'Add unit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New unit' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByText('Sales'))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'Remove unit…' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Remove unit' })).not.toBeInTheDocument()
   })
 })

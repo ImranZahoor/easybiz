@@ -60,7 +60,7 @@ export function Projects() {
         searchPlaceholder="Filter by code or name"
         actions={
           <Can permission="timesheets.project.manage">
-            <Button onClick={() => setDialogOpen(true)}>Add project</Button>
+            <Button onClick={() => setDialogOpen(true)}>New project</Button>
           </Can>
         }
         emptyLabel="No projects yet"

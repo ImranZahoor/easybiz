@@ -223,7 +223,7 @@ describe('Employees', () => {
 
     renderEmployees()
 
-    expect(screen.queryByRole('button', { name: 'Add employee' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New employee' })).not.toBeInTheDocument()
   })
 
   it('shows the Add employee button with hr.employee.manage', () => {
@@ -231,7 +231,7 @@ describe('Employees', () => {
 
     renderEmployees()
 
-    expect(screen.getByRole('button', { name: 'Add employee' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New employee' })).toBeInTheDocument()
   })
 
   describe('Add employee', () => {
@@ -241,7 +241,7 @@ describe('Employees', () => {
       const refetch = mockEmployees([sana, daniyal])
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
@@ -249,7 +249,7 @@ describe('Employees', () => {
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await pickADay('Hire date')
 
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -264,18 +264,18 @@ describe('Employees', () => {
       mockDefaults()
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add employee' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
 
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
       await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      expect(within(dialog).getByRole('button', { name: 'Add employee' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
 
       await pickADay('Hire date')
-      expect(within(dialog).getByRole('button', { name: 'Add employee' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('renders a registered custom field and sends its value in the custom map', async () => {
@@ -284,7 +284,7 @@ describe('Employees', () => {
       const createMutate = mockCreateEmployee(vi.fn().mockResolvedValue(sana))
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).getByText('Custom fields')).toBeInTheDocument()
@@ -293,7 +293,7 @@ describe('Employees', () => {
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await userEvent.type(within(dialog).getByLabelText('Laptop asset tag'), 'LT-001')
       await pickADay('Hire date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -309,14 +309,14 @@ describe('Employees', () => {
       )
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0001')
       await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await pickADay('Hire date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText("employee_no 'EB-0001' already exists")).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -326,7 +326,7 @@ describe('Employees', () => {
       mockDefaults()
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).getByRole('combobox', { name: 'Linked user account' })).toBeInTheDocument()
@@ -341,14 +341,14 @@ describe('Employees', () => {
       )
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
       await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await pickADay('Hire date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText('user is already linked to an employee')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -361,14 +361,14 @@ describe('Employees', () => {
       )
 
       renderEmployees()
-      await userEvent.click(screen.getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
       await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await pickADay('Hire date')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await screen.findByText("Couldn't add employee")).toBeInTheDocument()
       expect(within(dialog).queryByText('invalid payload')).not.toBeInTheDocument()

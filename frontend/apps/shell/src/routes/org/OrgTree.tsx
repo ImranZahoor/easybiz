@@ -209,7 +209,7 @@ export function OrgTree() {
       breadcrumb={['Company', 'Org tree']}
       title="Org tree"
       count={flat.length}
-      actions={canManage ? <Button onClick={() => openAdd(NO_PARENT)}>Add unit</Button> : undefined}
+      actions={canManage ? <Button onClick={() => openAdd(NO_PARENT)}>New unit</Button> : undefined}
     >
       <Input
         value={query}
@@ -226,7 +226,7 @@ export function OrgTree() {
           <EmptyState
             title="No org units yet"
             description={canManage ? 'Add a top-level unit to start the tree.' : 'Nothing here yet.'}
-            action={canManage ? <Button onClick={() => openAdd(NO_PARENT)}>Add unit</Button> : undefined}
+            action={canManage ? <Button onClick={() => openAdd(NO_PARENT)}>New unit</Button> : undefined}
           />
         ) : (
           <div role="table" className="w-full">
@@ -325,7 +325,7 @@ export function OrgTree() {
                 Add sub-unit
               </Button>
               <Button variant="danger-outline" onClick={() => setConfirmRemove(true)}>
-                Remove unit…
+                Remove unit
               </Button>
             </div>
           )
@@ -412,11 +412,11 @@ export function OrgTree() {
       <SidePanel
         open={addOpen}
         onOpenChange={setAddOpen}
-        title="Add unit"
+        title="New unit"
         onConfirm={() => void handleAdd()}
         footer={
           <DialogFooter
-            primaryLabel="Add unit"
+            primaryLabel="Save"
             onCancel={() => setAddOpen(false)}
             onPrimary={() => void handleAdd()}
             primaryLoading={createUnit.isPending}

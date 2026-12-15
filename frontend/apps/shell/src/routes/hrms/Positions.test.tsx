@@ -187,7 +187,7 @@ describe('Positions', () => {
 
     renderPositions()
 
-    expect(screen.queryByRole('button', { name: 'Add position' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New position' })).not.toBeInTheDocument()
   })
 
   describe('Add position', () => {
@@ -197,12 +197,12 @@ describe('Positions', () => {
       const refetch = mockPositions([engineering, retired])
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'Add position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Title'), 'QA Engineer')
       await userEvent.type(within(dialog).getByLabelText('Code'), 'ENG-QA')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add position' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
       const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -215,12 +215,12 @@ describe('Positions', () => {
       mockDefaults()
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'Add position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Add position' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Title'), 'QA Engineer')
-      expect(within(dialog).getByRole('button', { name: 'Add position' })).not.toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
     it('a 409 on a duplicate code shows the inline error under the field and keeps the panel open', async () => {
@@ -228,12 +228,12 @@ describe('Positions', () => {
       mockCreatePosition(vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'ENG-FE is taken' })))
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'Add position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Title'), 'Another Engineer')
       await userEvent.type(within(dialog).getByLabelText('Code'), 'ENG-FE')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Add position' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText('ENG-FE is taken')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
