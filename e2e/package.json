@@ -1,0 +1,18 @@
+{
+  "name": "@easybiz/e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end user-flow tests for the HR module (Playwright + TypeScript).",
+  "scripts": {
+    "seed": "uv run --project .. python fixtures/seed_e2e.py",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
