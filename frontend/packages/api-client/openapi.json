@@ -3403,9 +3403,15 @@
             "in": "query",
             "name": "within_days",
             "schema": {
-              "default": 30,
-              "title": "Within Days",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Within Days"
             },
             "required": false
           }
@@ -3426,7 +3432,7 @@
             }
           }
         },
-        "description": "Documents expiring within `within_days` of today (inclusive), ordered by expiry.",
+        "description": "Documents expiring within `within_days` of today; default from the HR expiry setting.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -3961,6 +3967,35 @@
           }
         },
         "description": "Every acknowledgement recorded for a policy.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/me/policy-acks": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_my_policy_acks",
+        "summary": "My Policy Acks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyAckOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty\nwhen the caller isn't an employee.",
         "security": [
           {
             "TenantJWTAuth": []

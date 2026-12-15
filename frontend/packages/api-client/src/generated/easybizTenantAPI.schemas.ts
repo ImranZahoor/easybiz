@@ -1258,7 +1258,7 @@ export type EasybizModulesHrApiMyReportsLeaveParams = {
 };
 
 export type EasybizModulesHrApiDocumentsExpiringParams = {
-  within_days?: number;
+  within_days?: number | null;
 };
 
 export type EasybizModulesHrApiListPoliciesParams = {

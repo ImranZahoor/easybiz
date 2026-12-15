@@ -511,6 +511,16 @@ def list_policy_acks(request, policy_id: UUID):
     return [PolicyAckOut.of(a) for a in queries.list_acks(policy_id=policy_id)]
 
 
+@router.get("/me/policy-acks", auth=authenticated, response=list[PolicyAckOut])
+def my_policy_acks(request):
+    """The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+    when the caller isn't an employee."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        return []
+    return [PolicyAckOut.of(a) for a in queries.list_acks(employee_id=employee.id)]
+
+
 @router.get(
     "/checklist-templates",
     auth=perm("hr.checklist.manage"),

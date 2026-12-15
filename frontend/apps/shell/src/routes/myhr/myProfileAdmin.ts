@@ -6,6 +6,7 @@ import {
   useEasybizModulesHrApiListCustomFields,
   useEasybizModulesHrApiListPolicies,
   useEasybizModulesHrApiMe,
+  useEasybizModulesHrApiMyPolicyAcks,
   useEasybizModulesHrApiUpdateMe,
 } from '@easybiz/api-client'
 
@@ -40,4 +41,10 @@ export function usePolicies() {
 /** Acknowledges a policy for the caller — `POST /hr/policies/{id}/ack`. */
 export function useAckPolicy() {
   return useEasybizModulesHrApiAckPolicy()
+}
+
+/** The caller's own policy acknowledgements — `GET /hr/me/policy-acks` — so the Policies card shows
+ *  which active policies (at their current version) are already acknowledged. `[]` when not an employee. */
+export function useMyPolicyAcks() {
+  return useEasybizModulesHrApiMyPolicyAcks({ query: { throwOnError: false, retry: false } })
 }

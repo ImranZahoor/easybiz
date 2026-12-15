@@ -7854,7 +7854,7 @@ export const useEasybizModulesHrApiRemoveDocument = <TError = unknown,
       return useMutation(getEasybizModulesHrApiRemoveDocumentMutationOptions(options), queryClient);
     }
     /**
- * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */
 export const easybizModulesHrApiDocumentsExpiring = (
@@ -7903,7 +7903,7 @@ export type EasybizModulesHrApiDocumentsExpiringQueryError = unknown
 
 
 /**
- * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */
 export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
@@ -7917,7 +7917,7 @@ export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnTy
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */
 export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
@@ -7931,7 +7931,7 @@ export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnTy
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */
 export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
@@ -7939,7 +7939,7 @@ export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnTy
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Documents expiring within `within_days` of today (inclusive), ordered by expiry.
+ * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */
 export function useEasybizModulesHrApiDocumentsExpiring<TData = Awaited<ReturnType<typeof easybizModulesHrApiDocumentsExpiring>>, TError = unknown>(
@@ -9096,6 +9096,116 @@ export function useEasybizModulesHrApiListPolicyAcks<TData = Awaited<ReturnType<
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEasybizModulesHrApiListPolicyAcksQueryOptions(policyId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+ * when the caller isn't an employee.
+ * @summary My Policy Acks
+ */
+export const easybizModulesHrApiMyPolicyAcks = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PolicyAckOut[]>(
+      {url: `/api/hr/me/policy-acks`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiMyPolicyAcksQueryKey = () => {
+    return [
+    `/api/hr/me/policy-acks`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiMyPolicyAcksQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiMyPolicyAcksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>> = ({ signal }) => easybizModulesHrApiMyPolicyAcks(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiMyPolicyAcksQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>>
+export type EasybizModulesHrApiMyPolicyAcksQueryError = unknown
+
+
+/**
+ * The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+ * when the caller isn't an employee.
+ * @summary My Policy Acks
+ */
+export function useEasybizModulesHrApiMyPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+ * when the caller isn't an employee.
+ * @summary My Policy Acks
+ */
+export function useEasybizModulesHrApiMyPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+ * when the caller isn't an employee.
+ * @summary My Policy Acks
+ */
+export function useEasybizModulesHrApiMyPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own policy acknowledgements (ESS), so My profile can show true acked state; empty
+ * when the caller isn't an employee.
+ * @summary My Policy Acks
+ */
+export function useEasybizModulesHrApiMyPolicyAcks<TData = Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiMyPolicyAcks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiMyPolicyAcksQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
