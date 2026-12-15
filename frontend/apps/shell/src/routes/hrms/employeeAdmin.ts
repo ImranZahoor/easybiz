@@ -7,6 +7,7 @@ import {
   useEasybizModulesHrApiCreateEmployee,
   useEasybizModulesHrApiListCustomFields,
   useEasybizModulesHrApiListEmployees,
+  useEasybizModulesHrApiListLeave,
   useEasybizModulesHrApiListPositions,
 } from '@easybiz/api-client'
 
@@ -31,6 +32,16 @@ export function usePositions() {
 /** Every registered custom field, ordered by order then label — `GET /hr/custom-fields`. */
 export function useCustomFields() {
   return useEasybizModulesHrApiListCustomFields()
+}
+
+/**
+ * Approved leave across all employees — `GET /hr/leave?status=approved` — to derive the "on leave"
+ * directory badge. Requires `hr.leave.read_all`; pass `enabled: false` when the caller lacks it so
+ * the list doesn't fall back to own-only (the badge is then simply not shown). `throwOnError: false`
+ * keeps this background badge fetch from crashing the screen.
+ */
+export function useApprovedLeave(enabled: boolean) {
+  return useEasybizModulesHrApiListLeave({ status: 'approved' }, { query: { enabled, throwOnError: false } })
 }
 
 /**

@@ -15,6 +15,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
 import { mockBreakpoint } from '../testing/mockMatchMedia'
 import { useNotifications } from '../routes/home/notifications'
+import { usePendingLeaveCount, useExpiringDocumentsCount } from '../routes/hrms/hrBadges'
 
 vi.mock('../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../auth/AuthContext')>('../auth/AuthContext')
@@ -32,6 +33,7 @@ vi.mock('@easybiz/api-client', async () => {
 
 vi.mock('../routes/home/notifications', () => ({ useNotifications: vi.fn() }))
 vi.mock('../routes/admin/authSessions', () => ({ useSessions: () => ({ data: undefined }) }))
+vi.mock('../routes/hrms/hrBadges', () => ({ usePendingLeaveCount: vi.fn(), useExpiringDocumentsCount: vi.fn() }))
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
   vi.mocked(useAuth).mockReturnValue({
@@ -75,10 +77,17 @@ function mockNotifications(overrides: Partial<ReturnType<typeof useNotifications
   vi.mocked(useNotifications).mockReturnValue({ needsYou: [], updates: [], unreadCount: 0, ...overrides })
 }
 
+/** The HR nav-badge counts — default to undefined (no badge) so untouched tests see none. */
+function mockHrBadges({ pendingLeave, expiringDocs }: { pendingLeave?: number; expiringDocs?: number } = {}) {
+  vi.mocked(usePendingLeaveCount).mockReturnValue(pendingLeave)
+  vi.mocked(useExpiringDocumentsCount).mockReturnValue(expiringDocs)
+}
+
 beforeEach(() => {
   mockContext()
   mockWaitingEntries()
   mockNotifications()
+  mockHrBadges()
 })
 
 afterEach(() => {
@@ -161,6 +170,29 @@ describe('AppLayout', () => {
     renderLayout()
 
     expect(screen.getByRole('button', { name: 'Review queue' })).toBeInTheDocument()
+  })
+
+  it('badges the HR Leave-inbox and Compliance nav items with their counts', () => {
+    mockAuth({
+      me: {
+        id: 'u1',
+        email: 'sam@acme.test',
+        name: '',
+        roles: [],
+        approval_limit: null,
+        permissions: ['*'],
+        menu: [
+          { module: 'hr', label: 'Leave inbox', route: '/hrms/leave' },
+          { module: 'hr', label: 'Compliance', route: '/hrms/compliance' },
+        ],
+      },
+    })
+    mockHrBadges({ pendingLeave: 4, expiringDocs: 2 })
+
+    renderLayout()
+
+    expect(screen.getByRole('button', { name: /Leave inbox 4/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Compliance 2/ })).toBeInTheDocument()
   })
 
   it('navigates when a sidebar item is selected', async () => {

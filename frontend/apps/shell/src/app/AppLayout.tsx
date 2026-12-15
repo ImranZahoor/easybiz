@@ -10,9 +10,12 @@ import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useBreakpoint } from './useBreakpoint'
 import { useWaitingCount } from '../routes/timesheets/entries'
+import { usePendingLeaveCount, useExpiringDocumentsCount } from '../routes/hrms/hrBadges'
 import { useNotifications } from '../routes/home/notifications'
 
 const REVIEW_QUEUE_ROUTE = '/timesheets/review'
+const LEAVE_INBOX_ROUTE = '/hrms/leave'
+const COMPLIANCE_ROUTE = '/hrms/compliance'
 
 /**
  * The longest menu route that is a prefix of `pathname` — so a (future)
@@ -60,14 +63,21 @@ export function AppLayout() {
   const tenant = context ? { name: context.tenant.name, domain: `${context.tenant.slug}.easybiz.com` } : undefined
 
   const menu = useMemo(() => me?.menu ?? [], [me])
-  // The Review-queue nav item appears only for approvers; fetch its waiting count only then.
+  // Each count feeds a nav badge and is fetched only when its nav item is present — the menu is
+  // permission-filtered server-side, so an item's presence already implies the caller may read it.
   const hasReviewQueue = useMemo(() => menu.some((item) => item.route === REVIEW_QUEUE_ROUTE), [menu])
+  const hasLeaveInbox = useMemo(() => menu.some((item) => item.route === LEAVE_INBOX_ROUTE), [menu])
+  const hasCompliance = useMemo(() => menu.some((item) => item.route === COMPLIANCE_ROUTE), [menu])
   const waitingCount = useWaitingCount(hasReviewQueue)
+  const pendingLeaveCount = usePendingLeaveCount(hasLeaveInbox)
+  const expiringDocsCount = useExpiringDocumentsCount(hasCompliance)
   const badges = useMemo(() => {
     const result: Record<string, number> = {}
     if (waitingCount) result[REVIEW_QUEUE_ROUTE] = waitingCount
+    if (pendingLeaveCount) result[LEAVE_INBOX_ROUTE] = pendingLeaveCount
+    if (expiringDocsCount) result[COMPLIANCE_ROUTE] = expiringDocsCount
     return result
-  }, [waitingCount])
+  }, [waitingCount, pendingLeaveCount, expiringDocsCount])
   const groups = useMemo(() => menuToNav(menu, badges), [menu, badges])
   // Pin the Company block to the sidebar's bottom; module sections scroll + collapse above it.
   const mainGroups = useMemo(() => groups.filter((g) => g.label !== COMPANY_GROUP_LABEL), [groups])

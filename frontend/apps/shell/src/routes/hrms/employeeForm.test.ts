@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import type { CustomFieldOut } from '@easybiz/api-client'
-import { buildCustomPayload, coerceCustomValue, dateToIso } from './employeeForm'
+import type { CustomFieldOut, LeaveRequestOut } from '@easybiz/api-client'
+import { buildCustomPayload, coerceCustomValue, dateToIso, onLeaveEmployeeIds } from './employeeForm'
+
+function leave(overrides: Partial<LeaveRequestOut>): LeaveRequestOut {
+  return {
+    id: 'leave-1',
+    employee_id: 'emp-1',
+    leave_type_code: 'annual',
+    start_date: '2026-06-10',
+    end_date: '2026-06-14',
+    start_half: false,
+    end_half: false,
+    working_days: '5.00',
+    status: 'approved',
+    reason: '',
+    decided_by: null,
+    decided_at: null,
+    created_at: '2026-06-01T00:00:00Z',
+    ...overrides,
+  }
+}
 
 function field(overrides: Partial<CustomFieldOut>): CustomFieldOut {
   return {
@@ -60,6 +79,23 @@ describe('coerceCustomValue', () => {
     expect(coerceCustomValue('boolean', true)).toBe(true)
     expect(coerceCustomValue('string', 'hello')).toBe('hello')
     expect(coerceCustomValue('enum', 'gold')).toBe('gold')
+  })
+})
+
+describe('onLeaveEmployeeIds', () => {
+  it('includes an employee whose approved leave covers today, inclusive of the end date', () => {
+    const ids = onLeaveEmployeeIds([leave({ employee_id: 'emp-1', start_date: '2026-06-10', end_date: '2026-06-14' })], '2026-06-14')
+    expect(ids.has('emp-1')).toBe(true)
+  })
+
+  it('excludes leave that does not cover today', () => {
+    const ids = onLeaveEmployeeIds([leave({ employee_id: 'emp-2', start_date: '2026-06-10', end_date: '2026-06-14' })], '2026-06-15')
+    expect(ids.has('emp-2')).toBe(false)
+  })
+
+  it('ignores non-approved requests even when the range covers today', () => {
+    const ids = onLeaveEmployeeIds([leave({ employee_id: 'emp-3', status: 'pending' })], '2026-06-12')
+    expect(ids.has('emp-3')).toBe(false)
   })
 })
 
