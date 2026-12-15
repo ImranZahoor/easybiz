@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from contextlib import contextmanager
 
 from django.core.management import call_command
@@ -94,6 +95,7 @@ def enable_module(tenant, module_id: str, actor_id=None) -> None:
     try:
         with tenant_context(tenant), transaction.atomic():
             _seed_roles(manifest)
+            _seed_module_defaults(manifest)
             requeue_parked(module_id)
             audit.record(
                 actor_id,
@@ -215,3 +217,19 @@ def _seed_roles(manifest) -> None:
         )
         for perm in role.get("permissions", []):
             RolePermission.objects.get_or_create(role=obj, permission=perm)
+
+
+def _seed_module_defaults(manifest) -> None:
+    """Run the module's optional `seed.seed_defaults()` so a freshly enabled tenant starts with
+    sensible standard config instead of empty tables. Seeders are expected to be idempotent
+    (seed-only-when-empty); modules without a `seed` submodule are left untouched. A real import
+    error inside an existing `seed` module propagates and fails the enable, like any seeding error.
+    """
+    if manifest.package is None:
+        return
+    name = f"{manifest.package}.seed"
+    if importlib.util.find_spec(name) is None:
+        return
+    seeder = getattr(importlib.import_module(name), "seed_defaults", None)
+    if callable(seeder):
+        seeder()
