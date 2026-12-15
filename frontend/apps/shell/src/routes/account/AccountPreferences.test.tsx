@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type MeOut } from '@easybiz/api-client'
-import { useTheme } from '@easybiz/ui'
 import { AccountPreferences } from './AccountPreferences'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 
@@ -11,13 +10,6 @@ vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
   return { ...actual, useAuth: vi.fn() }
 })
-
-vi.mock('@easybiz/ui', async () => {
-  const actual = await vi.importActual<typeof import('@easybiz/ui')>('@easybiz/ui')
-  return { ...actual, useTheme: vi.fn() }
-})
-
-const setPreferenceMock = vi.fn()
 
 const me: MeOut = {
   id: 'user-1',
@@ -47,12 +39,6 @@ function mockAuth(overrides: Partial<AuthContextValue> = {}) {
 beforeEach(() => {
   localStorage.clear()
   mockAuth()
-  vi.mocked(useTheme).mockReturnValue({
-    theme: 'light',
-    preference: 'light',
-    setPreference: setPreferenceMock,
-    setTheme: vi.fn(),
-  })
 })
 
 afterEach(() => {
@@ -61,12 +47,6 @@ afterEach(() => {
 })
 
 describe('AccountPreferences', () => {
-  it('changing the Theme radio calls setPreference', async () => {
-    render(<AccountPreferences />)
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
-    expect(setPreferenceMock).toHaveBeenCalledWith('dark')
-  })
-
   it('changing the Start page persists via useStartPage', async () => {
     render(<AccountPreferences />)
     await userEvent.click(screen.getByRole('combobox', { name: 'Start page' }))

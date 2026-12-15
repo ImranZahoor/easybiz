@@ -9,6 +9,7 @@ import {
   useEasybizModulesTimesheetsApiListEntries,
   type ContextOut,
 } from '@easybiz/api-client'
+import { ThemeProvider } from '@easybiz/ui'
 import { AppLayout } from './AppLayout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth, type AuthContextValue } from '../auth/AuthContext'
@@ -30,6 +31,7 @@ vi.mock('@easybiz/api-client', async () => {
 })
 
 vi.mock('../routes/home/notifications', () => ({ useNotifications: vi.fn() }))
+vi.mock('../routes/admin/authSessions', () => ({ useSessions: () => ({ data: undefined }) }))
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
   vi.mocked(useAuth).mockReturnValue({
@@ -87,14 +89,16 @@ afterEach(() => {
 
 function renderLayout(initialPath = '/timesheets') {
   render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route path="/" element={<AppLayout />}>
-          <Route path="timesheets" element={<div>Timesheets page</div>} />
-          <Route path="users" element={<div>Users page</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="timesheets" element={<div>Timesheets page</div>} />
+            <Route path="users" element={<div>Users page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
 }
 
@@ -178,7 +182,7 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     expect(screen.getByText('sam@acme.test')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
     expect(logout).toHaveBeenCalledTimes(1)
   })
@@ -189,7 +193,7 @@ describe('AppLayout', () => {
     renderLayout()
 
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Account' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Profile' }))
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
@@ -385,7 +389,7 @@ describe('AppLayout responsive shell', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Navigation' })
     expect(within(dialog).getByRole('button', { name: /^Users/ })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Log out' })).toBeInTheDocument()
   })
 
   it('closes the drawer on Escape', async () => {

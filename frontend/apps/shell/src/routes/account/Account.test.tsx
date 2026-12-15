@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { type MeOut, type PermissionGroupOut } from '@easybiz/api-client'
-import { ToastProvider, useTheme } from '@easybiz/ui'
+import { ToastProvider } from '@easybiz/ui'
 import { useEasybizCoreApiAuthChangePassword } from '@easybiz/api-client'
 import { Account } from './Account'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
@@ -22,11 +22,6 @@ vi.mock('../roles/roleAdmin', async () => {
 vi.mock('@easybiz/api-client', async () => {
   const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
   return { ...actual, useEasybizCoreApiAuthChangePassword: vi.fn() }
-})
-
-vi.mock('@easybiz/ui', async () => {
-  const actual = await vi.importActual<typeof import('@easybiz/ui')>('@easybiz/ui')
-  return { ...actual, useTheme: vi.fn() }
 })
 
 // The Sessions tab body fetches via react-query; stub its hooks so the panel renders network-free.
@@ -67,7 +62,6 @@ beforeEach(() => {
   localStorage.clear()
   mockAuth()
   vi.mocked(usePermissionCatalog).mockReturnValue({ data: catalog } as unknown as ReturnType<typeof usePermissionCatalog>)
-  vi.mocked(useTheme).mockReturnValue({ theme: 'light', preference: 'light', setPreference: vi.fn(), setTheme: vi.fn() })
   vi.mocked(useEasybizCoreApiAuthChangePassword).mockReturnValue({
     mutateAsync: vi.fn(),
     isPending: false,

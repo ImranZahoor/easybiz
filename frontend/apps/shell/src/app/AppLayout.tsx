@@ -5,6 +5,7 @@ import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { COMPANY_GROUP_LABEL, HR_SETTINGS_GROUP_LABEL, menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
+import { UserMenu } from './UserMenu'
 import { ShortcutsOverlay } from './ShortcutsOverlay'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useBreakpoint } from './useBreakpoint'
@@ -137,11 +138,6 @@ export function AppLayout() {
     }
   }, [userMenuOpen])
 
-  function handleAccount() {
-    setUserMenuOpen(false)
-    navigate('/account')
-  }
-
   async function handleLogout() {
     setUserMenuOpen(false)
     await logout()
@@ -180,24 +176,20 @@ export function AppLayout() {
             userMenuTriggerRef={triggerRef}
           />
           {userMenuOpen && (
-            <div
-              ref={menuRef}
-              role="menu"
-              className="absolute right-4 top-full z-20 mt-1 w-56 rounded-md border border-line bg-surface p-3 shadow-lg"
-            >
-              <p className="truncate text-small text-muted">Signed in as</p>
-              <p className="truncate text-body-strong font-semibold text-ink">{me?.email}</p>
-              <button
-                type="button"
-                role="menuitem"
-                className="mt-3 w-full rounded-md px-2 py-1.5 text-left text-body text-ink hover:bg-canvas"
-                onClick={handleAccount}
-              >
-                Account
-              </button>
-              <Button variant="secondary" size="sm" role="menuitem" className="mt-1 w-full" onClick={handleLogout}>
-                Logout
-              </Button>
+            <div ref={menuRef} className="absolute right-4 top-full z-20 mt-1">
+              <UserMenu
+                me={me}
+                tenantName={tenant?.name}
+                onNavigate={(path) => {
+                  setUserMenuOpen(false)
+                  navigate(path)
+                }}
+                onShortcuts={() => {
+                  setUserMenuOpen(false)
+                  openShortcuts()
+                }}
+                onLogout={() => void handleLogout()}
+              />
             </div>
           )}
         </div>
@@ -245,7 +237,7 @@ export function AppLayout() {
                 logoutNow()
               }}
             >
-              Logout
+              Log out
             </Button>
           </>
         }

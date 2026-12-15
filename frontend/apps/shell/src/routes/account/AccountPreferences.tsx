@@ -1,11 +1,10 @@
-import { Card, Field, RadioGroup, RadioGroupItem, Select, useTheme, type ThemePreference } from '@easybiz/ui'
+import { Card, Field, Select } from '@easybiz/ui'
 import { useAuth } from '../../auth/AuthContext'
 import { useStartPage } from './preferences'
 
-/** The Account Preferences tab: local display preferences (theme, start page). */
+/** The Account Preferences tab: local display preferences (start page). Theme now lives in the avatar menu. */
 export function AccountPreferences() {
   const { me } = useAuth()
-  const { preference, setPreference } = useTheme()
   const { startPage, setStartPage } = useStartPage()
 
   if (!me) return null
@@ -14,13 +13,6 @@ export function AccountPreferences() {
 
   return (
     <Card title="Preferences">
-      <Field label="Theme">
-        <RadioGroup value={preference} onValueChange={(value) => setPreference(value as ThemePreference)}>
-          <RadioGroupItem value="light" label="Light" />
-          <RadioGroupItem value="dark" label="Dark" />
-          <RadioGroupItem value="system" label="Match my device" />
-        </RadioGroup>
-      </Field>
       <Field label="Start page">
         <Select
           aria-label="Start page"
