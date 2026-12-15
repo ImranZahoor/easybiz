@@ -171,6 +171,11 @@
       "permission": "hr.case.read"
     },
     {
+      "label": "Policies",
+      "route": "/hrms/policies",
+      "permission": "hr.settings.manage"
+    },
+    {
       "label": "Reports",
       "route": "/hrms/reports",
       "permission": "hr.report.read"

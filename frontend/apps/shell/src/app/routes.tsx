@@ -15,6 +15,7 @@ import { Accrual } from '../routes/hrms/Accrual'
 import { Calendars } from '../routes/hrms/Calendars'
 import { Cases } from '../routes/hrms/Cases'
 import { ChecklistTemplates } from '../routes/hrms/ChecklistTemplates'
+import { Policies as HrPolicies } from '../routes/hrms/Policies'
 import { Compliance } from '../routes/hrms/Compliance'
 import { CustomFields } from '../routes/hrms/CustomFields'
 import { EmployeeDetail } from '../routes/hrms/EmployeeDetail'
@@ -55,6 +56,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/my-team', element: <MyTeam />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/compliance', element: <Compliance />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/cases', element: <Cases />, errorElement: <ErrorBoundary /> },
+  { path: 'hrms/policies', element: <HrPolicies />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/reports', element: <Reports />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
