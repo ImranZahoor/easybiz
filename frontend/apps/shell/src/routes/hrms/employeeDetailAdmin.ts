@@ -6,10 +6,13 @@ import {
   useEasybizModulesHrApiAddExperience,
   useEasybizModulesHrApiEmployeeHistory,
   useEasybizModulesHrApiGetEmployee,
+  useEasybizModulesHrApiListCases,
+  useEasybizModulesHrApiListChecklistRuns,
   useEasybizModulesHrApiListContracts,
   useEasybizModulesHrApiListDocuments,
   useEasybizModulesHrApiListEducation,
   useEasybizModulesHrApiListExperience,
+  useEasybizModulesHrApiListLeave,
   useEasybizModulesHrApiRemoveContract,
   useEasybizModulesHrApiRemoveDocument,
   useEasybizModulesHrApiRemoveEducation,
@@ -123,4 +126,22 @@ export function useUpdateDocument() {
 
 export function useRemoveDocument() {
   return useEasybizModulesHrApiRemoveDocument()
+}
+
+/** An employee's checklist runs with items — `GET /hr/employees/{id}/checklists`. Requires
+ *  `hr.employee.read` (the detail page's own gate), so no extra enabled flag. */
+export function useEmployeeChecklists(employeeId: string) {
+  return useEasybizModulesHrApiListChecklistRuns(employeeId)
+}
+
+/** An employee's leave requests — `GET /hr/leave?employee_id=…`. Returns another employee's requests
+ *  only for `hr.leave.read_all`; pass `enabled: false` without it so the Leave tab doesn't scope to self. */
+export function useEmployeeLeave(employeeId: string, enabled: boolean) {
+  return useEasybizModulesHrApiListLeave({ employee_id: employeeId }, { query: { enabled } })
+}
+
+/** An employee's HR cases — `GET /hr/cases?employee_id=…`. Requires `hr.case.read`; pass
+ *  `enabled: false` when the caller lacks it so the Cases tab doesn't 403 on mount. */
+export function useEmployeeCases(employeeId: string, enabled: boolean) {
+  return useEasybizModulesHrApiListCases({ employee_id: employeeId }, { query: { enabled } })
 }

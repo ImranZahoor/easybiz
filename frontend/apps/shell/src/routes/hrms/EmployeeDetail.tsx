@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -26,11 +27,15 @@ import {
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import type { ContractKind, ContractOut, CustomFieldOut, DocumentOut, EducationOut, ExperienceOut } from '@easybiz/api-client'
+import type { CaseOut, ChecklistRunOut, ContractKind, ContractOut, CustomFieldOut, DocumentOut, EducationOut, ExperienceOut, LeaveRequestOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
 import { buildCustomPayload, dateToIso } from './employeeForm'
+import { useLeaveTypes } from './leaveTypeAdmin'
+import { triggerLabel } from './checklistForm'
+import { caseKindLabel, caseStatusLabel } from './caseForm'
+import { formatLeaveDateRange, formatWorkingDays, leaveTypeName } from './leaveInboxForm'
 import { useCustomFields, useEmployees, useOrgUnits, usePositions } from './employeeAdmin'
 import {
   useAddContract,
@@ -54,6 +59,9 @@ import {
   useUpdateEmployee,
   useUpdateExperience,
   useUsers,
+  useEmployeeChecklists,
+  useEmployeeLeave,
+  useEmployeeCases,
 } from './employeeDetailAdmin'
 import {
   CONTRACT_KIND_OPTIONS,
@@ -142,8 +150,11 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
 }
 
 /**
- * Employee detail: Profile / Employment / Education and experience / Documents tabs — Checklists,
- * Leave and Cases are later units and are omitted entirely, not disabled. Employment is the
+ * Employee detail (admin/manager view of ANY employee): Profile / Employment / Education and
+ * experience / Documents tabs, plus read-only oversight tabs — Checklists (this employee's runs),
+ * Leave (gated on hr.leave.read_all), Cases (gated on hr.case.read). The *actions* live elsewhere:
+ * approvals in Leave inbox / My team, case editing on the Cases screen, self-service (request leave,
+ * complete own checklist item) in My HR — these tabs don't duplicate those. Employment is the
  * default tab: contracts, a history timeline, and an employment summary card. Documents is a
  * per-employee list (kind/name/issued/expiry/file reference) feeding the Compliance dashboard's
  * cross-employee expiring-documents view; `file_ref` is metadata-only until file storage ships —
@@ -165,6 +176,8 @@ export function EmployeeDetail() {
   const canReadDocuments = hasPermission('hr.document.read')
   const canManageDocuments = hasPermission('hr.document.manage')
   const canReadUsers = hasPermission('core.user.read')
+  const canReadAllLeave = hasPermission('hr.leave.read_all')
+  const canReadCases = hasPermission('hr.case.read')
 
   const { data: employee, isLoading, refetch: refetchEmployee } = useEmployee(id)
   const { data: historyData, refetch: refetchHistory } = useEmployeeHistory(id)
@@ -172,6 +185,10 @@ export function EmployeeDetail() {
   const { data: educationData, refetch: refetchEducation } = useEducation(id)
   const { data: experienceData, refetch: refetchExperience } = useExperience(id)
   const { data: documentsData, refetch: refetchDocuments } = useDocuments(id, canReadDocuments)
+  const { data: checklistRunsData } = useEmployeeChecklists(id)
+  const { data: employeeLeaveData } = useEmployeeLeave(id, canReadAllLeave)
+  const { data: employeeCasesData } = useEmployeeCases(id, canReadCases)
+  const { data: leaveTypesData } = useLeaveTypes()
   const { data: positionsData } = usePositions()
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
@@ -198,6 +215,10 @@ export function EmployeeDetail() {
   const education = educationData ?? []
   const experience = experienceData ?? []
   const documents = documentsData ?? []
+  const checklistRuns = checklistRunsData ?? []
+  const employeeLeave = employeeLeaveData ?? []
+  const employeeCases = employeeCasesData ?? []
+  const leaveTypes = leaveTypesData ?? []
   const positions = positionsData ?? []
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
@@ -723,6 +744,56 @@ export function EmployeeDetail() {
     return columns
   }, [canManageDocumentRecords])
 
+  const leaveColumns = useMemo<DataGridColumn<LeaveRequestOut>[]>(
+    () => [
+      {
+        id: 'type',
+        header: 'Type',
+        filter: 'select',
+        filterValue: (request) => leaveTypeName(leaveTypes, request.leave_type_code),
+        cell: (request) => leaveTypeName(leaveTypes, request.leave_type_code),
+      },
+      { id: 'dates', header: 'Dates', cell: (request) => formatLeaveDateRange(request) },
+      { id: 'days', header: 'Days', align: 'right', mono: true, cell: (request) => formatWorkingDays(request.working_days) },
+      {
+        id: 'status',
+        header: 'Status',
+        filter: 'select',
+        filterValue: (request) => request.status,
+        cell: (request) => <StatusChip status={request.status} />,
+      },
+    ],
+    [leaveTypes],
+  )
+
+  const caseColumns = useMemo<DataGridColumn<CaseOut>[]>(
+    () => [
+      {
+        id: 'kind',
+        header: 'Kind',
+        filter: 'select',
+        filterValue: (hrCase) => caseKindLabel(hrCase.kind),
+        cell: (hrCase) => caseKindLabel(hrCase.kind),
+      },
+      {
+        id: 'subject',
+        header: 'Subject',
+        filter: 'text',
+        filterValue: (hrCase) => hrCase.subject,
+        cell: (hrCase) => <span className="font-semibold text-ink">{hrCase.subject}</span>,
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        filter: 'select',
+        filterValue: (hrCase) => caseStatusLabel(hrCase.status),
+        cell: (hrCase) => <StatusChip status={hrCase.status === 'closed' ? 'closed' : 'open'} />,
+      },
+      { id: 'opened', header: 'Opened', cell: (hrCase) => formatEmployeeDate(hrCase.created_at.slice(0, 10)) },
+    ],
+    [],
+  )
+
   // Every hook is above this guard. The early return MUST follow them so the hook count/order stays
   // stable across the loading→loaded transition; otherwise the first (cold-cache) render returns here
   // before the column `useMemo`s run and the next render calls more hooks — React throws "Rendered
@@ -783,6 +854,9 @@ export function EmployeeDetail() {
           <TabsTrigger value="employment">Employment</TabsTrigger>
           <TabsTrigger value="education">Education and experience</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="checklists">Checklists</TabsTrigger>
+          {canReadAllLeave && <TabsTrigger value="leave">Leave</TabsTrigger>}
+          {canReadCases && <TabsTrigger value="cases">Cases</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="profile">
@@ -953,6 +1027,71 @@ export function EmployeeDetail() {
             </section>
           )}
         </TabsContent>
+
+        <TabsContent value="checklists">
+          <section className="flex flex-col gap-4">
+            <SectionHeading>Onboarding / offboarding checklists</SectionHeading>
+            {checklistRuns.length === 0 ? (
+              <EmptyState title="No checklists" description="No onboarding or offboarding checklist has run for this employee." />
+            ) : (
+              checklistRuns.map((run) => (
+                <Card key={run.id} title={`${triggerLabel(run.trigger)} checklist`}>
+                  <div className="mb-3">
+                    <Badge variant={run.status === 'done' ? 'success' : 'neutral'}>
+                      {run.status === 'done' ? 'Completed' : 'In progress'}
+                    </Badge>
+                  </div>
+                  <ol className="flex flex-col gap-2">
+                    {[...run.items].sort((a, b) => a.order - b.order).map((item, index) => (
+                      <li key={item.id} className="flex items-center gap-3 border-b border-line pb-2 last:border-b-0 last:pb-0">
+                        <span className="w-6 shrink-0 text-right font-mono text-small text-muted">{index + 1}</span>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <span className="text-body text-ink">{item.label}</span>
+                          {item.assignee_role && <span className="text-small text-muted">{item.assignee_role}</span>}
+                        </div>
+                        <Badge variant={item.status === 'done' ? 'success' : 'neutral'}>
+                          {item.status === 'done' ? 'Done' : 'Pending'}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+              ))
+            )}
+          </section>
+        </TabsContent>
+
+        {canReadAllLeave && (
+          <TabsContent value="leave">
+            <section className="flex flex-col gap-3">
+              <SectionHeading>Leave requests</SectionHeading>
+              <DataGrid
+                columns={leaveColumns}
+                rows={employeeLeave}
+                rowKey={(request) => request.id}
+                searchPlaceholder="Filter by type"
+                emptyLabel="No leave requests"
+                pageSize={12}
+              />
+            </section>
+          </TabsContent>
+        )}
+
+        {canReadCases && (
+          <TabsContent value="cases">
+            <section className="flex flex-col gap-3">
+              <SectionHeading>HR cases</SectionHeading>
+              <DataGrid
+                columns={caseColumns}
+                rows={employeeCases}
+                rowKey={(hrCase) => hrCase.id}
+                searchPlaceholder="Filter by subject"
+                emptyLabel="No cases"
+                pageSize={12}
+              />
+            </section>
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* Terminate */}
