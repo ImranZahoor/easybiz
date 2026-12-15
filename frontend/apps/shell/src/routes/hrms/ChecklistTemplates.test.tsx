@@ -159,14 +159,25 @@ describe('ChecklistTemplates', () => {
     await waitFor(() => expect(removeMutate).toHaveBeenCalledWith({ templateId: 'tpl-1', itemId: 'it-1' }))
   })
 
-  it('hides Add template and item actions without hr.checklist.manage', async () => {
+  it('opens the edit panel from a template row’s Edit action (not the items section)', async () => {
+    mockDefaults()
+
+    renderScreen()
+    const row = screen.getByText('Exit process').closest('tr')!
+    await userEvent.click(within(row).getByRole('button', { name: 'Edit' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Edit template')).toBeInTheDocument()
+    expect(within(dialog).getByDisplayValue('Exit process')).toBeInTheDocument()
+  })
+
+  it('hides Add template, Edit and item actions without hr.checklist.manage', async () => {
     mockDefaults()
     mockAuth({ hasPermission: vi.fn((code: string) => code !== 'hr.checklist.manage') })
 
     renderScreen()
     expect(screen.queryByRole('button', { name: 'Add template' })).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByText('New hire setup'))
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add item' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove…' })).not.toBeInTheDocument()
   })

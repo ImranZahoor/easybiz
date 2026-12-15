@@ -70,8 +70,9 @@ export function ChecklistTemplates() {
   const [itemForm, setItemForm] = useState<ItemForm>({ label: '', assigneeRole: '', order: '0' })
   const [removingItemId, setRemovingItemId] = useState<string | null>(null)
 
+  // Fall back to the first template so the items detail is always populated (no "pick one" state).
   const selected = useMemo(
-    () => templates.find((template) => template.id === selectedId) ?? null,
+    () => templates.find((template) => template.id === selectedId) ?? templates[0] ?? null,
     [templates, selectedId],
   )
   const selectedItems = useMemo(() => (selected ? sortItems(selected.items) : []), [selected])
@@ -174,8 +175,26 @@ export function ChecklistTemplates() {
         filterValue: (template) => (template.is_active ? 'Active' : 'Inactive'),
         cell: (template) => <StatusChip status={template.is_active ? 'active' : 'inactive'} />,
       },
+      {
+        id: 'actions',
+        header: '',
+        align: 'right',
+        cell: (template) =>
+          canManage ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={(event) => {
+                event.stopPropagation() // edit the template; don't also re-select the row
+                openEditTemplate(template)
+              }}
+            >
+              Edit
+            </Button>
+          ) : null,
+      },
     ],
-    [],
+    [canManage],
   )
 
   return (
@@ -186,7 +205,7 @@ export function ChecklistTemplates() {
         rowKey={(template) => template.id}
         loading={isLoading}
         onRowClick={(template) => setSelectedId(template.id)}
-        activeRowKey={selectedId ?? undefined}
+        activeRowKey={selected?.id}
         searchPlaceholder="Filter by name"
         actions={canManage ? <Button onClick={openAddTemplate}>Add template</Button> : undefined}
         pageSize={12}
@@ -197,14 +216,7 @@ export function ChecklistTemplates() {
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SectionHeading>{selected.name} · items</SectionHeading>
-            <div className="flex gap-2">
-              {canManage && (
-                <Button variant="secondary" onClick={() => openEditTemplate(selected)}>
-                  Edit template
-                </Button>
-              )}
-              {canManage && <Button onClick={openAddItem}>Add item</Button>}
-            </div>
+            {canManage && <Button onClick={openAddItem}>Add item</Button>}
           </div>
 
           {selectedItems.length === 0 ? (
