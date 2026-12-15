@@ -76,6 +76,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/reports': { icon: ChartIcon, order: 68 },
   '/hrms/leave-types': { icon: TagIcon, order: 70 },
   '/hrms/calendars': { icon: CalendarIcon, order: 80 },
+  '/hrms/checklist-templates': { icon: DocCheckIcon, order: 90 },
   '/hrms/custom-fields': { icon: ListIcon, order: 95 },
 }
 
@@ -89,7 +90,7 @@ const HR_COMPLIANCE_ROUTES = new Set(['/hrms/compliance', '/hrms/cases'])
 /** `/hrms/*` routes that bucket into the sidebar's REPORTS group. */
 const HR_REPORTS_ROUTES = new Set(['/hrms/reports'])
 /** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group (config collections). */
-const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/custom-fields'])
+const HR_SETTINGS_ROUTES = new Set(['/hrms/leave-types', '/hrms/calendars', '/hrms/checklist-templates', '/hrms/custom-fields'])
 
 const MODULE_META: Record<string, NavMeta> = {
   timesheets: { icon: ClockIcon, order: 15 },

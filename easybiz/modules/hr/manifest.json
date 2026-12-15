@@ -191,6 +191,11 @@
       "permission": "hr.settings.manage"
     },
     {
+      "label": "Checklist templates",
+      "route": "/hrms/checklist-templates",
+      "permission": "hr.checklist.manage"
+    },
+    {
       "label": "Custom fields",
       "route": "/hrms/custom-fields",
       "permission": "hr.customfield.manage"
