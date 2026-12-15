@@ -69,6 +69,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/employees': { icon: UsersIcon, shortcut: 'G E', order: 40 },
   '/hrms/positions': { icon: BriefcaseIcon, order: 50 },
   '/hrms/leave': { icon: InboxIcon, shortcut: 'G L', order: 60 },
+  '/hrms/my-team': { icon: OrgTreeIcon, order: 62 },
   '/hrms/accrual': { icon: RepeatIcon, order: 65 },
   '/hrms/compliance': { icon: ShieldIcon, shortcut: 'G C', order: 66 },
   '/hrms/cases': { icon: FolderIcon, order: 67 },
@@ -82,7 +83,7 @@ const ROUTE_META: Record<string, NavMeta> = {
 const HR_PEOPLE_ROUTES = new Set(['/hrms/employees', '/hrms/positions'])
 /** `/hrms/*` routes that bucket into the sidebar's LEAVE group. Accrual run is a leave
  *  operation (you *run* it), not configuration — it lives with Leave, not HR Settings. */
-const HR_LEAVE_ROUTES = new Set(['/hrms/leave', '/hrms/accrual'])
+const HR_LEAVE_ROUTES = new Set(['/hrms/leave', '/hrms/my-team', '/hrms/accrual'])
 /** `/hrms/*` routes that bucket into the sidebar's LIFECYCLE & COMPLIANCE group. */
 const HR_COMPLIANCE_ROUTES = new Set(['/hrms/compliance', '/hrms/cases'])
 /** `/hrms/*` routes that bucket into the sidebar's REPORTS group. */
