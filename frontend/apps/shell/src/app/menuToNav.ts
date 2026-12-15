@@ -73,6 +73,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/accrual': { icon: RepeatIcon, order: 65 },
   '/hrms/compliance': { icon: ShieldIcon, shortcut: 'G C', order: 66 },
   '/hrms/cases': { icon: FolderIcon, order: 67 },
+  '/hrms/policies': { icon: DocCheckIcon, order: 69 },
   '/hrms/reports': { icon: ChartIcon, order: 68 },
   '/hrms/leave-types': { icon: TagIcon, order: 70 },
   '/hrms/calendars': { icon: CalendarIcon, order: 80 },
@@ -85,7 +86,7 @@ const HR_PEOPLE_ROUTES = new Set(['/hrms/employees', '/hrms/positions'])
  *  operation (you *run* it), not configuration — it lives with Leave, not HR Settings. */
 const HR_LEAVE_ROUTES = new Set(['/hrms/leave', '/hrms/my-team', '/hrms/accrual'])
 /** `/hrms/*` routes that bucket into the sidebar's LIFECYCLE & COMPLIANCE group. */
-const HR_COMPLIANCE_ROUTES = new Set(['/hrms/compliance', '/hrms/cases'])
+const HR_COMPLIANCE_ROUTES = new Set(['/hrms/compliance', '/hrms/cases', '/hrms/policies'])
 /** `/hrms/*` routes that bucket into the sidebar's REPORTS group. */
 const HR_REPORTS_ROUTES = new Set(['/hrms/reports'])
 /** `/hrms/*` routes that bucket into the sidebar's HR SETTINGS group (config collections). */
