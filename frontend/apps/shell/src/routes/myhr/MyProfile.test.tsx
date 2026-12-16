@@ -12,6 +12,12 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn() }
 })
 
+vi.mock('./myPhoto', () => ({
+  useMyPhotoUrl: () => ({ url: null }),
+  useReloadMyPhoto: () => () => {},
+  uploadMyPhoto: vi.fn(),
+}))
+
 vi.mock('./myProfileAdmin', async () => {
   const actual = await vi.importActual<typeof import('./myProfileAdmin')>('./myProfileAdmin')
   return {

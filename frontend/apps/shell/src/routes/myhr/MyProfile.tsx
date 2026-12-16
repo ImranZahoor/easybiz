@@ -23,7 +23,7 @@ import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { customValueDisplay, formatEmployeeDate, probationLabel } from '../hrms/employeeDetailForm'
 import { buildMePatch, editableCustomFields, EMPTY_ME_EDIT_FORM, type MeEditForm } from './myProfileForm'
 import { useAckPolicy, useCustomFields, useMe, useMyPolicyAcks, usePolicies, useUpdateMe } from './myProfileAdmin'
-import { useMyPhotoUrl, uploadMyPhoto } from './myPhoto'
+import { useMyPhotoUrl, useReloadMyPhoto, uploadMyPhoto } from './myPhoto'
 import { pickFile } from '../hrms/documentFiles'
 
 /**
@@ -40,7 +40,8 @@ export function MyProfile() {
   const handleMutationError = useMutationErrorHandler()
 
   const { data: employee, isLoading, error, refetch } = useMe()
-  const { url: photoUrl, reload: reloadPhoto } = useMyPhotoUrl()
+  const { url: photoUrl } = useMyPhotoUrl()
+  const reloadPhoto = useReloadMyPhoto()
   const { data: customFieldsData } = useCustomFields()
   const { data: policiesData } = usePolicies()
   const { data: myAcksData, refetch: refetchAcks } = useMyPolicyAcks()

@@ -12,6 +12,7 @@ import { useBreakpoint } from './useBreakpoint'
 import { useWaitingCount } from '../routes/timesheets/entries'
 import { usePendingLeaveCount, useExpiringDocumentsCount } from '../routes/hrms/hrBadges'
 import { useNotifications } from '../routes/home/notifications'
+import { useMyPhotoUrl } from '../routes/myhr/myPhoto'
 
 const REVIEW_QUEUE_ROUTE = '/timesheets/review'
 const LEAVE_INBOX_ROUTE = '/hrms/leave'
@@ -86,6 +87,7 @@ export function AppLayout() {
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
   const { needsYou, updates, unreadCount } = useNotifications()
+  const { url: photoUrl } = useMyPhotoUrl()
   const notificationRoutes = useMemo(
     () => new Map([...needsYou, ...updates].map((item) => [item.id, item.route])),
     [needsYou, updates],
@@ -174,7 +176,7 @@ export function AppLayout() {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative">
           <TopBar
-            user={{ name: me?.name || me?.email || '' }}
+            user={{ name: me?.name || me?.email || '', photoSrc: photoUrl }}
             onMenuOpen={breakpoint === 'mobile' ? () => setDrawerOpen(true) : undefined}
             onSearchOpen={openPalette}
             onShortcutsOpen={openShortcuts}

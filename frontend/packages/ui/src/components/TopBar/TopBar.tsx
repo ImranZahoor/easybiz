@@ -5,6 +5,8 @@ import { Kbd } from '../Kbd/Kbd'
 
 export interface TopBarUser {
   name: string
+  /** Profile photo URL; falls back to initials when absent. */
+  photoSrc?: string | null
 }
 
 export interface TopBarProps {
@@ -121,10 +123,10 @@ export function TopBar({
             onClick={onUserMenuOpen}
             className="rounded-full"
           >
-            <Avatar name={user.name} size="sm" />
+            <Avatar name={user.name} src={user.photoSrc} size="sm" />
           </button>
         ) : (
-          <Avatar name={user.name} size="sm" />
+          <Avatar name={user.name} src={user.photoSrc} size="sm" />
         )}
       </div>
     </div>

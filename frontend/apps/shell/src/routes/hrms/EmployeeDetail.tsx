@@ -275,6 +275,7 @@ export function EmployeeDetail() {
   const [docName, setDocName] = useState('')
   const [docIssued, setDocIssued] = useState<Date | null>(null)
   const [docExpiry, setDocExpiry] = useState<Date | null>(null)
+  const [docFile, setDocFile] = useState<File | null>(null)
   const [docRemoveConfirm, setDocRemoveConfirm] = useState(false)
 
   const terminated = employee?.status === 'terminated'
@@ -699,6 +700,7 @@ export function EmployeeDetail() {
     setDocName('')
     setDocIssued(null)
     setDocExpiry(null)
+    setDocFile(null)
     setDocRemoveConfirm(false)
     setDocumentPanel({ mode: 'add' })
   }
@@ -708,6 +710,7 @@ export function EmployeeDetail() {
     setDocName(document.name)
     setDocIssued(parseIsoDate(document.issued_date))
     setDocExpiry(parseIsoDate(document.expiry_date))
+    setDocFile(null)
     setDocRemoveConfirm(false)
     setDocumentPanel({ mode: 'edit', document })
   }
@@ -725,11 +728,26 @@ export function EmployeeDetail() {
     try {
       if (documentPanel?.mode === 'edit') {
         await updateDocument.mutateAsync({ employeeId: employee.id, documentId: documentPanel.document.id, data })
-      } else {
-        await addDocument.mutateAsync({ employeeId: employee.id, data })
+        await refetchDocuments()
+        toast.success('Document updated')
+        setDocumentPanel(null)
+        return
+      }
+      const created = await addDocument.mutateAsync({ employeeId: employee.id, data })
+      // Two calls by design: the record must exist before the file can attach to it. If the upload
+      // fails the record is kept — close and let the user retry via the row's "Upload file".
+      if (docFile) {
+        try {
+          await uploadDocumentFile(employee.id, created.id, docFile)
+        } catch (uploadError) {
+          await refetchDocuments()
+          setDocumentPanel(null)
+          handleMutationError(uploadError, "Document saved, but the file didn't upload — use Upload file to retry")
+          return
+        }
       }
       await refetchDocuments()
-      toast.success(documentPanel?.mode === 'edit' ? 'Document updated' : 'Document added')
+      toast.success('Document added')
       setDocumentPanel(null)
     } catch (error) {
       handleMutationError(error, documentPanel?.mode === 'edit' ? "Couldn't update document" : "Couldn't add document")
@@ -1572,6 +1590,16 @@ export function EmployeeDetail() {
               <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
             </Field>
           </div>
+          {documentPanel?.mode === 'add' && (
+            <Field label="File" help="Optional — attach now, or upload later from the list.">
+              <div className="flex items-center gap-3">
+                <Button variant="secondary" onClick={() => pickFile(setDocFile)}>
+                  {docFile ? 'Change file' : 'Choose file'}
+                </Button>
+                <span className="truncate text-small text-muted">{docFile ? docFile.name : 'No file chosen'}</span>
+              </div>
+            </Field>
+          )}
         </div>
       </SidePanel>
     </PageLayout>
