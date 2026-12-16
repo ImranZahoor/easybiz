@@ -246,7 +246,15 @@ export function LeaveTypes() {
             </Field>
           </div>
 
-          <Checkbox label="Paid" checked={form.paid} onCheckedChange={(checked) => setField('paid', checked === true)} />
+          <div className="flex flex-col gap-1">
+            <Checkbox
+              label="Paid"
+              checked={form.paid}
+              disabled={isEdit}
+              onCheckedChange={(checked) => setField('paid', checked === true)}
+            />
+            {isEdit && <p className="text-small text-muted">Paid is set when the type is created and can't be changed. Make a new type to switch.</p>}
+          </div>
           <Checkbox
             label="Requires approval"
             checked={form.requiresApproval}
