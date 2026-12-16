@@ -20,7 +20,8 @@ class FileError(DomainError):
 
 def _storage_for_current_tenant():
     """The single storage choke point. One shared backend today; per-tenant resolution lands here
-    later (read the tenant's config, build the backend) with no caller change."""
+    later (read the tenant's config, build the backend) with no caller change. Resolved lazily, so
+    `open()`'s iterator must be consumed while the tenant's connection context is still active."""
     return storages["files"]
 
 
@@ -95,5 +96,5 @@ def _iter_chunks(storage_key: str) -> Iterator[bytes]:
         handle.close()
 
 
-def soft_delete(file_id, actor_id=None) -> None:
+def soft_delete(file_id) -> None:
     File.objects.filter(id=file_id).update(status=FileStatus.DELETED.value)

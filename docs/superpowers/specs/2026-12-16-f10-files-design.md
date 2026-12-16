@@ -44,6 +44,11 @@ No generic public download endpoint. The **owning module** exposes upload/downlo
 - Frontend: a reusable upload control on the Documents tab + an avatar upload on the profile; wire to the new endpoints; orval regen.
 - Tests: upload persists + round-trips; permission gating; avatar shows the image.
 
+## Slice 2 security contracts (from the Slice 1 review — must hold)
+
+- **Download responses must force `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff`.** The service stores the caller-supplied `mime` unsniffed, so serving a file inline with its stored type would be stored-XSS (e.g. HTML uploaded as `image/png`). The uploading endpoint should also validate/sniff rather than fully trust the client.
+- **Never hand `files.service.open()` a raw client-supplied file id.** The service does no authorization (returns any available file in the tenant by id). A module must resolve the id from its own owned record (e.g. `Document.file_ref`) and permission-check that record first — otherwise it's an IDOR within the tenant.
+
 ## Non-goals (v1)
 
 Pre-signed URLs; virus scan / quarantine; per-plan quotas; retention-purge job; image resizing/thumbnails. All noted as follow-ups.
