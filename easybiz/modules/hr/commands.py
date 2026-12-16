@@ -220,6 +220,8 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
     with transaction.atomic():
         employee = Employee.objects.create(position=position, **fields)
         if employee.user_id:
+            # System grant (actor_perms unset bypasses the assign-escalation guard): only ever the
+            # minimal ESS role, so hr_employee must stay non-sensitive (leave.request + config.read).
             iam.add_user_role(employee.user_id, "hr_employee", actor_id=params.actor_id)
         grant_hire_leave(employee)
         audit.record(
