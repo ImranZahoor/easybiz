@@ -165,7 +165,7 @@ def list_checklist_runs(request, employee_id: UUID):
     return [ChecklistRunOut.of(r) for r in queries.list_checklist_runs(employee_id)]
 
 
-@router.get("/custom-fields", auth=perm("hr.employee.read"), response=list[CustomFieldOut])
+@router.get("/custom-fields", auth=perm("hr.config.read"), response=list[CustomFieldOut])
 def list_custom_fields(request):
     """Every registered custom field, ordered by order then label."""
     return [CustomFieldOut.of(f) for f in queries.list_custom_fields()]
@@ -400,7 +400,7 @@ def documents_expiring(request, within_days: int | None = None):
     ]
 
 
-@router.get("/leave-types", auth=perm("hr.employee.read"), response=list[LeaveTypeOut])
+@router.get("/leave-types", auth=perm("hr.config.read"), response=list[LeaveTypeOut])
 def list_leave_types(request):
     """Every leave type, ordered by name."""
     return [LeaveTypeOut.of(lt) for lt in queries.list_leave_types()]
@@ -422,7 +422,7 @@ def update_leave_type(request, leave_type_id: UUID, data: LeaveTypePatch):
     return commands.update_leave_type(leave_type_id, changes, actor_id=request.auth.id)
 
 
-@router.get("/calendars", auth=perm("hr.employee.read"), response=list[CalendarOut])
+@router.get("/calendars", auth=perm("hr.config.read"), response=list[CalendarOut])
 def list_calendars(request):
     """Every work calendar, ordered by name."""
     return [CalendarOut.of(c) for c in queries.list_calendars()]
@@ -444,7 +444,7 @@ def update_calendar(request, calendar_id: UUID, data: CalendarPatch):
 
 @router.get(
     "/calendars/{calendar_id}/holidays",
-    auth=perm("hr.employee.read"),
+    auth=perm("hr.config.read"),
     response=list[HolidayOut],
 )
 def list_holidays(request, calendar_id: UUID):

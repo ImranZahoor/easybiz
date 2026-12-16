@@ -10,6 +10,7 @@ from easybiz.core.audit import service as audit
 from easybiz.core.contracts import LeaveCheck
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
+from easybiz.core.iam import service as iam
 from easybiz.core.org import service as org
 from easybiz.core.settings import service as settings
 from easybiz.modules.hr import queries
@@ -216,6 +217,8 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
             fields["probation_end"] = fields["hire_date"] + timedelta(days=probation_days)
     with transaction.atomic():
         employee = Employee.objects.create(position=position, **fields)
+        if employee.user_id:
+            iam.add_user_role(employee.user_id, "hr_employee", actor_id=params.actor_id)
         audit.record(
             params.actor_id, "hr.employee.created", entity="employee", entity_id=str(employee.id)
         )
@@ -256,6 +259,7 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
 
     old_org_unit_id = employee.org_unit_id
     old_position_id = employee.position_id
+    old_user_id = employee.user_id
 
     update_fields: list[str] = []
     if "position_id" in changes:
@@ -271,6 +275,8 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
         today = date.today()
         with transaction.atomic():
             employee.save(update_fields=[*update_fields, "updated_at"])
+            if new_user_id and new_user_id != old_user_id:
+                iam.add_user_role(new_user_id, "hr_employee", actor_id=actor_id)
             if "org_unit_id" in changes and changes["org_unit_id"] != old_org_unit_id:
                 log_employment_event(
                     employee,
