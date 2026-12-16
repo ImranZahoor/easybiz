@@ -29,6 +29,12 @@ def _balance(tenant, eid, lt_id):
         return b.balance if b else None
 
 
+def _balance_year(tenant, eid, lt_id, year):
+    with tenant_context(tenant):
+        b = LeaveBalance.objects.filter(employee_id=eid, leave_type_id=lt_id, year=year).first()
+        return b.balance if b else None
+
+
 def test_hire_on_probation_grants_allowance(synced, provision):
     tenant, owner = _setup(provision, "hrpl1")
     _mk_default_calendar(owner, "hrpl1")
@@ -116,3 +122,86 @@ def test_probation_completion_is_one_time_across_years(synced, provision):
         after = total()
     assert before == Decimal("20")
     assert after == before
+
+
+def _renew_setup(provision, slug, prior_remaining, cap="5", rate="20", maxb="30"):
+    from uuid import UUID
+
+    from easybiz.modules.hr.models import Employee, LeaveBalance
+
+    tenant, owner = _setup(provision, slug)
+    _mk_default_calendar(owner, slug)
+    lt = _mk_leave_type(
+        owner, slug, code="ANNUAL", name="Annual", paid=True,
+        accrual_rate=rate, accrual_period="annual",
+        carryover_cap=cap, max_balance=maxb, allow_negative=True,
+    )
+    eid = _emp(owner, slug, "E-R", "2000-01-01")  # hired 2026 in _emp; not on probation
+    with tenant_context(tenant):
+        Employee.objects.filter(id=UUID(eid)).update(hire_date=date(2025, 1, 1))
+        # replace any hire-year grant with a controlled prior-year (2025) remaining balance
+        LeaveBalance.objects.filter(employee_id=eid, leave_type_id=lt["id"]).delete()
+        LeaveBalance.objects.create(
+            employee_id=eid, leave_type_id=lt["id"], year=2025, balance=Decimal(prior_remaining)
+        )
+    return tenant, eid, lt
+
+
+def test_renewal_caps_carryover_and_adds_entitlement(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, eid, lt = _renew_setup(provision, "hrrn1", prior_remaining="8")
+    with tenant_context(tenant):
+        hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance_year(tenant, eid, lt["id"], 2026) == Decimal("25")  # min(8,5)=5 carry + 20 = 25
+
+
+def test_renewal_respects_max_balance(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, eid, lt = _renew_setup(provision, "hrrn2", prior_remaining="5", cap="10", rate="28", maxb="30")
+    with tenant_context(tenant):
+        hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance_year(tenant, eid, lt["id"], 2026) == Decimal("30")  # min(5+28, 30) = 30
+
+
+def test_renewal_no_carryover_when_cap_absent(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, eid, lt = _renew_setup(provision, "hrrn3", prior_remaining="8", cap=None, maxb=None)
+    with tenant_context(tenant):
+        hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance_year(tenant, eid, lt["id"], 2026) == Decimal("20")  # no carry -> just the 20 entitlement
+
+
+def test_renewal_is_idempotent(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, eid, lt = _renew_setup(provision, "hrrn4", prior_remaining="8")
+    with tenant_context(tenant):
+        hr_commands.renew_annual_leave(date(2026, 1, 1))
+        n2 = hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance_year(tenant, eid, lt["id"], 2026) == Decimal("25")
+    assert n2 == 0
+
+
+def test_renewal_skips_hire_year_employee(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, owner = _setup(provision, "hrrn5")
+    _mk_default_calendar(owner, "hrrn5")
+    lt = _annual_type(owner, "hrrn5", allowance="0", rate="20")
+    eid = _emp(owner, "hrrn5", "E-HY", "2000-01-01")  # hired 2026 (same as renewal year)
+    before = _balance(tenant, eid, lt["id"])
+    with tenant_context(tenant):
+        n = hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance(tenant, eid, lt["id"]) == before  # unchanged; hire year not renewed
+
+
+def test_renewal_floors_carryover_at_zero_for_negative_prior(synced, provision):
+    from easybiz.modules.hr import commands as hr_commands
+
+    tenant, eid, lt = _renew_setup(provision, "hrrn7", prior_remaining="-3")
+    with tenant_context(tenant):
+        hr_commands.renew_annual_leave(date(2026, 1, 1))
+    assert _balance_year(tenant, eid, lt["id"], 2026) == Decimal("20")  # negative prior -> carry 0
