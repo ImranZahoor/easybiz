@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from easybiz.core.api.refs import label_users
@@ -874,16 +875,41 @@ def _balance_for(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBala
     return balance
 
 
-def _grant_days(employee_id, leave_type_id, year: int, amount, period_key: str) -> None:
-    """Idempotent leave grant: credit `amount` once per (balance, period_key); no-op if amount <= 0."""
+def _grant_days(employee_id, leave_type_id, year: int, amount, period_key: str) -> bool:
+    """Idempotent leave grant: credit `amount` once per (balance, period_key). Returns whether it
+    granted; no-op (False) if amount <= 0 or already granted for that balance+period."""
     if amount <= 0:
-        return
+        return False
     balance = _balance_for(employee_id, leave_type_id, year)
     if queries.grant_exists(balance.id, period_key):
-        return
+        return False
     balance.balance += amount
     balance.save(update_fields=["balance"])
     AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=amount)
+    return True
+
+
+def grant_probation_completions(as_of: date) -> int:
+    """Top each active, past-probation employee up to the full annual entitlement for every active
+    paid annual leave type, accounting for any probation allowance already granted that year.
+    Idempotent; returns the number of grants made."""
+    granted = 0
+    year = as_of.year
+    annual_types = [
+        lt for lt in queries.list_leave_types()
+        if lt.is_active and lt.paid and lt.accrual_period == AccrualPeriod.ANNUAL.value
+    ]
+    for employee in queries.list_active(as_of):
+        if employee.probation_end is None or employee.probation_end >= as_of:
+            continue
+        for lt in annual_types:
+            balance = _balance_for(employee.id, lt.id, year)
+            already = AccrualGrant.objects.filter(
+                balance_id=balance.id, period_key=f"probation:{year}"
+            ).aggregate(s=Sum("amount"))["s"] or Decimal("0")
+            if _grant_days(employee.id, lt.id, year, lt.accrual_rate - already, f"entitlement:{year}"):
+                granted += 1
+    return granted
 
 
 def grant_hire_leave(employee) -> None:
@@ -1054,6 +1080,8 @@ def run_accrual(leave_type_id: UUID, period_key: str, as_of: date, actor_id: UUI
     granted = 0
     with transaction.atomic():
         for employee in queries.list_active(as_of):
+            if employee.probation_end is not None and employee.probation_end >= as_of:
+                continue
             balance = _balance_for(employee.id, leave_type.id, year)
             if queries.grant_exists(balance.id, period_key):
                 continue
