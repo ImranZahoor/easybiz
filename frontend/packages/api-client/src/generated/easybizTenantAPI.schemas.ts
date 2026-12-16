@@ -1265,6 +1265,10 @@ export type EasybizModulesHrApiUploadDocumentFileBody = {
   file: Blob | File;
 };
 
+export type EasybizModulesHrApiUploadEmployeePhotoBody = {
+  file: Blob | File;
+};
+
 export type EasybizModulesHrApiDocumentsExpiringParams = {
   within_days?: number | null;
 };

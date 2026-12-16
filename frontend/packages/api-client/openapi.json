@@ -3461,6 +3461,90 @@
         ]
       }
     },
+    "/api/hr/employees/{employee_id}/photo": {
+      "post": {
+        "operationId": "easybiz_modules_hr_api_upload_employee_photo",
+        "summary": "Upload Employee Photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Set the employee's profile photo (image only), stored via core.files.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "easybiz_modules_hr_api_download_employee_photo",
+        "summary": "Download Employee Photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/employees/{employee_id}/documents/{document_id}/download": {
       "get": {
         "operationId": "easybiz_modules_hr_api_download_document_file",

@@ -389,6 +389,22 @@ def upload_document_file(request, employee_id: UUID, document_id: UUID, file: Up
     return commands.attach_document_file(employee_id, document_id, file, request.auth.id)
 
 
+@router.post("/employees/{employee_id}/photo", auth=perm("hr.employee.manage"), response=EmployeeOut)
+def upload_employee_photo(request, employee_id: UUID, file: UploadedFile = File(...)):
+    """Set the employee's profile photo (image only), stored via core.files."""
+    return commands.set_employee_photo(employee_id, file, request.auth.id)
+
+
+@router.get("/employees/{employee_id}/photo", auth=perm("hr.employee.read"))
+def download_employee_photo(request, employee_id: UUID):
+    """Stream the employee's photo inline for an <img> (image-validated on upload + nosniff)."""
+    stored, chunks = commands.open_employee_photo(employee_id)
+    response = StreamingHttpResponse(chunks, content_type=stored.mime or "application/octet-stream")
+    response["Content-Disposition"] = "inline"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @router.get("/employees/{employee_id}/documents/{document_id}/download", auth=perm("hr.document.read"))
 def download_document_file(request, employee_id: UUID, document_id: UUID):
     """Stream a document's file as an attachment (forced download + nosniff; the file id is resolved

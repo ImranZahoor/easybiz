@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Alert,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -79,6 +80,7 @@ import {
   qualificationLabel,
 } from './employeeDetailForm'
 import { downloadDocumentFile, pickFile, uploadDocumentFile } from './documentFiles'
+import { uploadEmployeePhoto, useEmployeePhotoUrl } from './employeePhoto'
 
 const NONE = '' // the "unset" sentinel for org unit/position/manager Selects
 
@@ -114,7 +116,6 @@ interface ProfileEditForm {
   user_id: string
   probation_end: Date | null
   bank_ref: string
-  photo_ref: string
   custom: Record<string, unknown>
 }
 
@@ -145,7 +146,6 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
   user_id: NONE,
   probation_end: null,
   bank_ref: '',
-  photo_ref: '',
   custom: {},
 }
 
@@ -180,6 +180,7 @@ export function EmployeeDetail() {
   const canReadCases = hasPermission('hr.case.read')
 
   const { data: employee, isLoading, refetch: refetchEmployee } = useEmployee(id)
+  const photoUrl = useEmployeePhotoUrl(id, employee?.photo_ref ?? '')
   const { data: historyData, refetch: refetchHistory } = useEmployeeHistory(id)
   const { data: contractsData, refetch: refetchContracts } = useContracts(id, canReadContracts)
   const { data: educationData, refetch: refetchEducation } = useEducation(id)
@@ -337,7 +338,6 @@ export function EmployeeDetail() {
       user_id: employee.user_id ?? NONE,
       probation_end: parseIsoDate(employee.probation_end),
       bank_ref: employee.bank_ref,
-      photo_ref: employee.photo_ref,
       custom: { ...employee.custom },
     })
     setEditOpen(true)
@@ -385,7 +385,6 @@ export function EmployeeDetail() {
           user_id: editForm.user_id || null,
           probation_end: dateToIso(editForm.probation_end),
           bank_ref: editForm.bank_ref,
-          photo_ref: editForm.photo_ref,
           custom: buildCustomPayload(customFields, editForm.custom),
         },
       })
@@ -661,6 +660,19 @@ export function EmployeeDetail() {
 
   // --- Documents -------------------------------------------------------------------------------
 
+  function changePhoto() {
+    pickFile(async (file) => {
+      try {
+        await uploadEmployeePhoto(id, file)
+      } catch (error) {
+        handleMutationError(error, "Couldn't upload photo")
+        return
+      }
+      await refetchEmployee()
+      toast.success('Photo updated')
+    })
+  }
+
   function uploadToDocument(documentId: string) {
     pickFile(async (file) => {
       try {
@@ -894,7 +906,19 @@ export function EmployeeDetail() {
 
         <TabsContent value="profile">
           <div className="flex flex-col gap-6">
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                {photoUrl ? (
+                  <img src={photoUrl} alt={employeeFullName(employee)} className="h-16 w-16 rounded-full object-cover" />
+                ) : (
+                  <Avatar name={employeeFullName(employee)} size="lg" />
+                )}
+                {canEditProfile && (
+                  <Button size="sm" variant="secondary" onClick={changePhoto}>
+                    {employee.photo_ref ? 'Change photo' : 'Add photo'}
+                  </Button>
+                )}
+              </div>
               {canEditProfile && <Button onClick={openEditProfile}>Edit</Button>}
             </div>
             <Card title="Identity">
@@ -940,7 +964,6 @@ export function EmployeeDetail() {
               <DetailList
                 items={[
                   { key: 'bank_ref', label: 'Bank reference', value: employee.bank_ref || '—' },
-                  { key: 'photo_ref', label: 'Photo reference', value: employee.photo_ref || '—' },
                 ]}
               />
             </Card>
@@ -1294,9 +1317,6 @@ export function EmployeeDetail() {
             <SectionHeading>Bank and other</SectionHeading>
             <Field label="Bank reference">
               <Input value={editForm.bank_ref} onChange={(event) => setEditField('bank_ref', event.target.value)} />
-            </Field>
-            <Field label="Photo reference">
-              <Input value={editForm.photo_ref} onChange={(event) => setEditField('photo_ref', event.target.value)} />
             </Field>
           </section>
 
