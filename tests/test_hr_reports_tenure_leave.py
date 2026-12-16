@@ -100,12 +100,13 @@ def test_leave_utilization_balance_and_approved_days_year_scoped(synced, provisi
     r = _get("/api/hr/reports/leave-utilization?year=2026", owner, slug=slug)
     assert r.status_code == 200
     rows = r.json()
-    assert len(rows) == 1
-    assert rows[0] == {
+    # Hiring auto-grants entitlement for every active paid leave type (including the seeded ones),
+    # so the report lists more than this test's type; assert this type's computed row specifically.
+    assert {
         "leave_type_code": lt["code"],
         "total_balance": "3.00",
         "approved_days": "2.00",
-    }
+    } in rows
 
     r = _get("/api/hr/reports/leave-utilization?year=2025", owner, slug=slug)
     assert r.status_code == 200

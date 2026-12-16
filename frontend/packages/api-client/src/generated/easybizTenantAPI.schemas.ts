@@ -921,6 +921,7 @@ export interface LeaveTypeOut {
   carryover_cap: string | null;
   max_balance: string | null;
   allow_negative: boolean;
+  probation_allowance: string;
   is_active: boolean;
   created_at: string;
 }
@@ -938,6 +939,7 @@ export interface LeaveTypeIn {
   carryover_cap?: number | string | null;
   max_balance?: number | string | null;
   allow_negative?: boolean;
+  probation_allowance?: number | string;
 }
 
 /**
@@ -953,6 +955,7 @@ export interface LeaveTypePatch {
   carryover_cap?: number | string | null;
   max_balance?: number | string | null;
   allow_negative?: boolean | null;
+  probation_allowance?: number | string | null;
   is_active?: boolean | null;
 }
 

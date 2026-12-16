@@ -30,6 +30,7 @@ interface LeaveTypeForm {
   accrualPeriod: AccrualPeriod
   carryoverCap: string
   maxBalance: string
+  probationAllowance: string
   allowNegative: boolean
   isActive: boolean
 }
@@ -43,6 +44,7 @@ const EMPTY_FORM: LeaveTypeForm = {
   accrualPeriod: 'none',
   carryoverCap: '',
   maxBalance: '',
+  probationAllowance: '0',
   allowNegative: false,
   isActive: true,
 }
@@ -85,6 +87,7 @@ export function LeaveTypes() {
       accrualPeriod: leaveType.accrual_period,
       carryoverCap: leaveType.carryover_cap ?? '',
       maxBalance: leaveType.max_balance ?? '',
+      probationAllowance: leaveType.probation_allowance,
       allowNegative: leaveType.allow_negative,
       isActive: leaveType.is_active,
     })
@@ -116,6 +119,7 @@ export function LeaveTypes() {
       accrual_period: form.accrualPeriod,
       carryover_cap: form.carryoverCap.trim() || null,
       max_balance: form.maxBalance.trim() || null,
+      probation_allowance: form.probationAllowance.trim() || '0',
       allow_negative: form.allowNegative,
     }
     try {
@@ -288,6 +292,14 @@ export function LeaveTypes() {
                 step="0.1"
                 value={form.maxBalance}
                 onChange={(event) => setField('maxBalance', event.target.value)}
+              />
+            </Field>
+            <Field label="Probation allowance" help="Days available during probation; 0 for none.">
+              <Input
+                type="number"
+                step="0.1"
+                value={form.probationAllowance}
+                onChange={(event) => setField('probationAllowance', event.target.value)}
               />
             </Field>
           </div>

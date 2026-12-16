@@ -45,6 +45,7 @@ const annualType: LeaveTypeOut = {
   accrual_period: 'annual',
   carryover_cap: null,
   max_balance: null,
+  probation_allowance: '0',
   allow_negative: false,
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',

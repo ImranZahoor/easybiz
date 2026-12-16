@@ -39,6 +39,7 @@ const annual: LeaveTypeOut = {
   accrual_period: 'annual',
   carryover_cap: '5.00',
   max_balance: '25.00',
+  probation_allowance: '5.00',
   allow_negative: false,
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
@@ -54,6 +55,7 @@ const unpaid: LeaveTypeOut = {
   accrual_period: 'none',
   carryover_cap: null,
   max_balance: null,
+  probation_allowance: '0',
   allow_negative: true,
   is_active: false,
   created_at: '2026-01-01T00:00:00Z',
@@ -175,6 +177,27 @@ describe('LeaveTypes', () => {
       expect(call.data).toMatchObject({ code: 'SICK', name: 'Sick leave', accrual_period: 'none' })
       await waitFor(() => expect(refetch).toHaveBeenCalled())
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('sends the probation allowance in the create payload', async () => {
+      mockDefaults()
+      const createMutate = mockCreateLeaveType()
+      mockLeaveTypes([annual, unpaid])
+
+      renderLeaveTypes()
+      await userEvent.click(screen.getByRole('button', { name: 'New leave type' }))
+      const dialog = screen.getByRole('dialog')
+
+      await userEvent.type(within(dialog).getByLabelText('Code'), 'CASUAL')
+      await userEvent.type(within(dialog).getByLabelText('Name'), 'Casual')
+      const probation = within(dialog).getByLabelText('Probation allowance')
+      await userEvent.clear(probation)
+      await userEvent.type(probation, '5')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(createMutate).toHaveBeenCalled())
+      const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
+      expect(call.data).toMatchObject({ code: 'CASUAL', probation_allowance: '5' })
     })
 
     it('disables Add leave type until code and name are set', async () => {

@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from easybiz.core.api.refs import label_users
@@ -15,6 +16,7 @@ from easybiz.core.org import service as org
 from easybiz.core.settings import service as settings
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
+    AccrualPeriod,
     CaseStatus,
     ChecklistItemStatus,
     ChecklistRunStatus,
@@ -219,6 +221,7 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
         employee = Employee.objects.create(position=position, **fields)
         if employee.user_id:
             iam.add_user_role(employee.user_id, "hr_employee", actor_id=params.actor_id)
+        grant_hire_leave(employee)
         audit.record(
             params.actor_id, "hr.employee.created", entity="employee", entity_id=str(employee.id)
         )
@@ -844,7 +847,7 @@ class HrBuiltinLeaveValidator:
             if check.actor_id is not None and check.actor_id == check.employee_user_id:
                 issues.append("approver cannot be the requester")
             lt = queries.leave_type_by_code(check.leave_type_code)
-            if lt is not None and not lt.allow_negative:
+            if lt is not None and lt.paid and not lt.allow_negative:
                 bal = queries.get_balance(check.employee_id, lt.id, check.start_date.year)
                 current = bal.balance if bal else Decimal("0")
                 if current - check.working_days < 0:
@@ -872,6 +875,58 @@ def _balance_for(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBala
     return balance
 
 
+def _grant_days(employee_id, leave_type_id, year: int, amount, period_key: str) -> bool:
+    """Idempotent leave grant: credit `amount` once per (balance, period_key). Returns whether it
+    granted; no-op (False) if amount <= 0 or already granted for that balance+period."""
+    if amount <= 0:
+        return False
+    balance = _balance_for(employee_id, leave_type_id, year)
+    if queries.grant_exists(balance.id, period_key):
+        return False
+    balance.balance += amount
+    balance.save(update_fields=["balance"])
+    AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=amount)
+    return True
+
+
+def grant_probation_completions(as_of: date) -> int:
+    """Once per employee, top them up to the full annual entitlement for every active paid annual
+    leave type when their probation has ended, accounting for any probation allowance already
+    granted. Keyed on the hire year so it is one-time (not re-granted each calendar year) and is
+    equivalent to what an off-probation hire already received. Idempotent; returns grants made."""
+    granted = 0
+    annual_types = [
+        lt for lt in queries.list_leave_types()
+        if lt.is_active and lt.paid and lt.accrual_period == AccrualPeriod.ANNUAL.value
+    ]
+    for employee in queries.list_active(as_of):
+        if employee.probation_end is None or employee.probation_end >= as_of:
+            continue
+        year = employee.hire_date.year
+        for lt in annual_types:
+            balance = _balance_for(employee.id, lt.id, year)
+            already = AccrualGrant.objects.filter(
+                balance_id=balance.id, period_key=f"probation:{year}"
+            ).aggregate(s=Sum("amount"))["s"] or Decimal("0")
+            if _grant_days(employee.id, lt.id, year, lt.accrual_rate - already, f"entitlement:{year}"):
+                granted += 1
+    return granted
+
+
+def grant_hire_leave(employee) -> None:
+    """On hire, grant each active paid leave type's probation allowance (on probation) or its full
+    annual entitlement (not on probation), idempotently."""
+    year = employee.hire_date.year
+    on_probation = employee.probation_end is not None and employee.probation_end >= date.today()
+    for lt in queries.list_leave_types():
+        if not (lt.is_active and lt.paid):
+            continue
+        if on_probation:
+            _grant_days(employee.id, lt.id, year, lt.probation_allowance, f"probation:{year}")
+        elif lt.accrual_period == AccrualPeriod.ANNUAL.value:
+            _grant_days(employee.id, lt.id, year, lt.accrual_rate, f"entitlement:{year}")
+
+
 def _apply_approval(leave_request: LeaveRequest, actor_id: UUID | None) -> None:
     """Approve-phase validate, debit the balance, mark approved, audit, publish the event once."""
     check = LeaveCheck(
@@ -885,11 +940,12 @@ def _apply_approval(leave_request: LeaveRequest, actor_id: UUID | None) -> None:
         actor_id=actor_id,
     )
     run_leave_validators(check)
-    balance = _balance_for(
-        leave_request.employee_id, leave_request.leave_type_id, leave_request.start_date.year
-    )
-    balance.balance -= leave_request.working_days
-    balance.save(update_fields=["balance"])
+    if leave_request.leave_type.paid:
+        balance = _balance_for(
+            leave_request.employee_id, leave_request.leave_type_id, leave_request.start_date.year
+        )
+        balance.balance -= leave_request.working_days
+        balance.save(update_fields=["balance"])
     leave_request.status = LeaveStatus.APPROVED.value
     leave_request.decided_by = actor_id
     leave_request.decided_at = timezone.now()
@@ -998,7 +1054,7 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
     if leave_request.status in (LeaveStatus.REJECTED.value, LeaveStatus.CANCELLED.value):
         raise HrError("leave request cannot be cancelled", 409)
     with transaction.atomic():
-        if leave_request.status == LeaveStatus.APPROVED.value:
+        if leave_request.status == LeaveStatus.APPROVED.value and leave_request.leave_type.paid:
             balance = _balance_for(
                 leave_request.employee_id,
                 leave_request.leave_type_id,
@@ -1025,6 +1081,8 @@ def run_accrual(leave_type_id: UUID, period_key: str, as_of: date, actor_id: UUI
     granted = 0
     with transaction.atomic():
         for employee in queries.list_active(as_of):
+            if employee.probation_end is not None and employee.probation_end >= as_of:
+                continue
             balance = _balance_for(employee.id, leave_type.id, year)
             if queries.grant_exists(balance.id, period_key):
                 continue
