@@ -11,6 +11,7 @@ from easybiz.core.audit import service as audit
 from easybiz.core.contracts import LeaveCheck
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
+from easybiz.core.files import service as files
 from easybiz.core.iam import service as iam
 from easybiz.core.org import service as org
 from easybiz.core.settings import service as settings
@@ -508,6 +509,35 @@ def remove_document(employee_id: UUID, document_id: UUID, actor_id: UUID) -> Non
         raise HrError("document not found", 404)
     document.delete()
     audit.record(actor_id, "hr.document.deleted", entity="document", entity_id=str(document_id))
+
+
+def attach_document_file(employee_id: UUID, document_id: UUID, upload, actor_id: UUID) -> DocumentOut:
+    """Store an uploaded file for a document and point its `file_ref` at it."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None:
+        raise HrError("document not found", 404)
+    stored = files.store(
+        upload,
+        name=upload.name,
+        mime=upload.content_type or "application/octet-stream",
+        owner_module="hr",
+        owner_type="document",
+        owner_id=document.id,
+        created_by=actor_id,
+    )
+    document.file_ref = str(stored.id)
+    document.save(update_fields=["file_ref"])
+    audit.record(actor_id, "hr.document.file_uploaded", entity="document", entity_id=str(document_id))
+    return DocumentOut.of(document)
+
+
+def open_document_file(employee_id: UUID, document_id: UUID):
+    """The stored file + a byte-chunk iterator for a document the employee owns; 404 if no file.
+    The file id is resolved from the owned Document (never a raw client id)."""
+    document = queries.get_document(employee_id, document_id)
+    if document is None or not document.file_ref:
+        raise HrError("document file not found", 404)
+    return files.open(UUID(document.file_ref))
 
 
 def open_case(params: CaseIn, actor_id: UUID) -> Case:
