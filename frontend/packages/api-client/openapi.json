@@ -2611,6 +2611,68 @@
         ]
       }
     },
+    "/api/hr/me/photo": {
+      "post": {
+        "operationId": "easybiz_modules_hr_api_upload_my_photo",
+        "summary": "Upload My Photo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "ESS: set the caller's own profile photo (image only).",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "easybiz_modules_hr_api_download_my_photo",
+        "summary": "Download My Photo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "ESS: stream the caller's own photo inline for an <img> (nosniff).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/me/reports": {
       "get": {
         "operationId": "easybiz_modules_hr_api_my_reports",

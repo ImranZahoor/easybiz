@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -22,6 +23,8 @@ import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { customValueDisplay, formatEmployeeDate, probationLabel } from '../hrms/employeeDetailForm'
 import { buildMePatch, editableCustomFields, EMPTY_ME_EDIT_FORM, type MeEditForm } from './myProfileForm'
 import { useAckPolicy, useCustomFields, useMe, useMyPolicyAcks, usePolicies, useUpdateMe } from './myProfileAdmin'
+import { useMyPhotoUrl, uploadMyPhoto } from './myPhoto'
+import { pickFile } from '../hrms/documentFiles'
 
 /**
  * My profile (ESS): the caller's own employee record. Read-only identity/employment + contact/
@@ -37,6 +40,7 @@ export function MyProfile() {
   const handleMutationError = useMutationErrorHandler()
 
   const { data: employee, isLoading, error, refetch } = useMe()
+  const { url: photoUrl, reload: reloadPhoto } = useMyPhotoUrl()
   const { data: customFieldsData } = useCustomFields()
   const { data: policiesData } = usePolicies()
   const { data: myAcksData, refetch: refetchAcks } = useMyPolicyAcks()
@@ -140,7 +144,20 @@ export function MyProfile() {
   if (!employee) return null
 
   const fullName = `${employee.first_name} ${employee.last_name}`
-  const initials = `${employee.first_name.charAt(0)}${employee.last_name.charAt(0)}`.toUpperCase()
+
+  function changeMyPhoto() {
+    pickFile(async (file) => {
+      try {
+        await uploadMyPhoto(file)
+      } catch (error) {
+        handleMutationError(error, "Couldn't upload photo")
+        return
+      }
+      reloadPhoto()
+      await refetch()
+      toast.success('Photo updated')
+    })
+  }
   const address = [
     employee.address_line1,
     employee.address_line2,
@@ -157,14 +174,15 @@ export function MyProfile() {
       <Card>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-body-strong font-semibold text-ink">
-              {initials || '—'}
-            </span>
+            <Avatar name={fullName} src={photoUrl} size="lg" />
             <div>
               <p className="text-panel-title font-bold text-ink">{fullName}</p>
               {employee.preferred_name && employee.preferred_name !== employee.first_name && (
                 <p className="text-small text-muted">Goes by {employee.preferred_name}</p>
               )}
+              <Button size="sm" variant="ghost" className="mt-1 px-0" onClick={changeMyPhoto}>
+                {employee.photo_ref ? 'Change photo' : 'Add photo'}
+              </Button>
             </div>
           </div>
           <StatusChip status={employee.status} />

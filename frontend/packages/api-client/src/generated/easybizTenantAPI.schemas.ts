@@ -1257,6 +1257,10 @@ export type EasybizModulesTimesheetsApiListEntriesParams = {
   to?: string | null;
 };
 
+export type EasybizModulesHrApiUploadMyPhotoBody = {
+  file: Blob | File;
+};
+
 export type EasybizModulesHrApiMyReportsLeaveParams = {
   status?: string | null;
 };

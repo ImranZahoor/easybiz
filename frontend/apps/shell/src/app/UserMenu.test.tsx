@@ -8,6 +8,7 @@ import { UserMenu } from './UserMenu'
 
 const sessions: Array<{ current: boolean }> = []
 vi.mock('../routes/admin/authSessions', () => ({ useSessions: () => ({ data: sessions }) }))
+vi.mock('../routes/myhr/myPhoto', () => ({ useMyPhotoUrl: () => ({ url: null, reload: () => {} }) }))
 
 const me = { name: 'Sana Malik', email: 'sana.malik@acme.com', roles: ['approver'] } as unknown as MeOut
 

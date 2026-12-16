@@ -2,6 +2,7 @@ import type { SVGProps } from 'react'
 import { Avatar, Kbd, useTheme, type ThemePreference } from '@easybiz/ui'
 import type { MeOut } from '@easybiz/api-client'
 import { useSessions } from '../routes/admin/authSessions'
+import { useMyPhotoUrl } from '../routes/myhr/myPhoto'
 
 interface UserMenuProps {
   me: Pick<MeOut, 'name' | 'email' | 'roles'> | null
@@ -27,6 +28,7 @@ const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = 
 export function UserMenu({ me, tenantName, onNavigate, onShortcuts, onLogout }: UserMenuProps) {
   const { preference, setPreference } = useTheme()
   const { data: sessionsData } = useSessions()
+  const { url: photoUrl } = useMyPhotoUrl()
   const sessionCount = sessionsData?.length
   const name = me?.name || me?.email || ''
   const roles = me?.roles?.join(', ')
@@ -35,7 +37,7 @@ export function UserMenu({ me, tenantName, onNavigate, onShortcuts, onLogout }: 
   return (
     <div role="menu" className="w-72 overflow-hidden rounded-lg border border-line bg-surface shadow-overlay">
       <div className="flex items-start gap-3 p-4">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} src={photoUrl} size="lg" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-body font-semibold text-ink">{name}</span>
           {me?.email && me.email !== name && <span className="truncate text-small text-muted">{me.email}</span>}
