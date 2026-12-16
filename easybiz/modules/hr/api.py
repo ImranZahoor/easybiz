@@ -199,6 +199,28 @@ def update_me(request, data: MePatch):
     return commands.update_own_profile(employee.id, changes, data.custom, request.auth.id)
 
 
+@router.post("/me/photo", auth=authenticated, response=EmployeeOut)
+def upload_my_photo(request, file: UploadedFile = File(...)):
+    """ESS: set the caller's own profile photo (image only)."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    return commands.set_employee_photo(employee.id, file, request.auth.id)
+
+
+@router.get("/me/photo", auth=authenticated)
+def download_my_photo(request):
+    """ESS: stream the caller's own photo inline for an <img> (nosniff)."""
+    employee = queries.employee_for_user(request.auth.id)
+    if employee is None:
+        raise HttpError(404, "not an employee")
+    stored, chunks = commands.open_employee_photo(employee.id)
+    response = StreamingHttpResponse(chunks, content_type=stored.mime or "application/octet-stream")
+    response["Content-Disposition"] = "inline"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @router.get("/me/reports", auth=authenticated, response=list[TeamMemberOut])
 def my_reports(request):
     """The caller's transitive reports via the manager chain; 404 if not an employee."""
