@@ -844,7 +844,7 @@ class HrBuiltinLeaveValidator:
             if check.actor_id is not None and check.actor_id == check.employee_user_id:
                 issues.append("approver cannot be the requester")
             lt = queries.leave_type_by_code(check.leave_type_code)
-            if lt is not None and not lt.allow_negative:
+            if lt is not None and lt.paid and not lt.allow_negative:
                 bal = queries.get_balance(check.employee_id, lt.id, check.start_date.year)
                 current = bal.balance if bal else Decimal("0")
                 if current - check.working_days < 0:
@@ -885,11 +885,12 @@ def _apply_approval(leave_request: LeaveRequest, actor_id: UUID | None) -> None:
         actor_id=actor_id,
     )
     run_leave_validators(check)
-    balance = _balance_for(
-        leave_request.employee_id, leave_request.leave_type_id, leave_request.start_date.year
-    )
-    balance.balance -= leave_request.working_days
-    balance.save(update_fields=["balance"])
+    if leave_request.leave_type.paid:
+        balance = _balance_for(
+            leave_request.employee_id, leave_request.leave_type_id, leave_request.start_date.year
+        )
+        balance.balance -= leave_request.working_days
+        balance.save(update_fields=["balance"])
     leave_request.status = LeaveStatus.APPROVED.value
     leave_request.decided_by = actor_id
     leave_request.decided_at = timezone.now()
@@ -998,7 +999,7 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
     if leave_request.status in (LeaveStatus.REJECTED.value, LeaveStatus.CANCELLED.value):
         raise HrError("leave request cannot be cancelled", 409)
     with transaction.atomic():
-        if leave_request.status == LeaveStatus.APPROVED.value:
+        if leave_request.status == LeaveStatus.APPROVED.value and leave_request.leave_type.paid:
             balance = _balance_for(
                 leave_request.employee_id,
                 leave_request.leave_type_id,

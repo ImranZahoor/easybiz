@@ -396,3 +396,36 @@ def test_get_leave_manager_without_request_perm_sees_all(synced, provision):
     assert r.status_code == 200
     employee_ids = {row["employee_id"] for row in r.json()}
     assert {e1, e2} <= employee_ids
+
+
+def _unpaid_setup(provision, slug, paid):
+    tenant, owner = _setup(provision, slug)
+    _mk_default_calendar(owner, slug)
+    lt = _mk_leave_type(owner, slug, code="LT", name="LT", paid=paid, allow_negative=False)
+    eid = _mk_employee(owner, slug)
+    rid = _post(
+        "/api/hr/leave", owner, _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid), slug=slug
+    ).json()["id"]
+    return tenant, owner, lt, eid, rid
+
+
+def test_unpaid_leave_approves_without_balance(synced, provision):
+    _tenant, owner, _lt, _eid, rid = _unpaid_setup(provision, "hrunp1", paid=False)
+    r = _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp1")
+    assert r.status_code == 200 and r.json()["status"] == "approved"
+
+
+def test_paid_leave_still_requires_balance(synced, provision):
+    _tenant, owner, _lt, _eid, rid = _unpaid_setup(provision, "hrunp2", paid=True)
+    r = _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp2")
+    assert r.status_code == 422
+
+
+def test_cancel_unpaid_does_not_credit(synced, provision):
+    tenant, owner, lt, eid, rid = _unpaid_setup(provision, "hrunp3", paid=False)
+    _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp3")
+    c = _post(f"/api/hr/leave/{rid}/cancel", owner, {}, slug="hrunp3")
+    assert c.status_code == 200
+    with tenant_context(tenant):
+        bal = LeaveBalance.objects.filter(employee_id=eid, leave_type_id=lt["id"]).first()
+        assert bal is None or bal.balance == Decimal("0")
