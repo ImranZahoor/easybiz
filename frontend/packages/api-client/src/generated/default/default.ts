@@ -75,6 +75,7 @@ import type {
   EasybizModulesHrApiProbationEndingParams,
   EasybizModulesHrApiTurnoverReportParams,
   EasybizModulesHrApiUploadDocumentFileBody,
+  EasybizModulesHrApiUploadEmployeePhotoBody,
   EasybizModulesTimesheetsApiListEntriesParams,
   EducationIn,
   EducationOut,
@@ -7928,6 +7929,183 @@ export const useEasybizModulesHrApiUploadDocumentFile = <TError = unknown,
       return useMutation(getEasybizModulesHrApiUploadDocumentFileMutationOptions(options), queryClient);
     }
     /**
+ * Set the employee's profile photo (image only), stored via core.files.
+ * @summary Upload Employee Photo
+ */
+export const easybizModulesHrApiUploadEmployeePhoto = (
+    employeeId: string,
+    easybizModulesHrApiUploadEmployeePhotoBody: EasybizModulesHrApiUploadEmployeePhotoBody,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
+formData.append(`file`, easybizModulesHrApiUploadEmployeePhotoBody.file);
+
+      return customFetch<EmployeeOut>(
+      {url: `/api/hr/employees/${employeeId}/photo`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUploadEmployeePhotoMutationKey = () => ['easybizModulesHrApiUploadEmployeePhoto'] as const;
+
+export const getEasybizModulesHrApiUploadEmployeePhotoMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>, TError,EasybizModulesHrApiUploadEmployeePhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>, TError,EasybizModulesHrApiUploadEmployeePhotoMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUploadEmployeePhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>, EasybizModulesHrApiUploadEmployeePhotoMutationVariables> = (props) => {
+          const {employeeId,data} = props ?? {};
+
+          return  easybizModulesHrApiUploadEmployeePhoto(employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUploadEmployeePhotoMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>>
+    export type EasybizModulesHrApiUploadEmployeePhotoMutationBody = EasybizModulesHrApiUploadEmployeePhotoBody
+    export type EasybizModulesHrApiUploadEmployeePhotoMutationError = unknown
+    export type EasybizModulesHrApiUploadEmployeePhotoMutationVariables = {employeeId: string;data: EasybizModulesHrApiUploadEmployeePhotoBody}
+
+    /**
+ * Set the employee's profile photo (image only), stored via core.files.
+ * @summary Upload Employee Photo
+ */
+export const useEasybizModulesHrApiUploadEmployeePhoto = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>, TError,EasybizModulesHrApiUploadEmployeePhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUploadEmployeePhoto>>,
+        TError,
+        EasybizModulesHrApiUploadEmployeePhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUploadEmployeePhotoMutationOptions(options), queryClient);
+    }
+    /**
+ * Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).
+ * @summary Download Employee Photo
+ */
+export const easybizModulesHrApiDownloadEmployeePhoto = (
+    employeeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/photo`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiDownloadEmployeePhotoQueryKey = (employeeId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/photo`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiDownloadEmployeePhotoQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError = unknown>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiDownloadEmployeePhotoQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>> = ({ signal }) => easybizModulesHrApiDownloadEmployeePhoto(employeeId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiDownloadEmployeePhotoQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>>
+export type EasybizModulesHrApiDownloadEmployeePhotoQueryError = unknown
+
+
+/**
+ * Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).
+ * @summary Download Employee Photo
+ */
+export function useEasybizModulesHrApiDownloadEmployeePhoto<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError = unknown>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).
+ * @summary Download Employee Photo
+ */
+export function useEasybizModulesHrApiDownloadEmployeePhoto<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).
+ * @summary Download Employee Photo
+ */
+export function useEasybizModulesHrApiDownloadEmployeePhoto<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream the employee's photo inline for an <img> (image-validated on upload + nosniff).
+ * @summary Download Employee Photo
+ */
+export function useEasybizModulesHrApiDownloadEmployeePhoto<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError = unknown>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiDownloadEmployeePhotoQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
  * from the owned Document, never the client).
  * @summary Download Document File
