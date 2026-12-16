@@ -109,3 +109,15 @@ def test_probation_allowance_round_trips(synced, provision):
     assert patched.status_code == 200 and patched.json()["probation_allowance"] == "6.00"
     default = _post("/api/hr/leave-types", owner, {"code": "SICK", "name": "Sick"}, slug="hrltpa")
     assert default.json()["probation_allowance"] == "0"
+
+
+def test_paid_flag_is_immutable_on_patch(synced, provision):
+    _, owner = _setup(provision, "hrltim")
+    lt = _post(
+        "/api/hr/leave-types", owner, {"code": "ANNUAL", "name": "Annual", "paid": True}, slug="hrltim"
+    ).json()
+    assert lt["paid"] is True
+    r = _patch(f"/api/hr/leave-types/{lt['id']}", owner, {"paid": False, "name": "Renamed"}, slug="hrltim")
+    assert r.status_code == 200
+    assert r.json()["paid"] is True  # paid cannot be changed after creation
+    assert r.json()["name"] == "Renamed"  # other fields still edit

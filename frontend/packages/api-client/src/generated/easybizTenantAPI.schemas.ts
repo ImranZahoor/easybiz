@@ -943,12 +943,13 @@ export interface LeaveTypeIn {
 }
 
 /**
- * Edit-leave-type request body; an omitted field leaves the existing value unchanged.
+ * Edit-leave-type request body; an omitted field leaves the existing value unchanged. `paid`
+ * is deliberately absent — it is fixed at creation (changing it would corrupt balances of existing
+ * approved requests); make a new leave type to switch paid/unpaid.
  */
 export interface LeaveTypePatch {
   code?: string | null;
   name?: string | null;
-  paid?: boolean | null;
   requires_approval?: boolean | null;
   accrual_rate?: number | string | null;
   accrual_period?: AccrualPeriod | null;

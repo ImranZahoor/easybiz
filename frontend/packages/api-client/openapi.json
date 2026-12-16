@@ -9580,7 +9580,7 @@
         "type": "object"
       },
       "LeaveTypePatch": {
-        "description": "Edit-leave-type request body; an omitted field leaves the existing value unchanged.",
+        "description": "Edit-leave-type request body; an omitted field leaves the existing value unchanged. `paid`\nis deliberately absent \u2014 it is fixed at creation (changing it would corrupt balances of existing\napproved requests); make a new leave type to switch paid/unpaid.",
         "properties": {
           "code": {
             "anyOf": [
@@ -9603,17 +9603,6 @@
               }
             ],
             "title": "Name"
-          },
-          "paid": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paid"
           },
           "requires_approval": {
             "anyOf": [

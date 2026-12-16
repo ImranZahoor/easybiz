@@ -618,11 +618,12 @@ class LeaveTypeIn(LeaveTypeFields):
 
 
 class LeaveTypePatch(Schema):
-    """Edit-leave-type request body; an omitted field leaves the existing value unchanged."""
+    """Edit-leave-type request body; an omitted field leaves the existing value unchanged. `paid`
+    is deliberately absent — it is fixed at creation (changing it would corrupt balances of existing
+    approved requests); make a new leave type to switch paid/unpaid."""
 
     code: str | None = None
     name: str | None = None
-    paid: bool | None = None
     requires_approval: bool | None = None
     accrual_rate: Decimal | None = None
     accrual_period: AccrualPeriod | None = None
