@@ -915,6 +915,38 @@ def grant_probation_completions(as_of: date) -> int:
     return granted
 
 
+def renew_annual_leave(as_of: date) -> int:
+    """Refresh each active employee's paid annual entitlement for as_of's year, carrying unused days
+    from the prior year up to carryover_cap and capping the total at max_balance. Skips the hire
+    year (covered by the hire/completion grant). Idempotent per (employee, type, year); returns the
+    number of balances renewed."""
+    year = as_of.year
+    annual_types = [
+        lt for lt in queries.list_leave_types()
+        if lt.is_active and lt.paid and lt.accrual_period == AccrualPeriod.ANNUAL.value
+    ]
+    renewed = 0
+    for employee in queries.list_active(as_of):
+        if employee.hire_date.year >= year:
+            continue
+        for lt in annual_types:
+            balance = _balance_for(employee.id, lt.id, year)
+            if queries.grant_exists(balance.id, f"renewal:{year}"):
+                continue
+            prior = queries.get_balance(employee.id, lt.id, year - 1)
+            prior_remaining = prior.balance if prior else Decimal("0")
+            cap = lt.carryover_cap if lt.carryover_cap is not None else Decimal("0")
+            carryover = max(Decimal("0"), min(prior_remaining, cap))
+            target = carryover + lt.accrual_rate
+            new_balance = min(target, lt.max_balance) if lt.max_balance is not None else target
+            delta = new_balance - balance.balance
+            balance.balance = new_balance
+            balance.save(update_fields=["balance"])
+            AccrualGrant.objects.create(balance=balance, period_key=f"renewal:{year}", amount=delta)
+            renewed += 1
+    return renewed
+
+
 def grant_hire_leave(employee) -> None:
     """On hire, grant each active paid leave type's probation allowance (on probation) or its full
     annual entitlement (not on probation), idempotently."""
