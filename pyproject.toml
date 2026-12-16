@@ -11,6 +11,8 @@ dependencies = [
     "pyjwt>=2.8",
     "django-cors-headers>=4.3",
     "python-dotenv>=1.0",
+    "django-storages[s3]>=1.14.6",
+    "boto3>=1.45.1",
 ]
 
 [dependency-groups]
