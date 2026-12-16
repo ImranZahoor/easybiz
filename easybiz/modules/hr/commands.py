@@ -15,6 +15,7 @@ from easybiz.core.org import service as org
 from easybiz.core.settings import service as settings
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
+    AccrualPeriod,
     CaseStatus,
     ChecklistItemStatus,
     ChecklistRunStatus,
@@ -219,6 +220,7 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
         employee = Employee.objects.create(position=position, **fields)
         if employee.user_id:
             iam.add_user_role(employee.user_id, "hr_employee", actor_id=params.actor_id)
+        grant_hire_leave(employee)
         audit.record(
             params.actor_id, "hr.employee.created", entity="employee", entity_id=str(employee.id)
         )
@@ -870,6 +872,32 @@ def _balance_for(employee_id: UUID, leave_type_id: UUID, year: int) -> LeaveBala
         defaults={"balance": Decimal("0")},
     )
     return balance
+
+
+def _grant_days(employee_id, leave_type_id, year: int, amount, period_key: str) -> None:
+    """Idempotent leave grant: credit `amount` once per (balance, period_key); no-op if amount <= 0."""
+    if amount <= 0:
+        return
+    balance = _balance_for(employee_id, leave_type_id, year)
+    if queries.grant_exists(balance.id, period_key):
+        return
+    balance.balance += amount
+    balance.save(update_fields=["balance"])
+    AccrualGrant.objects.create(balance=balance, period_key=period_key, amount=amount)
+
+
+def grant_hire_leave(employee) -> None:
+    """On hire, grant each active paid leave type's probation allowance (on probation) or its full
+    annual entitlement (not on probation), idempotently."""
+    year = employee.hire_date.year
+    on_probation = employee.probation_end is not None and employee.probation_end >= date.today()
+    for lt in queries.list_leave_types():
+        if not (lt.is_active and lt.paid):
+            continue
+        if on_probation:
+            _grant_days(employee.id, lt.id, year, lt.probation_allowance, f"probation:{year}")
+        elif lt.accrual_period == AccrualPeriod.ANNUAL.value:
+            _grant_days(employee.id, lt.id, year, lt.accrual_rate, f"entitlement:{year}")
 
 
 def _apply_approval(leave_request: LeaveRequest, actor_id: UUID | None) -> None:
