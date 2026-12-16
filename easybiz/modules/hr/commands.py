@@ -540,6 +540,33 @@ def open_document_file(employee_id: UUID, document_id: UUID):
     return files.open(UUID(document.file_ref))
 
 
+def set_employee_photo(employee_id: UUID, upload, actor_id: UUID) -> EmployeeOut:
+    """Store an uploaded image as the employee's profile photo; rejects non-image uploads (415)."""
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    mime = upload.content_type or ""
+    if not mime.startswith("image/"):
+        raise HrError("photo must be an image", 415)
+    stored = files.store(
+        upload, name=upload.name, mime=mime,
+        owner_module="hr", owner_type="photo", owner_id=employee.id, created_by=actor_id,
+    )
+    employee.photo_ref = str(stored.id)
+    employee.save(update_fields=["photo_ref", "updated_at"])
+    audit.record(actor_id, "hr.employee.photo_set", entity="employee", entity_id=str(employee_id))
+    return _employee_out(employee)
+
+
+def open_employee_photo(employee_id: UUID):
+    """The employee's photo file + a byte-chunk iterator; 404 if none. The file id is resolved from
+    the Employee record (never a raw client id)."""
+    employee = queries.get_employee(employee_id)
+    if employee is None or not employee.photo_ref:
+        raise HrError("photo not found", 404)
+    return files.open(UUID(employee.photo_ref))
+
+
 def open_case(params: CaseIn, actor_id: UUID) -> Case:
     """Open an HR case against an employee."""
     employee = queries.get_employee(params.employee_id)
