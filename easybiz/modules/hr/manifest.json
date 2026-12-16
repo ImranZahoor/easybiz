@@ -82,6 +82,10 @@
     {
       "code": "hr.report.read",
       "description": "View HR reports and analytics"
+    },
+    {
+      "code": "hr.config.read",
+      "description": "Read HR configuration (leave types, calendars, custom-field definitions)"
     }
   ],
   "roles": [
@@ -104,7 +108,8 @@
         "hr.document.manage",
         "hr.case.read",
         "hr.case.manage",
-        "hr.report.read"
+        "hr.report.read",
+        "hr.config.read"
       ]
     },
     {
@@ -115,14 +120,16 @@
         "hr.leave.approve",
         "hr.leave.read_all",
         "hr.document.read",
-        "hr.report.read"
+        "hr.report.read",
+        "hr.config.read"
       ]
     },
     {
       "name": "hr_employee",
       "description": "Requests leave for oneself",
       "permissions": [
-        "hr.leave.request"
+        "hr.leave.request",
+        "hr.config.read"
       ]
     }
   ],
