@@ -1,8 +1,10 @@
 from datetime import date
 from uuid import UUID
 
-from ninja import Router
+from django.http import StreamingHttpResponse
+from ninja import File, Router
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
 from ninja.responses import Status
 
 from easybiz.core.api.refs import label_users
@@ -375,6 +377,28 @@ def update_document(request, employee_id: UUID, document_id: UUID, data: Documen
     """Edit a document; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return commands.update_document(employee_id, document_id, changes, request.auth.id)
+
+
+@router.post(
+    "/employees/{employee_id}/documents/{document_id}/upload",
+    auth=perm("hr.document.manage"),
+    response=DocumentOut,
+)
+def upload_document_file(request, employee_id: UUID, document_id: UUID, file: UploadedFile = File(...)):
+    """Attach an uploaded file to a document (stores via core.files, sets its file_ref)."""
+    return commands.attach_document_file(employee_id, document_id, file, request.auth.id)
+
+
+@router.get("/employees/{employee_id}/documents/{document_id}/download", auth=perm("hr.document.read"))
+def download_document_file(request, employee_id: UUID, document_id: UUID):
+    """Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+    from the owned Document, never the client)."""
+    stored, chunks = commands.open_document_file(employee_id, document_id)
+    safe_name = stored.name.replace('"', "").replace("\n", "").replace("\r", "")
+    response = StreamingHttpResponse(chunks, content_type=stored.mime or "application/octet-stream")
+    response["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @router.delete(

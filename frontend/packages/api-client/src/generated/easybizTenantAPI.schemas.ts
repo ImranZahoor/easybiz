@@ -1261,6 +1261,10 @@ export type EasybizModulesHrApiMyReportsLeaveParams = {
   status?: string | null;
 };
 
+export type EasybizModulesHrApiUploadDocumentFileBody = {
+  file: Blob | File;
+};
+
 export type EasybizModulesHrApiDocumentsExpiringParams = {
   within_days?: number | null;
 };
