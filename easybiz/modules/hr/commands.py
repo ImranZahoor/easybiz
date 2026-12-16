@@ -890,11 +890,11 @@ def _grant_days(employee_id, leave_type_id, year: int, amount, period_key: str) 
 
 
 def grant_probation_completions(as_of: date) -> int:
-    """Top each active, past-probation employee up to the full annual entitlement for every active
-    paid annual leave type, accounting for any probation allowance already granted that year.
-    Idempotent; returns the number of grants made."""
+    """Once per employee, top them up to the full annual entitlement for every active paid annual
+    leave type when their probation has ended, accounting for any probation allowance already
+    granted. Keyed on the hire year so it is one-time (not re-granted each calendar year) and is
+    equivalent to what an off-probation hire already received. Idempotent; returns grants made."""
     granted = 0
-    year = as_of.year
     annual_types = [
         lt for lt in queries.list_leave_types()
         if lt.is_active and lt.paid and lt.accrual_period == AccrualPeriod.ANNUAL.value
@@ -902,6 +902,7 @@ def grant_probation_completions(as_of: date) -> int:
     for employee in queries.list_active(as_of):
         if employee.probation_end is None or employee.probation_end >= as_of:
             continue
+        year = employee.hire_date.year
         for lt in annual_types:
             balance = _balance_for(employee.id, lt.id, year)
             already = AccrualGrant.objects.filter(
