@@ -9454,6 +9454,10 @@
             "title": "Allow Negative",
             "type": "boolean"
           },
+          "probation_allowance": {
+            "title": "Probation Allowance",
+            "type": "string"
+          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -9474,6 +9478,7 @@
           "carryover_cap",
           "max_balance",
           "allow_negative",
+          "probation_allowance",
           "is_active",
           "created_at"
         ],
@@ -9553,6 +9558,18 @@
             "default": false,
             "title": "Allow Negative",
             "type": "boolean"
+          },
+          "probation_allowance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Probation Allowance"
           }
         },
         "required": [
@@ -9671,6 +9688,20 @@
               }
             ],
             "title": "Allow Negative"
+          },
+          "probation_allowance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probation Allowance"
           },
           "is_active": {
             "anyOf": [
