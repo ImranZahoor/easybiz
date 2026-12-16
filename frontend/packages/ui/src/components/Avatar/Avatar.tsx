@@ -5,6 +5,8 @@ export type AvatarSize = 'sm' | 'md' | 'lg'
 export interface AvatarProps {
   /** Full display name — rendered as initials, exposed to assistive tech via aria-label. */
   name: string
+  /** Image URL to show instead of initials (e.g. a profile photo); falls back to initials when absent. */
+  src?: string | null
   size?: AvatarSize
   className?: string
 }
@@ -29,8 +31,17 @@ function initials(name: string): string {
   return single.slice(0, 1).toUpperCase()
 }
 
-/** Round avatar showing a person's initials (no image support — initials-only per the brief). */
-export function Avatar({ name, size = 'md', className }: AvatarProps) {
+/** Round avatar: a profile image when `src` is given, otherwise the person's initials. */
+export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        className={cn('inline-block shrink-0 rounded-full object-cover', sizeClasses[size], className)}
+      />
+    )
+  }
   return (
     <span
       role="img"
