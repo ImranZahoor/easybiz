@@ -610,6 +610,7 @@ class LeaveTypeFields(Schema):
     carryover_cap: Decimal | None = None
     max_balance: Decimal | None = None
     allow_negative: bool = False
+    probation_allowance: Decimal = Decimal("0")
 
 
 class LeaveTypeIn(LeaveTypeFields):
@@ -628,6 +629,7 @@ class LeaveTypePatch(Schema):
     carryover_cap: Decimal | None = None
     max_balance: Decimal | None = None
     allow_negative: bool | None = None
+    probation_allowance: Decimal | None = None
     is_active: bool | None = None
 
 
@@ -642,6 +644,7 @@ class LeaveTypeOut(Schema):
     carryover_cap: str | None
     max_balance: str | None
     allow_negative: bool
+    probation_allowance: str
     is_active: bool
     created_at: str
 
@@ -662,6 +665,7 @@ class LeaveTypeOut(Schema):
                 str(leave_type.max_balance) if leave_type.max_balance is not None else None
             ),
             allow_negative=leave_type.allow_negative,
+            probation_allowance=str(leave_type.probation_allowance),
             is_active=leave_type.is_active,
             created_at=leave_type.created_at.isoformat(),
         )

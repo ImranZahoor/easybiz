@@ -90,3 +90,22 @@ def test_decimal_fields_round_trip_as_strings(synced, provision):
     assert body["accrual_rate"] == "1.50"
     assert body["carryover_cap"] == "5.00"
     assert body["max_balance"] == "20.00"
+
+
+def test_probation_allowance_round_trips(synced, provision):
+    _, owner = _setup(provision, "hrltpa")
+    created = _post(
+        "/api/hr/leave-types",
+        owner,
+        {"code": "ANNUAL", "name": "Annual", "probation_allowance": "5.00"},
+        slug="hrltpa",
+    )
+    assert created.status_code == 201
+    assert created.json()["probation_allowance"] == "5.00"
+    lt_id = created.json()["id"]
+    patched = _patch(
+        f"/api/hr/leave-types/{lt_id}", owner, {"probation_allowance": "6.00"}, slug="hrltpa"
+    )
+    assert patched.status_code == 200 and patched.json()["probation_allowance"] == "6.00"
+    default = _post("/api/hr/leave-types", owner, {"code": "SICK", "name": "Sick"}, slug="hrltpa")
+    assert default.json()["probation_allowance"] == "0"

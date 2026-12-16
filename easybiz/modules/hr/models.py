@@ -208,6 +208,7 @@ class LeaveType(models.Model):
     accrual_period = models.CharField(
         max_length=10, choices=AccrualPeriod.choices(), default=AccrualPeriod.NONE.value
     )
+    probation_allowance = models.DecimalField(max_digits=7, decimal_places=2, default=0)
     carryover_cap = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     max_balance = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     allow_negative = models.BooleanField(default=False)
