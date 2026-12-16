@@ -48,6 +48,7 @@ TENANT_APPS = [
     "easybiz.core.idempotency",
     "easybiz.core.settings",
     "easybiz.core.org",
+    "easybiz.core.files",
     *EASYBIZ_MODULE_PACKAGES,
 ]
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]
@@ -96,6 +97,27 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Pluggable file storage (F10). The `files` store's backend is a configuration choice — MinIO/S3 in
+# dev/prod, swappable to Azure/GCS by env with no code change; tests override it to a tmp
+# FileSystemStorage. All byte access goes through core.files.service._storage_for_current_tenant().
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "files": {
+        "BACKEND": os.environ.get("EASYBIZ_FILES_BACKEND", "storages.backends.s3.S3Storage"),
+        "OPTIONS": {
+            "bucket_name": os.environ.get("EASYBIZ_FILES_BUCKET", "easybiz-files"),
+            "endpoint_url": os.environ.get("EASYBIZ_FILES_ENDPOINT", "http://127.0.0.1:9000"),
+            "access_key": os.environ.get("EASYBIZ_FILES_ACCESS_KEY", "minioadmin"),
+            "secret_key": os.environ.get("EASYBIZ_FILES_SECRET_KEY", "minioadmin"),
+            "region_name": os.environ.get("EASYBIZ_FILES_REGION", "us-east-1"),
+            "addressing_style": "path",
+        },
+    },
+}
+EASYBIZ_FILES_MAX_BYTES = int(os.environ.get("EASYBIZ_FILES_MAX_BYTES", str(25 * 1024 * 1024)))
+EASYBIZ_FILES_MIME_ALLOW = [m for m in os.environ.get("EASYBIZ_FILES_MIME_ALLOW", "").split(",") if m]
 
 # Needed so the httpOnly refresh cookie rides cross-origin XHR. django-cors-headers echoes the
 # matched origin (never "*") when credentials are on; in production only explicit
