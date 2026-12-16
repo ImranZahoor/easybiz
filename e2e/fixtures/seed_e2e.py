@@ -26,7 +26,7 @@ django.setup()
 from django.contrib.auth import get_user_model  # noqa: E402
 from django_tenants.utils import schema_context  # noqa: E402
 
-from easybiz.core.iam.models import Role, RolePermission, UserRole  # noqa: E402
+from easybiz.core.iam.models import Role, UserRole  # noqa: E402
 from easybiz.core.kernel import lifecycle, provisioning  # noqa: E402
 from easybiz.core.kernel import state as module_state  # noqa: E402
 from easybiz.core.tenancy.models import Tenant  # noqa: E402
@@ -87,20 +87,6 @@ def assign_role(user_id, role_name: str) -> None:
     UserRole.objects.get_or_create(user_id=user_id, role=role)
 
 
-# The HR admin/manager SCREENS depend on core read perms that the HR roles don't grant
-# (Employees needs core.org.read for the org-unit column, core.user.read for the linked-user
-# dropdown). A real HR admin would also hold these, so grant them via a helper role. (Finding:
-# the HR roles alone can't open the Employees screen — it 403s on core.org.read.)
-CORE_READS = ["core.org.read", "core.user.read"]
-
-
-def ensure_core_read_role() -> Role:
-    role, _ = Role.objects.get_or_create(name="e2e_core_read", defaults={"description": "E2E: core reads for HR screens"})
-    for perm in CORE_READS:
-        RolePermission.objects.get_or_create(role=role, permission=perm)
-    return role
-
-
 def seed_e2eqa() -> None:
     tenant = ensure_tenant("e2eqa", ("timesheets", "hr"))
     users = {key: ensure_user(email, USER_PASSWORD, tenant) for key, (email, _roles) in ROLE_USERS.items()}
@@ -126,11 +112,8 @@ def seed_e2eqa() -> None:
         for key, (_email, roles) in ROLE_USERS.items():
             for role_name in roles:
                 assign_role(users[key].id, role_name)
-
-        # Give admin + manager the core reads their HR screens need (employee/nobody don't need them).
-        core_read = ensure_core_read_role()
-        for key in ("admin", "manager"):
-            UserRole.objects.get_or_create(user_id=users[key].id, role=core_read)
+        # hr_admin/hr_manager now carry core.org.read + core.user.read natively (HR migration 0019),
+        # so no helper role is needed for the admin/manager HR screens.
 
         position, _ = Position.objects.get_or_create(
             code="ENG", defaults={"title": "Engineer", "is_active": True}

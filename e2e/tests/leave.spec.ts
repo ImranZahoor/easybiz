@@ -88,14 +88,11 @@ test.describe('Leave decisions via the approver UI', () => {
   })
 })
 
-test('KNOWN BUG: a pure employee cannot use the ESS My leave screen (needs hr.employee.read)', async ({
+test('a pure employee can use the ESS My leave screen (config reads are permission-light)', async ({
   browser,
 }) => {
-  // Intended: ESS is permission-light, so an hr_employee can open My leave and request leave.
-  // Actual: the screen fetches GET /leave-types (gated on hr.employee.read) and shows an
-  // access-denied page. Marked expected-to-fail so the suite stays green and flips red (alerting
-  // us to remove this marker) once the ESS leave-types dependency is fixed.
-  test.fail()
+  // ESS is permission-light: an hr_employee (hr.leave.request + hr.config.read) opens My leave and
+  // sees the Request-leave action — the config endpoints are no longer gated on hr.employee.read.
   const { ctx, page } = await uiRole(browser, 'employee')
   await page.goto(`${appHost(QA)}/my-hr/leave`)
   await expect(page.getByRole('button', { name: 'Request leave' })).toBeVisible()
