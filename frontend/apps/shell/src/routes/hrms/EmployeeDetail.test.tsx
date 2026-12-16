@@ -622,14 +622,14 @@ describe('EmployeeDetail', () => {
   })
 
   describe('Documents tab', () => {
-    it('renders the documents list, with file_ref shown as metadata-only', async () => {
+    it('renders the documents list, showing No file for a document without an uploaded file', async () => {
       mockDefaults()
       renderDetail()
 
       await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
       expect(screen.getByText('Work permit')).toBeInTheDocument()
       expect(screen.getByText('Permit')).toBeInTheDocument()
-      expect(screen.getByText('— (metadata only)')).toBeInTheDocument()
+      expect(screen.getByText('No file')).toBeInTheDocument()
     })
 
     it('hides the Documents list without hr.document.read', async () => {

@@ -69,7 +69,6 @@ import {
   contractKindLabel,
   customValueDisplay,
   dateRangeLabel,
-  documentFileRefLabel,
   employeeFullName,
   formatEmployeeDate,
   formatWeeklyHours,
@@ -79,6 +78,7 @@ import {
   probationLabel,
   qualificationLabel,
 } from './employeeDetailForm'
+import { downloadDocumentFile, pickFile, uploadDocumentFile } from './documentFiles'
 
 const NONE = '' // the "unset" sentinel for org unit/position/manager Selects
 
@@ -157,8 +157,8 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
  * complete own checklist item) in My HR — these tabs don't duplicate those. Employment is the
  * default tab: contracts, a history timeline, and an employment summary card. Documents is a
  * per-employee list (kind/name/issued/expiry/file reference) feeding the Compliance dashboard's
- * cross-employee expiring-documents view; `file_ref` is metadata-only until file storage ships —
- * there's no upload widget. A terminated employee is shown read-only — Terminate and every
+ * cross-employee expiring-documents view; each document can carry an uploaded file (stored via
+ * core.files) with Upload/Replace + Download actions. A terminated employee is shown read-only — Terminate and every
  * Edit/Add/Remove action disappear, per the terminated-employee read-only decision.
  *
  * A 404 from `GetEmployee` is handled upstream: the shared `queryClient` throws on an initial-load
@@ -661,6 +661,27 @@ export function EmployeeDetail() {
 
   // --- Documents -------------------------------------------------------------------------------
 
+  function uploadToDocument(documentId: string) {
+    pickFile(async (file) => {
+      try {
+        await uploadDocumentFile(id, documentId, file)
+      } catch (error) {
+        handleMutationError(error, "Couldn't upload file")
+        return
+      }
+      await refetchDocuments()
+      toast.success('File uploaded')
+    })
+  }
+
+  async function downloadFromDocument(document: DocumentOut) {
+    try {
+      await downloadDocumentFile(id, document.id, document.name)
+    } catch (error) {
+      handleMutationError(error, "Couldn't download file")
+    }
+  }
+
   function openAddDocument() {
     setDocKind('')
     setDocName('')
@@ -726,7 +747,14 @@ export function EmployeeDetail() {
       {
         id: 'file_ref',
         header: 'File',
-        cell: (document) => <span className="text-muted">{documentFileRefLabel(document.file_ref)}</span>,
+        cell: (document) =>
+          document.file_ref ? (
+            <Button size="sm" variant="ghost" onClick={() => void downloadFromDocument(document)}>
+              Download
+            </Button>
+          ) : (
+            <span className="text-muted">No file</span>
+          ),
       },
     ]
     if (canManageDocumentRecords) {
@@ -735,9 +763,14 @@ export function EmployeeDetail() {
         header: '',
         align: 'right',
         cell: (document) => (
-          <Button size="sm" variant="secondary" onClick={() => openEditDocument(document)}>
-            Edit
-          </Button>
+          <div className="flex items-center justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => uploadToDocument(document.id)}>
+              {document.file_ref ? 'Replace file' : 'Upload file'}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => openEditDocument(document)}>
+              Edit
+            </Button>
+          </div>
         ),
       })
     }

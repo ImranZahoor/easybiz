@@ -74,6 +74,7 @@ import type {
   EasybizModulesHrApiMyReportsLeaveParams,
   EasybizModulesHrApiProbationEndingParams,
   EasybizModulesHrApiTurnoverReportParams,
+  EasybizModulesHrApiUploadDocumentFileBody,
   EasybizModulesTimesheetsApiListEntriesParams,
   EducationIn,
   EducationOut,
@@ -7854,6 +7855,196 @@ export const useEasybizModulesHrApiRemoveDocument = <TError = unknown,
       return useMutation(getEasybizModulesHrApiRemoveDocumentMutationOptions(options), queryClient);
     }
     /**
+ * Attach an uploaded file to a document (stores via core.files, sets its file_ref).
+ * @summary Upload Document File
+ */
+export const easybizModulesHrApiUploadDocumentFile = (
+    employeeId: string,
+    documentId: string,
+    easybizModulesHrApiUploadDocumentFileBody: EasybizModulesHrApiUploadDocumentFileBody,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
+formData.append(`file`, easybizModulesHrApiUploadDocumentFileBody.file);
+
+      return customFetch<DocumentOut>(
+      {url: `/api/hr/employees/${employeeId}/documents/${documentId}/upload`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUploadDocumentFileMutationKey = () => ['easybizModulesHrApiUploadDocumentFile'] as const;
+
+export const getEasybizModulesHrApiUploadDocumentFileMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>, TError,EasybizModulesHrApiUploadDocumentFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>, TError,EasybizModulesHrApiUploadDocumentFileMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUploadDocumentFileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>, EasybizModulesHrApiUploadDocumentFileMutationVariables> = (props) => {
+          const {employeeId,documentId,data} = props ?? {};
+
+          return  easybizModulesHrApiUploadDocumentFile(employeeId,documentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUploadDocumentFileMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>>
+    export type EasybizModulesHrApiUploadDocumentFileMutationBody = EasybizModulesHrApiUploadDocumentFileBody
+    export type EasybizModulesHrApiUploadDocumentFileMutationError = unknown
+    export type EasybizModulesHrApiUploadDocumentFileMutationVariables = {employeeId: string;documentId: string;data: EasybizModulesHrApiUploadDocumentFileBody}
+
+    /**
+ * Attach an uploaded file to a document (stores via core.files, sets its file_ref).
+ * @summary Upload Document File
+ */
+export const useEasybizModulesHrApiUploadDocumentFile = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>, TError,EasybizModulesHrApiUploadDocumentFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUploadDocumentFile>>,
+        TError,
+        EasybizModulesHrApiUploadDocumentFileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUploadDocumentFileMutationOptions(options), queryClient);
+    }
+    /**
+ * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+ * from the owned Document, never the client).
+ * @summary Download Document File
+ */
+export const easybizModulesHrApiDownloadDocumentFile = (
+    employeeId: string,
+    documentId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/hr/employees/${employeeId}/documents/${documentId}/download`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiDownloadDocumentFileQueryKey = (employeeId: string,
+    documentId: string,) => {
+    return [
+    `/api/hr/employees/${employeeId}/documents/${documentId}/download`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiDownloadDocumentFileQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError = unknown>(employeeId: string,
+    documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiDownloadDocumentFileQueryKey(employeeId,documentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>> = ({ signal }) => easybizModulesHrApiDownloadDocumentFile(employeeId,documentId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined && documentId !== null && documentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiDownloadDocumentFileQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>>
+export type EasybizModulesHrApiDownloadDocumentFileQueryError = unknown
+
+
+/**
+ * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+ * from the owned Document, never the client).
+ * @summary Download Document File
+ */
+export function useEasybizModulesHrApiDownloadDocumentFile<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError = unknown>(
+ employeeId: string,
+    documentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+ * from the owned Document, never the client).
+ * @summary Download Document File
+ */
+export function useEasybizModulesHrApiDownloadDocumentFile<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError = unknown>(
+ employeeId: string,
+    documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+ * from the owned Document, never the client).
+ * @summary Download Document File
+ */
+export function useEasybizModulesHrApiDownloadDocumentFile<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError = unknown>(
+ employeeId: string,
+    documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Stream a document's file as an attachment (forced download + nosniff; the file id is resolved
+ * from the owned Document, never the client).
+ * @summary Download Document File
+ */
+export function useEasybizModulesHrApiDownloadDocumentFile<TData = Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError = unknown>(
+ employeeId: string,
+    documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiDownloadDocumentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiDownloadDocumentFileQueryOptions(employeeId,documentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Documents expiring within `within_days` of today; default from the HR expiry setting.
  * @summary Documents Expiring
  */

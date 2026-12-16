@@ -10,6 +10,7 @@ export * from './generated-platform/easybizPlatformAPI.schemas'
 // platform schemas; re-export one explicitly so the two `export *` above don't collide.
 export type { AcceptInviteIn, InviteOut } from './generated/easybizTenantAPI.schemas'
 export * from './mutator'
+export { getAccessToken } from './auth'
 export * from './queryClient'
 export * from './auth'
 export { setPlatformToken } from './platformAuth'
