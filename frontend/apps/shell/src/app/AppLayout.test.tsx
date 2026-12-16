@@ -34,6 +34,7 @@ vi.mock('@easybiz/api-client', async () => {
 vi.mock('../routes/home/notifications', () => ({ useNotifications: vi.fn() }))
 vi.mock('../routes/admin/authSessions', () => ({ useSessions: () => ({ data: undefined }) }))
 vi.mock('../routes/hrms/hrBadges', () => ({ usePendingLeaveCount: vi.fn(), useExpiringDocumentsCount: vi.fn() }))
+vi.mock('../routes/myhr/myPhoto', () => ({ useMyPhotoUrl: () => ({ url: null }) }))
 
 function mockAuth(overrides: Partial<AuthContextValue>) {
   vi.mocked(useAuth).mockReturnValue({

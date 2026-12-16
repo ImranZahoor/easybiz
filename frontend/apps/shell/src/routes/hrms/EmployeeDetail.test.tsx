@@ -50,6 +50,7 @@ import {
   useEmployeeCases,
 } from './employeeDetailAdmin'
 import { useLeaveTypes } from './leaveTypeAdmin'
+import { pickFile, uploadDocumentFile } from './documentFiles'
 
 vi.mock('../../auth/AuthContext', async () => {
   const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
@@ -107,6 +108,12 @@ vi.mock('./leaveTypeAdmin', async () => {
   const actual = await vi.importActual<typeof import('./leaveTypeAdmin')>('./leaveTypeAdmin')
   return { ...actual, useLeaveTypes: vi.fn() }
 })
+
+vi.mock('./documentFiles', () => ({
+  pickFile: vi.fn(),
+  uploadDocumentFile: vi.fn(),
+  downloadDocumentFile: vi.fn(),
+}))
 
 const engineering: PositionOut = {
   id: 'pos-1',
@@ -675,6 +682,32 @@ describe('EmployeeDetail', () => {
       const call = addMutate.mock.calls[0]![0] as { employeeId: string; data: Record<string, unknown> }
       expect(call.employeeId).toBe('emp-1')
       expect(call.data).toMatchObject({ kind: 'Licence', name: 'Forklift licence' })
+      await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
+    })
+
+    it('attaches a chosen file to the new document after creating it', async () => {
+      mockDefaults()
+      const created: DocumentOut = { ...workPermitDocument, id: 'doc-new' }
+      const addMutate = vi.fn().mockResolvedValue(created)
+      vi.mocked(useAddDocument).mockReturnValue(mockMutation(addMutate) as unknown as ReturnType<typeof useAddDocument>)
+      const refetchDocuments = mockDocuments([workPermitDocument])
+      const file = new File(['x'], 'licence.pdf', { type: 'application/pdf' })
+      vi.mocked(pickFile).mockImplementation((onPicked) => onPicked(file))
+      vi.mocked(uploadDocumentFile).mockResolvedValue(undefined)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New document' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Kind'), 'Licence')
+      await userEvent.type(within(dialog).getByLabelText('Name'), 'Forklift licence')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Choose file' }))
+      expect(within(dialog).getByText('licence.pdf')).toBeInTheDocument()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(addMutate).toHaveBeenCalled())
+      await waitFor(() => expect(uploadDocumentFile).toHaveBeenCalledWith('emp-1', 'doc-new', file))
       await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
     })
 
