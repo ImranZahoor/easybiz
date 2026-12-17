@@ -15,6 +15,8 @@ from easybiz.core.notifications.schemas import (
     PreferencesIn,
     PreferencesOut,
     ReadAllOut,
+    TemplateIn,
+    TemplateOut,
     UnreadCountOut,
 )
 
@@ -75,3 +77,22 @@ def set_channel(request, channel: str, data: ChannelConfigIn):
         channel, is_enabled=data.is_enabled, config=data.config, secret=data.secret
     )
     return next(c for c in queries.list_channel_configs() if c["channel"] == channel)
+
+
+@router.get("/templates", auth=perm("core.notification.manage"), response=list[TemplateOut])
+def list_templates(request):
+    return queries.template_catalog()
+
+
+@router.put("/templates/{kind}/{channel}", auth=perm("core.notification.manage"), response=TemplateOut)
+def set_template(request, kind: str, channel: str, data: TemplateIn):
+    commands.set_template(kind, channel, data.subject, data.body)
+    return next(
+        t for t in queries.template_catalog() if t["kind"] == kind and t["channel"] == channel
+    )
+
+
+@router.delete("/templates/{kind}/{channel}", auth=perm("core.notification.manage"), response={204: None})
+def delete_template(request, kind: str, channel: str):
+    commands.delete_template(kind, channel)
+    return 204, None

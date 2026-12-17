@@ -53,6 +53,24 @@ def get_template(kind: str, channel: str, locale: str = "") -> NotificationTempl
     return rows.get(locale) or rows.get("")
 
 
+def template_catalog() -> list[dict]:
+    """Every (kind, channel) template — the override if set, else the kind's code default."""
+    out = []
+    for k in all_kinds():
+        for channel in sorted(k.allowed_channels):
+            override = get_template(k.key, channel)
+            out.append(
+                {
+                    "kind": k.key,
+                    "channel": channel,
+                    "subject": override.subject if override else k.title_template,
+                    "body": override.body if override else k.body_template,
+                    "overridden": override is not None,
+                }
+            )
+    return out
+
+
 def get_user_preference_rows(user_id) -> list[dict]:
     """A user's preference rows (kind, channels, cadence) for the preferences API."""
     return [
