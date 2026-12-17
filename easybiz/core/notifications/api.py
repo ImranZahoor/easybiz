@@ -4,9 +4,11 @@ from uuid import UUID
 
 from ninja import Router
 
-from easybiz.core.api.security import authenticated
+from easybiz.core.api.security import authenticated, perm
 from easybiz.core.notifications import commands, queries
 from easybiz.core.notifications.schemas import (
+    ChannelConfigIn,
+    ChannelConfigOut,
     NotificationOut,
     NotificationPage,
     ReadAllOut,
@@ -35,3 +37,16 @@ def read_all(request):
 @router.post("/{notif_id}/read", auth=authenticated, response=NotificationOut)
 def mark_read(request, notif_id: UUID):
     return commands.mark_read(request.auth.id, notif_id)
+
+
+@router.get("/channels", auth=perm("core.notification.manage"), response=list[ChannelConfigOut])
+def list_channels(request):
+    return queries.list_channel_configs()
+
+
+@router.put("/channels/{channel}", auth=perm("core.notification.manage"), response=ChannelConfigOut)
+def set_channel(request, channel: str, data: ChannelConfigIn):
+    commands.set_channel_config(
+        channel, is_enabled=data.is_enabled, config=data.config, secret=data.secret
+    )
+    return next(c for c in queries.list_channel_configs() if c["channel"] == channel)

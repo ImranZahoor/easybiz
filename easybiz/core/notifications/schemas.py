@@ -28,3 +28,16 @@ class UnreadCountOut(Schema):
 
 class ReadAllOut(Schema):
     updated: int
+
+
+class ChannelConfigIn(Schema):
+    is_enabled: bool
+    config: dict = {}
+    secret: str | None = None
+
+
+class ChannelConfigOut(Schema):
+    channel: str
+    is_enabled: bool
+    config: dict
+    secret_configured: bool

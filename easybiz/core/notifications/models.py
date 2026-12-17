@@ -22,3 +22,16 @@ class Notification(models.Model):
             models.Index(fields=["user_id", "read_at"]),
             models.Index(fields=["user_id", "-created_at"]),
         ]
+
+
+class ChannelConfig(models.Model):
+    """Per-tenant configuration for one delivery channel; `secret_enc` is Fernet-encrypted."""
+
+    channel = models.CharField(max_length=60, unique=True)
+    is_enabled = models.BooleanField(default=False)
+    config = models.JSONField(default=dict, blank=True)
+    secret_enc = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notif_channel_config"
