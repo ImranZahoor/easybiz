@@ -4,7 +4,12 @@ from uuid import UUID
 
 from easybiz.core.api.paging import paginate
 from easybiz.core.notifications.kinds import all_kinds, get_kind
-from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
+from easybiz.core.notifications.models import (
+    ChannelConfig,
+    Notification,
+    NotificationTemplate,
+    Preference,
+)
 
 
 def list_for_user(user_id: UUID, *, limit: int = 50, cursor: str | None = None) -> dict:
@@ -40,6 +45,12 @@ def effective_cadence(user_id, kind_key: str) -> str:
     """The digest cadence for `(user, kind)`: per-kind pref ?? user default ?? 'immediate'."""
     rows = {p.kind: p.cadence for p in Preference.objects.filter(user_id=user_id)}
     return rows.get(kind_key) or rows.get("*") or "immediate"
+
+
+def get_template(kind: str, channel: str, locale: str = "") -> NotificationTemplate | None:
+    """A template override for (kind, channel), preferring the given locale then the default."""
+    rows = {t.locale: t for t in NotificationTemplate.objects.filter(kind=kind, channel=channel)}
+    return rows.get(locale) or rows.get("")
 
 
 def get_user_preference_rows(user_id) -> list[dict]:

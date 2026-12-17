@@ -28,6 +28,18 @@ def _render(template: str, context: dict) -> str:
     return Template(template).render(Context(context, autoescape=False))
 
 
+def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str]:
+    """(subject, body) for a kind on a channel — a per-tenant template override if one exists,
+    else the kind's code-default templates."""
+    spec = get_kind(kind_key)
+    override = queries.get_template(kind_key, channel)
+    if override is not None:
+        return _render(override.subject, context), _render(override.body, context)
+    subject = _render(spec.title_template, context)
+    body = _render(spec.body_template, context) if spec.body_template else ""
+    return subject, body
+
+
 def _target_for(channel: str, user_id: UUID) -> str:
     if channel == "email":
         return User.objects.filter(id=user_id).values_list("email", flat=True).first() or ""
@@ -49,8 +61,7 @@ def notify(
     recipients = list(user_ids)
     if not recipients:
         return []
-    title = _render(spec.title_template, context)
-    body = _render(spec.body_template, context) if spec.body_template else ""
+    rendered = {ch: render_for(kind, ch, context) for ch in spec.allowed_channels}
     status = DeliveryStatus.SCHEDULED if schedule_at else DeliveryStatus.PENDING
     available = queries.enabled_channel_keys() | {"in_app"}
     now = timezone.now()
@@ -62,6 +73,7 @@ def notify(
         window_key, window_close = _digest_window(cadence, now) if digesting else ("", None)
         notification = None
         if "in_app" in effective:
+            title, body = rendered["in_app"]
             notification = Notification.objects.create(
                 user_id=user_id, kind=kind, title=title, body=body, link=link, data=context
             )
@@ -70,6 +82,7 @@ def notify(
             target = _target_for(channel, user_id)
             if not target:
                 continue
+            subject, body = rendered[channel]
             Delivery.objects.create(
                 notification_id=notification.id if notification else None,
                 channel=channel,
@@ -77,7 +90,7 @@ def notify(
                 status=status,
                 scheduled_for=window_close if digesting else schedule_at,
                 digest_key=f"{user_id}:{kind}:{channel}:{window_key}" if digesting else None,
-                payload={"subject": title, "body": body, "data": context},
+                payload={"subject": subject, "body": body, "data": context},
             )
     return created
 
@@ -93,10 +106,8 @@ def _digest_window(cadence: str, now: datetime) -> tuple[str, datetime]:
 def send_system(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
     """Send an email via the PLATFORM email config (ours) — for bootstrap/operator sends where
     there is no tenant config (public schema / brand-new tenant). No delivery row is recorded."""
-    spec = get_kind(kind)
     context = context or {}
-    subject = _render(spec.title_template, context)
-    body = _render(spec.body_template, context) if spec.body_template else ""
+    subject, body = render_for(kind, "email", context)
     cfg = settings.EASYBIZ_PLATFORM_EMAIL
     if not cfg.get("host"):
         return DeliveryResult(ok=False, error="platform email not configured")
@@ -118,10 +129,8 @@ def send_system(address: str, kind: str, context: dict | None = None) -> Deliver
 def send_tenant(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
     """Send an email via the tenant's own email channel (for in-tenant invites/resets). Synchronous;
     no delivery row. Returns the channel's result (ok=False when the tenant hasn't configured email)."""
-    spec = get_kind(kind)
     context = context or {}
-    subject = _render(spec.title_template, context)
-    body = _render(spec.body_template, context) if spec.body_template else ""
+    subject, body = render_for(kind, "email", context)
     channel = next(
         (c for c in extensions.contributors("core.notification_channels") if c.key == "email"), None
     )
