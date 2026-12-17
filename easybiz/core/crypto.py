@@ -17,7 +17,11 @@ def _fernet() -> Fernet | None:
     key = getattr(settings, "EASYBIZ_SECRET_KEY", "") or ""
     if not key:
         return None
-    return Fernet(key.encode())
+    try:
+        return Fernet(key.encode())
+    except (ValueError, TypeError):
+        # A malformed key is a misconfiguration — treat it as "not configured" (fail closed).
+        return None
 
 
 def is_configured() -> bool:

@@ -51,6 +51,25 @@ def test_no_email_delivery_when_disabled(synced, provision):
 
 
 @override_settings(EASYBIZ_SECRET_KEY=_KEY)
+def test_mandatory_channel_included_even_if_not_default(synced, provision):
+    tenant = provision(slug="nd4")
+    register_kind(
+        NotificationKind(
+            key="test.mand",
+            title_template="x",
+            allowed_channels=frozenset({"in_app", "email"}),
+            default_channels=frozenset({"in_app"}),
+            mandatory_channels=frozenset({"email"}),
+        )
+    )
+    with tenant_context(tenant):
+        u = users.create_user("m@nd4.test", tenant, password="change-me-now")
+        commands.set_channel_config("email", is_enabled=True, config={}, secret="pw")
+        notify([u.id], "test.mand", {})
+        assert Delivery.objects.filter(channel="email").count() == 1
+
+
+@override_settings(EASYBIZ_SECRET_KEY=_KEY)
 def test_schedule_at_marks_scheduled(synced, provision):
     tenant = provision(slug="nd3")
     _register_multi()

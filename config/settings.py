@@ -140,6 +140,8 @@ EASYBIZ_PLATFORM_EMAIL = {
     "from_addr": os.environ.get("EASYBIZ_EMAIL_FROM", "no-reply@easybiz.local"),
 }
 EASYBIZ_NOTIF_MAX_ATTEMPTS = int(os.environ.get("EASYBIZ_NOTIF_MAX_ATTEMPTS", "5"))
+# Bounded SMTP socket timeout (seconds) — a tenant-supplied host must not hang a send forever.
+EASYBIZ_EMAIL_TIMEOUT = int(os.environ.get("EASYBIZ_EMAIL_TIMEOUT", "10"))
 
 # Needed so the httpOnly refresh cookie rides cross-origin XHR. django-cors-headers echoes the
 # matched origin (never "*") when credentials are on; in production only explicit

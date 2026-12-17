@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from collections.abc import Iterable
 from datetime import datetime, timedelta
@@ -19,6 +20,8 @@ from easybiz.core.notifications.enums import DeliveryStatus
 from easybiz.core.notifications.kinds import get_kind
 from easybiz.core.notifications.models import Delivery, Notification
 from easybiz.core.users.models import User
+
+logger = logging.getLogger(__name__)
 
 
 def _render(template: str, context: dict) -> str:
@@ -49,8 +52,11 @@ def notify(
         return []
     # in-app is always available; async channels must be enabled for the tenant. Provider
     # resolution (registered channel class) is the worker's concern, not notify()'s.
+    # Mandatory channels can't be dropped by defaults/prefs, but are still bounded by the
+    # tenant on/off gate (`available`).
     available = queries.enabled_channel_keys() | {"in_app"}
-    effective = spec.default_channels & spec.allowed_channels & available
+    base = spec.default_channels | spec.mandatory_channels
+    effective = base & spec.allowed_channels & available
     title = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
     status = DeliveryStatus.SCHEDULED if schedule_at else DeliveryStatus.PENDING
@@ -93,6 +99,7 @@ def send_system(address: str, kind: str, context: dict | None = None) -> Deliver
         username=cfg["username"],
         password=cfg["password"],
         use_tls=cfg["use_tls"],
+        timeout=settings.EASYBIZ_EMAIL_TIMEOUT,
     )
     try:
         EmailMultiAlternatives(subject, body, cfg["from_addr"], [address], connection=connection).send()
@@ -102,51 +109,72 @@ def send_system(address: str, kind: str, context: dict | None = None) -> Deliver
 
 
 def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
-    """Deliver due notif_delivery rows in the current schema: resolve the channel provider, send,
-    and record the outcome with exp-backoff retry (DEAD after EASYBIZ_NOTIF_MAX_ATTEMPTS)."""
+    """Deliver due notif_delivery rows in the current schema. Each delivery is processed in its own
+    transaction (lock + send + status write), so one failure never rolls back another's `sent`
+    status (no double-send) and a slow send never holds locks across the whole batch."""
     now = now or timezone.now()
     counts: Counter = Counter()
     channels = {c.key: c for c in extensions.contributors("core.notification_channels")}
     max_attempts = settings.EASYBIZ_NOTIF_MAX_ATTEMPTS
-    with transaction.atomic():
-        due = list(
-            Delivery.objects.select_for_update(skip_locked=True)
-            .filter(
-                status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
-                next_attempt_at__lte=now,
-            )
-            .filter(Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now))
-            .order_by("created_at")[:limit]
+    due_ids = list(
+        Delivery.objects.filter(
+            status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
+            next_attempt_at__lte=now,
         )
-        for delivery in due:
-            channel = channels.get(delivery.channel)
-            if channel is None:
-                delivery.status = DeliveryStatus.DEAD
-                delivery.last_error = f"no provider for channel {delivery.channel!r}"
-                delivery.save(update_fields=["status", "last_error"])
-                counts["dead"] += 1
-                continue
-            payload = delivery.payload or {}
-            result = channel.deliver(
-                target=delivery.target,
-                subject=payload.get("subject", ""),
-                body=payload.get("body", ""),
-                data=payload.get("data", {}),
-            )
-            if result.ok:
-                delivery.status = DeliveryStatus.SENT
-                delivery.sent_at = now
-                delivery.save(update_fields=["status", "sent_at"])
-                counts["sent"] += 1
-                continue
-            delivery.attempts += 1
-            delivery.last_error = result.error or "delivery failed"
-            if delivery.attempts >= max_attempts:
-                delivery.status = DeliveryStatus.DEAD
-                counts["dead"] += 1
-            else:
-                delivery.status = DeliveryStatus.PENDING
-                delivery.next_attempt_at = now + timedelta(seconds=min(3600, 2**delivery.attempts * 60))
-                counts["retry"] += 1
-            delivery.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])
+        .filter(Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now))
+        .order_by("created_at")
+        .values_list("id", flat=True)[:limit]
+    )
+    for delivery_id in due_ids:
+        try:
+            with transaction.atomic():
+                delivery = (
+                    Delivery.objects.select_for_update(skip_locked=True)
+                    .filter(
+                        id=delivery_id,
+                        status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
+                    )
+                    .first()
+                )
+                if delivery is None:  # taken by another worker, or no longer due
+                    continue
+                _process_one(delivery, channels, now, max_attempts, counts)
+        except Exception:  # noqa: BLE001 — isolate; the row stays for the next sweep
+            logger.exception("notification delivery %s errored", delivery_id)
     return counts
+
+
+def _process_one(delivery, channels, now, max_attempts, counts) -> None:
+    channel = channels.get(delivery.channel)
+    if channel is None:
+        delivery.status = DeliveryStatus.DEAD
+        delivery.last_error = f"no provider for channel {delivery.channel!r}"
+        delivery.save(update_fields=["status", "last_error"])
+        counts["dead"] += 1
+        return
+    payload = delivery.payload or {}
+    try:
+        result = channel.deliver(
+            target=delivery.target,
+            subject=payload.get("subject", ""),
+            body=payload.get("body", ""),
+            data=payload.get("data", {}),
+        )
+    except Exception as exc:  # noqa: BLE001 — a raising channel is a failed attempt, not a rollback
+        result = DeliveryResult(ok=False, error=str(exc))
+    if result.ok:
+        delivery.status = DeliveryStatus.SENT
+        delivery.sent_at = now
+        delivery.save(update_fields=["status", "sent_at"])
+        counts["sent"] += 1
+        return
+    delivery.attempts += 1
+    delivery.last_error = result.error or "delivery failed"
+    if delivery.attempts >= max_attempts:
+        delivery.status = DeliveryStatus.DEAD
+        counts["dead"] += 1
+    else:
+        delivery.status = DeliveryStatus.PENDING
+        delivery.next_attempt_at = now + timedelta(seconds=min(3600, 2**delivery.attempts * 60))
+        counts["retry"] += 1
+    delivery.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])

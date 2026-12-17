@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, get_connection
 
 from easybiz.core.contracts import DeliveryResult
@@ -34,6 +35,7 @@ class EmailChannel:
             username=opts.get("username") or "",
             password=commands.channel_secret("email") or "",
             use_tls=opts.get("use_tls", True),
+            timeout=settings.EASYBIZ_EMAIL_TIMEOUT,
         )
         from_addr = opts.get("from_addr") or "no-reply@easybiz.local"
         try:

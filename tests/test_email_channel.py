@@ -39,6 +39,25 @@ def test_log_channel_ok():
     assert LogChannel().deliver(target="x", subject="s", body="b", data={}).ok
 
 
+@override_settings(EASYBIZ_SECRET_KEY=_KEY, EASYBIZ_EMAIL_TIMEOUT=7)
+def test_email_channel_passes_bounded_timeout(synced, provision, monkeypatch):
+    captured = {}
+
+    def fake_get_connection(**kwargs):
+        captured.update(kwargs)
+        from django.core.mail import get_connection as real
+
+        return real(backend=LOCMEM)
+
+    monkeypatch.setattr("easybiz.core.notifications.channels.get_connection", fake_get_connection)
+    tenant = provision(slug="ec4")
+    with tenant_context(tenant):
+        commands.set_channel_config("email", is_enabled=True, config={"host": "smtp", "port": 25}, secret="pw")
+        mail.outbox = []
+        EmailChannel().deliver(target="x@y.z", subject="S", body="B", data={})
+        assert captured.get("timeout") == 7
+
+
 @override_settings(
     EMAIL_BACKEND=LOCMEM,
     EASYBIZ_PLATFORM_EMAIL={

@@ -71,6 +71,34 @@ def test_scheduled_future_not_processed(synced, provision):
         assert d.status == "scheduled"
 
 
+class _Boom:
+    key = "boom"
+
+    def deliver(self, **kwargs):
+        raise RuntimeError("kaboom")
+
+
+@override_settings(EASYBIZ_SECRET_KEY=_KEY, EMAIL_BACKEND=LOCMEM, EASYBIZ_NOTIF_MAX_ATTEMPTS=5)
+def test_one_failing_delivery_does_not_roll_back_others(synced, provision):
+    from easybiz.core.kernel import extensions
+
+    tenant = provision(slug="rn6")
+    extensions.register("core.notification_channels", _Boom(), "core")
+    with tenant_context(tenant):
+        commands.set_channel_config(
+            "email", is_enabled=True, config={"host": "smtp", "port": 25, "from_addr": "a@b.c"}, secret="pw"
+        )
+        ok = _delivery(channel="email")
+        boom = _delivery(channel="boom")
+        mail.outbox = []
+        process_due_deliveries()
+        ok.refresh_from_db()
+        boom.refresh_from_db()
+        assert ok.status == "sent"  # committed, not rolled back by the sibling failure
+        assert boom.status == "pending" and boom.attempts == 1  # raising channel = recorded failure
+        assert len(mail.outbox) == 1
+
+
 def test_unknown_channel_dead(synced, provision):
     tenant = provision(slug="rn5")
     with tenant_context(tenant):
