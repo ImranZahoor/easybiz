@@ -23,6 +23,15 @@ class ChangePasswordIn(Schema):
     new_password: str
 
 
+class PasswordForgotIn(Schema):
+    email: str
+
+
+class PasswordResetIn(Schema):
+    token: str
+    new_password: str
+
+
 class TokenOut(Schema):
     access_token: str
     token_type: str = "bearer"

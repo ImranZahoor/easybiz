@@ -16,12 +16,14 @@ from easybiz.core.api.types import (
     ChangePasswordIn,
     LoginIn,
     MeOut,
+    PasswordForgotIn,
+    PasswordResetIn,
     SessionOut,
     TokenOut,
 )
 from easybiz.core.audit import service as audit
 from easybiz.core.iam import service as iam
-from easybiz.core.users import invites, refresh
+from easybiz.core.users import invites, password_reset, refresh
 from easybiz.core.users import service as users
 
 router = Router()
@@ -90,6 +92,31 @@ def accept_invite(request, data: AcceptInviteIn):
     """Redeem an invite token to set the owner's own password (public, throttled)."""
     try:
         invites.accept_invite(data.token, data.password)  # InviteError -> 400 generic (handler)
+    except users.WeakPassword as exc:
+        raise HttpError(422, str(exc)) from exc
+    return HttpResponse(status=204)
+
+
+@router.post(
+    "/password/forgot",
+    auth=None,
+    throttle=[AnonRateThrottle(settings.EASYBIZ_PASSWORD_RESET_RATE)],
+)
+def password_forgot(request, data: PasswordForgotIn):
+    """Request a password reset. Always 204 (never reveals whether the email exists)."""
+    password_reset.request_password_reset(data.email, request.tenant)
+    return HttpResponse(status=204)
+
+
+@router.post(
+    "/password/reset",
+    auth=None,
+    throttle=[AnonRateThrottle(settings.EASYBIZ_PASSWORD_RESET_RATE)],
+)
+def password_reset_confirm(request, data: PasswordResetIn):
+    """Set a new password from a reset token (ResetError -> 400 generic via handler)."""
+    try:
+        password_reset.accept_reset(data.token, data.new_password)
     except users.WeakPassword as exc:
         raise HttpError(422, str(exc)) from exc
     return HttpResponse(status=204)
