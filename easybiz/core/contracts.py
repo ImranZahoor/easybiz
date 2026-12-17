@@ -54,6 +54,25 @@ class DemoGreeter(Protocol):
 
 
 @dataclass(frozen=True)
+class DeliveryResult:
+    """Outcome of a notification channel delivery attempt."""
+
+    ok: bool
+    error: str | None = None
+
+
+@runtime_checkable
+class NotificationChannel(Protocol):
+    """A notification delivery channel (in-app, email, …), contributed to `core.notification_channels`."""
+
+    __contract_version__: str = "1.0.0"
+
+    key: str
+
+    def deliver(self, *, target: str, subject: str, body: str, data: dict) -> DeliveryResult: ...
+
+
+@dataclass(frozen=True)
 class LeaveCheck:
     """A leave request/approval snapshot to validate, shared via LeaveValidator."""
 

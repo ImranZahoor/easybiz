@@ -24,8 +24,11 @@ def contributors(point: str) -> list:
     tenant = getattr(connection, "tenant", None)
     if tenant is None:
         return []
+    # "core" is always enabled and sorts before module contributors; modules keep load order.
     entries = [
-        (impl, mid) for impl, mid in _contributors.get(point, []) if state.is_enabled(tenant, mid)
+        (impl, mid)
+        for impl, mid in _contributors.get(point, [])
+        if mid == "core" or state.is_enabled(tenant, mid)
     ]
     order = registry.load_order()
-    return [impl for impl, _ in sorted(entries, key=lambda e: order.index(e[1]))]
+    return [impl for impl, _ in sorted(entries, key=lambda e: -1 if e[1] == "core" else order.index(e[1]))]
