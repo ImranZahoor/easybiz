@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, get_connection
+from django.db import transaction
+from django.db.models import Q
 from django.template import Context, Template
+from django.utils import timezone
 
 from easybiz.core.contracts import DeliveryResult
+from easybiz.core.kernel import extensions
 from easybiz.core.notifications import queries
 from easybiz.core.notifications.enums import DeliveryStatus
 from easybiz.core.notifications.kinds import get_kind
@@ -94,3 +99,54 @@ def send_system(address: str, kind: str, context: dict | None = None) -> Deliver
         return DeliveryResult(ok=True)
     except Exception as exc:  # noqa: BLE001
         return DeliveryResult(ok=False, error=str(exc))
+
+
+def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
+    """Deliver due notif_delivery rows in the current schema: resolve the channel provider, send,
+    and record the outcome with exp-backoff retry (DEAD after EASYBIZ_NOTIF_MAX_ATTEMPTS)."""
+    now = now or timezone.now()
+    counts: Counter = Counter()
+    channels = {c.key: c for c in extensions.contributors("core.notification_channels")}
+    max_attempts = settings.EASYBIZ_NOTIF_MAX_ATTEMPTS
+    with transaction.atomic():
+        due = list(
+            Delivery.objects.select_for_update(skip_locked=True)
+            .filter(
+                status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
+                next_attempt_at__lte=now,
+            )
+            .filter(Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now))
+            .order_by("created_at")[:limit]
+        )
+        for delivery in due:
+            channel = channels.get(delivery.channel)
+            if channel is None:
+                delivery.status = DeliveryStatus.DEAD
+                delivery.last_error = f"no provider for channel {delivery.channel!r}"
+                delivery.save(update_fields=["status", "last_error"])
+                counts["dead"] += 1
+                continue
+            payload = delivery.payload or {}
+            result = channel.deliver(
+                target=delivery.target,
+                subject=payload.get("subject", ""),
+                body=payload.get("body", ""),
+                data=payload.get("data", {}),
+            )
+            if result.ok:
+                delivery.status = DeliveryStatus.SENT
+                delivery.sent_at = now
+                delivery.save(update_fields=["status", "sent_at"])
+                counts["sent"] += 1
+                continue
+            delivery.attempts += 1
+            delivery.last_error = result.error or "delivery failed"
+            if delivery.attempts >= max_attempts:
+                delivery.status = DeliveryStatus.DEAD
+                counts["dead"] += 1
+            else:
+                delivery.status = DeliveryStatus.PENDING
+                delivery.next_attempt_at = now + timedelta(seconds=min(3600, 2**delivery.attempts * 60))
+                counts["retry"] += 1
+            delivery.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])
+    return counts
