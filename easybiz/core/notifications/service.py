@@ -184,8 +184,11 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
 
 
 def _process_digest_group(digest_key, channels, now, max_attempts, counts) -> None:
+    # Blocking lock (not skip_locked): the whole group must be claimed atomically. A concurrent
+    # worker on the same digest_key blocks, then re-reads these rows as sent (empty group) — so it
+    # never sends a partial digest.
     rows = list(
-        Delivery.objects.select_for_update(skip_locked=True)
+        Delivery.objects.select_for_update()
         .filter(digest_key=digest_key, status=DeliveryStatus.PENDING, scheduled_for__lte=now)
         .order_by("created_at")
     )

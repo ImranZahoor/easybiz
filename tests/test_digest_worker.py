@@ -44,6 +44,21 @@ def test_group_coalesces_into_one_email(synced, provision):
         assert list(Delivery.objects.values_list("status", flat=True)) == ["sent", "sent"]
 
 
+@override_settings(EASYBIZ_SECRET_KEY=_KEY, EMAIL_BACKEND=LOCMEM)
+def test_rerun_does_not_resend_a_sent_group(synced, provision):
+    tenant = provision(slug="dw4")
+    with tenant_context(tenant):
+        commands.set_channel_config(
+            "email", is_enabled=True, config={"host": "smtp", "port": 25, "from_addr": "a@b.c"}, secret="pw"
+        )
+        _digest_delivery("u:k:email:w", "One")
+        _digest_delivery("u:k:email:w", "Two")
+        mail.outbox = []
+        process_due_deliveries()
+        process_due_deliveries()
+        assert len(mail.outbox) == 1
+
+
 @override_settings(EMAIL_BACKEND=LOCMEM, EASYBIZ_NOTIF_MAX_ATTEMPTS=5)
 def test_group_failure_retries_whole_group_no_partial(synced, provision):
     tenant = provision(slug="dw2")
