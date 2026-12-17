@@ -149,6 +149,8 @@ import type {
   SettingsNamespaceOut,
   SettingsOut,
   TeamMemberOut,
+  TemplateIn,
+  TemplateOut,
   TenureOut,
   TerminateIn,
   TimesheetsSummaryOut,
@@ -4898,6 +4900,229 @@ export const useEasybizCoreNotificationsApiSetChannel = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreNotificationsApiSetChannelMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Templates
+ */
+export const easybizCoreNotificationsApiListTemplates = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TemplateOut[]>(
+      {url: `/api/core/notifications/templates`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiListTemplatesQueryKey = () => {
+    return [
+    `/api/core/notifications/templates`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiListTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiListTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>> = ({ signal }) => easybizCoreNotificationsApiListTemplates(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiListTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>>
+export type EasybizCoreNotificationsApiListTemplatesQueryError = unknown
+
+
+/** @summary List Templates */
+export function useEasybizCoreNotificationsApiListTemplates<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Templates */
+export function useEasybizCoreNotificationsApiListTemplates<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Templates */
+export function useEasybizCoreNotificationsApiListTemplates<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Templates */
+export function useEasybizCoreNotificationsApiListTemplates<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListTemplates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiListTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Set Template
+ */
+export const easybizCoreNotificationsApiSetTemplate = (
+    kind: string,
+    channel: string,
+    templateIn: TemplateIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TemplateOut>(
+      {url: `/api/core/notifications/templates/${kind}/${channel}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: templateIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiSetTemplateMutationKey = () => ['easybizCoreNotificationsApiSetTemplate'] as const;
+
+export const getEasybizCoreNotificationsApiSetTemplateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>, TError,EasybizCoreNotificationsApiSetTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>, TError,EasybizCoreNotificationsApiSetTemplateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiSetTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>, EasybizCoreNotificationsApiSetTemplateMutationVariables> = (props) => {
+          const {kind,channel,data} = props ?? {};
+
+          return  easybizCoreNotificationsApiSetTemplate(kind,channel,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiSetTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>>
+    export type EasybizCoreNotificationsApiSetTemplateMutationBody = TemplateIn
+    export type EasybizCoreNotificationsApiSetTemplateMutationError = unknown
+    export type EasybizCoreNotificationsApiSetTemplateMutationVariables = {kind: string;channel: string;data: TemplateIn}
+
+    /** @summary Set Template */
+export const useEasybizCoreNotificationsApiSetTemplate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>, TError,EasybizCoreNotificationsApiSetTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTemplate>>,
+        TError,
+        EasybizCoreNotificationsApiSetTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiSetTemplateMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Template
+ */
+export const easybizCoreNotificationsApiDeleteTemplate = (
+    kind: string,
+    channel: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/notifications/templates/${kind}/${channel}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiDeleteTemplateMutationKey = () => ['easybizCoreNotificationsApiDeleteTemplate'] as const;
+
+export const getEasybizCoreNotificationsApiDeleteTemplateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>, TError,EasybizCoreNotificationsApiDeleteTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>, TError,EasybizCoreNotificationsApiDeleteTemplateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiDeleteTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>, EasybizCoreNotificationsApiDeleteTemplateMutationVariables> = (props) => {
+          const {kind,channel} = props ?? {};
+
+          return  easybizCoreNotificationsApiDeleteTemplate(kind,channel,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiDeleteTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>>
+
+    export type EasybizCoreNotificationsApiDeleteTemplateMutationError = unknown
+    export type EasybizCoreNotificationsApiDeleteTemplateMutationVariables = {kind: string;channel: string}
+
+    /** @summary Delete Template */
+export const useEasybizCoreNotificationsApiDeleteTemplate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>, TError,EasybizCoreNotificationsApiDeleteTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteTemplate>>,
+        TError,
+        EasybizCoreNotificationsApiDeleteTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiDeleteTemplateMutationOptions(options), queryClient);
     }
     /**
  * Tools the caller (user or agent key) may use (compact; load schemas lazily via describe).

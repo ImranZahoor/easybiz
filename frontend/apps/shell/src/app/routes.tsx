@@ -29,6 +29,7 @@ import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
 import { Roles } from '../routes/roles/Roles'
+import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
@@ -75,6 +76,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'policies', element: <Policies />, errorElement: <ErrorBoundary /> },
   { path: 'apikeys', element: <ApiKeys />, errorElement: <ErrorBoundary /> },
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
+  { path: 'notifications', element: <NotificationsAdmin />, errorElement: <ErrorBoundary /> },
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'account', element: <Account />, errorElement: <ErrorBoundary /> },
