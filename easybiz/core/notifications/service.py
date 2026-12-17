@@ -142,6 +142,7 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
         Delivery.objects.filter(
             status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
             next_attempt_at__lte=now,
+            digest_key__isnull=True,
         )
         .filter(Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now))
         .order_by("created_at")
@@ -163,7 +164,63 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
                 _process_one(delivery, channels, now, max_attempts, counts)
         except Exception:  # noqa: BLE001
             logger.exception("notification delivery %s errored", delivery_id)
+    due_keys = list(
+        Delivery.objects.filter(
+            status=DeliveryStatus.PENDING,
+            digest_key__isnull=False,
+            next_attempt_at__lte=now,
+            scheduled_for__lte=now,
+        )
+        .values_list("digest_key", flat=True)
+        .distinct()[:limit]
+    )
+    for digest_key in due_keys:
+        try:
+            with transaction.atomic():
+                _process_digest_group(digest_key, channels, now, max_attempts, counts)
+        except Exception:  # noqa: BLE001
+            logger.exception("notification digest group %s errored", digest_key)
     return counts
+
+
+def _process_digest_group(digest_key, channels, now, max_attempts, counts) -> None:
+    rows = list(
+        Delivery.objects.select_for_update(skip_locked=True)
+        .filter(digest_key=digest_key, status=DeliveryStatus.PENDING, scheduled_for__lte=now)
+        .order_by("created_at")
+    )
+    if not rows:
+        return
+    channel = channels.get(rows[0].channel)
+    if channel is None:
+        for row in rows:
+            row.status = DeliveryStatus.DEAD
+            row.last_error = f"no provider for channel {rows[0].channel!r}"
+            row.save(update_fields=["status", "last_error"])
+        counts["dead"] += len(rows)
+        return
+    subject = f"{len(rows)} new notifications"
+    body = "\n".join(f"- {r.payload.get('subject', '')}" for r in rows)
+    try:
+        result = channel.deliver(target=rows[0].target, subject=subject, body=body, data={})
+    except Exception as exc:  # noqa: BLE001
+        result = DeliveryResult(ok=False, error=str(exc))
+    if result.ok:
+        for row in rows:
+            row.status = DeliveryStatus.SENT
+            row.sent_at = now
+            row.save(update_fields=["status", "sent_at"])
+        counts["sent"] += 1
+        return
+    for row in rows:
+        row.attempts += 1
+        row.last_error = result.error or "digest delivery failed"
+        if row.attempts >= max_attempts:
+            row.status = DeliveryStatus.DEAD
+        else:
+            row.next_attempt_at = now + timedelta(seconds=min(3600, 2**row.attempts * 60))
+        row.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])
+    counts["retry"] += 1
 
 
 def _process_one(delivery, channels, now, max_attempts, counts) -> None:
