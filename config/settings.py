@@ -124,6 +124,23 @@ STORAGES = {
 EASYBIZ_FILES_MAX_BYTES = int(os.environ.get("EASYBIZ_FILES_MAX_BYTES", str(25 * 1024 * 1024)))
 EASYBIZ_FILES_MIME_ALLOW = [m for m in os.environ.get("EASYBIZ_FILES_MIME_ALLOW", "").split(",") if m]
 
+# Fernet key for encrypting per-tenant channel secrets (F9). Generate via
+# `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+# Empty ⇒ channels needing a secret are treated as unconfigured (never fail-open).
+EASYBIZ_SECRET_KEY = os.environ.get("EASYBIZ_SECRET_KEY", "")
+
+# Platform-owned email config (ours) — used ONLY for platform-scoped/bootstrap sends
+# (operator invites, first tenant-owner invite). Tenant-internal mail uses per-tenant config.
+EASYBIZ_PLATFORM_EMAIL = {
+    "host": os.environ.get("EASYBIZ_EMAIL_HOST", ""),
+    "port": int(os.environ.get("EASYBIZ_EMAIL_PORT", "587")),
+    "username": os.environ.get("EASYBIZ_EMAIL_USER", ""),
+    "password": os.environ.get("EASYBIZ_EMAIL_PASSWORD", ""),
+    "use_tls": os.environ.get("EASYBIZ_EMAIL_USE_TLS", "true").lower() == "true",
+    "from_addr": os.environ.get("EASYBIZ_EMAIL_FROM", "no-reply@easybiz.local"),
+}
+EASYBIZ_NOTIF_MAX_ATTEMPTS = int(os.environ.get("EASYBIZ_NOTIF_MAX_ATTEMPTS", "5"))
+
 # Needed so the httpOnly refresh cookie rides cross-origin XHR. django-cors-headers echoes the
 # matched origin (never "*") when credentials are on; in production only explicit
 # CORS_ALLOWED_ORIGINS match — the localhost regex below is DEBUG-only.
