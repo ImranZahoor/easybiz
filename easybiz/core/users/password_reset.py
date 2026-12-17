@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from datetime import timedelta
 
@@ -15,6 +16,7 @@ from easybiz.core.users.service import WeakPassword
 
 RAW_BYTES = 32
 RESET_TTL = timedelta(hours=1)
+logger = logging.getLogger(__name__)
 
 
 class ResetError(DomainError):
@@ -53,7 +55,7 @@ def accept_reset(raw_token: str, new_password: str) -> User:
         user.save(update_fields=["password"])
         row.used_at = now
         row.save(update_fields=["used_at"])
-    refresh.revoke_all(user)
+        refresh.revoke_all(user)
     return user
 
 
@@ -72,4 +74,9 @@ def request_password_reset(email: str, tenant) -> None:
     raw, _ = mint_reset(user)
     primary = next((d for d in tenant.domains.all() if d.is_primary), None)
     domain = primary.domain if primary else tenant.slug
-    notifications.send_tenant(user.email, "core.password_reset", {"url": reset_url(raw, domain)})
+    # Enqueue asynchronously (worker sends) so the endpoint never blocks on an SMTP round-trip —
+    # a per-member delay would otherwise be a user-enumeration timing oracle.
+    try:
+        notifications.notify([user.id], "core.password_reset", {"url": reset_url(raw, domain)})
+    except Exception:
+        logger.exception("password reset enqueue failed")

@@ -49,21 +49,32 @@ def _enable_email(tenant):
 
 
 @override_settings(EASYBIZ_SECRET_KEY=_KEY, EMAIL_BACKEND=LOCMEM)
-def test_forgot_emails_member(synced, provision):
+def test_forgot_enqueues_reset_email(synced, provision):
+    from easybiz.core.notifications.models import Delivery
+    from easybiz.core.notifications.service import process_due_deliveries
+
     provision(slug="pr1")
     tenant = Tenant.objects.get(slug="pr1")
     _enable_email(tenant)
     mail.outbox = []
     assert _forgot("owner@pr1.test", "pr1").status_code == 204
-    assert len(mail.outbox) == 1
-    assert "reset-password?token=" in mail.outbox[0].body
+    with tenant_context(tenant):
+        assert Delivery.objects.filter(channel="email").count() == 1
+        process_due_deliveries()
+    assert len(mail.outbox) == 1 and "reset-password?token=" in mail.outbox[0].body
 
 
-@override_settings(EMAIL_BACKEND=LOCMEM)
-def test_forgot_unknown_sends_nothing(synced, provision):
+@override_settings(EASYBIZ_SECRET_KEY=_KEY, EMAIL_BACKEND=LOCMEM)
+def test_forgot_unknown_enqueues_nothing(synced, provision):
+    from easybiz.core.notifications.models import Delivery
+
     provision(slug="pr2")
+    tenant = Tenant.objects.get(slug="pr2")
+    _enable_email(tenant)
     mail.outbox = []
     assert _forgot("nobody@pr2.test", "pr2").status_code == 204
+    with tenant_context(tenant):
+        assert Delivery.objects.filter(channel="email").count() == 0
     assert mail.outbox == []
 
 
