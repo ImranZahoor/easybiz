@@ -32,6 +32,15 @@ beforeEach(() => {
           allowed_channels: ['email', 'in_app'],
           default_channels: ['in_app'],
           mandatory_channels: [],
+          digestable: true,
+        },
+        {
+          key: 'core.alert',
+          label: 'Alerts',
+          allowed_channels: ['in_app'],
+          default_channels: ['in_app'],
+          mandatory_channels: [],
+          digestable: false,
         },
       ],
       available_channels: ['email', 'in_app'],
@@ -72,8 +81,22 @@ describe('AccountNotifications', () => {
   it('editing the "All notifications" default saves only the default row (kinds fall through)', async () => {
     render(<AccountNotifications />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'All notifications — Email' }))
-    const arg = mutate.mock.calls[0]![0] as { data: { items: Array<{ kind: string; channels: string[] }> } }
-    expect(arg.data.items).toEqual([{ kind: '*', channels: ['email'] }])
+    const arg = mutate.mock.calls[0]![0] as { data: { items: Array<{ kind: string; channels: string[]; cadence: string }> } }
+    expect(arg.data.items).toEqual([{ kind: '*', channels: ['email'], cadence: 'immediate' }])
+  })
+
+  it('shows a frequency selector for a digestable kind and saves the chosen cadence', async () => {
+    render(<AccountNotifications />)
+    const select = screen.getByRole('combobox', { name: 'Access changes — frequency' })
+    await userEvent.click(select)
+    await userEvent.click(screen.getByRole('option', { name: 'Daily' }))
+    const arg = mutate.mock.calls[0]![0] as { data: { items: Array<{ kind: string; cadence: string }> } }
+    expect(arg.data.items.find((i) => i.kind === 'core.role_changed')?.cadence).toBe('daily')
+  })
+
+  it('shows no frequency selector for a non-digestable kind', () => {
+    render(<AccountNotifications />)
+    expect(screen.queryByRole('combobox', { name: 'Alerts — frequency' })).not.toBeInTheDocument()
   })
 
   it('keeps the panel-pinned toggle (localStorage)', async () => {

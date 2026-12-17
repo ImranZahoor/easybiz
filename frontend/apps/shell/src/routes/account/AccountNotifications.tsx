@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Card, Checkbox, Spinner } from '@easybiz/ui'
+import { Card, Checkbox, Select, Spinner } from '@easybiz/ui'
 import {
   useEasybizCoreNotificationsApiGetPreferences,
   useEasybizCoreNotificationsApiKindsCatalog,
@@ -9,15 +9,20 @@ import { useNotificationPrefs } from './preferences'
 
 const DEFAULT_ROW = '*'
 const CHANNEL_LABELS: Record<string, string> = { in_app: 'In app', email: 'Email', sms: 'SMS', log: 'Log' }
+const CADENCE_OPTIONS = [
+  { value: 'immediate', label: 'Immediate' },
+  { value: 'hourly', label: 'Hourly' },
+  { value: 'daily', label: 'Daily' },
+]
 
 function channelLabel(key: string): string {
   return CHANNEL_LABELS[key] ?? key
 }
 
 /**
- * Account → Notifications: per-user channel choices (a user-level default + per-kind overrides),
- * backed by `/notifications/preferences`. Mandatory channels render checked + locked; columns are
- * the tenant's enabled channels. The panel/keyboard card stays client-only (localStorage).
+ * Account → Notifications: per-user channel choices + digest cadence (a user-level default + per-kind
+ * overrides), backed by `/notifications/preferences`. Mandatory channels render checked + locked;
+ * cadence is shown only for digestable kinds. The panel/keyboard card stays client-only.
  */
 export function AccountNotifications() {
   const { prefs, setPanelPinned, setSingleKeyShortcuts } = useNotificationPrefs()
@@ -25,12 +30,14 @@ export function AccountNotifications() {
   const { data: stored } = useEasybizCoreNotificationsApiGetPreferences()
   const putPrefs = useEasybizCoreNotificationsApiPutPreferences()
 
-  // Only rows the user has actually touched, overlaid on their stored prefs when saving — so an
-  // untouched kind keeps falling through to the '*' default (and future kinds aren't auto-opted-out).
-  const [edited, setEdited] = useState<Record<string, string[]>>({})
+  // Only rows the user actually touched, overlaid on their stored prefs when saving — so an untouched
+  // kind keeps falling through to the '*' default (and future kinds aren't auto-opted-out).
+  const [editedChannels, setEditedChannels] = useState<Record<string, string[]>>({})
+  const [editedCadence, setEditedCadence] = useState<Record<string, string>>({})
   const storedByKind = useMemo(() => {
-    const byKind: Record<string, string[]> = {}
-    for (const item of stored?.items ?? []) byKind[item.kind] = item.channels
+    const byKind: Record<string, { channels: string[]; cadence: string }> = {}
+    for (const item of stored?.items ?? [])
+      byKind[item.kind] = { channels: item.channels, cadence: item.cadence ?? 'immediate' }
     return byKind
   }, [stored])
 
@@ -44,30 +51,57 @@ export function AccountNotifications() {
 
   const columns = catalog.available_channels
   const rows = [
-    { key: DEFAULT_ROW, label: 'All notifications', allowed: columns, mandatory: [] as string[], defaults: [] as string[] },
+    { key: DEFAULT_ROW, label: 'All notifications', allowed: columns, mandatory: [] as string[], defaults: [] as string[], digestable: true },
     ...catalog.kinds.map((kind) => ({
       key: kind.key,
       label: kind.label,
       allowed: kind.allowed_channels,
       mandatory: kind.mandatory_channels,
       defaults: kind.default_channels,
+      digestable: kind.digestable,
     })),
   ]
 
-  function shown(key: string, defaults: string[]): string[] {
-    if (key in edited) return edited[key]!
-    if (key in storedByKind) return storedByKind[key]!
+  function shownChannels(key: string, defaults: string[]): string[] {
+    if (key in editedChannels) return editedChannels[key]!
+    if (key in storedByKind) return storedByKind[key]!.channels
     return key === DEFAULT_ROW ? [] : defaults
   }
 
+  function shownCadence(key: string): string {
+    if (key in editedCadence) return editedCadence[key]!
+    if (key in storedByKind) return storedByKind[key]!.cadence
+    return 'immediate'
+  }
+
+  function save(nextChannels: Record<string, string[]>, nextCadence: Record<string, string>) {
+    const keys = new Set([...Object.keys(storedByKind), ...Object.keys(nextChannels), ...Object.keys(nextCadence)])
+    const items = [...keys].map((key) => {
+      const row = rows.find((r) => r.key === key)
+      return { kind: key, channels: shownChannels(key, row?.defaults ?? []), cadence: shownCadence(key) }
+    })
+    // apply the just-made edits (shown* reads pre-update state during this render)
+    const applied = items.map((it) => ({
+      kind: it.kind,
+      channels: nextChannels[it.kind] ?? it.channels,
+      cadence: nextCadence[it.kind] ?? it.cadence,
+    }))
+    putPrefs.mutate({ data: { items: applied } })
+  }
+
   function toggle(key: string, channel: string, on: boolean, allowed: string[], defaults: string[]) {
-    const current = new Set(shown(key, defaults))
+    const current = new Set(shownChannels(key, defaults))
     if (on) current.add(channel)
     else current.delete(channel)
-    const nextEdited = { ...edited, [key]: [...current].filter((c) => allowed.includes(c)) }
-    setEdited(nextEdited)
-    const merged = { ...storedByKind, ...nextEdited }
-    putPrefs.mutate({ data: { items: Object.entries(merged).map(([k, channels]) => ({ kind: k, channels })) } })
+    const nextChannels = { ...editedChannels, [key]: [...current].filter((c) => allowed.includes(c)) }
+    setEditedChannels(nextChannels)
+    save(nextChannels, editedCadence)
+  }
+
+  function changeCadence(key: string, cadence: string) {
+    const nextCadence = { ...editedCadence, [key]: cadence }
+    setEditedCadence(nextCadence)
+    save(editedChannels, nextCadence)
   }
 
   return (
@@ -85,6 +119,9 @@ export function AccountNotifications() {
                     {channelLabel(channel)}
                   </th>
                 ))}
+                <th className="w-32 py-2" scope="col">
+                  Frequency
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -98,7 +135,7 @@ export function AccountNotifications() {
                         {row.allowed.includes(channel) ? (
                           <Checkbox
                             aria-label={`${row.label} — ${channelLabel(channel)}`}
-                            checked={mandatory || shown(row.key, row.defaults).includes(channel)}
+                            checked={mandatory || shownChannels(row.key, row.defaults).includes(channel)}
                             disabled={mandatory}
                             onCheckedChange={(checked) => toggle(row.key, channel, checked === true, row.allowed, row.defaults)}
                           />
@@ -106,6 +143,16 @@ export function AccountNotifications() {
                       </td>
                     )
                   })}
+                  <td className="py-2">
+                    {row.digestable ? (
+                      <Select
+                        aria-label={`${row.label} — frequency`}
+                        options={CADENCE_OPTIONS}
+                        value={shownCadence(row.key)}
+                        onValueChange={(value) => changeCadence(row.key, value)}
+                      />
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
