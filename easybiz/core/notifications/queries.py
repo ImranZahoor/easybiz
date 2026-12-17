@@ -88,7 +88,9 @@ def effective_channels(user_id, kind_key: str, available: set[str] | None = None
     prefs = get_user_preferences(user_id)
     if kind_key in prefs:
         base = set(prefs[kind_key])
-    elif "*" in prefs:
+    elif prefs.get("*"):
+        # A non-empty user default; an empty "*" list is "no channel override" (cadence-only), so
+        # it falls through to the kind default rather than suppressing every kind.
         base = set(prefs["*"])
     else:
         base = set(spec.default_channels)

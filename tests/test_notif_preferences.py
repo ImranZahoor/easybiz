@@ -71,6 +71,14 @@ def test_full_optout_when_no_mandatory(synced, db_tenant):
         assert queries.effective_channels(u, "test.pref") == set()
 
 
+def test_empty_star_falls_through_to_kind_default(synced, db_tenant):
+    _kind()  # test.pref default {in_app}
+    with tenant_context(db_tenant):
+        u = uuid.uuid4()
+        commands.set_user_preferences(u, [("*", [], "daily")])  # cadence-only; empty channels
+        assert queries.effective_channels(u, "test.pref") == {"in_app"}
+
+
 def test_disabled_channel_dropped(synced, db_tenant):
     _kind()
     with tenant_context(db_tenant):

@@ -16,10 +16,19 @@ interface EmailForm {
   port: string
   from_addr: string
   username: string
+  use_tls: boolean
   secret: string
 }
 
-const EMPTY_EMAIL: EmailForm = { is_enabled: false, host: '', port: '', from_addr: '', username: '', secret: '' }
+const EMPTY_EMAIL: EmailForm = {
+  is_enabled: false,
+  host: '',
+  port: '',
+  from_addr: '',
+  username: '',
+  use_tls: true,
+  secret: '',
+}
 
 /** Company → Notifications: per-tenant channel configuration + template overrides (gated by
  *  core.notification.manage; the nav entry only appears for holders). */
@@ -41,6 +50,7 @@ export function NotificationsAdmin() {
     port: String((stored?.config?.port as number | undefined) ?? ''),
     from_addr: (stored?.config?.from_addr as string) ?? '',
     username: (stored?.config?.username as string) ?? '',
+    use_tls: (stored?.config?.use_tls as boolean | undefined) ?? true,
   }
 
   const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({})
@@ -58,7 +68,14 @@ export function NotificationsAdmin() {
   }
 
   function saveEmail() {
-    const config: Record<string, unknown> = { host: form.host, from_addr: form.from_addr, username: form.username }
+    // Spread the stored config so keys the form doesn't model are preserved, not reset.
+    const config: Record<string, unknown> = {
+      ...(stored?.config ?? {}),
+      host: form.host,
+      from_addr: form.from_addr,
+      username: form.username,
+      use_tls: form.use_tls,
+    }
     if (form.port) config.port = Number(form.port)
     const data: { is_enabled: boolean; config: Record<string, unknown>; secret?: string } = {
       is_enabled: form.is_enabled,
@@ -127,6 +144,11 @@ export function NotificationsAdmin() {
               label="Enable email"
               checked={form.is_enabled}
               onCheckedChange={(c) => setField('is_enabled', c === true)}
+            />
+            <Checkbox
+              label="Use TLS"
+              checked={form.use_tls}
+              onCheckedChange={(c) => setField('use_tls', c === true)}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="SMTP host">

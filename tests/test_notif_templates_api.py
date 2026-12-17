@@ -70,6 +70,18 @@ def test_template_api_requires_permission(synced, provision):
     assert _req("get", "/api/core/notifications/templates", tok, "tpa2").status_code == 403
 
 
+def test_template_rejects_invalid_channel(synced, provision):
+    token = _owner(provision, "tpa4")
+    r = _req(
+        "put",
+        "/api/core/notifications/templates/core.invite/in_app",
+        token,
+        "tpa4",
+        {"subject": "x", "body": "y"},
+    )
+    assert r.status_code == 400
+
+
 def test_notifications_nav_entry_gated(synced, provision):
     token = _owner(provision, "tpa3")
     me = _req("get", "/api/auth/me", token, "tpa3").json()
