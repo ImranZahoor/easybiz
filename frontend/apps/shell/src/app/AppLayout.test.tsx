@@ -75,7 +75,7 @@ function mockWaitingEntries(data?: unknown[]) {
 
 /** The notifications-bell data — defaults to nothing waiting so untouched tests see no badge/panel content. */
 function mockNotifications(overrides: Partial<ReturnType<typeof useNotifications>> = {}) {
-  vi.mocked(useNotifications).mockReturnValue({ needsYou: [], updates: [], unreadCount: 0, ...overrides })
+  vi.mocked(useNotifications).mockReturnValue({ needsYou: [], updates: [], unreadCount: 0, markRead: vi.fn(), markAllRead: vi.fn(), ...overrides })
 }
 
 /** The HR nav-badge counts — default to undefined (no badge) so untouched tests see none. */

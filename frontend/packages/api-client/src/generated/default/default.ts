@@ -63,6 +63,7 @@ import type {
   EasybizCoreApiCoreRoutesPutSettingsParams,
   EasybizCoreApiCoreRoutesRemoveDataParams,
   EasybizCoreApiToolsRoutesListToolsParams,
+  EasybizCoreNotificationsApiListNotificationsParams,
   EasybizModulesHrApiDocumentsExpiringParams,
   EasybizModulesHrApiHeadcountReportParams,
   EasybizModulesHrApiLeaveUtilizationReportParams,
@@ -112,6 +113,8 @@ import type {
   MeOut,
   MePatch,
   ModuleOut,
+  NotificationOut,
+  NotificationPage,
   OrgMembersIn,
   OrgUnitIn,
   OrgUnitOut,
@@ -127,6 +130,7 @@ import type {
   ProbationRowOut,
   ProjectIn,
   ProjectOut,
+  ReadAllOut,
   RejectIn,
   RoleCloneIn,
   RoleDetailOut,
@@ -145,6 +149,7 @@ import type {
   ToolDetailOut,
   ToolSummaryOut,
   TurnoverOut,
+  UnreadCountOut,
   UserCreatedOut,
   UserIn,
   UserOut,
@@ -4017,6 +4022,330 @@ export const useEasybizCoreApiCoreRoutesSetOrgUnitMembers = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationOptions(options), queryClient);
+    }
+    /**
+ * The caller's own notifications, newest first (keyset-paginated).
+ * @summary List Notifications
+ */
+export const easybizCoreNotificationsApiListNotifications = (
+    params?: EasybizCoreNotificationsApiListNotificationsParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<NotificationPage>(
+      {url: `/api/core/notifications`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiListNotificationsQueryKey = (params?: EasybizCoreNotificationsApiListNotificationsParams,) => {
+    return [
+    `/api/core/notifications`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiListNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError = unknown>(params?: EasybizCoreNotificationsApiListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiListNotificationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>> = ({ signal }) => easybizCoreNotificationsApiListNotifications(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiListNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>>
+export type EasybizCoreNotificationsApiListNotificationsQueryError = unknown
+
+
+/**
+ * The caller's own notifications, newest first (keyset-paginated).
+ * @summary List Notifications
+ */
+export function useEasybizCoreNotificationsApiListNotifications<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError = unknown>(
+ params: undefined |  EasybizCoreNotificationsApiListNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own notifications, newest first (keyset-paginated).
+ * @summary List Notifications
+ */
+export function useEasybizCoreNotificationsApiListNotifications<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError = unknown>(
+ params?: EasybizCoreNotificationsApiListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own notifications, newest first (keyset-paginated).
+ * @summary List Notifications
+ */
+export function useEasybizCoreNotificationsApiListNotifications<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError = unknown>(
+ params?: EasybizCoreNotificationsApiListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The caller's own notifications, newest first (keyset-paginated).
+ * @summary List Notifications
+ */
+export function useEasybizCoreNotificationsApiListNotifications<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError = unknown>(
+ params?: EasybizCoreNotificationsApiListNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiListNotificationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Unread Count
+ */
+export const easybizCoreNotificationsApiUnreadCount = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<UnreadCountOut>(
+      {url: `/api/core/notifications/unread-count`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiUnreadCountQueryKey = () => {
+    return [
+    `/api/core/notifications/unread-count`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiUnreadCountQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiUnreadCountQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>> = ({ signal }) => easybizCoreNotificationsApiUnreadCount(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiUnreadCountQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>>
+export type EasybizCoreNotificationsApiUnreadCountQueryError = unknown
+
+
+/** @summary Unread Count */
+export function useEasybizCoreNotificationsApiUnreadCount<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unread Count */
+export function useEasybizCoreNotificationsApiUnreadCount<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unread Count */
+export function useEasybizCoreNotificationsApiUnreadCount<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unread Count */
+export function useEasybizCoreNotificationsApiUnreadCount<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUnreadCount>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiUnreadCountQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Read All
+ */
+export const easybizCoreNotificationsApiReadAll = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ReadAllOut>(
+      {url: `/api/core/notifications/read-all`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiReadAllMutationKey = () => ['easybizCoreNotificationsApiReadAll'] as const;
+
+export const getEasybizCoreNotificationsApiReadAllMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>, TError,void, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiReadAllMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>, void> = () => {
+
+
+          return  easybizCoreNotificationsApiReadAll(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiReadAllMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>>
+
+    export type EasybizCoreNotificationsApiReadAllMutationError = unknown
+
+
+    /** @summary Read All */
+export const useEasybizCoreNotificationsApiReadAll = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiReadAll>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiReadAllMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Mark Read
+ */
+export const easybizCoreNotificationsApiMarkRead = (
+    notifId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<NotificationOut>(
+      {url: `/api/core/notifications/${notifId}/read`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiMarkReadMutationKey = () => ['easybizCoreNotificationsApiMarkRead'] as const;
+
+export const getEasybizCoreNotificationsApiMarkReadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>, TError,EasybizCoreNotificationsApiMarkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>, TError,EasybizCoreNotificationsApiMarkReadMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiMarkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>, EasybizCoreNotificationsApiMarkReadMutationVariables> = (props) => {
+          const {notifId} = props ?? {};
+
+          return  easybizCoreNotificationsApiMarkRead(notifId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiMarkReadMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>>
+
+    export type EasybizCoreNotificationsApiMarkReadMutationError = unknown
+    export type EasybizCoreNotificationsApiMarkReadMutationVariables = {notifId: string}
+
+    /** @summary Mark Read */
+export const useEasybizCoreNotificationsApiMarkRead = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>, TError,EasybizCoreNotificationsApiMarkReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiMarkRead>>,
+        TError,
+        EasybizCoreNotificationsApiMarkReadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiMarkReadMutationOptions(options), queryClient);
     }
     /**
  * Tools the caller (user or agent key) may use (compact; load schemas lazily via describe).

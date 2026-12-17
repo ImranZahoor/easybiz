@@ -86,7 +86,7 @@ export function AppLayout() {
   const shortcuts = useMemo(() => menuShortcuts(menu), [menu])
   const routes = useMemo(() => menu.map((item) => item.route), [menu])
   const activeKey = activeKeyFor(location.pathname, routes)
-  const { needsYou, updates, unreadCount } = useNotifications()
+  const { needsYou, updates, unreadCount, markRead } = useNotifications()
   const { url: photoUrl } = useMyPhotoUrl()
   const notificationRoutes = useMemo(
     () => new Map([...needsYou, ...updates].map((item) => [item.id, item.route])),
@@ -99,11 +99,12 @@ export function AppLayout() {
   const selectNotification = useCallback(
     (id: string) => {
       const route = notificationRoutes.get(id)
+      markRead(id)
       // When pinned, the panel stays open so you can work through several items.
       if (!notificationsPinned) setNotificationsOpen(false)
       if (route) navigate(route)
     },
-    [navigate, notificationRoutes, notificationsPinned],
+    [navigate, notificationRoutes, notificationsPinned, markRead],
   )
   const openNotificationSettings = useCallback(() => {
     if (!notificationsPinned) setNotificationsOpen(false)

@@ -1,59 +1,66 @@
-import { useEasybizCoreApiCoreRoutesContext, type AuditOut } from '@easybiz/api-client'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  getEasybizCoreNotificationsApiListNotificationsQueryKey,
+  getEasybizCoreNotificationsApiUnreadCountQueryKey,
+  useEasybizCoreNotificationsApiListNotifications,
+  useEasybizCoreNotificationsApiMarkRead,
+  useEasybizCoreNotificationsApiReadAll,
+  useEasybizCoreNotificationsApiUnreadCount,
+  type NotificationOut,
+} from '@easybiz/api-client'
 import type { Notification } from '@easybiz/ui'
-import { formatRelativeTime, useHomeSummary, useTimesheetsSummary } from './homeData'
+import { formatRelativeTime } from './homeData'
 
 /** A `Notification` plus the route it navigates to when selected. */
 export interface RoutedNotification extends Notification {
   route: string
 }
 
-function auditToNotification(item: AuditOut, index: number): RoutedNotification {
+// Keep the bell near-real-time without a push transport (SSE/websocket is a future upgrade).
+const POLL_MS = 45000
+
+function toRouted(item: NotificationOut): RoutedNotification {
   return {
-    id: `${item.at}-${index}`,
-    title: item.action,
-    body: `${item.entity} ${item.entity_id}`,
-    time: formatRelativeTime(item.at),
-    read: true,
-    route: '/audit-log',
+    id: item.id,
+    title: item.title,
+    body: item.body || undefined,
+    time: formatRelativeTime(item.created_at),
+    read: item.read_at !== null,
+    route: item.link || '/',
   }
 }
 
 /**
- * Bell-panel data: actionable "needs you" items (unread) and informational
- * "updates" from recent activity (read). `unreadCount` — the bell badge —
- * is the needs-you count.
+ * Bell-panel data from the real notifications backend: unread → "needs you", read → "updates",
+ * `unreadCount` is the bell badge. Polled (no push transport yet). `markRead`/`markAllRead` stamp
+ * notifications read.
  */
 export function useNotifications() {
-  const { data: context } = useEasybizCoreApiCoreRoutesContext({ query: { throwOnError: false } })
-  const timesheetsEnabled = context?.enabled_modules.includes('timesheets') ?? false
-
-  const { data: home } = useHomeSummary()
-  const { data: timesheets } = useTimesheetsSummary(timesheetsEnabled)
-  const review = timesheetsEnabled ? timesheets?.review ?? null : null
-  const rejectedCount = timesheetsEnabled ? timesheets?.my_rejected_count ?? 0 : 0
-
-  const needsYou: RoutedNotification[] = []
-  if (review && review.waiting_count > 0) {
-    needsYou.push({
-      id: 'review',
-      title: `${review.waiting_count} entries waiting for your review`,
-      body: `${review.waiting_hours.toFixed(1)} h from ${review.people} people`,
-      time: 'Now',
-      read: false,
-      route: '/timesheets/review',
-    })
+  const list = useEasybizCoreNotificationsApiListNotifications(
+    { limit: 50 },
+    { query: { refetchInterval: POLL_MS, refetchOnWindowFocus: true } },
+  )
+  const unread = useEasybizCoreNotificationsApiUnreadCount({
+    query: { refetchInterval: POLL_MS, refetchOnWindowFocus: true },
+  })
+  const queryClient = useQueryClient()
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiListNotificationsQueryKey() })
+    queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiUnreadCountQueryKey() })
   }
-  if (rejectedCount > 0) {
-    needsYou.push({
-      id: 'rejected',
-      title: `You have ${rejectedCount} rejected ${rejectedCount === 1 ? 'entry' : 'entries'}`,
-      time: 'Now',
-      read: false,
-      route: '/timesheets',
-    })
+  const markReadMutation = useEasybizCoreNotificationsApiMarkRead({ mutation: { onSuccess: refresh } })
+  const readAllMutation = useEasybizCoreNotificationsApiReadAll({ mutation: { onSuccess: refresh } })
+
+  const items = list.data?.items ?? []
+  const needsYou = items.filter((n) => n.read_at === null).map(toRouted)
+  const updates = items.filter((n) => n.read_at !== null).map(toRouted)
+  const unreadCount = unread.data?.count ?? needsYou.length
+
+  return {
+    needsYou,
+    updates,
+    unreadCount,
+    markRead: (id: string) => markReadMutation.mutate({ notifId: id }),
+    markAllRead: () => readAllMutation.mutate(undefined),
   }
-
-  const updates = (home?.recent_activity ?? []).slice(0, 6).map(auditToNotification)
-
-  return { needsYou, updates, unreadCount: needsYou.length }
 }
