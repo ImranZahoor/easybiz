@@ -64,6 +64,17 @@ def _reset_extensions():
 
 
 @pytest.fixture(autouse=True)
+def _reset_notification_kinds():
+    """Isolate the process-global notification-kind registry between tests."""
+    from easybiz.core.notifications import kinds
+
+    saved = dict(kinds._kinds)
+    yield
+    kinds._kinds.clear()
+    kinds._kinds.update(saved)
+
+
+@pytest.fixture(autouse=True)
 def _reset_tools():
     """Isolate the process-global agent-tool registry between tests."""
     from easybiz.core.tools.registry import registry
