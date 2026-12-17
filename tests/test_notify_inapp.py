@@ -16,8 +16,14 @@ def test_notify_creates_inapp_rows(synced, db_tenant):
         assert len(rows) == 2
         got = Notification.objects.filter(user_id=u1).first()
         assert got.title == "Your access was updated"
-        assert "Manager" in got.body
         assert got.read_at is None
+
+
+def test_notify_does_not_double_escape(synced, db_tenant):
+    register_kind(NotificationKind(key="test.amp", title_template="Role {{ role }}"))
+    with tenant_context(db_tenant):
+        rows = notify([uuid.uuid4()], "test.amp", {"role": "A & B"})
+        assert rows[0].title == "Role A & B"
 
 
 def test_notify_unknown_kind_raises(synced, db_tenant):

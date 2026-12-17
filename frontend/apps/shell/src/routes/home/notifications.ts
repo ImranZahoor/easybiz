@@ -1,4 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
+  getEasybizCoreNotificationsApiListNotificationsQueryKey,
+  getEasybizCoreNotificationsApiUnreadCountQueryKey,
   useEasybizCoreNotificationsApiListNotifications,
   useEasybizCoreNotificationsApiMarkRead,
   useEasybizCoreNotificationsApiReadAll,
@@ -40,8 +43,13 @@ export function useNotifications() {
   const unread = useEasybizCoreNotificationsApiUnreadCount({
     query: { refetchInterval: POLL_MS, refetchOnWindowFocus: true },
   })
-  const markReadMutation = useEasybizCoreNotificationsApiMarkRead()
-  const readAllMutation = useEasybizCoreNotificationsApiReadAll()
+  const queryClient = useQueryClient()
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiListNotificationsQueryKey() })
+    queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiUnreadCountQueryKey() })
+  }
+  const markReadMutation = useEasybizCoreNotificationsApiMarkRead({ mutation: { onSuccess: refresh } })
+  const readAllMutation = useEasybizCoreNotificationsApiReadAll({ mutation: { onSuccess: refresh } })
 
   const items = list.data?.items ?? []
   const needsYou = items.filter((n) => n.read_at === null).map(toRouted)

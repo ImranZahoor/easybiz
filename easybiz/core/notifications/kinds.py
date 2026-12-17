@@ -47,6 +47,6 @@ register_kind(
     NotificationKind(
         key="core.role_changed",
         title_template="Your access was updated",
-        body_template="The {{ role }} role changed.",
+        body_template="Your roles or their permissions changed.",
     )
 )

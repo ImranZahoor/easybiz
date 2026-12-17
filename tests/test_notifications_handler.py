@@ -25,6 +25,16 @@ def test_role_changed_notifies_holders(synced, db_tenant):
         assert Notification.objects.filter(user_id=user_id, kind="core.role_changed").count() == 1
 
 
+def test_role_changed_notifies_named_user(synced, db_tenant):
+    with tenant_context(db_tenant):
+        user_id = uuid.uuid4()
+        OutboxEvent.objects.create(
+            name="core.role.changed", producer="core", payload={"user": str(user_id)}
+        )
+        events.dispatch_pending()
+        assert Notification.objects.filter(user_id=user_id, kind="core.role_changed").count() == 1
+
+
 def test_redispatch_is_idempotent(synced, db_tenant):
     with tenant_context(db_tenant):
         user_id = _seed_role_holder("Lead")

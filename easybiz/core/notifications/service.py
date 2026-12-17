@@ -11,7 +11,8 @@ from easybiz.core.notifications.models import Notification
 
 
 def _render(template: str, context: dict) -> str:
-    return Template(template).render(Context(context))
+    # autoescape off: the rendered text is stored as plain data and escaped once by the UI.
+    return Template(template).render(Context(context, autoescape=False))
 
 
 def notify(

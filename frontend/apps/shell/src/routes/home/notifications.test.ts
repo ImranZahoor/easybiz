@@ -20,6 +20,12 @@ vi.mock('@easybiz/api-client', async () => {
   }
 })
 
+const invalidateQueries = vi.fn()
+vi.mock('@tanstack/react-query', async () => {
+  const actual = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
+  return { ...actual, useQueryClient: () => ({ invalidateQueries }) }
+})
+
 const mutate = vi.fn()
 
 function setup(items: NotificationOut[], unread: number) {
@@ -83,5 +89,26 @@ describe('useNotifications', () => {
     const { result } = renderHook(() => useNotifications())
     result.current.markRead('abc')
     expect(mutate).toHaveBeenCalledWith({ notifId: 'abc' })
+  })
+
+  it('invalidates the list + unread-count queries when a mutation succeeds', () => {
+    let onSuccess: (() => void) | undefined
+    vi.mocked(useEasybizCoreNotificationsApiMarkRead).mockImplementation((opts) => {
+      onSuccess = (opts as { mutation?: { onSuccess?: () => void } } | undefined)?.mutation?.onSuccess
+      return { mutate } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiMarkRead>
+    })
+    vi.mocked(useEasybizCoreNotificationsApiReadAll).mockReturnValue({
+      mutate,
+    } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiReadAll>)
+    vi.mocked(useEasybizCoreNotificationsApiListNotifications).mockReturnValue({
+      data: { items: [], next_cursor: null },
+    } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListNotifications>)
+    vi.mocked(useEasybizCoreNotificationsApiUnreadCount).mockReturnValue({
+      data: { count: 0 },
+    } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiUnreadCount>)
+
+    renderHook(() => useNotifications())
+    onSuccess?.()
+    expect(invalidateQueries).toHaveBeenCalledTimes(2)
   })
 })
