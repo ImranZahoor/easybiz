@@ -105,9 +105,13 @@ def _digest_window(cadence: str, now: datetime) -> tuple[str, datetime]:
 
 def send_system(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
     """Send an email via the PLATFORM email config (ours) — for bootstrap/operator sends where
-    there is no tenant config (public schema / brand-new tenant). No delivery row is recorded."""
+    there is no tenant config (public schema / brand-new tenant). No delivery row is recorded.
+    Renders the kind's code defaults — per-tenant template overrides don't apply to platform sends
+    and `notif_template` doesn't exist in the public schema."""
+    spec = get_kind(kind)
     context = context or {}
-    subject, body = render_for(kind, "email", context)
+    subject = _render(spec.title_template, context)
+    body = _render(spec.body_template, context) if spec.body_template else ""
     cfg = settings.EASYBIZ_PLATFORM_EMAIL
     if not cfg.get("host"):
         return DeliveryResult(ok=False, error="platform email not configured")
