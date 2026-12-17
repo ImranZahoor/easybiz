@@ -49,6 +49,7 @@ class KindOut(Schema):
     allowed_channels: list[str]
     default_channels: list[str]
     mandatory_channels: list[str]
+    digestable: bool
 
 
 class KindsCatalogOut(Schema):
@@ -59,6 +60,7 @@ class KindsCatalogOut(Schema):
 class PreferenceItem(Schema):
     kind: str
     channels: list[str]
+    cadence: str = "immediate"
 
 
 class PreferencesOut(Schema):

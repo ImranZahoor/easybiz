@@ -34,9 +34,32 @@ def test_preferences_roundtrip_and_isolation(synced, provision):
     )
     assert r.status_code == 200
     assert _get("/api/core/notifications/preferences", ta, "np1").json()["items"] == [
-        {"kind": "*", "channels": ["in_app"]}
+        {"kind": "*", "channels": ["in_app"], "cadence": "immediate"}
     ]
     assert _get("/api/core/notifications/preferences", tb, "np1").json()["items"] == []
+
+
+def test_preferences_cadence_roundtrips(synced, provision):
+    tenant = provision(slug="np3")
+    _ua, ta = _user(tenant, "a@np3.test")
+    r = _put(
+        "/api/core/notifications/preferences",
+        ta,
+        "np3",
+        {"items": [{"kind": "*", "channels": ["in_app"], "cadence": "daily"}]},
+    )
+    assert r.status_code == 200
+    assert _get("/api/core/notifications/preferences", ta, "np3").json()["items"] == [
+        {"kind": "*", "channels": ["in_app"], "cadence": "daily"}
+    ]
+
+
+def test_kinds_catalog_marks_digestable(synced, provision):
+    tenant = provision(slug="np4")
+    _u, t = _user(tenant, "a@np4.test")
+    cat = _get("/api/core/notifications/kinds", t, "np4").json()
+    role = next(k for k in cat["kinds"] if k["key"] == "core.role_changed")
+    assert role["digestable"] is True
 
 
 def test_kinds_catalog(synced, provision):

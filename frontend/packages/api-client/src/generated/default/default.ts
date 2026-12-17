@@ -122,6 +122,8 @@ import type {
   OrgUnitIn,
   OrgUnitOut,
   OrgUnitPatch,
+  PasswordForgotIn,
+  PasswordResetIn,
   PermissionGroupOut,
   PolicyAckOut,
   PolicyIn,
@@ -320,6 +322,144 @@ export const useEasybizCoreApiAuthAcceptInvite = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiAuthAcceptInviteMutationOptions(options), queryClient);
+    }
+    /**
+ * Request a password reset. Always 204 (never reveals whether the email exists).
+ * @summary Password Forgot
+ */
+export const easybizCoreApiAuthPasswordForgot = (
+    passwordForgotIn: PasswordForgotIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/password/forgot`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: passwordForgotIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthPasswordForgotMutationKey = () => ['easybizCoreApiAuthPasswordForgot'] as const;
+
+export const getEasybizCoreApiAuthPasswordForgotMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>, TError,EasybizCoreApiAuthPasswordForgotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>, TError,EasybizCoreApiAuthPasswordForgotMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthPasswordForgotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>, EasybizCoreApiAuthPasswordForgotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiAuthPasswordForgot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthPasswordForgotMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>>
+    export type EasybizCoreApiAuthPasswordForgotMutationBody = PasswordForgotIn
+    export type EasybizCoreApiAuthPasswordForgotMutationError = unknown
+    export type EasybizCoreApiAuthPasswordForgotMutationVariables = {data: PasswordForgotIn}
+
+    /**
+ * Request a password reset. Always 204 (never reveals whether the email exists).
+ * @summary Password Forgot
+ */
+export const useEasybizCoreApiAuthPasswordForgot = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>, TError,EasybizCoreApiAuthPasswordForgotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthPasswordForgot>>,
+        TError,
+        EasybizCoreApiAuthPasswordForgotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthPasswordForgotMutationOptions(options), queryClient);
+    }
+    /**
+ * Set a new password from a reset token (ResetError -> 400 generic via handler).
+ * @summary Password Reset Confirm
+ */
+export const easybizCoreApiAuthPasswordResetConfirm = (
+    passwordResetIn: PasswordResetIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/password/reset`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: passwordResetIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthPasswordResetConfirmMutationKey = () => ['easybizCoreApiAuthPasswordResetConfirm'] as const;
+
+export const getEasybizCoreApiAuthPasswordResetConfirmMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>, TError,EasybizCoreApiAuthPasswordResetConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>, TError,EasybizCoreApiAuthPasswordResetConfirmMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthPasswordResetConfirmMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>, EasybizCoreApiAuthPasswordResetConfirmMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiAuthPasswordResetConfirm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthPasswordResetConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>>
+    export type EasybizCoreApiAuthPasswordResetConfirmMutationBody = PasswordResetIn
+    export type EasybizCoreApiAuthPasswordResetConfirmMutationError = unknown
+    export type EasybizCoreApiAuthPasswordResetConfirmMutationVariables = {data: PasswordResetIn}
+
+    /**
+ * Set a new password from a reset token (ResetError -> 400 generic via handler).
+ * @summary Password Reset Confirm
+ */
+export const useEasybizCoreApiAuthPasswordResetConfirm = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>, TError,EasybizCoreApiAuthPasswordResetConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthPasswordResetConfirm>>,
+        TError,
+        EasybizCoreApiAuthPasswordResetConfirmMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthPasswordResetConfirmMutationOptions(options), queryClient);
     }
     /**
  * Rotate the refresh cookie and return a fresh access token.

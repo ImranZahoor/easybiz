@@ -20,6 +20,15 @@ export interface AcceptInviteIn {
   password: string;
 }
 
+export interface PasswordForgotIn {
+  email: string;
+}
+
+export interface PasswordResetIn {
+  token: string;
+  new_password: string;
+}
+
 export interface ChangePasswordIn {
   current_password: string;
   new_password: string;
@@ -343,6 +352,7 @@ export interface KindOut {
   allowed_channels: string[];
   default_channels: string[];
   mandatory_channels: string[];
+  digestable: boolean;
 }
 
 export interface KindsCatalogOut {
@@ -353,6 +363,7 @@ export interface KindsCatalogOut {
 export interface PreferenceItem {
   kind: string;
   channels: string[];
+  cadence?: string;
 }
 
 export interface PreferencesOut {
