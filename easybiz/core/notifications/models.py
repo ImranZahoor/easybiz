@@ -51,6 +51,7 @@ class Delivery(models.Model):
     attempts = models.IntegerField(default=0)
     next_attempt_at = models.DateTimeField(auto_now_add=True)
     scheduled_for = models.DateTimeField(null=True, blank=True)
+    digest_key = models.CharField(max_length=200, null=True, blank=True)
     last_error = models.TextField(blank=True, default="")
     payload = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,7 +59,10 @@ class Delivery(models.Model):
 
     class Meta:
         db_table = "notif_delivery"
-        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+        indexes = [
+            models.Index(fields=["status", "next_attempt_at"]),
+            models.Index(fields=["digest_key"]),
+        ]
 
 
 class Preference(models.Model):
@@ -67,6 +71,7 @@ class Preference(models.Model):
     user_id = models.UUIDField(db_index=True)
     kind = models.CharField(max_length=100)
     channels = models.JSONField(default=list, blank=True)
+    cadence = models.CharField(max_length=20, default="immediate")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

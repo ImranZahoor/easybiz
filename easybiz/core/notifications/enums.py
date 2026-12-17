@@ -11,3 +11,13 @@ class DeliveryStatus(enum.StrEnum):
     @classmethod
     def choices(cls):
         return [(m.value, m.value) for m in cls]
+
+
+class DigestCadence(enum.StrEnum):
+    IMMEDIATE = "immediate"
+    HOURLY = "hourly"
+    DAILY = "daily"
+
+    @classmethod
+    def choices(cls):
+        return [(m.value, m.value) for m in cls]

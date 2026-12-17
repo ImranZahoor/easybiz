@@ -62,10 +62,18 @@ def get_channel_config(channel: str) -> ChannelConfig | None:
     return ChannelConfig.objects.filter(channel=channel).first()
 
 
-def set_user_preferences(user_id, rows: list[tuple[str, list[str]]]) -> None:
-    """Replace a user's channel preferences with the given (kind, channels) rows."""
+def set_user_preferences(user_id, rows) -> None:
+    """Replace a user's preferences with the given rows: (kind, channels[, cadence])."""
     with transaction.atomic():
         Preference.objects.filter(user_id=user_id).delete()
         Preference.objects.bulk_create(
-            [Preference(user_id=user_id, kind=kind, channels=list(channels)) for kind, channels in rows]
+            [
+                Preference(
+                    user_id=user_id,
+                    kind=row[0],
+                    channels=list(row[1]),
+                    cadence=row[2] if len(row) > 2 else "immediate",
+                )
+                for row in rows
+            ]
         )

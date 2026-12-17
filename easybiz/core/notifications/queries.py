@@ -36,6 +36,12 @@ def get_user_preferences(user_id) -> dict[str, list[str]]:
     return {p.kind: p.channels for p in Preference.objects.filter(user_id=user_id)}
 
 
+def effective_cadence(user_id, kind_key: str) -> str:
+    """The digest cadence for `(user, kind)`: per-kind pref ?? user default ?? 'immediate'."""
+    rows = {p.kind: p.cadence for p in Preference.objects.filter(user_id=user_id)}
+    return rows.get(kind_key) or rows.get("*") or "immediate"
+
+
 def effective_channels(user_id, kind_key: str, available: set[str] | None = None) -> set[str]:
     """The channels a notification of `kind_key` should reach `user_id` on. `available` may be passed
     to avoid re-querying the tenant's enabled channels across a multi-recipient fan-out."""
