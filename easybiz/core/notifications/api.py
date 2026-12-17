@@ -22,7 +22,7 @@ router = Router()
 
 
 def _prefs_out(user_id) -> dict:
-    return {"items": [{"kind": k, "channels": ch} for k, ch in queries.get_user_preferences(user_id).items()]}
+    return {"items": queries.get_user_preference_rows(user_id)}
 
 
 @router.get("", auth=authenticated, response=NotificationPage)
@@ -58,7 +58,9 @@ def get_preferences(request):
 
 @router.put("/preferences", auth=authenticated, response=PreferencesOut)
 def put_preferences(request, data: PreferencesIn):
-    commands.set_user_preferences(request.auth.id, [(i.kind, i.channels) for i in data.items])
+    commands.set_user_preferences(
+        request.auth.id, [(i.kind, i.channels, i.cadence) for i in data.items]
+    )
     return _prefs_out(request.auth.id)
 
 

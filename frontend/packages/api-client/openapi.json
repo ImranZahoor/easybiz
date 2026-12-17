@@ -59,6 +59,52 @@
         }
       }
     },
+    "/api/auth/password/forgot": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_password_forgot",
+        "summary": "Password Forgot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Request a password reset. Always 204 (never reveals whether the email exists).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordForgotIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_password_reset_confirm",
+        "summary": "Password Reset Confirm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Set a new password from a reset token (ResetError -> 400 generic via handler).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "easybiz_core_api_auth_refresh_token",
@@ -5689,6 +5735,37 @@
         "title": "AcceptInviteIn",
         "type": "object"
       },
+      "PasswordForgotIn": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordForgotIn",
+        "type": "object"
+      },
+      "PasswordResetIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "new_password": {
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "PasswordResetIn",
+        "type": "object"
+      },
       "ChangePasswordIn": {
         "properties": {
           "current_password": {
@@ -7213,6 +7290,10 @@
             },
             "title": "Mandatory Channels",
             "type": "array"
+          },
+          "digestable": {
+            "title": "Digestable",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7220,7 +7301,8 @@
           "label",
           "allowed_channels",
           "default_channels",
-          "mandatory_channels"
+          "mandatory_channels",
+          "digestable"
         ],
         "title": "KindOut",
         "type": "object"
@@ -7261,6 +7343,11 @@
             },
             "title": "Channels",
             "type": "array"
+          },
+          "cadence": {
+            "default": "immediate",
+            "title": "Cadence",
+            "type": "string"
           }
         },
         "required": [

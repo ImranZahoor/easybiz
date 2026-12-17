@@ -50,6 +50,7 @@ register_kind(
         title_template="Your access was updated",
         label="Access changes",
         body_template="Your roles or their permissions changed.",
+        digestable=True,
     )
 )
 

@@ -87,6 +87,42 @@ def test_notify_resolves_per_recipient(synced, provision):
 
 
 @override_settings(EASYBIZ_SECRET_KEY=_KEY)
+def test_digestable_kind_stamps_window_key(synced, provision):
+    tenant = provision(slug="nd6")
+    register_kind(
+        NotificationKind(
+            key="test.digestable",
+            title_template="t",
+            allowed_channels=frozenset({"email"}),
+            default_channels=frozenset({"email"}),
+            digestable=True,
+        )
+    )
+    with tenant_context(tenant):
+        u = users.create_user("d@nd6.test", tenant, password="change-me-now")
+        commands.set_channel_config("email", is_enabled=True, config={}, secret="pw")
+        commands.set_user_preferences(u.id, [("*", ["email"], "hourly")])
+        notify([u.id], "test.digestable", {})
+        notify([u.id], "test.digestable", {})
+        rows = list(Delivery.objects.filter(channel="email"))
+        assert len(rows) == 2
+        assert rows[0].digest_key and rows[0].digest_key == rows[1].digest_key
+        assert all(r.scheduled_for is not None for r in rows)
+
+
+@override_settings(EASYBIZ_SECRET_KEY=_KEY)
+def test_immediate_cadence_is_not_digested(synced, provision):
+    tenant = provision(slug="nd7")
+    _register_multi()
+    with tenant_context(tenant):
+        u = users.create_user("d@nd7.test", tenant, password="change-me-now")
+        commands.set_channel_config("email", is_enabled=True, config={}, secret="pw")
+        notify([u.id], "test.multi", {"n": "x"})
+        d = Delivery.objects.get(channel="email")
+        assert d.digest_key is None and d.status == "pending"
+
+
+@override_settings(EASYBIZ_SECRET_KEY=_KEY)
 def test_schedule_at_marks_scheduled(synced, provision):
     tenant = provision(slug="nd3")
     _register_multi()
