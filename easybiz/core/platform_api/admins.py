@@ -1,8 +1,11 @@
+import logging
+
 from django.conf import settings
 from ninja import Router
 from ninja.responses import Status
 
 from easybiz.core.api.platform_security import platform_auth
+from easybiz.core.notifications import service as notifications
 from easybiz.core.platform_api import commands, queries
 from easybiz.core.platform_api.types import (
     AdminCreatedOut,
@@ -14,6 +17,7 @@ from easybiz.core.platform_api.types import (
 from easybiz.core.users import invites
 
 router = Router()
+_logger = logging.getLogger(__name__)
 
 
 @router.get("/admins", auth=platform_auth, response=list[AdminOut])
@@ -33,6 +37,10 @@ def add_admin(request, data: AdminIn):
             url=invites.invite_url(raw, settings.EASYBIZ_PLATFORM_HOST),
             expires_at=row.expires_at.isoformat(),
         )
+        try:
+            notifications.send_system(data.email, "core.invite", {"url": invite_out.url, "target": "the platform"})
+        except Exception:
+            _logger.exception("operator invite email failed for %s", data.email)
     return Status(201, AdminCreatedOut(admin=admin, invite=invite_out))
 
 
