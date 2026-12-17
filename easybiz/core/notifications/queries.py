@@ -3,7 +3,8 @@ from __future__ import annotations
 from uuid import UUID
 
 from easybiz.core.api.paging import paginate
-from easybiz.core.notifications.models import ChannelConfig, Notification
+from easybiz.core.notifications.kinds import all_kinds, get_kind
+from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
 
 
 def list_for_user(user_id: UUID, *, limit: int = 50, cursor: str | None = None) -> dict:
@@ -28,3 +29,40 @@ def list_channel_configs() -> list[dict]:
 def enabled_channel_keys() -> set[str]:
     """Channel keys the tenant has turned on."""
     return set(ChannelConfig.objects.filter(is_enabled=True).values_list("channel", flat=True))
+
+
+def get_user_preferences(user_id) -> dict[str, list[str]]:
+    """A user's stored channel preferences, keyed by kind ('*' = user default)."""
+    return {p.kind: p.channels for p in Preference.objects.filter(user_id=user_id)}
+
+
+def effective_channels(user_id, kind_key: str, available: set[str] | None = None) -> set[str]:
+    """The channels a notification of `kind_key` should reach `user_id` on. `available` may be passed
+    to avoid re-querying the tenant's enabled channels across a multi-recipient fan-out."""
+    spec = get_kind(kind_key)
+    if available is None:
+        available = enabled_channel_keys() | {"in_app"}
+    prefs = get_user_preferences(user_id)
+    if kind_key in prefs:
+        base = set(prefs[kind_key])
+    elif "*" in prefs:
+        base = set(prefs["*"])
+    else:
+        base = set(spec.default_channels)
+    base |= spec.mandatory_channels
+    return base & spec.allowed_channels & available
+
+
+def kinds_catalog() -> dict:
+    """The notification kinds + the tenant's available channels, for the preferences UI."""
+    kinds = [
+        {
+            "key": k.key,
+            "label": k.label or k.key,
+            "allowed_channels": sorted(k.allowed_channels),
+            "default_channels": sorted(k.default_channels),
+            "mandatory_channels": sorted(k.mandatory_channels),
+        }
+        for k in all_kinds()
+    ]
+    return {"kinds": kinds, "available_channels": sorted(enabled_channel_keys() | {"in_app"})}

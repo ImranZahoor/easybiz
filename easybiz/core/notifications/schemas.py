@@ -41,3 +41,29 @@ class ChannelConfigOut(Schema):
     is_enabled: bool
     config: dict
     secret_configured: bool
+
+
+class KindOut(Schema):
+    key: str
+    label: str
+    allowed_channels: list[str]
+    default_channels: list[str]
+    mandatory_channels: list[str]
+
+
+class KindsCatalogOut(Schema):
+    kinds: list[KindOut]
+    available_channels: list[str]
+
+
+class PreferenceItem(Schema):
+    kind: str
+    channels: list[str]
+
+
+class PreferencesOut(Schema):
+    items: list[PreferenceItem]
+
+
+class PreferencesIn(Schema):
+    items: list[PreferenceItem]

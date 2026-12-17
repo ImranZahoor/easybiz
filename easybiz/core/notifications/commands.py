@@ -4,9 +4,11 @@ from uuid import UUID
 
 from django.utils import timezone
 
+from django.db import transaction
+
 from easybiz.core import crypto
 from easybiz.core.errors import DomainError
-from easybiz.core.notifications.models import ChannelConfig, Notification
+from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
 
 
 class NotificationNotFound(DomainError):
@@ -58,3 +60,12 @@ def channel_secret(channel: str) -> str | None:
 def get_channel_config(channel: str) -> ChannelConfig | None:
     """The channel config row (internal — used by channel providers to build connections)."""
     return ChannelConfig.objects.filter(channel=channel).first()
+
+
+def set_user_preferences(user_id, rows: list[tuple[str, list[str]]]) -> None:
+    """Replace a user's channel preferences with the given (kind, channels) rows."""
+    with transaction.atomic():
+        Preference.objects.filter(user_id=user_id).delete()
+        Preference.objects.bulk_create(
+            [Preference(user_id=user_id, kind=kind, channels=list(channels)) for kind, channels in rows]
+        )

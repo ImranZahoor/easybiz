@@ -337,6 +337,49 @@ export interface ReadAllOut {
   updated: number;
 }
 
+export interface KindOut {
+  key: string;
+  label: string;
+  allowed_channels: string[];
+  default_channels: string[];
+  mandatory_channels: string[];
+}
+
+export interface KindsCatalogOut {
+  kinds: KindOut[];
+  available_channels: string[];
+}
+
+export interface PreferenceItem {
+  kind: string;
+  channels: string[];
+}
+
+export interface PreferencesOut {
+  items: PreferenceItem[];
+}
+
+export interface PreferencesIn {
+  items: PreferenceItem[];
+}
+
+export type ChannelConfigOutConfig = { [key: string]: unknown };
+
+export interface ChannelConfigOut {
+  channel: string;
+  is_enabled: boolean;
+  config: ChannelConfigOutConfig;
+  secret_configured: boolean;
+}
+
+export type ChannelConfigInConfig = { [key: string]: unknown };
+
+export interface ChannelConfigIn {
+  is_enabled: boolean;
+  config?: ChannelConfigInConfig;
+  secret?: string | null;
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;

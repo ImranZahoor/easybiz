@@ -70,6 +70,23 @@ def test_mandatory_channel_included_even_if_not_default(synced, provision):
 
 
 @override_settings(EASYBIZ_SECRET_KEY=_KEY)
+def test_notify_resolves_per_recipient(synced, provision):
+    tenant = provision(slug="nd5")
+    _register_multi()
+    with tenant_context(tenant):
+        a = users.create_user("a@nd5.test", tenant, password="change-me-now")
+        b = users.create_user("b@nd5.test", tenant, password="change-me-now")
+        commands.set_channel_config("email", is_enabled=True, config={}, secret="pw")
+        commands.set_user_preferences(a.id, [("*", ["in_app"])])
+        commands.set_user_preferences(b.id, [("*", ["in_app", "email"])])
+        notify([a.id, b.id], "test.multi", {"n": "x"})
+        assert Delivery.objects.filter(channel="email", target="a@nd5.test").count() == 0
+        assert Delivery.objects.filter(channel="email", target="b@nd5.test").count() == 1
+        assert Notification.objects.filter(user_id=a.id).count() == 1
+        assert Notification.objects.filter(user_id=b.id).count() == 1
+
+
+@override_settings(EASYBIZ_SECRET_KEY=_KEY)
 def test_schedule_at_marks_scheduled(synced, provision):
     tenant = provision(slug="nd3")
     _register_multi()

@@ -1741,6 +1741,158 @@
         ]
       }
     },
+    "/api/core/notifications/kinds": {
+      "get": {
+        "operationId": "easybiz_core_notifications_api_kinds_catalog",
+        "summary": "Kinds Catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KindsCatalogOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/notifications/preferences": {
+      "get": {
+        "operationId": "easybiz_core_notifications_api_get_preferences",
+        "summary": "Get Preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_core_notifications_api_put_preferences",
+        "summary": "Put Preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/notifications/channels": {
+      "get": {
+        "operationId": "easybiz_core_notifications_api_list_channels",
+        "summary": "List Channels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelConfigOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/notifications/channels/{channel}": {
+      "put": {
+        "operationId": "easybiz_core_notifications_api_set_channel",
+        "summary": "Set Channel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel",
+            "schema": {
+              "title": "Channel",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelConfigOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/tools": {
       "get": {
         "operationId": "easybiz_core_api_tools_routes_list_tools",
@@ -7029,6 +7181,184 @@
           "updated"
         ],
         "title": "ReadAllOut",
+        "type": "object"
+      },
+      "KindOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "allowed_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Channels",
+            "type": "array"
+          },
+          "default_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Default Channels",
+            "type": "array"
+          },
+          "mandatory_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mandatory Channels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "allowed_channels",
+          "default_channels",
+          "mandatory_channels"
+        ],
+        "title": "KindOut",
+        "type": "object"
+      },
+      "KindsCatalogOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KindOut"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "available_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Channels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kinds",
+          "available_channels"
+        ],
+        "title": "KindsCatalogOut",
+        "type": "object"
+      },
+      "PreferenceItem": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Channels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "channels"
+        ],
+        "title": "PreferenceItem",
+        "type": "object"
+      },
+      "PreferencesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PreferencesOut",
+        "type": "object"
+      },
+      "PreferencesIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PreferencesIn",
+        "type": "object"
+      },
+      "ChannelConfigOut": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "is_enabled": {
+            "title": "Is Enabled",
+            "type": "boolean"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "secret_configured": {
+            "title": "Secret Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channel",
+          "is_enabled",
+          "config",
+          "secret_configured"
+        ],
+        "title": "ChannelConfigOut",
+        "type": "object"
+      },
+      "ChannelConfigIn": {
+        "properties": {
+          "is_enabled": {
+            "title": "Is Enabled",
+            "type": "boolean"
+          },
+          "config": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config",
+            "type": "object"
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret"
+          }
+        },
+        "required": [
+          "is_enabled"
+        ],
+        "title": "ChannelConfigIn",
         "type": "object"
       },
       "ToolSummaryOut": {

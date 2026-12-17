@@ -9,13 +9,20 @@ from easybiz.core.notifications import commands, queries
 from easybiz.core.notifications.schemas import (
     ChannelConfigIn,
     ChannelConfigOut,
+    KindsCatalogOut,
     NotificationOut,
     NotificationPage,
+    PreferencesIn,
+    PreferencesOut,
     ReadAllOut,
     UnreadCountOut,
 )
 
 router = Router()
+
+
+def _prefs_out(user_id) -> dict:
+    return {"items": [{"kind": k, "channels": ch} for k, ch in queries.get_user_preferences(user_id).items()]}
 
 
 @router.get("", auth=authenticated, response=NotificationPage)
@@ -37,6 +44,22 @@ def read_all(request):
 @router.post("/{notif_id}/read", auth=authenticated, response=NotificationOut)
 def mark_read(request, notif_id: UUID):
     return commands.mark_read(request.auth.id, notif_id)
+
+
+@router.get("/kinds", auth=authenticated, response=KindsCatalogOut)
+def kinds_catalog(request):
+    return queries.kinds_catalog()
+
+
+@router.get("/preferences", auth=authenticated, response=PreferencesOut)
+def get_preferences(request):
+    return _prefs_out(request.auth.id)
+
+
+@router.put("/preferences", auth=authenticated, response=PreferencesOut)
+def put_preferences(request, data: PreferencesIn):
+    commands.set_user_preferences(request.auth.id, [(i.kind, i.channels) for i in data.items])
+    return _prefs_out(request.auth.id)
 
 
 @router.get("/channels", auth=perm("core.notification.manage"), response=list[ChannelConfigOut])
