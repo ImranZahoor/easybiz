@@ -3,7 +3,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from easybiz.core.api.paging import paginate
-from easybiz.core.notifications.kinds import get_kind
+from easybiz.core.notifications.kinds import all_kinds, get_kind
 from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
 
 
@@ -48,3 +48,18 @@ def effective_channels(user_id, kind_key: str) -> set[str]:
         base = set(spec.default_channels)
     base |= spec.mandatory_channels
     return base & spec.allowed_channels & (enabled_channel_keys() | {"in_app"})
+
+
+def kinds_catalog() -> dict:
+    """The notification kinds + the tenant's available channels, for the preferences UI."""
+    kinds = [
+        {
+            "key": k.key,
+            "label": k.label or k.key,
+            "allowed_channels": sorted(k.allowed_channels),
+            "default_channels": sorted(k.default_channels),
+            "mandatory_channels": sorted(k.mandatory_channels),
+        }
+        for k in all_kinds()
+    ]
+    return {"kinds": kinds, "available_channels": sorted(enabled_channel_keys() | {"in_app"})}
