@@ -1,36 +1,175 @@
 from __future__ import annotations
 
+import logging
+from collections import Counter
 from collections.abc import Iterable
+from datetime import datetime, timedelta
 from uuid import UUID
 
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.db import transaction
+from django.db.models import Q
 from django.template import Context, Template
+from django.utils import timezone
 
+from easybiz.core.contracts import DeliveryResult
 from easybiz.core.kernel import extensions
+from easybiz.core.notifications import queries
+from easybiz.core.notifications.enums import DeliveryStatus
 from easybiz.core.notifications.kinds import get_kind
-from easybiz.core.notifications.models import Notification
+from easybiz.core.notifications.models import Delivery, Notification
+from easybiz.core.users.models import User
+
+logger = logging.getLogger(__name__)
 
 
 def _render(template: str, context: dict) -> str:
-    # autoescape off: the rendered text is stored as plain data and escaped once by the UI.
     return Template(template).render(Context(context, autoescape=False))
 
 
+def _target_for(channel: str, user_id: UUID) -> str:
+    if channel == "email":
+        return User.objects.filter(id=user_id).values_list("email", flat=True).first() or ""
+    return str(user_id)
+
+
 def notify(
-    user_ids: Iterable[UUID], kind: str, context: dict | None = None, *, link: str = ""
+    user_ids: Iterable[UUID],
+    kind: str,
+    context: dict | None = None,
+    *,
+    link: str = "",
+    schedule_at: datetime | None = None,
 ) -> list[Notification]:
-    """Create in-app notifications for each recipient (Slice 1: in-app channel only)."""
+    """Fan a notification out to each recipient's effective channels. In-app writes a
+    notif_notification row directly; async channels (email, …) enqueue a notif_delivery."""
     spec = get_kind(kind)
     context = context or {}
     recipients = list(user_ids)
     if not recipients:
         return []
-    available = {c.key for c in extensions.contributors("core.notification_channels")}
-    if "in_app" not in (spec.default_channels & available):
-        return []
+    available = queries.enabled_channel_keys() | {"in_app"}
+    base = spec.default_channels | spec.mandatory_channels
+    effective = base & spec.allowed_channels & available
     title = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
-    rows = [
-        Notification(user_id=uid, kind=kind, title=title, body=body, link=link, data=context)
-        for uid in recipients
-    ]
-    return Notification.objects.bulk_create(rows)
+    status = DeliveryStatus.SCHEDULED if schedule_at else DeliveryStatus.PENDING
+    created: list[Notification] = []
+    for user_id in recipients:
+        notification = None
+        if "in_app" in effective:
+            notification = Notification.objects.create(
+                user_id=user_id, kind=kind, title=title, body=body, link=link, data=context
+            )
+            created.append(notification)
+        for channel in sorted(effective - {"in_app"}):
+            target = _target_for(channel, user_id)
+            if not target:
+                continue
+            Delivery.objects.create(
+                notification_id=notification.id if notification else None,
+                channel=channel,
+                target=target,
+                status=status,
+                scheduled_for=schedule_at,
+                payload={"subject": title, "body": body, "data": context},
+            )
+    return created
+
+
+def send_system(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
+    """Send an email via the PLATFORM email config (ours) — for bootstrap/operator sends where
+    there is no tenant config (public schema / brand-new tenant). No delivery row is recorded."""
+    spec = get_kind(kind)
+    context = context or {}
+    subject = _render(spec.title_template, context)
+    body = _render(spec.body_template, context) if spec.body_template else ""
+    cfg = settings.EASYBIZ_PLATFORM_EMAIL
+    if not cfg.get("host"):
+        return DeliveryResult(ok=False, error="platform email not configured")
+    connection = get_connection(
+        host=cfg["host"],
+        port=cfg["port"],
+        username=cfg["username"],
+        password=cfg["password"],
+        use_tls=cfg["use_tls"],
+        timeout=settings.EASYBIZ_EMAIL_TIMEOUT,
+    )
+    try:
+        EmailMultiAlternatives(subject, body, cfg["from_addr"], [address], connection=connection).send()
+        return DeliveryResult(ok=True)
+    except Exception as exc:  # noqa: BLE001
+        return DeliveryResult(ok=False, error=str(exc))
+
+
+def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
+    """Deliver due notif_delivery rows in the current schema. Each delivery is processed in its own
+    transaction (lock + send + status write), so one failure never rolls back another's `sent`
+    status (no double-send) and a slow send never holds locks across the whole batch."""
+    now = now or timezone.now()
+    counts: Counter = Counter()
+    channels = {c.key: c for c in extensions.contributors("core.notification_channels")}
+    max_attempts = settings.EASYBIZ_NOTIF_MAX_ATTEMPTS
+    due_ids = list(
+        Delivery.objects.filter(
+            status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
+            next_attempt_at__lte=now,
+        )
+        .filter(Q(scheduled_for__isnull=True) | Q(scheduled_for__lte=now))
+        .order_by("created_at")
+        .values_list("id", flat=True)[:limit]
+    )
+    for delivery_id in due_ids:
+        try:
+            with transaction.atomic():
+                delivery = (
+                    Delivery.objects.select_for_update(skip_locked=True)
+                    .filter(
+                        id=delivery_id,
+                        status__in=[DeliveryStatus.PENDING, DeliveryStatus.SCHEDULED],
+                    )
+                    .first()
+                )
+                if delivery is None:
+                    continue
+                _process_one(delivery, channels, now, max_attempts, counts)
+        except Exception:  # noqa: BLE001
+            logger.exception("notification delivery %s errored", delivery_id)
+    return counts
+
+
+def _process_one(delivery, channels, now, max_attempts, counts) -> None:
+    channel = channels.get(delivery.channel)
+    if channel is None:
+        delivery.status = DeliveryStatus.DEAD
+        delivery.last_error = f"no provider for channel {delivery.channel!r}"
+        delivery.save(update_fields=["status", "last_error"])
+        counts["dead"] += 1
+        return
+    payload = delivery.payload or {}
+    try:
+        result = channel.deliver(
+            target=delivery.target,
+            subject=payload.get("subject", ""),
+            body=payload.get("body", ""),
+            data=payload.get("data", {}),
+        )
+    except Exception as exc:  # noqa: BLE001
+        result = DeliveryResult(ok=False, error=str(exc))
+    if result.ok:
+        delivery.status = DeliveryStatus.SENT
+        delivery.sent_at = now
+        delivery.save(update_fields=["status", "sent_at"])
+        counts["sent"] += 1
+        return
+    delivery.attempts += 1
+    delivery.last_error = result.error or "delivery failed"
+    if delivery.attempts >= max_attempts:
+        delivery.status = DeliveryStatus.DEAD
+        counts["dead"] += 1
+    else:
+        delivery.status = DeliveryStatus.PENDING
+        delivery.next_attempt_at = now + timedelta(seconds=min(3600, 2**delivery.attempts * 60))
+        counts["retry"] += 1
+    delivery.save(update_fields=["attempts", "last_error", "status", "next_attempt_at"])

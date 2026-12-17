@@ -4,8 +4,9 @@ from uuid import UUID
 
 from django.utils import timezone
 
+from easybiz.core import crypto
 from easybiz.core.errors import DomainError
-from easybiz.core.notifications.models import Notification
+from easybiz.core.notifications.models import ChannelConfig, Notification
 
 
 class NotificationNotFound(DomainError):
@@ -33,3 +34,27 @@ def mark_all_read(user_id: UUID) -> int:
 
 def unread_count(user_id: UUID) -> int:
     return Notification.objects.filter(user_id=user_id, read_at__isnull=True).count()
+
+
+def set_channel_config(channel: str, *, is_enabled: bool, config: dict, secret: str | None = None):
+    """Create/update a channel's config; a provided secret is encrypted at rest."""
+    row, _ = ChannelConfig.objects.get_or_create(channel=channel)
+    row.is_enabled = is_enabled
+    row.config = config or {}
+    if secret is not None and secret != "":
+        row.secret_enc = crypto.encrypt(secret)
+    row.save()
+    return row
+
+
+def channel_secret(channel: str) -> str | None:
+    """The decrypted secret for a channel (internal use only)."""
+    row = ChannelConfig.objects.filter(channel=channel).first()
+    if row is None or not row.secret_enc:
+        return None
+    return crypto.decrypt(row.secret_enc)
+
+
+def get_channel_config(channel: str) -> ChannelConfig | None:
+    """The channel config row (internal — used by channel providers to build connections)."""
+    return ChannelConfig.objects.filter(channel=channel).first()

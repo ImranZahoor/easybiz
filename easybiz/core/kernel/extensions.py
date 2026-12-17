@@ -24,7 +24,6 @@ def contributors(point: str) -> list:
     tenant = getattr(connection, "tenant", None)
     if tenant is None:
         return []
-    # "core" is always enabled and sorts before module contributors; modules keep load order.
     entries = [
         (impl, mid)
         for impl, mid in _contributors.get(point, [])

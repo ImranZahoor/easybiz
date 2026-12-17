@@ -2,6 +2,8 @@ import uuid
 
 from django.db import models
 
+from easybiz.core.notifications.enums import DeliveryStatus
+
 
 class Notification(models.Model):
     """One in-app notification for one user (the bell's source of truth)."""
@@ -22,3 +24,38 @@ class Notification(models.Model):
             models.Index(fields=["user_id", "read_at"]),
             models.Index(fields=["user_id", "-created_at"]),
         ]
+
+
+class ChannelConfig(models.Model):
+    """Per-tenant configuration for one delivery channel; `secret_enc` is Fernet-encrypted."""
+
+    channel = models.CharField(max_length=60, unique=True)
+    is_enabled = models.BooleanField(default=False)
+    config = models.JSONField(default=dict, blank=True)
+    secret_enc = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notif_channel_config"
+
+
+class Delivery(models.Model):
+    """One queued send of a notification over an async channel (email, …). In-app is synchronous
+    and does not use this ledger."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    notification_id = models.UUIDField(null=True, blank=True)
+    channel = models.CharField(max_length=60)
+    target = models.CharField(max_length=320)
+    status = models.CharField(max_length=20, choices=DeliveryStatus.choices(), default=DeliveryStatus.PENDING)
+    attempts = models.IntegerField(default=0)
+    next_attempt_at = models.DateTimeField(auto_now_add=True)
+    scheduled_for = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True, default="")
+    payload = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "notif_delivery"
+        indexes = [models.Index(fields=["status", "next_attempt_at"])]

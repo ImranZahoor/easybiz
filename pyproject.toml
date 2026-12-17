@@ -14,6 +14,7 @@ dependencies = [
     "django-storages[s3]>=1.14.6",
     "boto3>=1.45.1",
     "python-multipart>=0.0.34",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

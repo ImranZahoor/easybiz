@@ -36,6 +36,13 @@ services:
       exit 0;
       "
 
+  # Local SMTP capture for notification emails (optional). SMTP on 1025, web UI on 8025.
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   easybiz_pgdata:
   easybiz_minio:
