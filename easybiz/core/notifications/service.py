@@ -53,9 +53,13 @@ def notify(
     body = _render(spec.body_template, context) if spec.body_template else ""
     status = DeliveryStatus.SCHEDULED if schedule_at else DeliveryStatus.PENDING
     available = queries.enabled_channel_keys() | {"in_app"}
+    now = timezone.now()
     created: list[Notification] = []
     for user_id in recipients:
         effective = queries.effective_channels(user_id, kind, available)
+        cadence = queries.effective_cadence(user_id, kind) if spec.digestable else "immediate"
+        digesting = spec.digestable and cadence != "immediate" and schedule_at is None
+        window_key, window_close = _digest_window(cadence, now) if digesting else ("", None)
         notification = None
         if "in_app" in effective:
             notification = Notification.objects.create(
@@ -71,10 +75,19 @@ def notify(
                 channel=channel,
                 target=target,
                 status=status,
-                scheduled_for=schedule_at,
+                scheduled_for=window_close if digesting else schedule_at,
+                digest_key=f"{user_id}:{kind}:{channel}:{window_key}" if digesting else None,
                 payload={"subject": title, "body": body, "data": context},
             )
     return created
+
+
+def _digest_window(cadence: str, now: datetime) -> tuple[str, datetime]:
+    if cadence == "hourly":
+        start = now.replace(minute=0, second=0, microsecond=0)
+        return start.isoformat(), start + timedelta(hours=1)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return start.isoformat(), start + timedelta(days=1)
 
 
 def send_system(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
