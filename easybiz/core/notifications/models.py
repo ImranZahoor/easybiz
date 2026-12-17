@@ -59,3 +59,16 @@ class Delivery(models.Model):
     class Meta:
         db_table = "notif_delivery"
         indexes = [models.Index(fields=["status", "next_attempt_at"])]
+
+
+class Preference(models.Model):
+    """A user's channel selection for a notification kind; kind '*' is the user-level default."""
+
+    user_id = models.UUIDField(db_index=True)
+    kind = models.CharField(max_length=100)
+    channels = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notif_preference"
+        unique_together = ("user_id", "kind")

@@ -16,6 +16,7 @@ class KindError(DomainError):
 class NotificationKind:
     key: str
     title_template: str
+    label: str = ""
     body_template: str = ""
     allowed_channels: frozenset[str] = frozenset({"in_app"})
     default_channels: frozenset[str] = frozenset({"in_app"})
@@ -47,6 +48,7 @@ register_kind(
     NotificationKind(
         key="core.role_changed",
         title_template="Your access was updated",
+        label="Access changes",
         body_template="Your roles or their permissions changed.",
     )
 )
