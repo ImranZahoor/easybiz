@@ -391,6 +391,19 @@ export interface ChannelConfigIn {
   secret?: string | null;
 }
 
+export interface TemplateOut {
+  kind: string;
+  channel: string;
+  subject: string;
+  body: string;
+  overridden: boolean;
+}
+
+export interface TemplateIn {
+  subject: string;
+  body: string;
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;

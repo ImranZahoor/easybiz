@@ -4,7 +4,12 @@ from uuid import UUID
 
 from easybiz.core.api.paging import paginate
 from easybiz.core.notifications.kinds import all_kinds, get_kind
-from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
+from easybiz.core.notifications.models import (
+    ChannelConfig,
+    Notification,
+    NotificationTemplate,
+    Preference,
+)
 
 
 def list_for_user(user_id: UUID, *, limit: int = 50, cursor: str | None = None) -> dict:
@@ -42,6 +47,30 @@ def effective_cadence(user_id, kind_key: str) -> str:
     return rows.get(kind_key) or rows.get("*") or "immediate"
 
 
+def get_template(kind: str, channel: str, locale: str = "") -> NotificationTemplate | None:
+    """A template override for (kind, channel), preferring the given locale then the default."""
+    rows = {t.locale: t for t in NotificationTemplate.objects.filter(kind=kind, channel=channel)}
+    return rows.get(locale) or rows.get("")
+
+
+def template_catalog() -> list[dict]:
+    """Every (kind, channel) template — the override if set, else the kind's code default."""
+    out = []
+    for k in all_kinds():
+        for channel in sorted(k.allowed_channels):
+            override = get_template(k.key, channel)
+            out.append(
+                {
+                    "kind": k.key,
+                    "channel": channel,
+                    "subject": override.subject if override else k.title_template,
+                    "body": override.body if override else k.body_template,
+                    "overridden": override is not None,
+                }
+            )
+    return out
+
+
 def get_user_preference_rows(user_id) -> list[dict]:
     """A user's preference rows (kind, channels, cadence) for the preferences API."""
     return [
@@ -59,7 +88,9 @@ def effective_channels(user_id, kind_key: str, available: set[str] | None = None
     prefs = get_user_preferences(user_id)
     if kind_key in prefs:
         base = set(prefs[kind_key])
-    elif "*" in prefs:
+    elif prefs.get("*"):
+        # A non-empty user default; an empty "*" list is "no channel override" (cadence-only), so
+        # it falls through to the kind default rather than suppressing every kind.
         base = set(prefs["*"])
     else:
         base = set(spec.default_channels)

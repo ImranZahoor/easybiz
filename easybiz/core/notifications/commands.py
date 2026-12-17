@@ -8,7 +8,13 @@ from django.db import transaction
 
 from easybiz.core import crypto
 from easybiz.core.errors import DomainError
-from easybiz.core.notifications.models import ChannelConfig, Notification, Preference
+from easybiz.core.notifications.kinds import get_kind
+from easybiz.core.notifications.models import (
+    ChannelConfig,
+    Notification,
+    NotificationTemplate,
+    Preference,
+)
 
 
 class NotificationNotFound(DomainError):
@@ -60,6 +66,21 @@ def channel_secret(channel: str) -> str | None:
 def get_channel_config(channel: str) -> ChannelConfig | None:
     """The channel config row (internal — used by channel providers to build connections)."""
     return ChannelConfig.objects.filter(channel=channel).first()
+
+
+def set_template(kind: str, channel: str, subject: str, body: str):
+    """Upsert a per-tenant template override for (kind, channel). Validates kind + channel."""
+    spec = get_kind(kind)  # raises KindError (400) for an unknown kind
+    if channel not in spec.allowed_channels:
+        raise DomainError(f"channel {channel!r} is not valid for kind {kind!r}", 400)
+    row, _ = NotificationTemplate.objects.update_or_create(
+        kind=kind, channel=channel, locale="", defaults={"subject": subject, "body": body}
+    )
+    return row
+
+
+def delete_template(kind: str, channel: str) -> None:
+    NotificationTemplate.objects.filter(kind=kind, channel=channel, locale="").delete()
 
 
 def set_user_preferences(user_id, rows) -> None:

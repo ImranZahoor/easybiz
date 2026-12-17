@@ -2,6 +2,7 @@ import type { MenuItemOut } from '@easybiz/api-client'
 import type { SidebarGroup, SidebarItem } from '@easybiz/ui'
 import {
   AuditListIcon,
+  BellIcon,
   BriefcaseIcon,
   CalendarIcon,
   ChartIcon,
@@ -61,6 +62,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/org-tree': { icon: OrgTreeIcon, order: 130 },
   '/modules': { icon: PuzzleIcon, shortcut: 'G M', order: 140 },
   '/settings': { icon: GearIcon, shortcut: 'G S', order: 150 },
+  '/notifications': { icon: BellIcon, order: 145 },
   '/audit-log': { icon: AuditListIcon, shortcut: 'G A', order: 160 },
   '/api-keys': { icon: KeyIcon, shortcut: 'G K', order: 170 },
   '/sessions': { icon: MonitorIcon, order: 180 },

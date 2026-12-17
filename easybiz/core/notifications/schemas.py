@@ -69,3 +69,16 @@ class PreferencesOut(Schema):
 
 class PreferencesIn(Schema):
     items: list[PreferenceItem]
+
+
+class TemplateOut(Schema):
+    kind: str
+    channel: str
+    subject: str
+    body: str
+    overridden: bool
+
+
+class TemplateIn(Schema):
+    subject: str
+    body: str

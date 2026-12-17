@@ -104,6 +104,15 @@ export function PuzzleIcon() {
   )
 }
 
+export function BellIcon() {
+  return (
+    <Icon>
+      <path d="M4.5 7a3.5 3.5 0 0 1 7 0v2.5l1 1.5H3.5l1-1.5Z" />
+      <path d="M6.5 13a1.5 1.5 0 0 0 3 0" />
+    </Icon>
+  )
+}
+
 export function GearIcon() {
   return (
     <Icon>

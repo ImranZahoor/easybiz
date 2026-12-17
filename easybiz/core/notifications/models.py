@@ -77,3 +77,18 @@ class Preference(models.Model):
     class Meta:
         db_table = "notif_preference"
         unique_together = ("user_id", "kind")
+
+
+class NotificationTemplate(models.Model):
+    """A per-tenant subject/body override for a (kind, channel, locale); defaults live in code."""
+
+    kind = models.CharField(max_length=100)
+    channel = models.CharField(max_length=60)
+    locale = models.CharField(max_length=20, blank=True, default="")
+    subject = models.CharField(max_length=300)
+    body = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notif_template"
+        unique_together = ("kind", "channel", "locale")
