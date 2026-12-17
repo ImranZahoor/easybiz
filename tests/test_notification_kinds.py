@@ -27,3 +27,12 @@ def test_unknown_kind_raises():
 
 def test_core_role_changed_registered():
     assert any(k.key == "core.role_changed" for k in all_kinds())
+
+
+def test_auth_kinds_registered():
+    from django.template import Context, Template
+
+    invite = get_kind("core.invite")
+    assert "email" in invite.allowed_channels
+    assert "U" in Template(invite.body_template).render(Context({"url": "U"}))
+    assert "email" in get_kind("core.password_reset").allowed_channels

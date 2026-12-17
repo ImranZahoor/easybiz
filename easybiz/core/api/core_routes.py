@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
 from django.db import transaction
@@ -52,6 +53,7 @@ from easybiz.core.catalog.models import TenantModule
 from easybiz.core.events import service as events
 from easybiz.core.iam import service as iam
 from easybiz.core.iam.models import UserRole
+from easybiz.core.notifications import service as notifications
 from easybiz.core.kernel import lifecycle, state
 from easybiz.core.kernel.registry import registry
 from easybiz.core.org import service as org
@@ -62,6 +64,7 @@ from easybiz.core.users import service as users
 from easybiz.core.users.models import Membership, User
 
 router = Router()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/context", auth=authenticated, response=ContextOut)
@@ -356,6 +359,13 @@ def create_user(request, data: UserIn):
     except (users.WeakPassword, iam.RoleError) as exc:
         raise HttpError(422, str(exc)) from exc
     audit.record(request.auth.id, "user.added", entity="user", entity_id=str(user.id))
+    if invite_out is not None:
+        try:
+            notifications.send_tenant(
+                user.email, "core.invite", {"url": invite_out.url, "target": request.tenant.name}
+            )
+        except Exception:
+            logger.exception("invite email failed for %s", user.email)
     return Status(201, UserCreatedOut(user=_user_view(user), invite=invite_out))
 
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
+
 from django.db import transaction
 
 from easybiz.core.errors import DomainError
 from easybiz.core.kernel import lifecycle, provisioning
 from easybiz.core.kernel import tenants as tops
+from easybiz.core.notifications import service as notifications
 from easybiz.core.platform_api import queries
 from easybiz.core.platform_api.types import (
     AdminIn,
@@ -18,6 +21,8 @@ from easybiz.core.tenancy.audit import record_platform
 from easybiz.core.users import invites
 from easybiz.core.users.models import InviteToken, User
 from easybiz.core.users.service import WeakPassword
+
+_logger = logging.getLogger(__name__)
 
 # --- tenants ----------------------------------------------------------------
 
@@ -43,6 +48,12 @@ def create_tenant(actor, data: TenantCreateIn) -> TenantCreatedOut:
             url=invites.invite_url(raw, primary.domain),
             expires_at=row.expires_at.isoformat(),
         )
+        try:
+            notifications.send_system(
+                data.owner_email, "core.invite", {"url": owner_invite.url, "target": data.name}
+            )
+        except Exception:
+            _logger.exception("owner invite email failed for %s", data.owner_email)
     return TenantCreatedOut(tenant=queries.tenant_view(tenant), owner_invite=owner_invite)
 
 

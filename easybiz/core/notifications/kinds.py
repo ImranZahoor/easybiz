@@ -52,3 +52,29 @@ register_kind(
         body_template="Your roles or their permissions changed.",
     )
 )
+
+_EMAIL = frozenset({"email"})
+
+register_kind(
+    NotificationKind(
+        key="core.invite",
+        title_template="You've been invited to {{ target }}",
+        label="Invitation",
+        body_template="Set your password: {{ url }}",
+        allowed_channels=_EMAIL,
+        default_channels=_EMAIL,
+        mandatory_channels=_EMAIL,
+    )
+)
+
+register_kind(
+    NotificationKind(
+        key="core.password_reset",
+        title_template="Reset your password",
+        label="Password reset",
+        body_template="Reset it here (expires in 1 hour): {{ url }}",
+        allowed_channels=_EMAIL,
+        default_channels=_EMAIL,
+        mandatory_channels=_EMAIL,
+    )
+)

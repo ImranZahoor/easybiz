@@ -102,6 +102,21 @@ def send_system(address: str, kind: str, context: dict | None = None) -> Deliver
         return DeliveryResult(ok=False, error=str(exc))
 
 
+def send_tenant(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
+    """Send an email via the tenant's own email channel (for in-tenant invites/resets). Synchronous;
+    no delivery row. Returns the channel's result (ok=False when the tenant hasn't configured email)."""
+    spec = get_kind(kind)
+    context = context or {}
+    subject = _render(spec.title_template, context)
+    body = _render(spec.body_template, context) if spec.body_template else ""
+    channel = next(
+        (c for c in extensions.contributors("core.notification_channels") if c.key == "email"), None
+    )
+    if channel is None:
+        return DeliveryResult(ok=False, error="no email channel")
+    return channel.deliver(target=address, subject=subject, body=body, data=context)
+
+
 def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
     """Deliver due notif_delivery rows in the current schema. Each delivery is processed in its own
     transaction (lock + send + status write), so one failure never rolls back another's `sent`
