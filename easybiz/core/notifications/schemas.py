@@ -20,3 +20,11 @@ class NotificationOut(Schema):
 class NotificationPage(Schema):
     items: list[NotificationOut]
     next_cursor: str | None
+
+
+class UnreadCountOut(Schema):
+    count: int
+
+
+class ReadAllOut(Schema):
+    updated: int

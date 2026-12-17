@@ -6,7 +6,12 @@ from ninja import Router
 
 from easybiz.core.api.security import authenticated
 from easybiz.core.notifications import commands, queries
-from easybiz.core.notifications.schemas import NotificationOut, NotificationPage
+from easybiz.core.notifications.schemas import (
+    NotificationOut,
+    NotificationPage,
+    ReadAllOut,
+    UnreadCountOut,
+)
 
 router = Router()
 
@@ -17,12 +22,12 @@ def list_notifications(request, limit: int = 50, cursor: str | None = None):
     return queries.list_for_user(request.auth.id, limit=limit, cursor=cursor)
 
 
-@router.get("/unread-count", auth=authenticated)
+@router.get("/unread-count", auth=authenticated, response=UnreadCountOut)
 def unread_count(request):
     return {"count": commands.unread_count(request.auth.id)}
 
 
-@router.post("/read-all", auth=authenticated)
+@router.post("/read-all", auth=authenticated, response=ReadAllOut)
 def read_all(request):
     return {"updated": commands.mark_all_read(request.auth.id)}
 

@@ -311,6 +311,32 @@ export interface OrgMembersIn {
   user_ids: string[];
 }
 
+export type NotificationOutData = { [key: string]: unknown };
+
+export interface NotificationOut {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  link: string;
+  data: NotificationOutData;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface NotificationPage {
+  items: NotificationOut[];
+  next_cursor: string | null;
+}
+
+export interface UnreadCountOut {
+  count: number;
+}
+
+export interface ReadAllOut {
+  updated: number;
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;
@@ -1244,6 +1270,11 @@ export type EasybizCoreApiCoreRoutesGetSettingsParams = {
 
 export type EasybizCoreApiCoreRoutesPutSettingsParams = {
   org_unit?: string | null;
+};
+
+export type EasybizCoreNotificationsApiListNotificationsParams = {
+  limit?: number;
+  cursor?: string | null;
 };
 
 export type EasybizCoreApiToolsRoutesListToolsParams = {
