@@ -69,6 +69,13 @@ describe('AccountNotifications', () => {
     expect(row?.channels).toContain('email')
   })
 
+  it('editing the "All notifications" default saves only the default row (kinds fall through)', async () => {
+    render(<AccountNotifications />)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'All notifications — Email' }))
+    const arg = mutate.mock.calls[0]![0] as { data: { items: Array<{ kind: string; channels: string[] }> } }
+    expect(arg.data.items).toEqual([{ kind: '*', channels: ['email'] }])
+  })
+
   it('keeps the panel-pinned toggle (localStorage)', async () => {
     render(<AccountNotifications />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Keep notification panel pinned' }))

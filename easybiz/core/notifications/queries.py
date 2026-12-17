@@ -36,9 +36,12 @@ def get_user_preferences(user_id) -> dict[str, list[str]]:
     return {p.kind: p.channels for p in Preference.objects.filter(user_id=user_id)}
 
 
-def effective_channels(user_id, kind_key: str) -> set[str]:
-    """The channels a notification of `kind_key` should reach `user_id` on."""
+def effective_channels(user_id, kind_key: str, available: set[str] | None = None) -> set[str]:
+    """The channels a notification of `kind_key` should reach `user_id` on. `available` may be passed
+    to avoid re-querying the tenant's enabled channels across a multi-recipient fan-out."""
     spec = get_kind(kind_key)
+    if available is None:
+        available = enabled_channel_keys() | {"in_app"}
     prefs = get_user_preferences(user_id)
     if kind_key in prefs:
         base = set(prefs[kind_key])
@@ -47,7 +50,7 @@ def effective_channels(user_id, kind_key: str) -> set[str]:
     else:
         base = set(spec.default_channels)
     base |= spec.mandatory_channels
-    return base & spec.allowed_channels & (enabled_channel_keys() | {"in_app"})
+    return base & spec.allowed_channels & available
 
 
 def kinds_catalog() -> dict:

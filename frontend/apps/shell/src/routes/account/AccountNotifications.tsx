@@ -25,19 +25,16 @@ export function AccountNotifications() {
   const { data: stored } = useEasybizCoreNotificationsApiGetPreferences()
   const putPrefs = useEasybizCoreNotificationsApiPutPreferences()
 
-  const [edited, setEdited] = useState<Record<string, string[]> | null>(null)
-
-  const selections = useMemo(() => {
-    if (edited) return edited
-    if (!catalog || !stored) return null
+  // Only rows the user has actually touched, overlaid on their stored prefs when saving — so an
+  // untouched kind keeps falling through to the '*' default (and future kinds aren't auto-opted-out).
+  const [edited, setEdited] = useState<Record<string, string[]>>({})
+  const storedByKind = useMemo(() => {
     const byKind: Record<string, string[]> = {}
-    for (const item of stored.items) byKind[item.kind] = item.channels
-    const seeded: Record<string, string[]> = { [DEFAULT_ROW]: byKind[DEFAULT_ROW] ?? [] }
-    for (const kind of catalog.kinds) seeded[kind.key] = byKind[kind.key] ?? kind.default_channels
-    return seeded
-  }, [edited, catalog, stored])
+    for (const item of stored?.items ?? []) byKind[item.kind] = item.channels
+    return byKind
+  }, [stored])
 
-  if (isLoading || !catalog || !selections) {
+  if (isLoading || !catalog || !stored) {
     return (
       <div className="flex justify-center p-10">
         <Spinner size="lg" label="Loading preferences" />
@@ -47,22 +44,30 @@ export function AccountNotifications() {
 
   const columns = catalog.available_channels
   const rows = [
-    { key: DEFAULT_ROW, label: 'All notifications', allowed: columns, mandatory: [] as string[] },
+    { key: DEFAULT_ROW, label: 'All notifications', allowed: columns, mandatory: [] as string[], defaults: [] as string[] },
     ...catalog.kinds.map((kind) => ({
       key: kind.key,
       label: kind.label,
       allowed: kind.allowed_channels,
       mandatory: kind.mandatory_channels,
+      defaults: kind.default_channels,
     })),
   ]
 
-  function toggle(kind: string, channel: string, on: boolean, allowed: string[]) {
-    const current = new Set(selections![kind] ?? [])
+  function shown(key: string, defaults: string[]): string[] {
+    if (key in edited) return edited[key]!
+    if (key in storedByKind) return storedByKind[key]!
+    return key === DEFAULT_ROW ? [] : defaults
+  }
+
+  function toggle(key: string, channel: string, on: boolean, allowed: string[], defaults: string[]) {
+    const current = new Set(shown(key, defaults))
     if (on) current.add(channel)
     else current.delete(channel)
-    const next = { ...selections, [kind]: [...current].filter((c) => allowed.includes(c)) }
-    setEdited(next)
-    putPrefs.mutate({ data: { items: Object.entries(next).map(([k, channels]) => ({ kind: k, channels })) } })
+    const nextEdited = { ...edited, [key]: [...current].filter((c) => allowed.includes(c)) }
+    setEdited(nextEdited)
+    const merged = { ...storedByKind, ...nextEdited }
+    putPrefs.mutate({ data: { items: Object.entries(merged).map(([k, channels]) => ({ kind: k, channels })) } })
   }
 
   return (
@@ -93,9 +98,9 @@ export function AccountNotifications() {
                         {row.allowed.includes(channel) ? (
                           <Checkbox
                             aria-label={`${row.label} — ${channelLabel(channel)}`}
-                            checked={mandatory || (selections[row.key] ?? []).includes(channel)}
+                            checked={mandatory || shown(row.key, row.defaults).includes(channel)}
                             disabled={mandatory}
-                            onCheckedChange={(checked) => toggle(row.key, channel, checked === true, row.allowed)}
+                            onCheckedChange={(checked) => toggle(row.key, channel, checked === true, row.allowed, row.defaults)}
                           />
                         ) : null}
                       </td>

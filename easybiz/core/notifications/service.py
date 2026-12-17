@@ -52,9 +52,10 @@ def notify(
     title = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
     status = DeliveryStatus.SCHEDULED if schedule_at else DeliveryStatus.PENDING
+    available = queries.enabled_channel_keys() | {"in_app"}
     created: list[Notification] = []
     for user_id in recipients:
-        effective = queries.effective_channels(user_id, kind)
+        effective = queries.effective_channels(user_id, kind, available)
         notification = None
         if "in_app" in effective:
             notification = Notification.objects.create(
