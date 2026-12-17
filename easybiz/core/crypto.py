@@ -20,7 +20,6 @@ def _fernet() -> Fernet | None:
     try:
         return Fernet(key.encode())
     except (ValueError, TypeError):
-        # A malformed key is a misconfiguration — treat it as "not configured" (fail closed).
         return None
 
 

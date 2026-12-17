@@ -25,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 
 def _render(template: str, context: dict) -> str:
-    # autoescape off: the rendered text is stored as plain data and escaped once by the UI.
     return Template(template).render(Context(context, autoescape=False))
 
 
@@ -50,10 +49,6 @@ def notify(
     recipients = list(user_ids)
     if not recipients:
         return []
-    # in-app is always available; async channels must be enabled for the tenant. Provider
-    # resolution (registered channel class) is the worker's concern, not notify()'s.
-    # Mandatory channels can't be dropped by defaults/prefs, but are still bounded by the
-    # tenant on/off gate (`available`).
     available = queries.enabled_channel_keys() | {"in_app"}
     base = spec.default_channels | spec.mandatory_channels
     effective = base & spec.allowed_channels & available
@@ -136,10 +131,10 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
                     )
                     .first()
                 )
-                if delivery is None:  # taken by another worker, or no longer due
+                if delivery is None:
                     continue
                 _process_one(delivery, channels, now, max_attempts, counts)
-        except Exception:  # noqa: BLE001 — isolate; the row stays for the next sweep
+        except Exception:  # noqa: BLE001
             logger.exception("notification delivery %s errored", delivery_id)
     return counts
 
@@ -160,7 +155,7 @@ def _process_one(delivery, channels, now, max_attempts, counts) -> None:
             body=payload.get("body", ""),
             data=payload.get("data", {}),
         )
-    except Exception as exc:  # noqa: BLE001 — a raising channel is a failed attempt, not a rollback
+    except Exception as exc:  # noqa: BLE001
         result = DeliveryResult(ok=False, error=str(exc))
     if result.ok:
         delivery.status = DeliveryStatus.SENT

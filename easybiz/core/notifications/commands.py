@@ -42,7 +42,7 @@ def set_channel_config(channel: str, *, is_enabled: bool, config: dict, secret: 
     row.is_enabled = is_enabled
     row.config = config or {}
     if secret is not None and secret != "":
-        row.secret_enc = crypto.encrypt(secret)  # raises CryptoUnavailable (400) if no key
+        row.secret_enc = crypto.encrypt(secret)
     row.save()
     return row
 
