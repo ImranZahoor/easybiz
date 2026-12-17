@@ -53,3 +53,8 @@ def channel_secret(channel: str) -> str | None:
     if row is None or not row.secret_enc:
         return None
     return crypto.decrypt(row.secret_enc)
+
+
+def get_channel_config(channel: str) -> ChannelConfig | None:
+    """The channel config row (internal — used by channel providers to build connections)."""
+    return ChannelConfig.objects.filter(channel=channel).first()

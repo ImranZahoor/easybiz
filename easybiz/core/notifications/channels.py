@@ -1,12 +1,54 @@
+import logging
+
+from django.core.mail import EmailMultiAlternatives, get_connection
+
 from easybiz.core.contracts import DeliveryResult
+from easybiz.core.notifications import commands
+
+logger = logging.getLogger(__name__)
 
 
 class InAppChannel:
     """The in-app channel. The row IS the delivery — `notify()` writes the notif_notification
-    row directly; this provider exists so the extension point advertises in-app as available
-    (and so later slices can route/mark deliveries uniformly)."""
+    row directly; this provider exists so the extension point advertises in-app as available."""
 
     key = "in_app"
 
     def deliver(self, *, target: str, subject: str, body: str, data: dict) -> DeliveryResult:
+        return DeliveryResult(ok=True)
+
+
+class EmailChannel:
+    """Sends email through the tenant's own SMTP config (credentials decrypted per send)."""
+
+    key = "email"
+
+    def deliver(self, *, target: str, subject: str, body: str, data: dict) -> DeliveryResult:
+        cfg = commands.get_channel_config("email")
+        if cfg is None or not cfg.is_enabled:
+            return DeliveryResult(ok=False, error="email not configured")
+        opts = cfg.config or {}
+        connection = get_connection(
+            host=opts.get("host"),
+            port=opts.get("port"),
+            username=opts.get("username") or "",
+            password=commands.channel_secret("email") or "",
+            use_tls=opts.get("use_tls", True),
+        )
+        from_addr = opts.get("from_addr") or "no-reply@easybiz.local"
+        try:
+            EmailMultiAlternatives(subject, body, from_addr, [target], connection=connection).send()
+            return DeliveryResult(ok=True)
+        except Exception as exc:  # noqa: BLE001 — surface any send error to the delivery ledger
+            return DeliveryResult(ok=False, error=str(exc))
+
+
+class LogChannel:
+    """A trivial channel that logs the rendered message — proves 'add a class + config, no core
+    change'. Not enabled by default; a tenant turns it on via channel config."""
+
+    key = "log"
+
+    def deliver(self, *, target: str, subject: str, body: str, data: dict) -> DeliveryResult:
+        logger.info("[notify:log] to=%s subject=%s", target, subject)
         return DeliveryResult(ok=True)

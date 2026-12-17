@@ -4,8 +4,11 @@ from collections.abc import Iterable
 from datetime import datetime
 from uuid import UUID
 
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives, get_connection
 from django.template import Context, Template
 
+from easybiz.core.contracts import DeliveryResult
 from easybiz.core.notifications import queries
 from easybiz.core.notifications.enums import DeliveryStatus
 from easybiz.core.notifications.kinds import get_kind
@@ -67,3 +70,27 @@ def notify(
                 payload={"subject": title, "body": body, "data": context},
             )
     return created
+
+
+def send_system(address: str, kind: str, context: dict | None = None) -> DeliveryResult:
+    """Send an email via the PLATFORM email config (ours) — for bootstrap/operator sends where
+    there is no tenant config (public schema / brand-new tenant). No delivery row is recorded."""
+    spec = get_kind(kind)
+    context = context or {}
+    subject = _render(spec.title_template, context)
+    body = _render(spec.body_template, context) if spec.body_template else ""
+    cfg = settings.EASYBIZ_PLATFORM_EMAIL
+    if not cfg.get("host"):
+        return DeliveryResult(ok=False, error="platform email not configured")
+    connection = get_connection(
+        host=cfg["host"],
+        port=cfg["port"],
+        username=cfg["username"],
+        password=cfg["password"],
+        use_tls=cfg["use_tls"],
+    )
+    try:
+        EmailMultiAlternatives(subject, body, cfg["from_addr"], [address], connection=connection).send()
+        return DeliveryResult(ok=True)
+    except Exception as exc:  # noqa: BLE001
+        return DeliveryResult(ok=False, error=str(exc))
