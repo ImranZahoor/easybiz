@@ -65,7 +65,7 @@ export function NotificationsAdmin() {
     use_tls: (stored?.config?.use_tls as boolean | undefined) ?? true,
   }
 
-  const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({})
+  const [edits, setEdits] = useState<Record<string, { subject: string; body: string; html_body: string }>>({})
 
   if (channels.isLoading || templates.isLoading) {
     return (
@@ -113,7 +113,7 @@ export function NotificationsAdmin() {
   }
 
   function templateValue(t: TemplateOut) {
-    return edits[templateKey(t)] ?? { subject: t.subject, body: t.body }
+    return edits[templateKey(t)] ?? { subject: t.subject, body: t.body, html_body: t.html_body ?? '' }
   }
 
   function saveTemplate(t: TemplateOut) {
@@ -242,6 +242,16 @@ export function NotificationsAdmin() {
                         onChange={(e) => setEdits({ ...edits, [templateKey(t)]: { ...value, body: e.target.value } })}
                       />
                     </Field>
+                    {t.channel === 'email' && (
+                      <Field label="HTML body (optional)">
+                        <TextArea
+                          value={value.html_body}
+                          onChange={(e) =>
+                            setEdits({ ...edits, [templateKey(t)]: { ...value, html_body: e.target.value } })
+                          }
+                        />
+                      </Field>
+                    )}
                     <div className="flex justify-end gap-2">
                       {t.overridden && (
                         <Button variant="secondary" onClick={() => resetTemplate(t)}>

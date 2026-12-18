@@ -45,6 +45,7 @@ function mockAuth(overrides: Partial<AuthContextValue>) {
       name: '',
       roles: [],
       approval_limit: null,
+      email_verified: false,
       permissions: [],
       menu: [
         { module: 'timesheets', label: 'Timesheets', route: '/timesheets' },
@@ -140,6 +141,7 @@ describe('AppLayout', () => {
         name: '',
         roles: [],
         approval_limit: null,
+        email_verified: false,
         permissions: ['*'],
         menu: [
           { module: 'timesheets', label: 'My time', route: '/timesheets' },
@@ -162,6 +164,7 @@ describe('AppLayout', () => {
         name: '',
         roles: [],
         approval_limit: null,
+        email_verified: false,
         permissions: ['*'],
         menu: [{ module: 'timesheets', label: 'Review queue', route: '/timesheets/review' }],
       },
@@ -181,6 +184,7 @@ describe('AppLayout', () => {
         name: '',
         roles: [],
         approval_limit: null,
+        email_verified: false,
         permissions: ['*'],
         menu: [
           { module: 'hr', label: 'Leave inbox', route: '/hrms/leave' },

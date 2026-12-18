@@ -34,7 +34,7 @@ vi.mock('./home/homeData', async () => {
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
-    me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
+    me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [], email_verified: false },
     permissions: new Set(),
     login: vi.fn(),
     logout: vi.fn(),
@@ -223,7 +223,7 @@ describe('Home', () => {
   })
 
   it('shows a welcome EmptyState when there is nothing to show', () => {
-    mockAuth({ me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] } })
+    mockAuth({ me: { id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [], email_verified: false } })
     mockContext([])
     mockHome({})
     mockTimesheets(undefined)

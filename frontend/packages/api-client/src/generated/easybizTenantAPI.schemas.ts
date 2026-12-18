@@ -29,6 +29,10 @@ export interface PasswordResetIn {
   new_password: string;
 }
 
+export interface EmailVerifyIn {
+  token: string;
+}
+
 export interface ChangePasswordIn {
   current_password: string;
   new_password: string;
@@ -56,6 +60,7 @@ export interface MeOut {
   approval_limit: number | null;
   permissions: string[];
   menu: MenuItemOut[];
+  email_verified: boolean;
 }
 
 export interface TenantSummary {
@@ -396,12 +401,14 @@ export interface TemplateOut {
   channel: string;
   subject: string;
   body: string;
+  html_body: string;
   overridden: boolean;
 }
 
 export interface TemplateIn {
   subject: string;
   body: string;
+  html_body?: string;
 }
 
 export interface WebhookOut {

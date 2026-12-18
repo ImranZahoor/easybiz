@@ -84,6 +84,7 @@ import type {
   EducationIn,
   EducationOut,
   EducationPatch,
+  EmailVerifyIn,
   EmployeeIn,
   EmployeeOut,
   EmployeePatch,
@@ -464,6 +465,142 @@ export const useEasybizCoreApiAuthPasswordResetConfirm = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiAuthPasswordResetConfirmMutationOptions(options), queryClient);
+    }
+    /**
+ * Verify an email from a token (VerificationError -> 400 generic via handler).
+ * @summary Email Verify
+ */
+export const easybizCoreApiAuthEmailVerify = (
+    emailVerifyIn: EmailVerifyIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/email/verify`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: emailVerifyIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthEmailVerifyMutationKey = () => ['easybizCoreApiAuthEmailVerify'] as const;
+
+export const getEasybizCoreApiAuthEmailVerifyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>, TError,EasybizCoreApiAuthEmailVerifyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>, TError,EasybizCoreApiAuthEmailVerifyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthEmailVerifyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>, EasybizCoreApiAuthEmailVerifyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiAuthEmailVerify(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthEmailVerifyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>>
+    export type EasybizCoreApiAuthEmailVerifyMutationBody = EmailVerifyIn
+    export type EasybizCoreApiAuthEmailVerifyMutationError = unknown
+    export type EasybizCoreApiAuthEmailVerifyMutationVariables = {data: EmailVerifyIn}
+
+    /**
+ * Verify an email from a token (VerificationError -> 400 generic via handler).
+ * @summary Email Verify
+ */
+export const useEasybizCoreApiAuthEmailVerify = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>, TError,EasybizCoreApiAuthEmailVerifyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthEmailVerify>>,
+        TError,
+        EasybizCoreApiAuthEmailVerifyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthEmailVerifyMutationOptions(options), queryClient);
+    }
+    /**
+ * Resend the caller's email-verification link.
+ * @summary Email Resend
+ */
+export const easybizCoreApiAuthEmailResend = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/auth/email/resend`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiAuthEmailResendMutationKey = () => ['easybizCoreApiAuthEmailResend'] as const;
+
+export const getEasybizCoreApiAuthEmailResendMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>, TError,void, TContext> => {
+
+const mutationKey = getEasybizCoreApiAuthEmailResendMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>, void> = () => {
+
+
+          return  easybizCoreApiAuthEmailResend(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiAuthEmailResendMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>>
+
+    export type EasybizCoreApiAuthEmailResendMutationError = unknown
+
+
+    /**
+ * Resend the caller's email-verification link.
+ * @summary Email Resend
+ */
+export const useEasybizCoreApiAuthEmailResend = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiAuthEmailResend>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiAuthEmailResendMutationOptions(options), queryClient);
     }
     /**
  * Rotate the refresh cookie and return a fresh access token.

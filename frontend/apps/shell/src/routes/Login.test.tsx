@@ -66,7 +66,7 @@ describe('Login', () => {
   })
 
   it('navigates to the start page (Home when unset) on a successful login', async () => {
-    const login = vi.fn().mockResolvedValue({ id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] })
+    const login = vi.fn().mockResolvedValue({ id: 'u1', email: 'sam@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [], email_verified: false })
     mockLogin(login)
 
     render(

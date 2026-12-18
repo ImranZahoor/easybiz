@@ -42,6 +42,7 @@ const me: MeOut = {
   name: 'Sam Rivera',
   roles: ['approver'],
   approval_limit: 8,
+  email_verified: false,
   permissions: ['timesheets.entry.approve'],
   menu: [{ module: 'home', label: 'Home', route: '/' }],
 }
