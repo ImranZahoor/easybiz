@@ -53,7 +53,7 @@ def accept_invite(raw_token: str, new_password: str) -> User:
             raise InviteError()  # generic: do not reveal unknown vs used vs expired
         user = row.user
         user.set_password(new_password)
-        user.email_verified_at = now  # accepting the invite proves email ownership
+        user.email_verified_at = now
         user.save(update_fields=["password", "email_verified_at"])
         row.used_at = now
         row.save(update_fields=["used_at"])
