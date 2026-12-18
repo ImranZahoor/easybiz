@@ -69,7 +69,9 @@ class NotificationChannel(Protocol):
 
     key: str
 
-    def deliver(self, *, target: str, subject: str, body: str, data: dict) -> DeliveryResult: ...
+    def deliver(
+        self, *, target: str, subject: str, body: str, data: dict, html: str = ""
+    ) -> DeliveryResult: ...
 
 
 @dataclass(frozen=True)

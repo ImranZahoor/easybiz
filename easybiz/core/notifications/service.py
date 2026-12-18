@@ -154,13 +154,13 @@ def send_tenant(address: str, kind: str, context: dict | None = None) -> Deliver
     """Send an email via the tenant's own email channel (for in-tenant invites/resets). Synchronous;
     no delivery row. Returns the channel's result (ok=False when the tenant hasn't configured email)."""
     context = context or {}
-    subject, body = render_for(kind, "email", context)
+    subject, body, html = render_for(kind, "email", context)
     channel = next(
         (c for c in extensions.contributors("core.notification_channels") if c.key == "email"), None
     )
     if channel is None:
         return DeliveryResult(ok=False, error="no email channel")
-    return channel.deliver(target=address, subject=subject, body=body, data=context)
+    return channel.deliver(target=address, subject=subject, body=body, data=context, html=html)
 
 
 def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
@@ -274,6 +274,7 @@ def _process_one(delivery, channels, now, max_attempts, counts) -> None:
             subject=payload.get("subject", ""),
             body=payload.get("body", ""),
             data=payload.get("data", {}),
+            html=payload.get("html", ""),
         )
     except Exception as exc:  # noqa: BLE001
         result = DeliveryResult(ok=False, error=str(exc))
