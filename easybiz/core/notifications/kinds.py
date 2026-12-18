@@ -70,6 +70,18 @@ register_kind(
 
 register_kind(
     NotificationKind(
+        key="core.email_verify",
+        title_template="Verify your email",
+        label="Email verification",
+        body_template="Confirm your email: {{ url }}",
+        allowed_channels=_EMAIL,
+        default_channels=_EMAIL,
+        mandatory_channels=_EMAIL,
+    )
+)
+
+register_kind(
+    NotificationKind(
         key="core.password_reset",
         title_template="Reset your password",
         label="Password reset",
