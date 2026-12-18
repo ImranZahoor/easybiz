@@ -107,3 +107,33 @@ class WebhookIn(Schema):
     kinds: list[str]
     is_active: bool = True
     secret: str | None = None
+
+
+class ScheduleRecipients(Schema):
+    type: str
+    role: str | None = None
+
+
+class ScheduleOut(Schema):
+    id: str
+    kind: str
+    recipients: ScheduleRecipients
+    context: dict
+    frequency: str
+    hour: int
+    weekday: int | None
+    day: int | None
+    is_active: bool
+    next_run_at: str | None
+    last_run_at: str | None
+
+
+class ScheduleIn(Schema):
+    kind: str
+    recipients: ScheduleRecipients
+    context: dict = {}
+    frequency: str
+    hour: int = 0
+    weekday: int | None = None
+    day: int | None = None
+    is_active: bool = True

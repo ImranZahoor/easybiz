@@ -9,6 +9,7 @@ from easybiz.core.notifications.models import (
     Notification,
     NotificationTemplate,
     Preference,
+    Schedule,
     Webhook,
 )
 
@@ -69,6 +70,25 @@ def list_webhooks() -> list[dict]:
 
 def active_webhooks_for_kind(kind: str) -> list[Webhook]:
     return [w for w in Webhook.objects.filter(is_active=True) if kind in w.kinds]
+
+
+def list_schedules() -> list[dict]:
+    return [
+        {
+            "id": str(s.id),
+            "kind": s.kind,
+            "recipients": s.recipients or {"type": "all"},
+            "context": s.context or {},
+            "frequency": s.frequency,
+            "hour": s.hour,
+            "weekday": s.weekday,
+            "day": s.day,
+            "is_active": s.is_active,
+            "next_run_at": s.next_run_at.isoformat() if s.next_run_at else None,
+            "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+        }
+        for s in Schedule.objects.order_by("created_at")
+    ]
 
 
 def template_catalog() -> list[dict]:

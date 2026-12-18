@@ -14,6 +14,7 @@ from easybiz.core.notifications.models import (
     Notification,
     NotificationTemplate,
     Preference,
+    Schedule,
     Webhook,
 )
 from easybiz.core.notifications.webhooks import validate_webhook_url
@@ -127,6 +128,59 @@ def set_webhook(webhook_id, *, url: str, kinds: list[str], is_active: bool, secr
 
 def delete_webhook(webhook_id) -> None:
     Webhook.objects.filter(id=webhook_id).delete()
+
+
+_FREQUENCIES = {"daily", "weekly", "monthly"}
+
+
+def set_schedule(
+    schedule_id,
+    *,
+    kind: str,
+    recipients: dict,
+    context: dict,
+    frequency: str,
+    hour: int,
+    weekday: int | None,
+    day: int | None,
+    is_active: bool,
+):
+    """Create/update a recurring schedule; validates kind/frequency/ranges and (re)computes
+    next_run_at in the tenant's timezone."""
+    from easybiz.core.notifications.scheduling import compute_next_run
+
+    get_kind(kind)  # KindError (400) for an unknown kind
+    if frequency not in _FREQUENCIES:
+        raise DomainError(f"unknown frequency {frequency!r}", 400)
+    if not 0 <= hour <= 23:
+        raise DomainError("hour must be 0..23", 400)
+    if frequency == "weekly" and not (weekday is not None and 0 <= weekday <= 6):
+        raise DomainError("weekly schedule needs weekday 0..6", 400)
+    if frequency == "monthly" and not (day is not None and 1 <= day <= 28):
+        raise DomainError("monthly schedule needs day 1..28", 400)
+    if (recipients or {}).get("type") not in {"all", "role"}:
+        raise DomainError("recipients.type must be 'all' or 'role'", 400)
+    row = Schedule.objects.filter(id=schedule_id).first() if schedule_id else Schedule()
+    if row is None:
+        raise DomainError("schedule not found", 404)
+    row.kind = kind
+    row.recipients = recipients
+    row.context = context or {}
+    row.frequency = frequency
+    row.hour = hour
+    row.weekday = weekday
+    row.day = day
+    row.is_active = is_active
+    row.next_run_at = compute_next_run(
+        frequency=frequency, hour=hour, weekday=weekday, day=day,
+        tz=get_tenant_timezone(), after=timezone.now(),
+    )
+    row.save()
+    return row
+
+
+def delete_schedule(schedule_id) -> None:
+    Schedule.objects.filter(id=schedule_id).delete()
 
 
 def webhook_secret(webhook_id) -> str | None:
