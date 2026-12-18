@@ -30,7 +30,7 @@ def test_notify_fans_out_to_webhook_without_recipients(synced, db_tenant):
 def test_webhook_channel_posts_signed(synced, db_tenant, monkeypatch):
     captured = {}
 
-    def fake_post(url, data, headers, timeout):
+    def fake_post(url, pinned_ip, data, headers, timeout):
         captured.update(url=url, data=data, headers=headers)
         return 200
 
