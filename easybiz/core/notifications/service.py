@@ -18,8 +18,9 @@ from easybiz.core.kernel import extensions
 from easybiz.core.notifications import queries
 from easybiz.core.notifications.enums import DeliveryStatus
 from easybiz.core.notifications.kinds import get_kind
-from easybiz.core.notifications.models import Delivery, Notification
-from easybiz.core.users.models import User
+from easybiz.core.notifications.models import Delivery, Notification, Schedule
+from easybiz.core.notifications.scheduling import compute_next_run
+from easybiz.core.users.models import Membership, User
 
 logger = logging.getLogger(__name__)
 
@@ -213,6 +214,71 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
                 _process_digest_group(digest_key, channels, now, max_attempts, counts)
         except Exception:  # noqa: BLE001
             logger.exception("notification digest group %s errored", digest_key)
+    return counts
+
+
+def _resolve_recipients(recipients: dict, tenant) -> list[UUID]:
+    """User ids for a schedule's recipient spec, scoped to the tenant's active membership."""
+    if tenant is None:
+        return []
+    member_ids = set(
+        Membership.objects.filter(tenant=tenant, is_active=True).values_list("user_id", flat=True)
+    )
+    rtype = (recipients or {}).get("type")
+    if rtype == "all":
+        return list(member_ids)
+    if rtype == "role":
+        from easybiz.core.iam.models import UserRole
+
+        holders = set(
+            UserRole.objects.filter(role__name=(recipients or {}).get("role")).values_list(
+                "user_id", flat=True
+            )
+        )
+        return list(holders & member_ids)
+    return []
+
+
+def process_due_schedules(now: datetime | None = None) -> Counter:
+    """Fire due recurring schedules in the current tenant schema. Each schedule is advanced in its
+    own transaction (lock + notify + advance next_run_at), so a re-run never double-fires."""
+    from django.db import connection
+
+    from easybiz.core.tenancy.models import Tenant
+
+    now = now or timezone.now()
+    counts: Counter = Counter()
+    tenant = Tenant.objects.filter(schema_name=connection.schema_name).first()
+    tz = tenant.timezone if tenant else "UTC"
+    due_ids = list(
+        Schedule.objects.filter(is_active=True, next_run_at__lte=now).values_list("id", flat=True)
+    )
+    for schedule_id in due_ids:
+        try:
+            with transaction.atomic():
+                schedule = (
+                    Schedule.objects.select_for_update(skip_locked=True)
+                    .filter(id=schedule_id, is_active=True, next_run_at__lte=now)
+                    .first()
+                )
+                if schedule is None:
+                    continue
+                user_ids = _resolve_recipients(schedule.recipients, tenant)
+                if user_ids:
+                    notify(user_ids, schedule.kind, schedule.context or {})
+                schedule.last_run_at = now
+                schedule.next_run_at = compute_next_run(
+                    frequency=schedule.frequency,
+                    hour=schedule.hour,
+                    weekday=schedule.weekday,
+                    day=schedule.day,
+                    tz=tz,
+                    after=now,
+                )
+                schedule.save(update_fields=["last_run_at", "next_run_at"])
+                counts["fired"] += 1
+        except Exception:  # noqa: BLE001
+            logger.exception("notification schedule %s errored", schedule_id)
     return counts
 
 
