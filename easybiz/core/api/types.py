@@ -60,6 +60,11 @@ class MeOut(Schema):
     approval_limit: float | None
     permissions: list[str]
     menu: list[MenuItemOut]
+    email_verified: bool
+
+
+class EmailVerifyIn(Schema):
+    token: str
 
 
 class TenantSummary(Schema):

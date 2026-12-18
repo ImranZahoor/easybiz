@@ -86,6 +86,9 @@ def test_reset_sets_password_and_allows_login(synced, provision):
         raw, _ = password_reset.mint_reset(user)
     assert _reset(raw, "brand-new-pass-123", "pr3").status_code == 204
     assert _login("owner@pr3.test", "brand-new-pass-123", "pr3").status_code == 200
+    with tenant_context(tenant):
+        user.refresh_from_db()
+        assert user.email_verified_at is not None
 
 
 def test_reset_is_single_use(synced, provision):

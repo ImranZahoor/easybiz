@@ -52,7 +52,8 @@ def accept_reset(raw_token: str, new_password: str) -> User:
             raise ResetError()
         user = row.user
         user.set_password(new_password)
-        user.save(update_fields=["password"])
+        user.email_verified_at = now
+        user.save(update_fields=["password", "email_verified_at"])
         row.used_at = now
         row.save(update_fields=["used_at"])
         refresh.revoke_all(user)

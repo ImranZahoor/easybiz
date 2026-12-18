@@ -14,6 +14,7 @@ from easybiz.core.api.security import authenticated, encode_tenant_token
 from easybiz.core.api.types import (
     AcceptInviteIn,
     ChangePasswordIn,
+    EmailVerifyIn,
     LoginIn,
     MeOut,
     PasswordForgotIn,
@@ -23,7 +24,7 @@ from easybiz.core.api.types import (
 )
 from easybiz.core.audit import service as audit
 from easybiz.core.iam import service as iam
-from easybiz.core.users import invites, password_reset, refresh
+from easybiz.core.users import email_verification, invites, password_reset, refresh
 from easybiz.core.users import service as users
 
 router = Router()
@@ -119,6 +120,28 @@ def password_reset_confirm(request, data: PasswordResetIn):
         password_reset.accept_reset(data.token, data.new_password)
     except users.WeakPassword as exc:
         raise HttpError(422, str(exc)) from exc
+    return HttpResponse(status=204)
+
+
+@router.post(
+    "/email/verify",
+    auth=None,
+    throttle=[AnonRateThrottle(settings.EASYBIZ_EMAIL_VERIFY_RATE)],
+)
+def email_verify(request, data: EmailVerifyIn):
+    """Verify an email from a token (VerificationError -> 400 generic via handler)."""
+    email_verification.accept_verification(data.token)
+    return HttpResponse(status=204)
+
+
+@router.post(
+    "/email/resend",
+    auth=authenticated,
+    throttle=[AuthRateThrottle(settings.EASYBIZ_EMAIL_RESEND_RATE)],
+)
+def email_resend(request):
+    """Resend the caller's email-verification link."""
+    email_verification.request_verification(request.auth, request.tenant)
     return HttpResponse(status=204)
 
 
@@ -240,4 +263,5 @@ def me(request):
         approval_limit=_as_float(iam.subject_attrs(user.id).get("approval_limit")),
         permissions=sorted(perms),
         menu=iam.menu_for(request.tenant, perms),
+        email_verified=user.email_verified_at is not None,
     )

@@ -76,3 +76,14 @@ def test_invite_url_carries_raw_token():
     assert invite_url("abc123", "acme.localhost") == (
         "https://acme.localhost/accept-invite?token=abc123"
     )
+
+
+def test_accept_invite_verifies_email(synced, db_tenant):
+    from django_tenants.utils import tenant_context
+
+    with tenant_context(db_tenant):
+        user = _user("verify@acme.test")
+        raw, _ = mint_invite(user)
+        accept_invite(raw, "a-strong-password")
+        user.refresh_from_db()
+        assert user.email_verified_at is not None
