@@ -105,6 +105,47 @@
         }
       }
     },
+    "/api/auth/email/verify": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_email_verify",
+        "summary": "Email Verify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Verify an email from a token (VerificationError -> 400 generic via handler).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerifyIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/auth/email/resend": {
+      "post": {
+        "operationId": "easybiz_core_api_auth_email_resend",
+        "summary": "Email Resend",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Resend the caller's email-verification link.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "easybiz_core_api_auth_refresh_token",
@@ -6012,6 +6053,19 @@
         "title": "PasswordResetIn",
         "type": "object"
       },
+      "EmailVerifyIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "EmailVerifyIn",
+        "type": "object"
+      },
       "ChangePasswordIn": {
         "properties": {
           "current_password": {
@@ -6115,6 +6169,10 @@
             },
             "title": "Menu",
             "type": "array"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
           }
         },
         "required": [
@@ -6124,7 +6182,8 @@
           "roles",
           "approval_limit",
           "permissions",
-          "menu"
+          "menu",
+          "email_verified"
         ],
         "title": "MeOut",
         "type": "object"
@@ -7712,6 +7771,10 @@
             "title": "Body",
             "type": "string"
           },
+          "html_body": {
+            "title": "Html Body",
+            "type": "string"
+          },
           "overridden": {
             "title": "Overridden",
             "type": "boolean"
@@ -7722,6 +7785,7 @@
           "channel",
           "subject",
           "body",
+          "html_body",
           "overridden"
         ],
         "title": "TemplateOut",
@@ -7735,6 +7799,11 @@
           },
           "body": {
             "title": "Body",
+            "type": "string"
+          },
+          "html_body": {
+            "default": "",
+            "title": "Html Body",
             "type": "string"
           }
         },

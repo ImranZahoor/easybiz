@@ -63,6 +63,25 @@ def test_template_catalog_and_override_roundtrip(synced, provision):
     assert row["overridden"] is False
 
 
+def test_template_api_html_body_roundtrip(synced, provision):
+    token = _owner(provision, "tpa5")
+    catalog = _req("get", "/api/core/notifications/templates", token, "tpa5").json()
+    row = next(c for c in catalog if c["kind"] == "core.invite" and c["channel"] == "email")
+    assert row["html_body"] == ""
+
+    r = _req(
+        "put",
+        "/api/core/notifications/templates/core.invite/email",
+        token,
+        "tpa5",
+        {"subject": "S", "body": "B", "html_body": "<b>hi</b>"},
+    )
+    assert r.status_code == 200 and r.json()["html_body"] == "<b>hi</b>"
+    catalog = _req("get", "/api/core/notifications/templates", token, "tpa5").json()
+    row = next(c for c in catalog if c["kind"] == "core.invite" and c["channel"] == "email")
+    assert row["html_body"] == "<b>hi</b>"
+
+
 def test_template_api_requires_permission(synced, provision):
     _owner(provision, "tpa2")
     tenant = Tenant.objects.get(slug="tpa2")

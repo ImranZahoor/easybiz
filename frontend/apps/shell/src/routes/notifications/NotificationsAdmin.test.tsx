@@ -44,7 +44,7 @@ beforeEach(() => {
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListChannels>)
   vi.mocked(useEasybizCoreNotificationsApiListTemplates).mockReturnValue({
-    data: [{ kind: 'core.invite', channel: 'email', subject: 'Hi', body: 'B', overridden: false }],
+    data: [{ kind: 'core.invite', channel: 'email', subject: 'Hi', body: 'B', html_body: '', overridden: false }],
     isLoading: false,
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListTemplates>)
@@ -125,5 +125,27 @@ describe('NotificationsAdmin', () => {
     const arg = setTemplate.mock.calls[0]![0] as { kind: string; channel: string }
     expect(arg.kind).toBe('core.invite')
     expect(arg.channel).toBe('email')
+  })
+
+  it('shows the HTML body field only for the email channel', () => {
+    vi.mocked(useEasybizCoreNotificationsApiListTemplates).mockReturnValue({
+      data: [
+        { kind: 'core.invite', channel: 'email', subject: 'Hi', body: 'B', html_body: '', overridden: false },
+        { kind: 'core.role_changed', channel: 'in_app', subject: 'S', body: 'B', html_body: '', overridden: false },
+      ],
+      isLoading: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListTemplates>)
+    renderAdmin()
+    expect(screen.getAllByText('HTML body (optional)')).toHaveLength(1)
+  })
+
+  it('saves html_body for the email template', async () => {
+    renderAdmin()
+    await userEvent.type(screen.getByLabelText('HTML body (optional)'), '<b>x</b>')
+    const buttons = screen.getAllByRole('button', { name: 'Save' })
+    await userEvent.click(buttons[buttons.length - 1]!)
+    const arg = setTemplate.mock.calls[0]![0] as { data: { html_body: string } }
+    expect(arg.data.html_body).toBe('<b>x</b>')
   })
 })

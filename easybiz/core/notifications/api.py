@@ -88,7 +88,7 @@ def list_templates(request):
 
 @router.put("/templates/{kind}/{channel}", auth=perm("core.notification.manage"), response=TemplateOut)
 def set_template(request, kind: str, channel: str, data: TemplateIn):
-    commands.set_template(kind, channel, data.subject, data.body)
+    commands.set_template(kind, channel, data.subject, data.body, data.html_body)
     return next(
         t for t in queries.template_catalog() if t["kind"] == kind and t["channel"] == channel
     )

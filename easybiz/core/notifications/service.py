@@ -24,20 +24,21 @@ from easybiz.core.users.models import User
 logger = logging.getLogger(__name__)
 
 
-def _render(template: str, context: dict) -> str:
-    return Template(template).render(Context(context, autoescape=False))
+def _render(template: str, context: dict, *, autoescape: bool = False) -> str:
+    return Template(template).render(Context(context, autoescape=autoescape))
 
 
-def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str]:
-    """(subject, body) for a kind on a channel — a per-tenant template override if one exists,
-    else the kind's code-default templates."""
+def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str, str]:
+    """(subject, body, html) for a kind on a channel — a per-tenant template override if one
+    exists, else the kind's code-default templates. HTML is override-only (else "")."""
     spec = get_kind(kind_key)
     override = queries.get_template(kind_key, channel)
     if override is not None:
-        return _render(override.subject, context), _render(override.body, context)
+        html = _render(override.html_body, context, autoescape=True) if override.html_body else ""
+        return _render(override.subject, context), _render(override.body, context), html
     subject = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
-    return subject, body
+    return subject, body, ""
 
 
 def _target_for(channel: str, user_id: UUID) -> str:
@@ -74,7 +75,7 @@ def notify(
         window_key, window_close = _digest_window(cadence, now) if digesting else ("", None)
         notification = None
         if "in_app" in effective:
-            title, body = rendered["in_app"]
+            title, body, _ = rendered["in_app"]
             notification = Notification.objects.create(
                 user_id=user_id, kind=kind, title=title, body=body, link=link, data=context
             )
@@ -83,7 +84,7 @@ def notify(
             target = _target_for(channel, user_id)
             if not target:
                 continue
-            subject, body = rendered[channel]
+            subject, body, html = rendered[channel]
             Delivery.objects.create(
                 notification_id=notification.id if notification else None,
                 channel=channel,
@@ -91,7 +92,7 @@ def notify(
                 status=status,
                 scheduled_for=window_close if digesting else schedule_at,
                 digest_key=f"{user_id}:{kind}:{channel}:{window_key}" if digesting else None,
-                payload={"subject": subject, "body": body, "data": context},
+                payload={"subject": subject, "body": body, "html": html, "data": context},
             )
     return created
 
@@ -100,7 +101,7 @@ def _enqueue_webhooks(kind: str, context: dict) -> None:
     hooks = queries.active_webhooks_for_kind(kind)
     if not hooks:
         return
-    subject, body = render_for(kind, "webhook", context)
+    subject, body, _ = render_for(kind, "webhook", context)
     for webhook in hooks:
         Delivery.objects.create(
             channel="webhook",
@@ -153,13 +154,13 @@ def send_tenant(address: str, kind: str, context: dict | None = None) -> Deliver
     """Send an email via the tenant's own email channel (for in-tenant invites/resets). Synchronous;
     no delivery row. Returns the channel's result (ok=False when the tenant hasn't configured email)."""
     context = context or {}
-    subject, body = render_for(kind, "email", context)
+    subject, body, html = render_for(kind, "email", context)
     channel = next(
         (c for c in extensions.contributors("core.notification_channels") if c.key == "email"), None
     )
     if channel is None:
         return DeliveryResult(ok=False, error="no email channel")
-    return channel.deliver(target=address, subject=subject, body=body, data=context)
+    return channel.deliver(target=address, subject=subject, body=body, data=context, html=html)
 
 
 def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Counter:
@@ -273,6 +274,7 @@ def _process_one(delivery, channels, now, max_attempts, counts) -> None:
             subject=payload.get("subject", ""),
             body=payload.get("body", ""),
             data=payload.get("data", {}),
+            html=payload.get("html", ""),
         )
     except Exception as exc:  # noqa: BLE001
         result = DeliveryResult(ok=False, error=str(exc))

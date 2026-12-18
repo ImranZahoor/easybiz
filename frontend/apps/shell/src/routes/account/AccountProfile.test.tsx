@@ -30,6 +30,7 @@ function buildMe(overrides: Partial<MeOut> = {}): MeOut {
       { module: 'home', label: 'Home', route: '/' },
       { module: 'timesheets', label: 'My time', route: '/my-time' },
     ],
+    email_verified: true,
     ...overrides,
   }
 }

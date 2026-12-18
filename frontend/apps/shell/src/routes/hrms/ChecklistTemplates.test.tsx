@@ -61,7 +61,7 @@ const offboarding: ChecklistTemplateOut = {
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
-    me: { id: 'u1', email: 'me@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [] },
+    me: { id: 'u1', email: 'me@acme.test', name: '', roles: [], approval_limit: null, permissions: [], menu: [], email_verified: false },
     permissions: new Set(),
     login: vi.fn(),
     logout: vi.fn(),
