@@ -87,6 +87,7 @@ class NotificationTemplate(models.Model):
     locale = models.CharField(max_length=20, blank=True, default="")
     subject = models.CharField(max_length=300)
     body = models.TextField(blank=True, default="")
+    html_body = models.TextField(blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

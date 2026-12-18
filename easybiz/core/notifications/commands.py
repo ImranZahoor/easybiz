@@ -70,13 +70,16 @@ def get_channel_config(channel: str) -> ChannelConfig | None:
     return ChannelConfig.objects.filter(channel=channel).first()
 
 
-def set_template(kind: str, channel: str, subject: str, body: str):
+def set_template(kind: str, channel: str, subject: str, body: str, html_body: str = ""):
     """Upsert a per-tenant template override for (kind, channel). Validates kind + channel."""
     spec = get_kind(kind)  # raises KindError (400) for an unknown kind
     if channel not in spec.allowed_channels:
         raise DomainError(f"channel {channel!r} is not valid for kind {kind!r}", 400)
     row, _ = NotificationTemplate.objects.update_or_create(
-        kind=kind, channel=channel, locale="", defaults={"subject": subject, "body": body}
+        kind=kind,
+        channel=channel,
+        locale="",
+        defaults={"subject": subject, "body": body, "html_body": html_body},
     )
     return row
 

@@ -28,16 +28,17 @@ def _render(template: str, context: dict) -> str:
     return Template(template).render(Context(context, autoescape=False))
 
 
-def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str]:
-    """(subject, body) for a kind on a channel — a per-tenant template override if one exists,
-    else the kind's code-default templates."""
+def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str, str]:
+    """(subject, body, html) for a kind on a channel — a per-tenant template override if one
+    exists, else the kind's code-default templates. HTML is override-only (else "")."""
     spec = get_kind(kind_key)
     override = queries.get_template(kind_key, channel)
     if override is not None:
-        return _render(override.subject, context), _render(override.body, context)
+        html = _render(override.html_body, context) if override.html_body else ""
+        return _render(override.subject, context), _render(override.body, context), html
     subject = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
-    return subject, body
+    return subject, body, ""
 
 
 def _target_for(channel: str, user_id: UUID) -> str:
@@ -74,7 +75,7 @@ def notify(
         window_key, window_close = _digest_window(cadence, now) if digesting else ("", None)
         notification = None
         if "in_app" in effective:
-            title, body = rendered["in_app"]
+            title, body, _ = rendered["in_app"]
             notification = Notification.objects.create(
                 user_id=user_id, kind=kind, title=title, body=body, link=link, data=context
             )
@@ -83,7 +84,7 @@ def notify(
             target = _target_for(channel, user_id)
             if not target:
                 continue
-            subject, body = rendered[channel]
+            subject, body, html = rendered[channel]
             Delivery.objects.create(
                 notification_id=notification.id if notification else None,
                 channel=channel,
@@ -91,7 +92,7 @@ def notify(
                 status=status,
                 scheduled_for=window_close if digesting else schedule_at,
                 digest_key=f"{user_id}:{kind}:{channel}:{window_key}" if digesting else None,
-                payload={"subject": subject, "body": body, "data": context},
+                payload={"subject": subject, "body": body, "html": html, "data": context},
             )
     return created
 
@@ -100,7 +101,7 @@ def _enqueue_webhooks(kind: str, context: dict) -> None:
     hooks = queries.active_webhooks_for_kind(kind)
     if not hooks:
         return
-    subject, body = render_for(kind, "webhook", context)
+    subject, body, _ = render_for(kind, "webhook", context)
     for webhook in hooks:
         Delivery.objects.create(
             channel="webhook",
