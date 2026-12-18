@@ -5,9 +5,13 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '@easybiz/ui'
 import {
+  useEasybizCoreNotificationsApiCreateWebhook,
   useEasybizCoreNotificationsApiDeleteTemplate,
+  useEasybizCoreNotificationsApiDeleteWebhook,
+  useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
   useEasybizCoreNotificationsApiListTemplates,
+  useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
 } from '@easybiz/api-client'
@@ -22,11 +26,16 @@ vi.mock('@easybiz/api-client', async () => {
     useEasybizCoreNotificationsApiSetChannel: vi.fn(),
     useEasybizCoreNotificationsApiSetTemplate: vi.fn(),
     useEasybizCoreNotificationsApiDeleteTemplate: vi.fn(),
+    useEasybizCoreNotificationsApiListWebhooks: vi.fn(),
+    useEasybizCoreNotificationsApiKindsCatalog: vi.fn(),
+    useEasybizCoreNotificationsApiCreateWebhook: vi.fn(),
+    useEasybizCoreNotificationsApiDeleteWebhook: vi.fn(),
   }
 })
 
 const setChannel = vi.fn()
 const setTemplate = vi.fn()
+const createWebhook = vi.fn()
 
 beforeEach(() => {
   vi.mocked(useEasybizCoreNotificationsApiListChannels).mockReturnValue({
@@ -49,6 +58,20 @@ beforeEach(() => {
   vi.mocked(useEasybizCoreNotificationsApiDeleteTemplate).mockReturnValue({
     mutate: vi.fn(),
   } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiDeleteTemplate>)
+  vi.mocked(useEasybizCoreNotificationsApiListWebhooks).mockReturnValue({
+    data: [],
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListWebhooks>)
+  vi.mocked(useEasybizCoreNotificationsApiKindsCatalog).mockReturnValue({
+    data: { kinds: [{ key: 'core.role_changed', label: 'Access changes', allowed_channels: [], default_channels: [], mandatory_channels: [], digestable: true }], available_channels: [] },
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiKindsCatalog>)
+  vi.mocked(useEasybizCoreNotificationsApiCreateWebhook).mockReturnValue({
+    mutate: createWebhook,
+    isPending: false,
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiCreateWebhook>)
+  vi.mocked(useEasybizCoreNotificationsApiDeleteWebhook).mockReturnValue({
+    mutate: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiDeleteWebhook>)
 })
 
 afterEach(() => {
@@ -80,6 +103,18 @@ describe('NotificationsAdmin', () => {
     const arg = setChannel.mock.calls[0]![0] as { channel: string; data: { secret?: string } }
     expect(arg.channel).toBe('email')
     expect('secret' in arg.data).toBe(false)
+  })
+
+  it('adds a webhook (url + a kind), omitting an empty secret', async () => {
+    renderAdmin()
+    await userEvent.type(screen.getByLabelText('Endpoint URL (https)'), 'https://example.com/hook')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Access changes' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add webhook' }))
+    expect(createWebhook).toHaveBeenCalled()
+    const arg = createWebhook.mock.calls[0]![0] as { data: { url: string; kinds: string[]; secret?: string } }
+    expect(arg.data.url).toBe('https://example.com/hook')
+    expect(arg.data.kinds).toEqual(['core.role_changed'])
+    expect(arg.data.secret).toBeUndefined()
   })
 
   it('saving a template calls the template PUT', async () => {

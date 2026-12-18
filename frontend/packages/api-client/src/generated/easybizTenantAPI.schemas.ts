@@ -404,6 +404,21 @@ export interface TemplateIn {
   body: string;
 }
 
+export interface WebhookOut {
+  id: string;
+  url: string;
+  kinds: string[];
+  is_active: boolean;
+  secret_configured: boolean;
+}
+
+export interface WebhookIn {
+  url: string;
+  kinds: string[];
+  is_active?: boolean;
+  secret?: string | null;
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;

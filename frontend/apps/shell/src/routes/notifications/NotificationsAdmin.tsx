@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Button, Card, Checkbox, Field, Input, PageLayout, Spinner, TextArea, useToast } from '@easybiz/ui'
 import {
+  useEasybizCoreNotificationsApiCreateWebhook,
   useEasybizCoreNotificationsApiDeleteTemplate,
+  useEasybizCoreNotificationsApiDeleteWebhook,
+  useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
   useEasybizCoreNotificationsApiListTemplates,
+  useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
   type TemplateOut,
@@ -40,6 +44,14 @@ export function NotificationsAdmin() {
   const setChannel = useEasybizCoreNotificationsApiSetChannel()
   const setTemplate = useEasybizCoreNotificationsApiSetTemplate()
   const deleteTemplate = useEasybizCoreNotificationsApiDeleteTemplate()
+  const webhooks = useEasybizCoreNotificationsApiListWebhooks()
+  const kindsCatalog = useEasybizCoreNotificationsApiKindsCatalog()
+  const createWebhook = useEasybizCoreNotificationsApiCreateWebhook()
+  const deleteWebhook = useEasybizCoreNotificationsApiDeleteWebhook()
+
+  const [whUrl, setWhUrl] = useState('')
+  const [whSecret, setWhSecret] = useState('')
+  const [whKinds, setWhKinds] = useState<string[]>([])
 
   const stored = useMemo(() => (channels.data ?? []).find((c) => c.channel === 'email'), [channels.data])
   const [email, setEmail] = useState<EmailForm | null>(null)
@@ -115,6 +127,33 @@ export function NotificationsAdmin() {
         },
         onError: (err) => handleError(err, "Couldn't save the template"),
       },
+    )
+  }
+
+  function toggleWhKind(key: string, on: boolean) {
+    setWhKinds((prev) => (on ? [...prev, key] : prev.filter((k) => k !== key)))
+  }
+
+  function addWebhook() {
+    createWebhook.mutate(
+      { data: { url: whUrl, kinds: whKinds, is_active: true, secret: whSecret || undefined } },
+      {
+        onSuccess: () => {
+          toast.success('Webhook added')
+          setWhUrl('')
+          setWhSecret('')
+          setWhKinds([])
+          webhooks.refetch()
+        },
+        onError: (err) => handleError(err, "Couldn't add the webhook"),
+      },
+    )
+  }
+
+  function removeWebhook(id: string) {
+    deleteWebhook.mutate(
+      { webhookId: id },
+      { onSuccess: () => webhooks.refetch(), onError: (err) => handleError(err, "Couldn't delete the webhook") },
     )
   }
 
@@ -215,6 +254,51 @@ export function NotificationsAdmin() {
                 </div>
               )
             })}
+          </div>
+        </Card>
+
+        <Card title="Webhooks">
+          <div className="flex flex-col gap-4">
+            {(webhooks.data ?? []).map((w) => (
+              <div key={w.id} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-b-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-body text-ink">{w.url}</p>
+                  <p className="text-small text-muted">
+                    {w.kinds.join(', ') || 'no kinds'} · {w.is_active ? 'active' : 'disabled'}
+                    {w.secret_configured ? ' · signed' : ''}
+                  </p>
+                </div>
+                <Button variant="danger-outline" onClick={() => removeWebhook(w.id)}>
+                  Delete
+                </Button>
+              </div>
+            ))}
+            <div className="flex flex-col gap-3 rounded-md border border-line p-4">
+              <Field label="Endpoint URL (https)">
+                <Input value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder="https://example.com/hook" />
+              </Field>
+              <div>
+                <p className="text-label font-bold uppercase text-ink-soft">Subscribe to</p>
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {(kindsCatalog.data?.kinds ?? []).map((k) => (
+                    <Checkbox
+                      key={k.key}
+                      label={k.label}
+                      checked={whKinds.includes(k.key)}
+                      onCheckedChange={(c) => toggleWhKind(k.key, c === true)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <Field label="Signing secret" help="Sent as X-Easybiz-Signature (HMAC-SHA256).">
+                <Input type="password" value={whSecret} onChange={(e) => setWhSecret(e.target.value)} />
+              </Field>
+              <div className="flex justify-end">
+                <Button onClick={addWebhook} loading={createWebhook.isPending} disabled={!whUrl || whKinds.length === 0}>
+                  Add webhook
+                </Button>
+              </div>
+            </div>
           </div>
         </Card>
       </div>
