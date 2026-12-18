@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from easybiz.core.errors import DomainError
@@ -67,6 +68,34 @@ def register_defaults(specs: list[dict]) -> None:
         )
 
 
+def _seq_name(doc_type: str, period: str) -> str:
+    safe = re.sub(r"[^a-z0-9_]", "_", doc_type.lower())[:40]
+    name = f"numbering_fast__{safe}"
+    if period:
+        name += "__" + period.replace("-", "_")
+    return name
+
+
+def _fast_next(seq: NumberSequence, local: datetime, code: str, key) -> str:
+    """Fast path: a native per-period Postgres sequence (autonomous nextval, gaps on rollback)."""
+    if key:
+        existing = NumberAllocation.objects.filter(doc_type=seq.doc_type, key=key).first()
+        if existing is not None:
+            return existing.number
+    name = _seq_name(seq.doc_type, _period_key(seq.reset_period, local))
+    with connection.cursor() as cur:
+        cur.execute(f'CREATE SEQUENCE IF NOT EXISTS "{name}"')
+        cur.execute("SELECT nextval(%s)", [name])
+        value = cur.fetchone()[0]
+    number = render_number(seq.format, value, padding=seq.padding, at=local, tenant_code=code)
+    if key:
+        try:
+            NumberAllocation.objects.create(doc_type=seq.doc_type, key=key, number=number)
+        except IntegrityError:
+            number = NumberAllocation.objects.get(doc_type=seq.doc_type, key=key).number
+    return number
+
+
 def next_number(doc_type, *, at=None, key=None) -> str:
     """Issue the next number for a document type (gapless or fast per its config)."""
     seq = NumberSequence.objects.filter(doc_type=doc_type).first()
@@ -75,7 +104,7 @@ def next_number(doc_type, *, at=None, key=None) -> str:
     code, tz = _tenant_ctx()
     local = (at or timezone.now()).astimezone(ZoneInfo(tz))
     if not seq.gapless:
-        raise NotImplementedError  # fast path added in Task 3
+        return _fast_next(seq, local, code, key)
     if not connection.in_atomic_block:
         raise DomainError("gapless numbering must run inside a transaction", 400)
     with transaction.atomic():
