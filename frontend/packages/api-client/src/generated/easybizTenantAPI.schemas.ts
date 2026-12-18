@@ -411,6 +411,48 @@ export interface TemplateIn {
   html_body?: string;
 }
 
+export interface TimezoneOut {
+  timezone: string;
+}
+
+export interface TimezoneIn {
+  timezone: string;
+}
+
+export type ScheduleOutContext = { [key: string]: unknown };
+
+export interface ScheduleRecipients {
+  type: string;
+  role?: string | null;
+}
+
+export interface ScheduleOut {
+  id: string;
+  kind: string;
+  recipients: ScheduleRecipients;
+  context: ScheduleOutContext;
+  frequency: string;
+  hour: number;
+  weekday: number | null;
+  day: number | null;
+  is_active: boolean;
+  next_run_at: string | null;
+  last_run_at: string | null;
+}
+
+export type ScheduleInContext = { [key: string]: unknown };
+
+export interface ScheduleIn {
+  kind: string;
+  recipients: ScheduleRecipients;
+  context?: ScheduleInContext;
+  frequency: string;
+  hour?: number;
+  weekday?: number | null;
+  day?: number | null;
+  is_active?: boolean;
+}
+
 export interface WebhookOut {
   id: string;
   url: string;

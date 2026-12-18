@@ -145,6 +145,8 @@ import type {
   RoleIn,
   RoleOut,
   RoleUpdateIn,
+  ScheduleIn,
+  ScheduleOut,
   SessionOut,
   SettingsIn,
   SettingsNamespaceOut,
@@ -155,6 +157,8 @@ import type {
   TenureOut,
   TerminateIn,
   TimesheetsSummaryOut,
+  TimezoneIn,
+  TimezoneOut,
   TokenOut,
   ToolDetailOut,
   ToolSummaryOut,
@@ -5262,6 +5266,449 @@ export const useEasybizCoreNotificationsApiDeleteTemplate = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreNotificationsApiDeleteTemplateMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Timezone
+ */
+export const easybizCoreNotificationsApiGetTimezone = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TimezoneOut>(
+      {url: `/api/core/notifications/timezone`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiGetTimezoneQueryKey = () => {
+    return [
+    `/api/core/notifications/timezone`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiGetTimezoneQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiGetTimezoneQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>> = ({ signal }) => easybizCoreNotificationsApiGetTimezone(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiGetTimezoneQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>>
+export type EasybizCoreNotificationsApiGetTimezoneQueryError = unknown
+
+
+/** @summary Get Timezone */
+export function useEasybizCoreNotificationsApiGetTimezone<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Timezone */
+export function useEasybizCoreNotificationsApiGetTimezone<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Timezone */
+export function useEasybizCoreNotificationsApiGetTimezone<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Timezone */
+export function useEasybizCoreNotificationsApiGetTimezone<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiGetTimezone>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiGetTimezoneQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Set Timezone
+ */
+export const easybizCoreNotificationsApiSetTimezone = (
+    timezoneIn: TimezoneIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TimezoneOut>(
+      {url: `/api/core/notifications/timezone`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: timezoneIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiSetTimezoneMutationKey = () => ['easybizCoreNotificationsApiSetTimezone'] as const;
+
+export const getEasybizCoreNotificationsApiSetTimezoneMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>, TError,EasybizCoreNotificationsApiSetTimezoneMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>, TError,EasybizCoreNotificationsApiSetTimezoneMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiSetTimezoneMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>, EasybizCoreNotificationsApiSetTimezoneMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreNotificationsApiSetTimezone(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiSetTimezoneMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>>
+    export type EasybizCoreNotificationsApiSetTimezoneMutationBody = TimezoneIn
+    export type EasybizCoreNotificationsApiSetTimezoneMutationError = unknown
+    export type EasybizCoreNotificationsApiSetTimezoneMutationVariables = {data: TimezoneIn}
+
+    /** @summary Set Timezone */
+export const useEasybizCoreNotificationsApiSetTimezone = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>, TError,EasybizCoreNotificationsApiSetTimezoneMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiSetTimezone>>,
+        TError,
+        EasybizCoreNotificationsApiSetTimezoneMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiSetTimezoneMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Schedules
+ */
+export const easybizCoreNotificationsApiListSchedules = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ScheduleOut[]>(
+      {url: `/api/core/notifications/schedules`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiListSchedulesQueryKey = () => {
+    return [
+    `/api/core/notifications/schedules`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiListSchedulesQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiListSchedulesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>> = ({ signal }) => easybizCoreNotificationsApiListSchedules(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiListSchedulesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>>
+export type EasybizCoreNotificationsApiListSchedulesQueryError = unknown
+
+
+/** @summary List Schedules */
+export function useEasybizCoreNotificationsApiListSchedules<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Schedules */
+export function useEasybizCoreNotificationsApiListSchedules<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Schedules */
+export function useEasybizCoreNotificationsApiListSchedules<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Schedules */
+export function useEasybizCoreNotificationsApiListSchedules<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListSchedules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiListSchedulesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Schedule
+ */
+export const easybizCoreNotificationsApiCreateSchedule = (
+    scheduleIn: ScheduleIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ScheduleOut>(
+      {url: `/api/core/notifications/schedules`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: scheduleIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiCreateScheduleMutationKey = () => ['easybizCoreNotificationsApiCreateSchedule'] as const;
+
+export const getEasybizCoreNotificationsApiCreateScheduleMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>, TError,EasybizCoreNotificationsApiCreateScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>, TError,EasybizCoreNotificationsApiCreateScheduleMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiCreateScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>, EasybizCoreNotificationsApiCreateScheduleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreNotificationsApiCreateSchedule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiCreateScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>>
+    export type EasybizCoreNotificationsApiCreateScheduleMutationBody = ScheduleIn
+    export type EasybizCoreNotificationsApiCreateScheduleMutationError = unknown
+    export type EasybizCoreNotificationsApiCreateScheduleMutationVariables = {data: ScheduleIn}
+
+    /** @summary Create Schedule */
+export const useEasybizCoreNotificationsApiCreateSchedule = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>, TError,EasybizCoreNotificationsApiCreateScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateSchedule>>,
+        TError,
+        EasybizCoreNotificationsApiCreateScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiCreateScheduleMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Schedule
+ */
+export const easybizCoreNotificationsApiUpdateSchedule = (
+    scheduleId: string,
+    scheduleIn: ScheduleIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ScheduleOut>(
+      {url: `/api/core/notifications/schedules/${scheduleId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: scheduleIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiUpdateScheduleMutationKey = () => ['easybizCoreNotificationsApiUpdateSchedule'] as const;
+
+export const getEasybizCoreNotificationsApiUpdateScheduleMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>, TError,EasybizCoreNotificationsApiUpdateScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>, TError,EasybizCoreNotificationsApiUpdateScheduleMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiUpdateScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>, EasybizCoreNotificationsApiUpdateScheduleMutationVariables> = (props) => {
+          const {scheduleId,data} = props ?? {};
+
+          return  easybizCoreNotificationsApiUpdateSchedule(scheduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiUpdateScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>>
+    export type EasybizCoreNotificationsApiUpdateScheduleMutationBody = ScheduleIn
+    export type EasybizCoreNotificationsApiUpdateScheduleMutationError = unknown
+    export type EasybizCoreNotificationsApiUpdateScheduleMutationVariables = {scheduleId: string;data: ScheduleIn}
+
+    /** @summary Update Schedule */
+export const useEasybizCoreNotificationsApiUpdateSchedule = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>, TError,EasybizCoreNotificationsApiUpdateScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateSchedule>>,
+        TError,
+        EasybizCoreNotificationsApiUpdateScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiUpdateScheduleMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Schedule
+ */
+export const easybizCoreNotificationsApiDeleteSchedule = (
+    scheduleId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/notifications/schedules/${scheduleId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiDeleteScheduleMutationKey = () => ['easybizCoreNotificationsApiDeleteSchedule'] as const;
+
+export const getEasybizCoreNotificationsApiDeleteScheduleMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>, TError,EasybizCoreNotificationsApiDeleteScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>, TError,EasybizCoreNotificationsApiDeleteScheduleMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiDeleteScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>, EasybizCoreNotificationsApiDeleteScheduleMutationVariables> = (props) => {
+          const {scheduleId} = props ?? {};
+
+          return  easybizCoreNotificationsApiDeleteSchedule(scheduleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiDeleteScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>>
+
+    export type EasybizCoreNotificationsApiDeleteScheduleMutationError = unknown
+    export type EasybizCoreNotificationsApiDeleteScheduleMutationVariables = {scheduleId: string}
+
+    /** @summary Delete Schedule */
+export const useEasybizCoreNotificationsApiDeleteSchedule = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>, TError,EasybizCoreNotificationsApiDeleteScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteSchedule>>,
+        TError,
+        EasybizCoreNotificationsApiDeleteScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiDeleteScheduleMutationOptions(options), queryClient);
     }
     /**
  * @summary List Webhooks
