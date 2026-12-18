@@ -227,8 +227,7 @@ def build_event_stream(
     sleeper=time.sleep,
     clock=time.monotonic,
 ) -> Iterator[str]:
-    """SSE event stream for a user's in-app notifications: emits a data event when the caller's
-    (unread_count, latest id) changes, else a keep-alive comment, until max_seconds elapses."""
+    """SSE stream of a user's in-app signal; a data event on change, else keep-alive, to max_seconds."""
 
     def _signature():
         count = Notification.objects.filter(user_id=user_id, read_at__isnull=True).count()

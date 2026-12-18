@@ -35,6 +35,7 @@ export function useNotificationStream(onEvent: () => void): { connected: boolean
           headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` },
           signal: controller.signal,
         })
+        if (cancelled) return
         if (!res.ok || !res.body) throw new Error(`stream ${res.status}`)
         setConnected(true)
         const reader = res.body.getReader()
