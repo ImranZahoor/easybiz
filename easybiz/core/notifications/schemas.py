@@ -86,6 +86,14 @@ class TemplateIn(Schema):
     html_body: str = ""
 
 
+class TimezoneIn(Schema):
+    timezone: str
+
+
+class TimezoneOut(Schema):
+    timezone: str
+
+
 class WebhookOut(Schema):
     id: str
     url: str

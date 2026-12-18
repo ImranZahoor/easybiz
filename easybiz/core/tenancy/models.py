@@ -10,6 +10,7 @@ class Tenant(TenantMixin):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=40, unique=True)
     is_active = models.BooleanField(default=True)
+    timezone = models.CharField(max_length=64, default="UTC")
     created_at = models.DateTimeField(auto_now_add=True)
 
     auto_create_schema = True
