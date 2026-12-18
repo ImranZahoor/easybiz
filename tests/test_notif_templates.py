@@ -49,6 +49,16 @@ def test_render_for_html_from_override(synced, db_tenant):
         assert html == "<b>Sam</b>"
 
 
+def test_render_for_html_escapes_interpolated_values(synced, db_tenant):
+    with tenant_context(db_tenant):
+        commands.set_template(
+            "core.invite", "email", "S {{ who }}", "text {{ who }}", html_body="<b>{{ who }}</b>"
+        )
+        subject, body, html = service.render_for("core.invite", "email", {"who": "<script>&x"})
+        assert html == "<b>&lt;script&gt;&amp;x</b>"  # template markup kept, value escaped
+        assert body == "text <script>&x"  # text body unescaped
+
+
 def test_set_template_persists_html_body(synced, db_tenant):
     from easybiz.core.notifications import queries
 

@@ -24,8 +24,8 @@ from easybiz.core.users.models import User
 logger = logging.getLogger(__name__)
 
 
-def _render(template: str, context: dict) -> str:
-    return Template(template).render(Context(context, autoescape=False))
+def _render(template: str, context: dict, *, autoescape: bool = False) -> str:
+    return Template(template).render(Context(context, autoescape=autoescape))
 
 
 def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str, str]:
@@ -34,7 +34,7 @@ def render_for(kind_key: str, channel: str, context: dict) -> tuple[str, str, st
     spec = get_kind(kind_key)
     override = queries.get_template(kind_key, channel)
     if override is not None:
-        html = _render(override.html_body, context) if override.html_body else ""
+        html = _render(override.html_body, context, autoescape=True) if override.html_body else ""
         return _render(override.subject, context), _render(override.body, context), html
     subject = _render(spec.title_template, context)
     body = _render(spec.body_template, context) if spec.body_template else ""
