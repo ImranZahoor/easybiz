@@ -18,6 +18,8 @@ from easybiz.core.notifications.schemas import (
     TemplateIn,
     TemplateOut,
     UnreadCountOut,
+    WebhookIn,
+    WebhookOut,
 )
 
 router = Router()
@@ -95,4 +97,35 @@ def set_template(request, kind: str, channel: str, data: TemplateIn):
 @router.delete("/templates/{kind}/{channel}", auth=perm("core.notification.manage"), response={204: None})
 def delete_template(request, kind: str, channel: str):
     commands.delete_template(kind, channel)
+    return 204, None
+
+
+def _webhook_out(webhook_id) -> dict:
+    return next(w for w in queries.list_webhooks() if w["id"] == str(webhook_id))
+
+
+@router.get("/webhooks", auth=perm("core.notification.manage"), response=list[WebhookOut])
+def list_webhooks(request):
+    return queries.list_webhooks()
+
+
+@router.post("/webhooks", auth=perm("core.notification.manage"), response={201: WebhookOut})
+def create_webhook(request, data: WebhookIn):
+    row = commands.set_webhook(
+        None, url=data.url, kinds=data.kinds, is_active=data.is_active, secret=data.secret
+    )
+    return 201, _webhook_out(row.id)
+
+
+@router.put("/webhooks/{webhook_id}", auth=perm("core.notification.manage"), response=WebhookOut)
+def update_webhook(request, webhook_id: UUID, data: WebhookIn):
+    commands.set_webhook(
+        webhook_id, url=data.url, kinds=data.kinds, is_active=data.is_active, secret=data.secret
+    )
+    return _webhook_out(webhook_id)
+
+
+@router.delete("/webhooks/{webhook_id}", auth=perm("core.notification.manage"), response={204: None})
+def delete_webhook(request, webhook_id: UUID):
+    commands.delete_webhook(webhook_id)
     return 204, None
