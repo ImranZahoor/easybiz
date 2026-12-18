@@ -14,7 +14,9 @@ from easybiz.core.notifications.models import (
     Notification,
     NotificationTemplate,
     Preference,
+    Webhook,
 )
+from easybiz.core.notifications.webhooks import validate_webhook_url
 
 
 class NotificationNotFound(DomainError):
@@ -81,6 +83,34 @@ def set_template(kind: str, channel: str, subject: str, body: str):
 
 def delete_template(kind: str, channel: str) -> None:
     NotificationTemplate.objects.filter(kind=kind, channel=channel, locale="").delete()
+
+
+def set_webhook(webhook_id, *, url: str, kinds: list[str], is_active: bool, secret: str | None = None):
+    """Create/update a webhook. Validates the URL (SSRF) + that each kind exists; encrypts a secret."""
+    validate_webhook_url(url)
+    for kind in kinds:
+        get_kind(kind)
+    row = Webhook.objects.filter(id=webhook_id).first() if webhook_id else Webhook()
+    if row is None:
+        raise DomainError("webhook not found", 404)
+    row.url = url
+    row.kinds = list(kinds)
+    row.is_active = is_active
+    if secret is not None and secret != "":
+        row.secret_enc = crypto.encrypt(secret)
+    row.save()
+    return row
+
+
+def delete_webhook(webhook_id) -> None:
+    Webhook.objects.filter(id=webhook_id).delete()
+
+
+def webhook_secret(webhook_id) -> str | None:
+    row = Webhook.objects.filter(id=webhook_id).first()
+    if row is None or not row.secret_enc:
+        return None
+    return crypto.decrypt(row.secret_enc)
 
 
 def set_user_preferences(user_id, rows) -> None:

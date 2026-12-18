@@ -92,3 +92,17 @@ class NotificationTemplate(models.Model):
     class Meta:
         db_table = "notif_template"
         unique_together = ("kind", "channel", "locale")
+
+
+class Webhook(models.Model):
+    """A tenant endpoint subscribed to notification kinds; `secret_enc` is Fernet-encrypted."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    url = models.CharField(max_length=500)
+    secret_enc = models.TextField(blank=True, default="")
+    kinds = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "notif_webhook"
