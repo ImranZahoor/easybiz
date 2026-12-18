@@ -49,6 +49,29 @@ def test_render_for_html_from_override(synced, db_tenant):
         assert html == "<b>Sam</b>"
 
 
+def test_set_template_persists_html_body(synced, db_tenant):
+    from easybiz.core.notifications import queries
+
+    with tenant_context(db_tenant):
+        commands.set_template("core.invite", "email", "S", "b", html_body="<b>x</b>")
+        assert queries.get_template("core.invite", "email").html_body == "<b>x</b>"
+
+
+def test_template_catalog_includes_html_body(synced, db_tenant):
+    from easybiz.core.notifications import queries
+
+    with tenant_context(db_tenant):
+        default = next(
+            c for c in queries.template_catalog() if c["kind"] == "core.invite" and c["channel"] == "email"
+        )
+        assert default["html_body"] == ""
+        commands.set_template("core.invite", "email", "S", "b", html_body="<i>y</i>")
+        over = next(
+            c for c in queries.template_catalog() if c["kind"] == "core.invite" and c["channel"] == "email"
+        )
+        assert over["html_body"] == "<i>y</i>"
+
+
 @override_settings(EASYBIZ_SECRET_KEY=_KEY)
 def test_notify_delivery_uses_override_subject(synced, provision):
     from easybiz.core.notifications.kinds import NotificationKind, register_kind

@@ -83,6 +83,7 @@ def template_catalog() -> list[dict]:
                     "channel": channel,
                     "subject": override.subject if override else k.title_template,
                     "body": override.body if override else k.body_template,
+                    "html_body": override.html_body if override else "",
                     "overridden": override is not None,
                 }
             )

@@ -76,12 +76,14 @@ class TemplateOut(Schema):
     channel: str
     subject: str
     body: str
+    html_body: str
     overridden: bool
 
 
 class TemplateIn(Schema):
     subject: str
     body: str
+    html_body: str = ""
 
 
 class WebhookOut(Schema):
