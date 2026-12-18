@@ -10,13 +10,14 @@ import {
 } from '@easybiz/api-client'
 import type { Notification } from '@easybiz/ui'
 import { formatRelativeTime } from './homeData'
+import { useNotificationStream } from './notificationStream'
 
 /** A `Notification` plus the route it navigates to when selected. */
 export interface RoutedNotification extends Notification {
   route: string
 }
 
-// Keep the bell near-real-time without a push transport (SSE/websocket is a future upgrade).
+// Polling fallback interval when the SSE stream isn't connected (event-driven while it is).
 const POLL_MS = 45000
 
 function toRouted(item: NotificationOut): RoutedNotification {
@@ -36,18 +37,21 @@ function toRouted(item: NotificationOut): RoutedNotification {
  * notifications read.
  */
 export function useNotifications() {
-  const list = useEasybizCoreNotificationsApiListNotifications(
-    { limit: 50 },
-    { query: { refetchInterval: POLL_MS, refetchOnWindowFocus: true } },
-  )
-  const unread = useEasybizCoreNotificationsApiUnreadCount({
-    query: { refetchInterval: POLL_MS, refetchOnWindowFocus: true },
-  })
   const queryClient = useQueryClient()
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiListNotificationsQueryKey() })
     queryClient.invalidateQueries({ queryKey: getEasybizCoreNotificationsApiUnreadCountQueryKey() })
   }
+  // SSE pushes refreshes; poll only as a fallback while the stream is disconnected.
+  const { connected } = useNotificationStream(refresh)
+  const interval = connected ? false : POLL_MS
+  const list = useEasybizCoreNotificationsApiListNotifications(
+    { limit: 50 },
+    { query: { refetchInterval: interval, refetchOnWindowFocus: true } },
+  )
+  const unread = useEasybizCoreNotificationsApiUnreadCount({
+    query: { refetchInterval: interval, refetchOnWindowFocus: true },
+  })
   const markReadMutation = useEasybizCoreNotificationsApiMarkRead({ mutation: { onSuccess: refresh } })
   const readAllMutation = useEasybizCoreNotificationsApiReadAll({ mutation: { onSuccess: refresh } })
 

@@ -140,6 +140,9 @@ EASYBIZ_PLATFORM_EMAIL = {
     "from_addr": os.environ.get("EASYBIZ_EMAIL_FROM", "no-reply@easybiz.local"),
 }
 EASYBIZ_NOTIF_MAX_ATTEMPTS = int(os.environ.get("EASYBIZ_NOTIF_MAX_ATTEMPTS", "5"))
+# SSE notification stream: max lifetime (well under the JWT TTL) and poll tick, both seconds.
+EASYBIZ_NOTIF_STREAM_SECONDS = int(os.environ.get("EASYBIZ_NOTIF_STREAM_SECONDS", "25"))
+EASYBIZ_NOTIF_STREAM_TICK = float(os.environ.get("EASYBIZ_NOTIF_STREAM_TICK", "3"))
 # Bounded SMTP socket timeout (seconds) — a tenant-supplied host must not hang a send forever.
 EASYBIZ_EMAIL_TIMEOUT = int(os.environ.get("EASYBIZ_EMAIL_TIMEOUT", "10"))
 

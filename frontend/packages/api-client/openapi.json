@@ -1769,6 +1769,24 @@
         ]
       }
     },
+    "/api/core/notifications/stream": {
+      "get": {
+        "operationId": "easybiz_core_notifications_api_stream",
+        "summary": "Stream",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/notifications/read-all": {
       "post": {
         "operationId": "easybiz_core_notifications_api_read_all",

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import logging
+import time
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -215,6 +217,40 @@ def process_due_deliveries(limit: int = 100, now: datetime | None = None) -> Cou
         except Exception:  # noqa: BLE001
             logger.exception("notification digest group %s errored", digest_key)
     return counts
+
+
+def build_event_stream(
+    user_id,
+    *,
+    max_seconds: int,
+    tick_seconds: float,
+    sleeper=time.sleep,
+    clock=time.monotonic,
+) -> Iterator[str]:
+    """SSE stream of a user's in-app signal; a data event on change, else keep-alive, to max_seconds."""
+
+    def _signature():
+        count = Notification.objects.filter(user_id=user_id, read_at__isnull=True).count()
+        latest = (
+            Notification.objects.filter(user_id=user_id)
+            .order_by("-created_at")
+            .values_list("id", flat=True)
+            .first()
+        )
+        return count, str(latest or "")
+
+    count, latest = _signature()
+    yield f"data: {json.dumps({'unread_count': count})}\n\n"
+    last = (count, latest)
+    deadline = clock() + max_seconds
+    while clock() < deadline:
+        sleeper(tick_seconds)
+        signature = _signature()
+        if signature != last:
+            yield f"data: {json.dumps({'unread_count': signature[0]})}\n\n"
+            last = signature
+        else:
+            yield ": ping\n\n"
 
 
 def _resolve_recipients(recipients: dict, tenant) -> list[UUID]:

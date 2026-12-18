@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from django.conf import settings
+from django.http import StreamingHttpResponse
 from ninja import Router
 
 from easybiz.core.api.security import authenticated, perm
-from easybiz.core.notifications import commands, queries
+from easybiz.core.notifications import commands, queries, service
 from easybiz.core.notifications.schemas import (
     ChannelConfigIn,
     ChannelConfigOut,
@@ -42,6 +44,22 @@ def list_notifications(request, limit: int = 50, cursor: str | None = None):
 @router.get("/unread-count", auth=authenticated, response=UnreadCountOut)
 def unread_count(request):
     return {"count": commands.unread_count(request.auth.id)}
+
+
+@router.get("/stream", auth=authenticated)
+def stream(request):
+    """SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream)."""
+    response = StreamingHttpResponse(
+        service.build_event_stream(
+            request.auth.id,
+            max_seconds=settings.EASYBIZ_NOTIF_STREAM_SECONDS,
+            tick_seconds=settings.EASYBIZ_NOTIF_STREAM_TICK,
+        ),
+        content_type="text/event-stream",
+    )
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response
 
 
 @router.post("/read-all", auth=authenticated, response=ReadAllOut)
