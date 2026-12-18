@@ -162,7 +162,9 @@ import type {
   UserCreatedOut,
   UserIn,
   UserOut,
-  UserRolesIn
+  UserRolesIn,
+  WebhookIn,
+  WebhookOut
 } from '../easybizTenantAPI.schemas';
 
 import { customFetch } from '../../mutator';
@@ -5123,6 +5125,292 @@ export const useEasybizCoreNotificationsApiDeleteTemplate = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreNotificationsApiDeleteTemplateMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Webhooks
+ */
+export const easybizCoreNotificationsApiListWebhooks = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<WebhookOut[]>(
+      {url: `/api/core/notifications/webhooks`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiListWebhooksQueryKey = () => {
+    return [
+    `/api/core/notifications/webhooks`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiListWebhooksQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiListWebhooksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>> = ({ signal }) => easybizCoreNotificationsApiListWebhooks(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiListWebhooksQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>>
+export type EasybizCoreNotificationsApiListWebhooksQueryError = unknown
+
+
+/** @summary List Webhooks */
+export function useEasybizCoreNotificationsApiListWebhooks<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Webhooks */
+export function useEasybizCoreNotificationsApiListWebhooks<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Webhooks */
+export function useEasybizCoreNotificationsApiListWebhooks<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Webhooks */
+export function useEasybizCoreNotificationsApiListWebhooks<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiListWebhooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiListWebhooksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Webhook
+ */
+export const easybizCoreNotificationsApiCreateWebhook = (
+    webhookIn: WebhookIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<WebhookOut>(
+      {url: `/api/core/notifications/webhooks`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: webhookIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiCreateWebhookMutationKey = () => ['easybizCoreNotificationsApiCreateWebhook'] as const;
+
+export const getEasybizCoreNotificationsApiCreateWebhookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>, TError,EasybizCoreNotificationsApiCreateWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>, TError,EasybizCoreNotificationsApiCreateWebhookMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiCreateWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>, EasybizCoreNotificationsApiCreateWebhookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreNotificationsApiCreateWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiCreateWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>>
+    export type EasybizCoreNotificationsApiCreateWebhookMutationBody = WebhookIn
+    export type EasybizCoreNotificationsApiCreateWebhookMutationError = unknown
+    export type EasybizCoreNotificationsApiCreateWebhookMutationVariables = {data: WebhookIn}
+
+    /** @summary Create Webhook */
+export const useEasybizCoreNotificationsApiCreateWebhook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>, TError,EasybizCoreNotificationsApiCreateWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiCreateWebhook>>,
+        TError,
+        EasybizCoreNotificationsApiCreateWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiCreateWebhookMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Webhook
+ */
+export const easybizCoreNotificationsApiUpdateWebhook = (
+    webhookId: string,
+    webhookIn: WebhookIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<WebhookOut>(
+      {url: `/api/core/notifications/webhooks/${webhookId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: webhookIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiUpdateWebhookMutationKey = () => ['easybizCoreNotificationsApiUpdateWebhook'] as const;
+
+export const getEasybizCoreNotificationsApiUpdateWebhookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>, TError,EasybizCoreNotificationsApiUpdateWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>, TError,EasybizCoreNotificationsApiUpdateWebhookMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiUpdateWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>, EasybizCoreNotificationsApiUpdateWebhookMutationVariables> = (props) => {
+          const {webhookId,data} = props ?? {};
+
+          return  easybizCoreNotificationsApiUpdateWebhook(webhookId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiUpdateWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>>
+    export type EasybizCoreNotificationsApiUpdateWebhookMutationBody = WebhookIn
+    export type EasybizCoreNotificationsApiUpdateWebhookMutationError = unknown
+    export type EasybizCoreNotificationsApiUpdateWebhookMutationVariables = {webhookId: string;data: WebhookIn}
+
+    /** @summary Update Webhook */
+export const useEasybizCoreNotificationsApiUpdateWebhook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>, TError,EasybizCoreNotificationsApiUpdateWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiUpdateWebhook>>,
+        TError,
+        EasybizCoreNotificationsApiUpdateWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiUpdateWebhookMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Webhook
+ */
+export const easybizCoreNotificationsApiDeleteWebhook = (
+    webhookId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/notifications/webhooks/${webhookId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiDeleteWebhookMutationKey = () => ['easybizCoreNotificationsApiDeleteWebhook'] as const;
+
+export const getEasybizCoreNotificationsApiDeleteWebhookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>, TError,EasybizCoreNotificationsApiDeleteWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>, TError,EasybizCoreNotificationsApiDeleteWebhookMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreNotificationsApiDeleteWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>, EasybizCoreNotificationsApiDeleteWebhookMutationVariables> = (props) => {
+          const {webhookId} = props ?? {};
+
+          return  easybizCoreNotificationsApiDeleteWebhook(webhookId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreNotificationsApiDeleteWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>>
+
+    export type EasybizCoreNotificationsApiDeleteWebhookMutationError = unknown
+    export type EasybizCoreNotificationsApiDeleteWebhookMutationVariables = {webhookId: string}
+
+    /** @summary Delete Webhook */
+export const useEasybizCoreNotificationsApiDeleteWebhook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>, TError,EasybizCoreNotificationsApiDeleteWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreNotificationsApiDeleteWebhook>>,
+        TError,
+        EasybizCoreNotificationsApiDeleteWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreNotificationsApiDeleteWebhookMutationOptions(options), queryClient);
     }
     /**
  * Tools the caller (user or agent key) may use (compact; load schemas lazily via describe).

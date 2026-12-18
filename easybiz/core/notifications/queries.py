@@ -9,6 +9,7 @@ from easybiz.core.notifications.models import (
     Notification,
     NotificationTemplate,
     Preference,
+    Webhook,
 )
 
 
@@ -51,6 +52,23 @@ def get_template(kind: str, channel: str, locale: str = "") -> NotificationTempl
     """A template override for (kind, channel), preferring the given locale then the default."""
     rows = {t.locale: t for t in NotificationTemplate.objects.filter(kind=kind, channel=channel)}
     return rows.get(locale) or rows.get("")
+
+
+def list_webhooks() -> list[dict]:
+    return [
+        {
+            "id": str(w.id),
+            "url": w.url,
+            "kinds": w.kinds,
+            "is_active": w.is_active,
+            "secret_configured": bool(w.secret_enc),
+        }
+        for w in Webhook.objects.order_by("created_at")
+    ]
+
+
+def active_webhooks_for_kind(kind: str) -> list[Webhook]:
+    return [w for w in Webhook.objects.filter(is_active=True) if kind in w.kinds]
 
 
 def template_catalog() -> list[dict]:

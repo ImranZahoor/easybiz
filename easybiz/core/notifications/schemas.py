@@ -82,3 +82,18 @@ class TemplateOut(Schema):
 class TemplateIn(Schema):
     subject: str
     body: str
+
+
+class WebhookOut(Schema):
+    id: str
+    url: str
+    kinds: list[str]
+    is_active: bool
+    secret_configured: bool
+
+
+class WebhookIn(Schema):
+    url: str
+    kinds: list[str]
+    is_active: bool = True
+    secret: str | None = None

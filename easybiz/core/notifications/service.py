@@ -59,6 +59,7 @@ def notify(
     spec = get_kind(kind)
     context = context or {}
     recipients = list(user_ids)
+    _enqueue_webhooks(kind, context)  # fires on the kind regardless of user recipients
     if not recipients:
         return []
     rendered = {ch: render_for(kind, ch, context) for ch in spec.allowed_channels}
@@ -93,6 +94,24 @@ def notify(
                 payload={"subject": subject, "body": body, "data": context},
             )
     return created
+
+
+def _enqueue_webhooks(kind: str, context: dict) -> None:
+    hooks = queries.active_webhooks_for_kind(kind)
+    if not hooks:
+        return
+    subject, body = render_for(kind, "webhook", context)
+    for webhook in hooks:
+        Delivery.objects.create(
+            channel="webhook",
+            target=webhook.url,
+            status=DeliveryStatus.PENDING,
+            payload={
+                "subject": subject,
+                "body": body,
+                "data": {"kind": kind, "context": context, "webhook_id": str(webhook.id)},
+            },
+        )
 
 
 def _digest_window(cadence: str, now: datetime) -> tuple[str, datetime]:
