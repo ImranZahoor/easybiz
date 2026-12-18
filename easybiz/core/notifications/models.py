@@ -107,3 +107,23 @@ class Webhook(models.Model):
 
     class Meta:
         db_table = "notif_webhook"
+
+
+class Schedule(models.Model):
+    """A per-tenant recurring notification: emits `kind` to `recipients` on a repeat."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=100)
+    recipients = models.JSONField(default=dict)
+    context = models.JSONField(default=dict, blank=True)
+    frequency = models.CharField(max_length=20)
+    hour = models.PositiveSmallIntegerField(default=0)
+    weekday = models.PositiveSmallIntegerField(null=True, blank=True)
+    day = models.PositiveSmallIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    next_run_at = models.DateTimeField(null=True, blank=True)
+    last_run_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "notif_schedule"
