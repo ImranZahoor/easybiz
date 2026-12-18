@@ -4512,6 +4512,111 @@ export function useEasybizCoreNotificationsApiUnreadCount<TData = Awaited<Return
 
 
 /**
+ * SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).
+ * @summary Stream
+ */
+export const easybizCoreNotificationsApiStream = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/notifications/stream`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreNotificationsApiStreamQueryKey = () => {
+    return [
+    `/api/core/notifications/stream`
+    ] as const;
+    }
+
+
+export const getEasybizCoreNotificationsApiStreamQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreNotificationsApiStreamQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>> = ({ signal }) => easybizCoreNotificationsApiStream(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreNotificationsApiStreamQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>>
+export type EasybizCoreNotificationsApiStreamQueryError = unknown
+
+
+/**
+ * SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).
+ * @summary Stream
+ */
+export function useEasybizCoreNotificationsApiStream<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).
+ * @summary Stream
+ */
+export function useEasybizCoreNotificationsApiStream<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).
+ * @summary Stream
+ */
+export function useEasybizCoreNotificationsApiStream<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * SSE stream of the caller's in-app notification signal (WSGI: one thread per open stream).
+ * @summary Stream
+ */
+export function useEasybizCoreNotificationsApiStream<TData = Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreNotificationsApiStream>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreNotificationsApiStreamQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Read All
  */
 export const easybizCoreNotificationsApiReadAll = (
