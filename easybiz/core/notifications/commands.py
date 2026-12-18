@@ -158,8 +158,11 @@ def set_schedule(
         raise DomainError("weekly schedule needs weekday 0..6", 400)
     if frequency == "monthly" and not (day is not None and 1 <= day <= 28):
         raise DomainError("monthly schedule needs day 1..28", 400)
-    if (recipients or {}).get("type") not in {"all", "role"}:
+    rtype = (recipients or {}).get("type")
+    if rtype not in {"all", "role"}:
         raise DomainError("recipients.type must be 'all' or 'role'", 400)
+    if rtype == "role" and not (recipients or {}).get("role"):
+        raise DomainError("a role recipient needs a role name", 400)
     row = Schedule.objects.filter(id=schedule_id).first() if schedule_id else Schedule()
     if row is None:
         raise DomainError("schedule not found", 404)

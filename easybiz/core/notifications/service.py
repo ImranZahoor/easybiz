@@ -249,6 +249,8 @@ def process_due_schedules(now: datetime | None = None) -> Counter:
     now = now or timezone.now()
     counts: Counter = Counter()
     tenant = Tenant.objects.filter(schema_name=connection.schema_name).first()
+    if tenant is None:
+        logger.warning("no Tenant row for schema %s; schedules fire to nobody", connection.schema_name)
     tz = tenant.timezone if tenant else "UTC"
     due_ids = list(
         Schedule.objects.filter(is_active=True, next_run_at__lte=now).values_list("id", flat=True)

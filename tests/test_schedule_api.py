@@ -76,6 +76,18 @@ def test_create_rejects_unknown_kind(synced, provision):
     assert r.status_code == 400
 
 
+def test_create_rejects_role_recipient_without_role_name(synced, provision):
+    token = _owner(provision, "sa4")
+    r = _req(
+        "post",
+        "/api/core/notifications/schedules",
+        token,
+        "sa4",
+        {**_DAILY, "recipients": {"type": "role"}},
+    )
+    assert r.status_code == 400
+
+
 def test_schedules_require_permission(synced, provision):
     _owner(provision, "sa3")
     tenant = Tenant.objects.get(slug="sa3")
