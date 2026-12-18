@@ -15,8 +15,12 @@ from easybiz.core.notifications.schemas import (
     PreferencesIn,
     PreferencesOut,
     ReadAllOut,
+    ScheduleIn,
+    ScheduleOut,
     TemplateIn,
     TemplateOut,
+    TimezoneIn,
+    TimezoneOut,
     UnreadCountOut,
     WebhookIn,
     WebhookOut,
@@ -97,6 +101,64 @@ def set_template(request, kind: str, channel: str, data: TemplateIn):
 @router.delete("/templates/{kind}/{channel}", auth=perm("core.notification.manage"), response={204: None})
 def delete_template(request, kind: str, channel: str):
     commands.delete_template(kind, channel)
+    return 204, None
+
+
+@router.get("/timezone", auth=perm("core.notification.manage"), response=TimezoneOut)
+def get_timezone(request):
+    return {"timezone": commands.get_tenant_timezone()}
+
+
+@router.put("/timezone", auth=perm("core.notification.manage"), response=TimezoneOut)
+def set_timezone(request, data: TimezoneIn):
+    commands.set_tenant_timezone(data.timezone)
+    return {"timezone": commands.get_tenant_timezone()}
+
+
+def _schedule_out(schedule_id) -> dict:
+    return next(s for s in queries.list_schedules() if s["id"] == str(schedule_id))
+
+
+@router.get("/schedules", auth=perm("core.notification.manage"), response=list[ScheduleOut])
+def list_schedules(request):
+    return queries.list_schedules()
+
+
+@router.post("/schedules", auth=perm("core.notification.manage"), response={201: ScheduleOut})
+def create_schedule(request, data: ScheduleIn):
+    row = commands.set_schedule(
+        None,
+        kind=data.kind,
+        recipients=data.recipients.dict(),
+        context=data.context,
+        frequency=data.frequency,
+        hour=data.hour,
+        weekday=data.weekday,
+        day=data.day,
+        is_active=data.is_active,
+    )
+    return 201, _schedule_out(row.id)
+
+
+@router.put("/schedules/{schedule_id}", auth=perm("core.notification.manage"), response=ScheduleOut)
+def update_schedule(request, schedule_id: UUID, data: ScheduleIn):
+    commands.set_schedule(
+        schedule_id,
+        kind=data.kind,
+        recipients=data.recipients.dict(),
+        context=data.context,
+        frequency=data.frequency,
+        hour=data.hour,
+        weekday=data.weekday,
+        day=data.day,
+        is_active=data.is_active,
+    )
+    return _schedule_out(schedule_id)
+
+
+@router.delete("/schedules/{schedule_id}", auth=perm("core.notification.manage"), response={204: None})
+def delete_schedule(request, schedule_id: UUID):
+    commands.delete_schedule(schedule_id)
     return 204, None
 
 

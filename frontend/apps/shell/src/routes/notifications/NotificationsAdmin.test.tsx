@@ -5,15 +5,21 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '@easybiz/ui'
 import {
+  useEasybizCoreNotificationsApiCreateSchedule,
   useEasybizCoreNotificationsApiCreateWebhook,
+  useEasybizCoreNotificationsApiDeleteSchedule,
   useEasybizCoreNotificationsApiDeleteTemplate,
   useEasybizCoreNotificationsApiDeleteWebhook,
+  useEasybizCoreNotificationsApiGetTimezone,
   useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
+  useEasybizCoreNotificationsApiListSchedules,
   useEasybizCoreNotificationsApiListTemplates,
   useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
+  useEasybizCoreNotificationsApiSetTimezone,
+  useEasybizCoreNotificationsApiUpdateSchedule,
 } from '@easybiz/api-client'
 import { NotificationsAdmin } from './NotificationsAdmin'
 
@@ -30,12 +36,20 @@ vi.mock('@easybiz/api-client', async () => {
     useEasybizCoreNotificationsApiKindsCatalog: vi.fn(),
     useEasybizCoreNotificationsApiCreateWebhook: vi.fn(),
     useEasybizCoreNotificationsApiDeleteWebhook: vi.fn(),
+    useEasybizCoreNotificationsApiListSchedules: vi.fn(),
+    useEasybizCoreNotificationsApiCreateSchedule: vi.fn(),
+    useEasybizCoreNotificationsApiUpdateSchedule: vi.fn(),
+    useEasybizCoreNotificationsApiDeleteSchedule: vi.fn(),
+    useEasybizCoreNotificationsApiGetTimezone: vi.fn(),
+    useEasybizCoreNotificationsApiSetTimezone: vi.fn(),
   }
 })
 
 const setChannel = vi.fn()
 const setTemplate = vi.fn()
 const createWebhook = vi.fn()
+const createSchedule = vi.fn()
+const setTimezone = vi.fn()
 
 beforeEach(() => {
   vi.mocked(useEasybizCoreNotificationsApiListChannels).mockReturnValue({
@@ -72,6 +86,43 @@ beforeEach(() => {
   vi.mocked(useEasybizCoreNotificationsApiDeleteWebhook).mockReturnValue({
     mutate: vi.fn(),
   } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiDeleteWebhook>)
+  vi.mocked(useEasybizCoreNotificationsApiListSchedules).mockReturnValue({
+    data: [
+      {
+        id: 's1',
+        kind: 'core.role_changed',
+        recipients: { type: 'all' },
+        context: {},
+        frequency: 'daily',
+        hour: 9,
+        weekday: null,
+        day: null,
+        is_active: true,
+        next_run_at: '2026-06-02T09:00:00+00:00',
+        last_run_at: null,
+      },
+    ],
+    isLoading: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiListSchedules>)
+  vi.mocked(useEasybizCoreNotificationsApiCreateSchedule).mockReturnValue({
+    mutate: createSchedule,
+    isPending: false,
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiCreateSchedule>)
+  vi.mocked(useEasybizCoreNotificationsApiUpdateSchedule).mockReturnValue({
+    mutate: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiUpdateSchedule>)
+  vi.mocked(useEasybizCoreNotificationsApiDeleteSchedule).mockReturnValue({
+    mutate: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiDeleteSchedule>)
+  vi.mocked(useEasybizCoreNotificationsApiGetTimezone).mockReturnValue({
+    data: { timezone: 'UTC' },
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiGetTimezone>)
+  vi.mocked(useEasybizCoreNotificationsApiSetTimezone).mockReturnValue({
+    mutate: setTimezone,
+    isPending: false,
+  } as unknown as ReturnType<typeof useEasybizCoreNotificationsApiSetTimezone>)
 })
 
 afterEach(() => {
@@ -147,5 +198,35 @@ describe('NotificationsAdmin', () => {
     await userEvent.click(buttons[buttons.length - 1]!)
     const arg = setTemplate.mock.calls[0]![0] as { data: { html_body: string } }
     expect(arg.data.html_body).toBe('<b>x</b>')
+  })
+
+  it('lists existing schedules', () => {
+    renderAdmin()
+    expect(screen.getByText(/core\.role_changed/)).toBeInTheDocument()
+    expect(screen.getByText(/daily · 09:00/)).toBeInTheDocument()
+  })
+
+  it('adds a schedule with the default fields', async () => {
+    renderAdmin()
+    await userEvent.click(screen.getByRole('button', { name: 'Add schedule' }))
+    expect(createSchedule).toHaveBeenCalled()
+    const arg = createSchedule.mock.calls[0]![0] as {
+      data: { kind: string; frequency: string; hour: number; recipients: { type: string } }
+    }
+    expect(arg.data.kind).toBe('core.role_changed')
+    expect(arg.data.frequency).toBe('daily')
+    expect(arg.data.hour).toBe(9)
+    expect(arg.data.recipients.type).toBe('all')
+  })
+
+  it('saves the tenant timezone', async () => {
+    renderAdmin()
+    const input = screen.getByLabelText('Timezone')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Asia/Karachi')
+    await userEvent.click(screen.getByRole('button', { name: 'Save timezone' }))
+    expect(setTimezone).toHaveBeenCalled()
+    const arg = setTimezone.mock.calls[0]![0] as { data: { timezone: string } }
+    expect(arg.data.timezone).toBe('Asia/Karachi')
   })
 })

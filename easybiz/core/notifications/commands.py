@@ -14,6 +14,7 @@ from easybiz.core.notifications.models import (
     Notification,
     NotificationTemplate,
     Preference,
+    Schedule,
     Webhook,
 )
 from easybiz.core.notifications.webhooks import validate_webhook_url
@@ -70,6 +71,26 @@ def get_channel_config(channel: str) -> ChannelConfig | None:
     return ChannelConfig.objects.filter(channel=channel).first()
 
 
+def get_tenant_timezone() -> str:
+    from django.db import connection
+
+    return getattr(connection.tenant, "timezone", "UTC") or "UTC"
+
+
+def set_tenant_timezone(tz: str) -> None:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    from django.db import connection
+
+    try:
+        ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise DomainError(f"unknown timezone {tz!r}", 400) from exc
+    tenant = connection.tenant
+    tenant.timezone = tz
+    tenant.save(update_fields=["timezone"])
+
+
 def set_template(kind: str, channel: str, subject: str, body: str, html_body: str = ""):
     """Upsert a per-tenant template override for (kind, channel). Validates kind + channel."""
     spec = get_kind(kind)  # raises KindError (400) for an unknown kind
@@ -107,6 +128,62 @@ def set_webhook(webhook_id, *, url: str, kinds: list[str], is_active: bool, secr
 
 def delete_webhook(webhook_id) -> None:
     Webhook.objects.filter(id=webhook_id).delete()
+
+
+_FREQUENCIES = {"daily", "weekly", "monthly"}
+
+
+def set_schedule(
+    schedule_id,
+    *,
+    kind: str,
+    recipients: dict,
+    context: dict,
+    frequency: str,
+    hour: int,
+    weekday: int | None,
+    day: int | None,
+    is_active: bool,
+):
+    """Create/update a recurring schedule; validates kind/frequency/ranges and (re)computes
+    next_run_at in the tenant's timezone."""
+    from easybiz.core.notifications.scheduling import compute_next_run
+
+    get_kind(kind)  # KindError (400) for an unknown kind
+    if frequency not in _FREQUENCIES:
+        raise DomainError(f"unknown frequency {frequency!r}", 400)
+    if not 0 <= hour <= 23:
+        raise DomainError("hour must be 0..23", 400)
+    if frequency == "weekly" and not (weekday is not None and 0 <= weekday <= 6):
+        raise DomainError("weekly schedule needs weekday 0..6", 400)
+    if frequency == "monthly" and not (day is not None and 1 <= day <= 28):
+        raise DomainError("monthly schedule needs day 1..28", 400)
+    rtype = (recipients or {}).get("type")
+    if rtype not in {"all", "role"}:
+        raise DomainError("recipients.type must be 'all' or 'role'", 400)
+    if rtype == "role" and not (recipients or {}).get("role"):
+        raise DomainError("a role recipient needs a role name", 400)
+    row = Schedule.objects.filter(id=schedule_id).first() if schedule_id else Schedule()
+    if row is None:
+        raise DomainError("schedule not found", 404)
+    row.kind = kind
+    row.recipients = recipients
+    row.context = context or {}
+    row.frequency = frequency
+    row.hour = hour
+    row.weekday = weekday
+    row.day = day
+    row.is_active = is_active
+    row.next_run_at = compute_next_run(
+        frequency=frequency, hour=hour, weekday=weekday, day=day,
+        tz=get_tenant_timezone(), after=timezone.now(),
+    )
+    row.save()
+    return row
+
+
+def delete_schedule(schedule_id) -> None:
+    Schedule.objects.filter(id=schedule_id).delete()
 
 
 def webhook_secret(webhook_id) -> str | None:

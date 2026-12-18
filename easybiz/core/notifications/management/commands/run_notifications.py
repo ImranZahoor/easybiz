@@ -4,7 +4,7 @@ import time
 from django.core.management.base import BaseCommand
 from django_tenants.utils import get_public_schema_name, schema_context
 
-from easybiz.core.notifications.service import process_due_deliveries
+from easybiz.core.notifications.service import process_due_deliveries, process_due_schedules
 from easybiz.core.tenancy.models import Tenant
 
 logger = logging.getLogger(__name__)
@@ -29,6 +29,7 @@ class Command(BaseCommand):
                 # Isolate per tenant: one tenant's failure must not stop the sweep or the daemon.
                 try:
                     with schema_context(schema):
+                        process_due_schedules()
                         process_due_deliveries()
                 except Exception:
                     logger.exception("notification delivery failed for tenant %s", schema)

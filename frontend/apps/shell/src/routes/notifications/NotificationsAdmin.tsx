@@ -1,15 +1,21 @@
 import { useMemo, useState } from 'react'
-import { Button, Card, Checkbox, Field, Input, PageLayout, Spinner, TextArea, useToast } from '@easybiz/ui'
+import { Button, Card, Checkbox, Field, Input, PageLayout, Select, Spinner, TextArea, useToast } from '@easybiz/ui'
 import {
+  useEasybizCoreNotificationsApiCreateSchedule,
   useEasybizCoreNotificationsApiCreateWebhook,
+  useEasybizCoreNotificationsApiDeleteSchedule,
   useEasybizCoreNotificationsApiDeleteTemplate,
   useEasybizCoreNotificationsApiDeleteWebhook,
+  useEasybizCoreNotificationsApiGetTimezone,
   useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
+  useEasybizCoreNotificationsApiListSchedules,
   useEasybizCoreNotificationsApiListTemplates,
   useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
+  useEasybizCoreNotificationsApiSetTimezone,
+  type ScheduleOut,
   type TemplateOut,
 } from '@easybiz/api-client'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
@@ -48,10 +54,26 @@ export function NotificationsAdmin() {
   const kindsCatalog = useEasybizCoreNotificationsApiKindsCatalog()
   const createWebhook = useEasybizCoreNotificationsApiCreateWebhook()
   const deleteWebhook = useEasybizCoreNotificationsApiDeleteWebhook()
+  const schedules = useEasybizCoreNotificationsApiListSchedules()
+  const createSchedule = useEasybizCoreNotificationsApiCreateSchedule()
+  const deleteSchedule = useEasybizCoreNotificationsApiDeleteSchedule()
+  const tz = useEasybizCoreNotificationsApiGetTimezone()
+  const setTimezone = useEasybizCoreNotificationsApiSetTimezone()
 
   const [whUrl, setWhUrl] = useState('')
   const [whSecret, setWhSecret] = useState('')
   const [whKinds, setWhKinds] = useState<string[]>([])
+
+  const kinds = kindsCatalog.data?.kinds ?? []
+  const [tzValue, setTzValue] = useState<string | null>(null)
+  const timezone = tzValue ?? tz.data?.timezone ?? 'UTC'
+  const [schKind, setSchKind] = useState('')
+  const [schFreq, setSchFreq] = useState('daily')
+  const [schHour, setSchHour] = useState('9')
+  const [schRecip, setSchRecip] = useState('all')
+  const [schRole, setSchRole] = useState('')
+  const [schWeekday, setSchWeekday] = useState('0')
+  const [schDay, setSchDay] = useState('1')
 
   const stored = useMemo(() => (channels.data ?? []).find((c) => c.channel === 'email'), [channels.data])
   const [email, setEmail] = useState<EmailForm | null>(null)
@@ -155,6 +177,63 @@ export function NotificationsAdmin() {
       { webhookId: id },
       { onSuccess: () => webhooks.refetch(), onError: (err) => handleError(err, "Couldn't delete the webhook") },
     )
+  }
+
+  function saveTimezone() {
+    setTimezone.mutate(
+      { data: { timezone } },
+      {
+        onSuccess: () => {
+          toast.success('Timezone saved')
+          tz.refetch()
+        },
+        onError: (err) => handleError(err, "Couldn't save the timezone"),
+      },
+    )
+  }
+
+  function addSchedule() {
+    const kind = schKind || kinds[0]?.key || ''
+    createSchedule.mutate(
+      {
+        data: {
+          kind,
+          recipients: schRecip === 'role' ? { type: 'role', role: schRole } : { type: 'all' },
+          context: {},
+          frequency: schFreq,
+          hour: Number(schHour) || 0,
+          weekday: schFreq === 'weekly' ? Number(schWeekday) : null,
+          day: schFreq === 'monthly' ? Number(schDay) : null,
+          is_active: true,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success('Schedule added')
+          setSchRole('')
+          schedules.refetch()
+        },
+        onError: (err) => handleError(err, "Couldn't add the schedule"),
+      },
+    )
+  }
+
+  function removeSchedule(id: string) {
+    deleteSchedule.mutate(
+      { scheduleId: id },
+      { onSuccess: () => schedules.refetch(), onError: (err) => handleError(err, "Couldn't delete the schedule") },
+    )
+  }
+
+  function scheduleSummary(s: ScheduleOut) {
+    const when =
+      s.frequency === 'weekly'
+        ? `weekly (day ${s.weekday}) · ${String(s.hour).padStart(2, '0')}:00`
+        : s.frequency === 'monthly'
+          ? `monthly (day ${s.day}) · ${String(s.hour).padStart(2, '0')}:00`
+          : `daily · ${String(s.hour).padStart(2, '0')}:00`
+    const who = s.recipients.type === 'role' ? `role: ${s.recipients.role}` : 'all members'
+    return `${when} · ${who}`
   }
 
   function resetTemplate(t: TemplateOut) {
@@ -306,6 +385,92 @@ export function NotificationsAdmin() {
               <div className="flex justify-end">
                 <Button onClick={addWebhook} loading={createWebhook.isPending} disabled={!whUrl || whKinds.length === 0}>
                   Add webhook
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Timezone">
+          <div className="flex items-end gap-3">
+            <Field label="Timezone" help="Schedule times are computed in this zone (IANA name).">
+              <Input value={timezone} onChange={(e) => setTzValue(e.target.value)} />
+            </Field>
+            <Button onClick={saveTimezone} loading={setTimezone.isPending}>
+              Save timezone
+            </Button>
+          </div>
+        </Card>
+
+        <Card title="Schedules">
+          <div className="flex flex-col gap-4">
+            {(schedules.data ?? []).map((s) => (
+              <div key={s.id} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-b-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-body text-ink">{s.kind}</p>
+                  <p className="text-small text-muted">{scheduleSummary(s)}</p>
+                </div>
+                <Button variant="danger-outline" onClick={() => removeSchedule(s.id)}>
+                  Delete
+                </Button>
+              </div>
+            ))}
+            <div className="flex flex-col gap-3 rounded-md border border-line p-4">
+              <Field label="Kind">
+                <Select
+                  value={schKind || kinds[0]?.key || ''}
+                  onValueChange={setSchKind}
+                  options={kinds.map((k) => ({ value: k.key, label: k.label || k.key }))}
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Frequency">
+                  <Select
+                    value={schFreq}
+                    onValueChange={setSchFreq}
+                    options={[
+                      { value: 'daily', label: 'Daily' },
+                      { value: 'weekly', label: 'Weekly' },
+                      { value: 'monthly', label: 'Monthly' },
+                    ]}
+                  />
+                </Field>
+                <Field label="Hour (0–23)">
+                  <Input value={schHour} onChange={(e) => setSchHour(e.target.value)} />
+                </Field>
+                {schFreq === 'weekly' && (
+                  <Field label="Weekday (0=Mon)">
+                    <Input value={schWeekday} onChange={(e) => setSchWeekday(e.target.value)} />
+                  </Field>
+                )}
+                {schFreq === 'monthly' && (
+                  <Field label="Day (1–28)">
+                    <Input value={schDay} onChange={(e) => setSchDay(e.target.value)} />
+                  </Field>
+                )}
+              </div>
+              <Field label="Recipients">
+                <Select
+                  value={schRecip}
+                  onValueChange={setSchRecip}
+                  options={[
+                    { value: 'all', label: 'All members' },
+                    { value: 'role', label: 'A role' },
+                  ]}
+                />
+              </Field>
+              {schRecip === 'role' && (
+                <Field label="Role name">
+                  <Input value={schRole} onChange={(e) => setSchRole(e.target.value)} />
+                </Field>
+              )}
+              <div className="flex justify-end">
+                <Button
+                  onClick={addSchedule}
+                  loading={createSchedule.isPending}
+                  disabled={kinds.length === 0 || (schRecip === 'role' && !schRole)}
+                >
+                  Add schedule
                 </Button>
               </div>
             </div>
