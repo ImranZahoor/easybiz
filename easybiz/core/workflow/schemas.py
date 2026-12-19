@@ -11,6 +11,7 @@ class StepIn(Schema):
     condition: dict = {}
     approver_type: str
     approver_ref: str = ""
+    fallback_role: str = ""
     rule: str = "all_of"
     min_approvals: int = 1
     on_empty: str = "block"
@@ -32,6 +33,7 @@ class StepOut(Schema):
     condition: dict
     approver_type: str
     approver_ref: str
+    fallback_role: str
     rule: str
     min_approvals: int
     on_empty: str

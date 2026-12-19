@@ -4,6 +4,7 @@ from decimal import Decimal
 from django_tenants.utils import tenant_context
 
 from easybiz.modules.hr.models import LeaveBalance
+from tests.test_hr_leave_requests_api import _wf_act
 from tests.test_hr_positions_api import _add_user, _get, _post, _setup
 
 
@@ -93,7 +94,7 @@ def test_leave_utilization_balance_and_approved_days_year_scoped(synced, provisi
         },
         slug=slug,
     ).json()["id"]
-    r = _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug=slug)
+    r = _wf_act(rid, approver, slug, "approve")
     assert r.status_code == 200
     assert r.json()["status"] == "approved"
 

@@ -10,7 +10,7 @@ def seed_workflow(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("timesheets", "0003_entry_reviewed_at_entry_submitted_at"),
-        ("workflow", "0003_alter_approvalrequest_status_and_more"),
+        ("workflow", "0004_workflowstep_fallback_role"),
     ]
 
     operations = [migrations.RunPython(seed_workflow, migrations.RunPython.noop)]

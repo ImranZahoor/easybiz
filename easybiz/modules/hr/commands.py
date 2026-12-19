@@ -1181,40 +1181,21 @@ def create_leave(params: LeaveRequestIn, actor_id: UUID) -> LeaveRequestOut:
         )
         if not leave_type.requires_approval:
             _apply_approval(leave_request, actor_id=None)
-    return LeaveRequestOut.of(leave_request)
+        else:
+            from easybiz.core.workflow import service as workflow
 
-
-def approve_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
-    """Approve a pending leave request; debits the balance and publishes hr.leave.approved."""
-    leave_request = queries.get_leave_request(request_id)
-    if leave_request is None:
-        raise HrError("leave request not found", 404)
-    if leave_request.status != LeaveStatus.PENDING.value:
-        raise HrError("leave request is not pending", 409)
-    with transaction.atomic():
-        _apply_approval(leave_request, actor_id)
-    return LeaveRequestOut.of(leave_request)
-
-
-def reject_leave(request_id: UUID, actor_id: UUID, note: str = "") -> LeaveRequestOut:
-    """Reject a pending leave request; no balance effect, no event."""
-    leave_request = queries.get_leave_request(request_id)
-    if leave_request is None:
-        raise HrError("leave request not found", 404)
-    if leave_request.status != LeaveStatus.PENDING.value:
-        raise HrError("leave request is not pending", 409)
-    with transaction.atomic():
-        leave_request.status = LeaveStatus.REJECTED.value
-        leave_request.decided_by = actor_id
-        leave_request.decided_at = timezone.now()
-        leave_request.save(update_fields=["status", "decided_by", "decided_at"])
-        audit.record(
-            actor_id,
-            "hr.leave.rejected",
-            entity="leaverequest",
-            entity_id=str(leave_request.id),
-            after={"note": note} if note else None,
-        )
+            workflow.submit(
+                "hr.leave",
+                entity_type="hr.leave",
+                entity_id=leave_request.id,
+                submitted_by=employee.user_id or actor_id,
+                context={
+                    "working_days": float(working_days),
+                    "start_date": params.start_date.isoformat(),
+                    "end_date": params.end_date.isoformat(),
+                    "leave_type_code": leave_type.code,
+                },
+            )
     return LeaveRequestOut.of(leave_request)
 
 

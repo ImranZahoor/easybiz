@@ -41,6 +41,27 @@ def seed_defaults() -> None:
     _seed_leave_types()
     _seed_calendar()
     _seed_checklists()
+    _seed_approval_workflow()
+
+
+_LEAVE_WORKFLOW = {
+    "request_type": "hr.leave",
+    "name": "Leave approval",
+    "steps": [
+        {
+            "order": 1,
+            "name": "Manager",
+            "approver_type": "employee_manager",
+            "fallback_role": "hr_manager",
+        },
+    ],
+}
+
+
+def _seed_approval_workflow() -> None:
+    from easybiz.core.workflow import commands as workflow
+
+    workflow.register_default_definitions([_LEAVE_WORKFLOW])
 
 
 def _seed_leave_types() -> None:

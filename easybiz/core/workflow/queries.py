@@ -12,6 +12,7 @@ def step_out(step) -> dict:
         "condition": step.condition or {},
         "approver_type": step.approver_type,
         "approver_ref": step.approver_ref,
+        "fallback_role": step.fallback_role,
         "rule": step.rule,
         "min_approvals": step.min_approvals,
         "on_empty": step.on_empty,

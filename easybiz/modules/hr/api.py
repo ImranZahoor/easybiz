@@ -794,18 +794,6 @@ def list_leave(request, employee_id: UUID | None = None, status: str | None = No
     return [LeaveRequestOut.of(r) for r in requests]
 
 
-@router.post("/leave/{request_id}/approve", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
-def approve_leave(request, request_id: UUID):
-    """Approve a pending leave request (not the requester's own); publishes hr.leave.approved."""
-    return commands.approve_leave(request_id, request.auth.id)
-
-
-@router.post("/leave/{request_id}/reject", auth=perm("hr.leave.approve"), response=LeaveRequestOut)
-def reject_leave(request, request_id: UUID, data: LeaveDecisionIn):
-    """Reject a pending leave request; no balance effect."""
-    return commands.reject_leave(request_id, request.auth.id, note=data.note)
-
-
 @router.post("/leave/{request_id}/cancel", auth=authenticated, response=LeaveRequestOut)
 def cancel_leave(request, request_id: UUID):
     """Cancel a request: own request (hr.leave.request) or any (hr.leave.approve/read_all)."""
