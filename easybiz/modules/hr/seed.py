@@ -1,7 +1,16 @@
 from decimal import Decimal
 
-from easybiz.modules.hr.enums import ChecklistTrigger
-from easybiz.modules.hr.models import Calendar, ChecklistTemplate, ChecklistTemplateItem, LeaveType
+from easybiz.core.workflow import commands as workflow_commands
+from easybiz.core.workflow import service as workflow_service
+from easybiz.core.workflow.models import ApprovalRequest
+from easybiz.modules.hr.enums import ChecklistTrigger, LeaveStatus
+from easybiz.modules.hr.models import (
+    Calendar,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
+    LeaveRequest,
+    LeaveType,
+)
 
 _LEAVE_TYPES = [
     dict(code="annual", name="Annual leave", paid=True, requires_approval=True, accrual_rate=Decimal("20"), accrual_period="annual", carryover_cap=Decimal("5"), max_balance=Decimal("30")),
@@ -59,20 +68,13 @@ _LEAVE_WORKFLOW = {
 
 
 def _seed_approval_workflow() -> None:
-    from easybiz.core.workflow import commands as workflow
-
-    workflow.register_default_definitions([_LEAVE_WORKFLOW])
+    workflow_commands.register_default_definitions([_LEAVE_WORKFLOW])
 
 
 def backfill_in_flight() -> None:
     """Open a workflow request for every pending leave request that lacks one, so items queued
     before the migration aren't stranded (no task to act on). Idempotent: requests that already
     have a workflow request are skipped. Call after `_seed_approval_workflow`."""
-    from easybiz.core.workflow import service as workflow_service
-    from easybiz.core.workflow.models import ApprovalRequest
-    from easybiz.modules.hr.enums import LeaveStatus
-    from easybiz.modules.hr.models import LeaveRequest
-
     done = set(
         ApprovalRequest.objects.filter(entity_type="hr.leave").values_list("entity_id", flat=True)
     )

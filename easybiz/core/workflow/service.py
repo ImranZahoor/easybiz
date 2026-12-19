@@ -62,13 +62,13 @@ def resolve_assignees(step, request) -> list[UUID]:
         candidates = [unit.manager_id] if unit and unit.manager_id else []
     else:
         candidates = []
-    out = _without_submitter(candidates, request.submitted_by)
+    out = without_submitter(candidates, request.submitted_by)
     if not out and step.fallback_role:
-        out = _without_submitter(role_holders(step.fallback_role), request.submitted_by)
+        out = without_submitter(role_holders(step.fallback_role), request.submitted_by)
     return out
 
 
-def _without_submitter(candidates, submitter_id) -> list[UUID]:
+def without_submitter(candidates, submitter_id) -> list[UUID]:
     seen: set = set()
     out: list[UUID] = []
     for uid in candidates:

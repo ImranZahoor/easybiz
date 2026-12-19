@@ -1,4 +1,9 @@
-from easybiz.core.workflow import commands as workflow
+from easybiz.core.api.refs import label_users
+from easybiz.core.workflow import commands as workflow_commands
+from easybiz.core.workflow import service as workflow_service
+from easybiz.core.workflow.models import ApprovalRequest
+from easybiz.modules.timesheets.enums import EntryStatus
+from easybiz.modules.timesheets.models import Entry
 
 _WORKFLOW = {
     "request_type": "timesheets.entry",
@@ -15,19 +20,13 @@ _WORKFLOW = {
 
 
 def seed_defaults():
-    workflow.register_default_definitions([_WORKFLOW])
+    workflow_commands.register_default_definitions([_WORKFLOW])
 
 
 def backfill_in_flight():
     """Open a workflow request for every already-submitted entry that lacks one, so items
     queued before the migration aren't stranded (no task to act on, can't re-submit). Idempotent:
     entries that already have a request are skipped. Call after `seed_defaults`."""
-    from easybiz.core.api.refs import label_users
-    from easybiz.core.workflow import service as workflow_service
-    from easybiz.core.workflow.models import ApprovalRequest
-    from easybiz.modules.timesheets.enums import EntryStatus
-    from easybiz.modules.timesheets.models import Entry
-
     done = set(
         ApprovalRequest.objects.filter(entity_type="timesheets.entry").values_list("entity_id", flat=True)
     )

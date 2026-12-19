@@ -15,6 +15,7 @@ from easybiz.core.files import service as files
 from easybiz.core.iam import service as iam
 from easybiz.core.org import service as org
 from easybiz.core.settings import service as settings
+from easybiz.core.workflow import service as workflow
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.enums import (
     AccrualPeriod,
@@ -1182,8 +1183,6 @@ def create_leave(params: LeaveRequestIn, actor_id: UUID) -> LeaveRequestOut:
         if not leave_type.requires_approval:
             _apply_approval(leave_request, actor_id=None)
         else:
-            from easybiz.core.workflow import service as workflow
-
             # An unlinked employee (no user) has no submitter identity: the manager chain
             # can't be resolved, so routing falls back to the hr_manager role — never the
             # filing admin's chain. A null submitter excludes nobody from SoD, which is fine

@@ -13,6 +13,7 @@ from easybiz.core.events import service as events
 from easybiz.core.iam import service as iam
 from easybiz.core.kernel import capabilities
 from easybiz.core.settings import service as settings
+from easybiz.core.workflow import service as workflow
 from easybiz.modules.timesheets import queries
 from easybiz.modules.timesheets.enums import EntryStatus
 from easybiz.modules.timesheets.models import Entry, Project
@@ -122,8 +123,6 @@ def submit_entry(params: SubmitEntryParams) -> EntryOut:
         entry.status = EntryStatus.SUBMITTED
         entry.submitted_at = timezone.now()
         entry.save(update_fields=["status", "submitted_at"])
-        from easybiz.core.workflow import service as workflow
-
         workflow.submit(
             "timesheets.entry",
             entity_type="timesheets.entry",
