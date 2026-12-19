@@ -14,6 +14,7 @@ def _step_out(step) -> dict:
         "rule": step.rule,
         "min_approvals": step.min_approvals,
         "on_empty": step.on_empty,
+        "require_context": step.require_context or [],
     }
 
 

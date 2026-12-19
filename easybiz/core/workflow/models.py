@@ -41,6 +41,7 @@ class WorkflowStep(models.Model):
     rule = models.CharField(max_length=10, default="all_of")
     min_approvals = models.PositiveSmallIntegerField(default=1)
     on_empty = models.CharField(max_length=10, default="block")
+    require_context = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "wf_step"

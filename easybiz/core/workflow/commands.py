@@ -24,6 +24,10 @@ def _validate_step(step: dict) -> None:
         raise WorkflowError(f"invalid rule {step.get('rule')!r}", 400)
     if step.get("on_empty", "block") not in _ON_EMPTY:
         raise WorkflowError(f"invalid on_empty {step.get('on_empty')!r}", 400)
+    if step.get("min_approvals", 1) < 1:
+        raise WorkflowError("min_approvals must be >= 1", 400)
+    if not isinstance(step.get("require_context", []), list):
+        raise WorkflowError("require_context must be a list", 400)
     condition = step.get("condition") or {}
     if condition:
         try:
@@ -71,6 +75,7 @@ def set_definition(
                 rule=step.get("rule", "all_of"),
                 min_approvals=step.get("min_approvals", 1),
                 on_empty=step.get("on_empty", "block"),
+                require_context=step.get("require_context", []),
             )
         return row
 

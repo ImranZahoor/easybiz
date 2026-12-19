@@ -41,7 +41,7 @@ def resolve_assignees(step, request) -> list[UUID]:
         candidates = [UUID(step.approver_ref)] if step.approver_ref else []
     elif step.approver_type == "employee_manager":
         level = _employee_manager_level(request, step)
-        provider = capabilities.get(EmployeeProvider, optional=True)
+        provider = capabilities.get(EmployeeProvider, range=">=1.2.0", optional=True)
         chain = provider.manager_chain(request.submitted_by, level) if provider else []
         candidates = [chain[level - 1]] if len(chain) >= level else []
     elif step.approver_type == "org_manager":
@@ -104,10 +104,34 @@ def _finalize(request, status: str) -> None:
     events.publish(f"workflow.request.{status}", {"request_id": str(request.id)}, producer="core")
 
 
+def _block(request, step, reason: str) -> None:
+    request.current_order = step.order
+    request.save(update_fields=["current_order"])
+    logger.warning("workflow %s blocked at step %s: %s", request.id, step.name, reason)
+
+
+def _missing_required(step, context: dict) -> list[str]:
+    """Required context paths that are absent — such a step must fail closed, not be skipped."""
+    missing = []
+    for path in step.require_context or []:
+        node = context
+        for part in str(path).split("."):
+            if not isinstance(node, dict) or part not in node:
+                missing.append(path)
+                break
+            node = node[part]
+    return missing
+
+
 def _advance(request, definition, after_order: int, *, finalize_when_done: bool) -> None:
     """Open the next applicable, staffable step after `after_order`; else block or finalize."""
     for step in definition.steps.all():
-        if step.order <= after_order or not _condition_applies(step, request.context):
+        if step.order <= after_order:
+            continue
+        if _missing_required(step, request.context):
+            _block(request, step, "required context missing")  # fail closed, never silently skip
+            return
+        if not _condition_applies(step, request.context):
             continue
         assignees = resolve_assignees(step, request)
         if assignees:
@@ -115,12 +139,12 @@ def _advance(request, definition, after_order: int, *, finalize_when_done: bool)
             return
         if step.on_empty == "skip":
             continue
-        request.current_order = step.order
-        request.save(update_fields=["current_order"])
-        logger.warning("workflow %s blocked: step %s has no approver", request.id, step.name)
+        _block(request, step, "no eligible approver")
         return
     if finalize_when_done:
         _finalize(request, "approved")
+    else:
+        logger.info("workflow %s: no applicable step and auto-approve off; left pending", request.id)
 
 
 def _notify_assigned(request, assignees, step_name) -> None:
@@ -201,10 +225,15 @@ def _skip_pending_siblings(request, step_order, *, exclude_id=None) -> None:
 def act(task_id, actor_id, decision, *, comment="", delegate_to=None) -> ApprovalRequest:
     """Record an approver's decision and advance / finalize the request."""
     with transaction.atomic():
-        task = ApprovalTask.objects.select_for_update().filter(id=task_id).first()
-        if task is None:
+        # Lock the request FIRST (then the task) so concurrent approvers serialize on one row
+        # and losers hit the clean status guards below rather than deadlocking on sibling skips.
+        request_id = (
+            ApprovalTask.objects.filter(id=task_id).values_list("request_id", flat=True).first()
+        )
+        if request_id is None:
             raise WorkflowError("task not found", 404)
-        request = ApprovalRequest.objects.select_for_update().get(id=task.request_id)
+        request = ApprovalRequest.objects.select_for_update().get(id=request_id)
+        task = ApprovalTask.objects.select_for_update().get(id=task_id)
         if request.status != "pending":
             raise WorkflowError("request is already decided", 409)
         if task.status != "pending":
@@ -215,7 +244,7 @@ def act(task_id, actor_id, decision, *, comment="", delegate_to=None) -> Approva
         task.acted_by, task.acted_at, task.comment = actor_id, now, comment
 
         if decision == "delegate":
-            if not delegate_to or delegate_to == request.submitted_by:
+            if not delegate_to or delegate_to in (request.submitted_by, actor_id):
                 raise WorkflowError("invalid delegate target", 400)
             task.delegated_to = delegate_to
             task.assignee_id = delegate_to
@@ -244,7 +273,8 @@ def act(task_id, actor_id, decision, *, comment="", delegate_to=None) -> Approva
             if _step_satisfied(request, step, task.step_order):
                 _skip_pending_siblings(request, task.step_order, exclude_id=task.id)
                 if definition is None:
-                    _finalize(request, "approved")
+                    # The active definition was removed mid-flight — fail closed (do not approve).
+                    logger.warning("workflow %s: active definition gone mid-flight; left pending", request.id)
                 else:
                     _advance(request, definition, task.step_order, finalize_when_done=True)
             return request

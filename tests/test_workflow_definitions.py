@@ -97,6 +97,13 @@ def test_register_defaults_create_missing_only(synced, provision):
         assert WorkflowDefinition.objects.get(request_type="hr.leave").name == "Leave"
 
 
+def test_min_approvals_must_be_positive(synced, provision):
+    token = _owner(provision, "wf6")
+    body = _def_body()
+    body["steps"][0]["min_approvals"] = 0
+    assert _req("post", "/api/core/workflow/definitions", token, "wf6", body).status_code == 400
+
+
 def test_admin_requires_permission(synced, provision):
     _owner(provision, "wf5")
     tenant = Tenant.objects.get(slug="wf5")

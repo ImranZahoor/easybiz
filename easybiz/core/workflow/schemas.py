@@ -14,6 +14,7 @@ class StepIn(Schema):
     rule: str = "all_of"
     min_approvals: int = 1
     on_empty: str = "block"
+    require_context: list[str] = []
 
 
 class DefinitionIn(Schema):
@@ -34,6 +35,7 @@ class StepOut(Schema):
     rule: str
     min_approvals: int
     on_empty: str
+    require_context: list[str]
 
 
 class DefinitionOut(Schema):

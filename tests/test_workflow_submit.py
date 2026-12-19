@@ -126,6 +126,21 @@ def test_auto_approve_when_no_applicable_step(synced, provision):
         assert req.status == "approved"
 
 
+def test_missing_required_context_fails_closed(synced, provision):
+    tenant, _ = _setup(provision, "ws9")
+    with tenant_context(tenant):
+        _role_with_holder(tenant, "cfo", "cfo@ws9.test")
+        submitter = users.create_user("s@ws9.test", tenant, password="change-me-now")
+        step = _role_step(
+            "cfo",
+            condition={"op": "gt", "left": {"var": "context.amount"}, "right": 1000},
+            require_context=["amount"],
+        )
+        _def(steps=[step], auto=True)  # even with auto-approve, a missing required var must block
+        req = _submit(submitter.id, context={})  # no amount → must NOT silently approve
+        assert req.status == "pending" and req.tasks.count() == 0
+
+
 def test_my_tasks_returns_pending_for_assignee(synced, provision):
     tenant, _ = _setup(provision, "ws8")
     with tenant_context(tenant):

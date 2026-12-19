@@ -157,11 +157,13 @@ def test_delegate_reassigns_and_rejects_submitter(synced, provision):
         _def([_rs("ap")])
         req = _submit(sub.id)
         task = req.tasks.first()
+        with pytest.raises(WorkflowError):
+            service.act(task.id, appr.id, "delegate", delegate_to=appr.id)  # delegate to self rejected
         service.act(task.id, appr.id, "delegate", delegate_to=other.id)
         task.refresh_from_db()
         assert task.assignee_id == other.id and task.delegated_to == other.id
         with pytest.raises(WorkflowError):
-            service.act(task.id, other.id, "delegate", delegate_to=sub.id)
+            service.act(task.id, other.id, "delegate", delegate_to=sub.id)  # delegate to submitter rejected
 
 
 def test_double_act_rejected(synced, provision):
