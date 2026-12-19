@@ -19,6 +19,7 @@ from easybiz.modules.hr.models import (
     Document,
     Education,
     Employee,
+    EmployeeBankAccount,
     EmploymentEvent,
     Experience,
     Holiday,
@@ -48,11 +49,11 @@ def list_employees() -> list[Employee]:
 
 
 def get_employee(employee_id: UUID) -> Employee | None:
-    return Employee.objects.filter(id=employee_id).first()
+    return Employee.objects.select_related("position").filter(id=employee_id).first()
 
 
 def employee_for_user(user_id: UUID) -> Employee | None:
-    return Employee.objects.filter(user_id=user_id).first()
+    return Employee.objects.select_related("position").filter(user_id=user_id).first()
 
 
 def report_ids_for_manager(manager_employee_id: UUID) -> set[UUID]:
@@ -90,9 +91,23 @@ def leave_requests_for_employees(
     return list(qs.order_by("-created_at"))
 
 
+def list_bank_accounts(employee_id: UUID) -> list["EmployeeBankAccount"]:
+    return list(
+        EmployeeBankAccount.objects.filter(employee_id=employee_id).order_by("-is_primary", "created_at")
+    )
+
+
+def approved_bank_accounts(employee_id: UUID) -> list["EmployeeBankAccount"]:
+    return list(
+        EmployeeBankAccount.objects.filter(employee_id=employee_id, is_approved=True).order_by(
+            "-is_primary", "created_at"
+        )
+    )
+
+
 def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:
     """Employees still active on ``on``: not terminated, or terminated after ``on``."""
-    qs = Employee.objects.filter(
+    qs = Employee.objects.select_related("position").filter(
         ~Q(status=EmployeeStatus.TERMINATED.value) | Q(termination_date__gt=on)
     )
     if org_unit_id is not None:

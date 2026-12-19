@@ -1,7 +1,13 @@
 from datetime import date
 from uuid import UUID
 
-from easybiz.core.contracts import EmployeeInfo, EmployeeProvider
+from easybiz.core.contracts import (
+    BankAccountInfo,
+    EmployeeInfo,
+    EmployeePayDetails,
+    EmployeeProvider,
+    PayDetails,
+)
 from easybiz.core.kernel import capabilities, extensions
 from easybiz.modules.hr import queries
 from easybiz.modules.hr.commands import HrBuiltinLeaveValidator
@@ -19,6 +25,10 @@ def _to_info(employee: Employee) -> EmployeeInfo:
         status=employee.status,
         hire_date=employee.hire_date,
         termination_date=employee.termination_date,
+        grade=employee.position.grade if employee.position_id else None,
+        worker_type=employee.worker_type,
+        work_province=employee.work_province,
+        contractor_id=employee.contractor_id,
     )
 
 
@@ -37,5 +47,27 @@ class HrEmployeeProvider:
         return [_to_info(e) for e in queries.list_active(on, org_unit_id)]
 
 
-capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.0.0")
+class HrEmployeePayDetails:
+    """Pay-sensitive employee data for authorized payroll use (EmployeePayDetails)."""
+
+    def get(self, employee_id: UUID) -> PayDetails | None:
+        employee = queries.get_employee(employee_id)
+        if employee is None:
+            return None
+        accounts = [
+            BankAccountInfo(
+                id=a.id,
+                bank_name=a.bank_name,
+                account_title=a.account_title,
+                account_number=a.account_number,
+                iban=a.iban,
+                is_primary=a.is_primary,
+            )
+            for a in queries.approved_bank_accounts(employee_id)
+        ]
+        return PayDetails(employee_id=employee.id, national_id=employee.national_id, accounts=accounts)
+
+
+capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.1.0")
+capabilities.register(EmployeePayDetails, HrEmployeePayDetails(), "hr", version="1.0.0")
 extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")

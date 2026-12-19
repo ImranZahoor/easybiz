@@ -40,6 +40,7 @@ from easybiz.modules.hr.models import (
     Document,
     Education,
     Employee,
+    EmployeeBankAccount,
     EmploymentEvent,
     Experience,
     Holiday,
@@ -266,6 +267,7 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
     old_org_unit_id = employee.org_unit_id
     old_position_id = employee.position_id
     old_user_id = employee.user_id
+    old_national_id = employee.national_id
 
     update_fields: list[str] = []
     if "position_id" in changes:
@@ -312,7 +314,86 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
                 },
                 producer="hr",
             )
+            if "national_id" in changes and changes["national_id"] != old_national_id:
+                events.publish(
+                    "hr.employee.payment_details_changed",
+                    {
+                        "employee_id": str(employee.id),
+                        "user_id": str(employee.user_id) if employee.user_id else None,
+                    },
+                    producer="hr",
+                )
     return _employee_out(employee)
+
+
+def _publish_payment_details_changed(employee) -> None:
+    events.publish(
+        "hr.employee.payment_details_changed",
+        {
+            "employee_id": str(employee.id),
+            "user_id": str(employee.user_id) if employee.user_id else None,
+        },
+        producer="hr",
+    )
+
+
+def _get_employee_or_404(employee_id: UUID) -> Employee:
+    employee = queries.get_employee(employee_id)
+    if employee is None:
+        raise HrError("employee not found", 404)
+    return employee
+
+
+def _get_bank_account_or_404(account_id: UUID) -> EmployeeBankAccount:
+    account = EmployeeBankAccount.objects.filter(id=account_id).select_related("employee").first()
+    if account is None:
+        raise HrError("bank account not found", 404)
+    return account
+
+
+def add_bank_account(employee_id: UUID, data: dict, *, actor_id: UUID) -> EmployeeBankAccount:
+    employee = _get_employee_or_404(employee_id)
+    if data.get("is_primary") and employee.bank_accounts.filter(is_primary=True).exists():
+        raise HrError("employee already has a primary bank account", 409)
+    with transaction.atomic():
+        account = EmployeeBankAccount.objects.create(employee=employee, **data)
+        audit.record(actor_id, "hr.bankaccount.added", entity="bankaccount", entity_id=str(account.id))
+        _publish_payment_details_changed(employee)
+    return account
+
+
+def update_bank_account(account_id: UUID, changes: dict, *, actor_id: UUID) -> EmployeeBankAccount:
+    account = _get_bank_account_or_404(account_id)
+    if changes.get("is_primary") and account.employee.bank_accounts.filter(is_primary=True).exclude(id=account.id).exists():
+        raise HrError("employee already has a primary bank account", 409)
+    with transaction.atomic():
+        for field, value in changes.items():
+            setattr(account, field, value)
+        account.save()
+        audit.record(actor_id, "hr.bankaccount.updated", entity="bankaccount", entity_id=str(account.id))
+        _publish_payment_details_changed(account.employee)
+    return account
+
+
+def remove_bank_account(account_id: UUID, *, actor_id: UUID) -> None:
+    account = _get_bank_account_or_404(account_id)
+    employee = account.employee
+    with transaction.atomic():
+        account.delete()
+        audit.record(actor_id, "hr.bankaccount.removed", entity="bankaccount", entity_id=str(account_id))
+        _publish_payment_details_changed(employee)
+
+
+def approve_bank_account(account_id: UUID, *, actor_id: UUID) -> EmployeeBankAccount:
+    account = _get_bank_account_or_404(account_id)
+    with transaction.atomic():
+        account.is_approved = True
+        account.approved_by = actor_id
+        account.approved_at = timezone.now()
+        account.save(update_fields=["is_approved", "approved_by", "approved_at", "updated_at"])
+        audit.record(actor_id, "hr.bankaccount.approved", entity="bankaccount", entity_id=str(account.id))
+        _publish_payment_details_changed(account.employee)
+    return account
 
 
 def update_own_profile(
@@ -1144,6 +1225,7 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
         raise HrError("leave request not found", 404)
     if leave_request.status in (LeaveStatus.REJECTED.value, LeaveStatus.CANCELLED.value):
         raise HrError("leave request cannot be cancelled", 409)
+    prior_status = leave_request.status
     with transaction.atomic():
         if leave_request.status == LeaveStatus.APPROVED.value and leave_request.leave_type.paid:
             balance = _balance_for(
@@ -1159,6 +1241,22 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
         leave_request.save(update_fields=["status", "decided_by", "decided_at"])
         audit.record(
             actor_id, "hr.leave.cancelled", entity="leaverequest", entity_id=str(leave_request.id)
+        )
+        events.publish(
+            "hr.leave.cancelled",
+            {
+                "request_id": str(leave_request.id),
+                "employee_id": str(leave_request.employee_id),
+                "user_id": (
+                    str(leave_request.employee.user_id) if leave_request.employee.user_id else None
+                ),
+                "leave_type_code": leave_request.leave_type.code,
+                "start_date": leave_request.start_date.isoformat(),
+                "end_date": leave_request.end_date.isoformat(),
+                "working_days": str(leave_request.working_days),
+                "prior_status": prior_status,
+            },
+            producer="hr",
         )
     return LeaveRequestOut.of(leave_request)
 

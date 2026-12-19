@@ -16,6 +16,7 @@ from easybiz.modules.hr.enums import (
     EmployeeStatus,
     EmploymentEventKind,
     LeaveStatus,
+    WorkerType,
 )
 
 # --- Positions ----------------------------------------------------------------
@@ -94,6 +95,10 @@ class EmployeeFields(Schema):
     hire_date: date
     probation_end: date | None = None
     bank_ref: str = ""
+    national_id: str = ""
+    worker_type: WorkerType = WorkerType.PERMANENT
+    work_province: str = ""
+    contractor_id: UUID | None = None
     photo_ref: str = ""
     custom: dict = {}
 
@@ -139,6 +144,10 @@ class EmployeePatch(Schema):
     hire_date: date | None = None
     probation_end: date | None = None
     bank_ref: str | None = None
+    national_id: str | None = None
+    worker_type: WorkerType | None = None
+    work_province: str | None = None
+    contractor_id: UUID | None = None
     photo_ref: str | None = None
     custom: dict | None = None
 
@@ -177,6 +186,9 @@ class EmployeeOut(Schema):
     termination_date: str | None
     probation_end: str | None
     bank_ref: str
+    worker_type: str
+    work_province: str
+    contractor_id: str | None
     photo_ref: str
     custom: dict
     created_at: str
@@ -224,6 +236,9 @@ class EmployeeOut(Schema):
             ),
             probation_end=employee.probation_end.isoformat() if employee.probation_end else None,
             bank_ref=employee.bank_ref,
+            worker_type=employee.worker_type,
+            work_province=employee.work_province,
+            contractor_id=str(employee.contractor_id) if employee.contractor_id else None,
             photo_ref=employee.photo_ref,
             custom=employee.custom,
             created_at=employee.created_at.isoformat(),
@@ -1101,3 +1116,60 @@ class LeaveUtilizationRowOut(Schema):
     leave_type_code: str
     total_balance: str
     approved_days: str
+
+
+class BankAccountIn(Schema):
+    bank_name: str
+    account_title: str
+    account_number: str = ""
+    iban: str = ""
+    is_primary: bool = False
+
+
+class BankAccountPatch(Schema):
+    bank_name: str | None = None
+    account_title: str | None = None
+    account_number: str | None = None
+    iban: str | None = None
+    is_primary: bool | None = None
+
+
+class BankAccountOut(Schema):
+    id: str
+    bank_name: str
+    account_title: str
+    account_number: str
+    iban: str
+    is_primary: bool
+    is_approved: bool
+    approved_by: str | None
+    approved_at: str | None
+
+    @classmethod
+    def of(cls, a) -> "BankAccountOut":
+        return cls(
+            id=str(a.id),
+            bank_name=a.bank_name,
+            account_title=a.account_title,
+            account_number=a.account_number,
+            iban=a.iban,
+            is_primary=a.is_primary,
+            is_approved=a.is_approved,
+            approved_by=str(a.approved_by) if a.approved_by else None,
+            approved_at=a.approved_at.isoformat() if a.approved_at else None,
+        )
+
+
+class PayAccountOut(Schema):
+    id: str
+    bank_name: str
+    account_title: str
+    account_number: str
+    iban: str
+    is_primary: bool
+
+
+class PayDetailsOut(Schema):
+    employee_id: str
+    national_id: str
+    accounts: list[PayAccountOut]

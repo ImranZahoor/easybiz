@@ -13,6 +13,20 @@ class EmployeeStatus(StrEnum):
         return [(s.value, s.name.title()) for s in cls]
 
 
+class WorkerType(StrEnum):
+    """Pay-model class of a worker (selects how payroll pays them)."""
+
+    PERMANENT = "permanent"
+    CONTRACTOR = "contractor"
+    PIECE_RATE = "piece_rate"
+    DAILY_WAGE = "daily_wage"
+
+    @classmethod
+    def choices(cls) -> list[tuple[str, str]]:
+        """Pairs for a Django model field's ``choices=`` (value, human label)."""
+        return [(w.value, w.name.title()) for w in cls]
+
+
 class EmploymentEventKind(StrEnum):
     """Kind of employment-history event recorded against an employee."""
 

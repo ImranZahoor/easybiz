@@ -8,6 +8,10 @@
   "provides": [
     {
       "contract": "EmployeeProvider",
+      "version": "1.1.0"
+    },
+    {
+      "contract": "EmployeePayDetails",
       "version": "1.0.0"
     }
   ],
@@ -86,6 +90,18 @@
     {
       "code": "hr.config.read",
       "description": "Read HR configuration (leave types, calendars, custom-field definitions)"
+    },
+    {
+      "code": "hr.bankaccount.manage",
+      "description": "Add, edit, and remove employee bank accounts"
+    },
+    {
+      "code": "hr.bankaccount.approve",
+      "description": "Approve an employee bank account for payroll (maker ≠ checker)"
+    },
+    {
+      "code": "hr.paydetails.read",
+      "description": "Read pay-sensitive employee data (national ID, bank accounts)"
     }
   ],
   "roles": [
@@ -109,7 +125,10 @@
         "hr.case.read",
         "hr.case.manage",
         "hr.report.read",
-        "hr.config.read"
+        "hr.config.read",
+        "hr.bankaccount.manage",
+        "hr.bankaccount.approve",
+        "hr.paydetails.read"
       ]
     },
     {
@@ -138,7 +157,9 @@
       "hr.employee.hired",
       "hr.employee.updated",
       "hr.employee.terminated",
-      "hr.leave.approved"
+      "hr.employee.payment_details_changed",
+      "hr.leave.approved",
+      "hr.leave.cancelled"
     ],
     "subscribes": [
       "core.membership.removed",

@@ -15,6 +15,7 @@ from easybiz.modules.hr.enums import (
     EmployeeStatus,
     EmploymentEventKind,
     LeaveStatus,
+    WorkerType,
 )
 
 
@@ -71,7 +72,14 @@ class Employee(models.Model):
     termination_date = models.DateField(null=True, blank=True)  # set in Slice 2
     probation_end = models.DateField(null=True, blank=True)  # used in Slice 4
 
-    bank_ref = models.CharField(max_length=140, blank=True, default="")  # opaque reference only
+    bank_ref = models.CharField(max_length=140, blank=True, default="")  # opaque reference only (deprecated)
+
+    national_id = models.CharField(max_length=40, blank=True, default="")
+    worker_type = models.CharField(
+        max_length=20, choices=WorkerType.choices(), default=WorkerType.PERMANENT.value
+    )
+    work_province = models.CharField(max_length=80, blank=True, default="")
+    contractor_id = models.UUIDField(null=True, blank=True)
 
     photo_ref = models.CharField(max_length=300, blank=True, default="")
     custom = models.JSONField(default=dict)
@@ -98,6 +106,33 @@ class Employee(models.Model):
     def display_label(self) -> str:
         """Human label for references, e.g. a timesheet reviewer's name."""
         return f"{self.first_name} {self.last_name}".strip()
+
+
+class EmployeeBankAccount(models.Model):
+    """A bank account for payroll; payroll pays only an approved account."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="bank_accounts")
+    bank_name = models.CharField(max_length=120)
+    account_title = models.CharField(max_length=140)
+    account_number = models.CharField(max_length=60, blank=True, default="")
+    iban = models.CharField(max_length=40, blank=True, default="")
+    is_primary = models.BooleanField(default=False)
+    is_approved = models.BooleanField(default=False)
+    approved_by = models.UUIDField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hr_bank_account"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee"],
+                condition=Q(is_primary=True),
+                name="hr_bank_one_primary",
+            )
+        ]
 
 
 class Education(models.Model):

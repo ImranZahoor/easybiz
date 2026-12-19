@@ -29,13 +29,47 @@ class EmployeeInfo:
     status: str
     hire_date: date
     termination_date: date | None
+    grade: str | None = None
+    worker_type: str = "permanent"
+    work_province: str = ""
+    contractor_id: UUID | None = None
+
+
+@dataclass(frozen=True)
+class BankAccountInfo:
+    """A read-only approved bank account, shared via EmployeePayDetails."""
+
+    id: UUID
+    bank_name: str
+    account_title: str
+    account_number: str
+    iban: str
+    is_primary: bool
+
+
+@dataclass(frozen=True)
+class PayDetails:
+    """An employee's pay-sensitive identifiers for authorized payroll use."""
+
+    employee_id: UUID
+    national_id: str
+    accounts: list[BankAccountInfo]
+
+
+@runtime_checkable
+class EmployeePayDetails(Protocol):
+    """Pay-sensitive employee data (national ID + approved accounts), provided by HR."""
+
+    __contract_version__: str = "1.0.0"
+
+    def get(self, employee_id: UUID) -> PayDetails | None: ...
 
 
 @runtime_checkable
 class EmployeeProvider(Protocol):
     """Lookup and listing of employees (provided by HR)."""
 
-    __contract_version__: str = "1.0.0"
+    __contract_version__: str = "1.1.0"
 
     def get(self, employee_id: UUID) -> EmployeeInfo | None: ...
 
