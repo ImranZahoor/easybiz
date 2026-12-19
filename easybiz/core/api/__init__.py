@@ -10,6 +10,7 @@ from easybiz.core.api.core_routes import router as core_router
 from easybiz.core.api.mcp_routes import router as mcp_router
 from easybiz.core.api.tools_routes import router as tools_router
 from easybiz.core.notifications.api import router as notifications_router
+from easybiz.core.workflow.api import router as workflow_router
 from easybiz.core.errors import DomainError
 from easybiz.core.kernel.registry import registry
 from easybiz.core.settings.service import SettingsError
@@ -18,6 +19,7 @@ api = NinjaAPI(urls_namespace="easybiz", title="Easybiz Tenant API")
 api.add_router("/auth", auth_router)
 api.add_router("/core", core_router)
 api.add_router("/core/notifications", notifications_router)
+api.add_router("/core/workflow", workflow_router)
 api.add_router("/tools", tools_router)
 api.add_router("/mcp", mcp_router)
 

@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+from uuid import UUID
+
+from django.db import transaction
+
+from easybiz.core.errors import DomainError
+from easybiz.core.iam import policy
+from easybiz.core.workflow.models import WorkflowDefinition, WorkflowStep
+
+_APPROVER_TYPES = {"role", "user", "employee_manager", "org_manager"}
+_RULES = {"any_of", "all_of"}
+_ON_EMPTY = {"block", "skip"}
+
+
+class WorkflowError(DomainError):
+    """A workflow operation failed."""
+
+
+def _validate_step(step: dict) -> None:
+    if step.get("approver_type") not in _APPROVER_TYPES:
+        raise WorkflowError(f"invalid approver_type {step.get('approver_type')!r}", 400)
+    if step.get("rule", "all_of") not in _RULES:
+        raise WorkflowError(f"invalid rule {step.get('rule')!r}", 400)
+    if step.get("on_empty", "block") not in _ON_EMPTY:
+        raise WorkflowError(f"invalid on_empty {step.get('on_empty')!r}", 400)
+    condition = step.get("condition") or {}
+    if condition:
+        try:
+            policy.validate_condition(condition)
+        except Exception as exc:  # noqa: BLE001 — PolicyError → 400
+            raise WorkflowError(f"invalid step condition: {exc}", 400) from exc
+
+
+def set_definition(
+    definition_id,
+    *,
+    request_type: str,
+    name: str,
+    is_active: bool,
+    auto_approve_when_no_step: bool,
+    steps: list[dict],
+) -> WorkflowDefinition:
+    """Create/replace a definition and its steps atomically; validates each step."""
+    for step in steps:
+        _validate_step(step)
+    with transaction.atomic():
+        if is_active and (
+            WorkflowDefinition.objects.filter(request_type=request_type, is_active=True)
+            .exclude(id=definition_id)
+            .exists()
+        ):
+            raise WorkflowError(f"an active workflow for {request_type!r} already exists", 409)
+        row = WorkflowDefinition.objects.filter(id=definition_id).first() if definition_id else None
+        if row is None:
+            row = WorkflowDefinition(request_type=request_type)
+        row.request_type = request_type
+        row.name = name
+        row.is_active = is_active
+        row.auto_approve_when_no_step = auto_approve_when_no_step
+        row.save()
+        row.steps.all().delete()
+        for step in steps:
+            WorkflowStep.objects.create(
+                definition=row,
+                order=step["order"],
+                name=step["name"],
+                condition=step.get("condition") or {},
+                approver_type=step["approver_type"],
+                approver_ref=step.get("approver_ref", ""),
+                rule=step.get("rule", "all_of"),
+                min_approvals=step.get("min_approvals", 1),
+                on_empty=step.get("on_empty", "block"),
+            )
+        return row
+
+
+def delete_definition(definition_id) -> None:
+    WorkflowDefinition.objects.filter(id=definition_id).delete()
+
+
+def register_default_definitions(specs: list[dict]) -> None:
+    """Seed default definitions for request types that have none yet; never overwrites."""
+    for spec in specs:
+        if WorkflowDefinition.objects.filter(request_type=spec["request_type"]).exists():
+            continue
+        set_definition(
+            None,
+            request_type=spec["request_type"],
+            name=spec["name"],
+            is_active=spec.get("is_active", True),
+            auto_approve_when_no_step=spec.get("auto_approve_when_no_step", False),
+            steps=spec.get("steps", []),
+        )
