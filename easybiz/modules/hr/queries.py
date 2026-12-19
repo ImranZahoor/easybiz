@@ -19,6 +19,7 @@ from easybiz.modules.hr.models import (
     Document,
     Education,
     Employee,
+    EmployeeBankAccount,
     EmploymentEvent,
     Experience,
     Holiday,
@@ -88,6 +89,20 @@ def leave_requests_for_employees(
     if status is not None:
         qs = qs.filter(status=status)
     return list(qs.order_by("-created_at"))
+
+
+def list_bank_accounts(employee_id: UUID) -> list["EmployeeBankAccount"]:
+    return list(
+        EmployeeBankAccount.objects.filter(employee_id=employee_id).order_by("-is_primary", "created_at")
+    )
+
+
+def approved_bank_accounts(employee_id: UUID) -> list["EmployeeBankAccount"]:
+    return list(
+        EmployeeBankAccount.objects.filter(employee_id=employee_id, is_approved=True).order_by(
+            "-is_primary", "created_at"
+        )
+    )
 
 
 def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:

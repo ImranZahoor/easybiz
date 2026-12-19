@@ -11,6 +11,7 @@ from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import cache as iam_cache
 from easybiz.core.iam import service as iam
+from easybiz.core.kernel import capabilities
 from easybiz.core.settings import service as settings
 from easybiz.modules.hr import commands, queries
 from easybiz.modules.hr.types import (
@@ -44,8 +45,13 @@ from easybiz.modules.hr.types import (
     EducationPatch,
     EmployeeIn,
     EmployeeOut,
+    BankAccountIn,
+    BankAccountOut,
+    BankAccountPatch,
     EmployeePatch,
     EmploymentEventOut,
+    PayAccountOut,
+    PayDetailsOut,
     ExperienceIn,
     ExperienceOut,
     ExperiencePatch,
@@ -144,6 +150,78 @@ def terminate_employee(request, employee_id: UUID, data: TerminateIn):
     """Terminate an employee; terminating an already-terminated employee is a 409."""
     return commands.terminate_employee(
         employee_id, data.effective_date, request.auth.id, note=data.note
+    )
+
+
+@router.get(
+    "/employees/{employee_id}/bank-accounts",
+    auth=perm("hr.bankaccount.manage"),
+    response=list[BankAccountOut],
+)
+def list_bank_accounts(request, employee_id: UUID):
+    return [BankAccountOut.of(a) for a in queries.list_bank_accounts(employee_id)]
+
+
+@router.post(
+    "/employees/{employee_id}/bank-accounts",
+    auth=perm("hr.bankaccount.manage"),
+    response={201: BankAccountOut},
+)
+def add_bank_account(request, employee_id: UUID, data: BankAccountIn):
+    account = commands.add_bank_account(employee_id, data.model_dump(), actor_id=request.auth.id)
+    return 201, BankAccountOut.of(account)
+
+
+@router.patch(
+    "/bank-accounts/{account_id}", auth=perm("hr.bankaccount.manage"), response=BankAccountOut
+)
+def update_bank_account(request, account_id: UUID, data: BankAccountPatch):
+    account = commands.update_bank_account(
+        account_id, data.model_dump(exclude_unset=True), actor_id=request.auth.id
+    )
+    return BankAccountOut.of(account)
+
+
+@router.delete(
+    "/bank-accounts/{account_id}", auth=perm("hr.bankaccount.manage"), response={204: None}
+)
+def remove_bank_account(request, account_id: UUID):
+    commands.remove_bank_account(account_id, actor_id=request.auth.id)
+    return 204, None
+
+
+@router.post(
+    "/bank-accounts/{account_id}/approve",
+    auth=perm("hr.bankaccount.approve"),
+    response=BankAccountOut,
+)
+def approve_bank_account(request, account_id: UUID):
+    return BankAccountOut.of(commands.approve_bank_account(account_id, actor_id=request.auth.id))
+
+
+@router.get(
+    "/employees/{employee_id}/pay-details", auth=perm("hr.paydetails.read"), response=PayDetailsOut
+)
+def employee_pay_details(request, employee_id: UUID):
+    from easybiz.core.contracts import EmployeePayDetails
+
+    pd = capabilities.get(EmployeePayDetails).get(employee_id)
+    if pd is None:
+        raise commands.HrError("employee not found", 404)
+    return PayDetailsOut(
+        employee_id=str(pd.employee_id),
+        national_id=pd.national_id,
+        accounts=[
+            PayAccountOut(
+                id=str(a.id),
+                bank_name=a.bank_name,
+                account_title=a.account_title,
+                account_number=a.account_number,
+                iban=a.iban,
+                is_primary=a.is_primary,
+            )
+            for a in pd.accounts
+        ],
     )
 
 
