@@ -29,13 +29,17 @@ class EmployeeInfo:
     status: str
     hire_date: date
     termination_date: date | None
+    grade: str | None = None
+    worker_type: str = "permanent"
+    work_province: str = ""
+    contractor_id: UUID | None = None
 
 
 @runtime_checkable
 class EmployeeProvider(Protocol):
     """Lookup and listing of employees (provided by HR)."""
 
-    __contract_version__: str = "1.0.0"
+    __contract_version__: str = "1.1.0"
 
     def get(self, employee_id: UUID) -> EmployeeInfo | None: ...
 

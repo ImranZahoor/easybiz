@@ -266,6 +266,7 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
     old_org_unit_id = employee.org_unit_id
     old_position_id = employee.position_id
     old_user_id = employee.user_id
+    old_national_id = employee.national_id
 
     update_fields: list[str] = []
     if "position_id" in changes:
@@ -312,6 +313,15 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
                 },
                 producer="hr",
             )
+            if "national_id" in changes and changes["national_id"] != old_national_id:
+                events.publish(
+                    "hr.employee.payment_details_changed",
+                    {
+                        "employee_id": str(employee.id),
+                        "user_id": str(employee.user_id) if employee.user_id else None,
+                    },
+                    producer="hr",
+                )
     return _employee_out(employee)
 
 
@@ -1144,6 +1154,7 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
         raise HrError("leave request not found", 404)
     if leave_request.status in (LeaveStatus.REJECTED.value, LeaveStatus.CANCELLED.value):
         raise HrError("leave request cannot be cancelled", 409)
+    prior_status = leave_request.status
     with transaction.atomic():
         if leave_request.status == LeaveStatus.APPROVED.value and leave_request.leave_type.paid:
             balance = _balance_for(
@@ -1159,6 +1170,22 @@ def cancel_leave(request_id: UUID, actor_id: UUID) -> LeaveRequestOut:
         leave_request.save(update_fields=["status", "decided_by", "decided_at"])
         audit.record(
             actor_id, "hr.leave.cancelled", entity="leaverequest", entity_id=str(leave_request.id)
+        )
+        events.publish(
+            "hr.leave.cancelled",
+            {
+                "request_id": str(leave_request.id),
+                "employee_id": str(leave_request.employee_id),
+                "user_id": (
+                    str(leave_request.employee.user_id) if leave_request.employee.user_id else None
+                ),
+                "leave_type_code": leave_request.leave_type.code,
+                "start_date": leave_request.start_date.isoformat(),
+                "end_date": leave_request.end_date.isoformat(),
+                "working_days": str(leave_request.working_days),
+                "prior_status": prior_status,
+            },
+            producer="hr",
         )
     return LeaveRequestOut.of(leave_request)
 

@@ -15,6 +15,7 @@ from easybiz.modules.hr.enums import (
     EmployeeStatus,
     EmploymentEventKind,
     LeaveStatus,
+    WorkerType,
 )
 
 
@@ -71,7 +72,14 @@ class Employee(models.Model):
     termination_date = models.DateField(null=True, blank=True)  # set in Slice 2
     probation_end = models.DateField(null=True, blank=True)  # used in Slice 4
 
-    bank_ref = models.CharField(max_length=140, blank=True, default="")  # opaque reference only
+    bank_ref = models.CharField(max_length=140, blank=True, default="")  # opaque reference only (deprecated)
+
+    national_id = models.CharField(max_length=40, blank=True, default="")
+    worker_type = models.CharField(
+        max_length=20, choices=WorkerType.choices(), default=WorkerType.PERMANENT.value
+    )
+    work_province = models.CharField(max_length=80, blank=True, default="")
+    contractor_id = models.UUIDField(null=True, blank=True)
 
     photo_ref = models.CharField(max_length=300, blank=True, default="")
     custom = models.JSONField(default=dict)

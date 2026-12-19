@@ -8,7 +8,7 @@
   "provides": [
     {
       "contract": "EmployeeProvider",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ],
   "extension_points": [
@@ -138,7 +138,9 @@
       "hr.employee.hired",
       "hr.employee.updated",
       "hr.employee.terminated",
-      "hr.leave.approved"
+      "hr.employee.payment_details_changed",
+      "hr.leave.approved",
+      "hr.leave.cancelled"
     ],
     "subscribes": [
       "core.membership.removed",

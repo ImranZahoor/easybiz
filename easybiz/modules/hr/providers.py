@@ -19,6 +19,10 @@ def _to_info(employee: Employee) -> EmployeeInfo:
         status=employee.status,
         hire_date=employee.hire_date,
         termination_date=employee.termination_date,
+        grade=employee.position.grade if employee.position_id else None,
+        worker_type=employee.worker_type,
+        work_province=employee.work_province,
+        contractor_id=employee.contractor_id,
     )
 
 
@@ -37,5 +41,5 @@ class HrEmployeeProvider:
         return [_to_info(e) for e in queries.list_active(on, org_unit_id)]
 
 
-capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.0.0")
+capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.1.0")
 extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")

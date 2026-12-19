@@ -94,6 +94,10 @@ class EmployeeFields(Schema):
     hire_date: date
     probation_end: date | None = None
     bank_ref: str = ""
+    national_id: str = ""
+    worker_type: str = "permanent"
+    work_province: str = ""
+    contractor_id: UUID | None = None
     photo_ref: str = ""
     custom: dict = {}
 
@@ -139,6 +143,10 @@ class EmployeePatch(Schema):
     hire_date: date | None = None
     probation_end: date | None = None
     bank_ref: str | None = None
+    national_id: str | None = None
+    worker_type: str | None = None
+    work_province: str | None = None
+    contractor_id: UUID | None = None
     photo_ref: str | None = None
     custom: dict | None = None
 
@@ -177,6 +185,9 @@ class EmployeeOut(Schema):
     termination_date: str | None
     probation_end: str | None
     bank_ref: str
+    worker_type: str
+    work_province: str
+    contractor_id: str | None
     photo_ref: str
     custom: dict
     created_at: str
@@ -224,6 +235,9 @@ class EmployeeOut(Schema):
             ),
             probation_end=employee.probation_end.isoformat() if employee.probation_end else None,
             bank_ref=employee.bank_ref,
+            worker_type=employee.worker_type,
+            work_province=employee.work_province,
+            contractor_id=str(employee.contractor_id) if employee.contractor_id else None,
             photo_ref=employee.photo_ref,
             custom=employee.custom,
             created_at=employee.created_at.isoformat(),
