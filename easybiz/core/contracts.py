@@ -69,13 +69,24 @@ class EmployeePayDetails(Protocol):
 class EmployeeProvider(Protocol):
     """Lookup and listing of employees (provided by HR)."""
 
-    __contract_version__: str = "1.1.0"
+    __contract_version__: str = "1.2.0"
 
     def get(self, employee_id: UUID) -> EmployeeInfo | None: ...
 
     def find_by_user(self, user_id: UUID) -> EmployeeInfo | None: ...
 
     def list_active(self, on: date, org_unit_id: UUID | None = None) -> list[EmployeeInfo]: ...
+
+    def manager_chain(self, user_id: UUID, levels: int) -> list[UUID]: ...
+
+
+@runtime_checkable
+class WorkflowHandler(Protocol):
+    """A module's synchronous callback for the outcome of one of its approval requests."""
+
+    def on_approved(self, request) -> None: ...
+
+    def on_rejected(self, request) -> None: ...
 
 
 @runtime_checkable
