@@ -21,6 +21,14 @@ def _tenant_ctx() -> tuple[str, str]:
     return (tenant.slug or ""), (tenant.timezone or "UTC")
 
 
+_RESET_PERIODS = {"none", "yearly", "monthly"}
+
+
+def _validate_reset_period(reset_period) -> None:
+    if reset_period is not None and reset_period not in _RESET_PERIODS:
+        raise DomainError(f"unknown reset_period {reset_period!r}", 400)
+
+
 def _period_key(reset_period: str, local: datetime) -> str:
     if reset_period == "yearly":
         return f"{local.year:04d}"
@@ -33,6 +41,7 @@ def configure(doc_type, *, format=None, padding=None, reset_period=None, gapless
     """Create or update a document type's numbering config; validates the format."""
     if format is not None:
         validate_format(format)
+    _validate_reset_period(reset_period)
     row = NumberSequence.objects.filter(doc_type=doc_type).first()
     if row is None:
         if format is None:
@@ -59,6 +68,7 @@ def register_defaults(specs: list[dict]) -> None:
         if NumberSequence.objects.filter(doc_type=spec["doc_type"]).exists():
             continue
         validate_format(spec["format"])
+        _validate_reset_period(spec.get("reset_period"))
         NumberSequence.objects.create(
             doc_type=spec["doc_type"],
             format=spec["format"],
@@ -68,9 +78,9 @@ def register_defaults(specs: list[dict]) -> None:
         )
 
 
-def _seq_name(doc_type: str, period: str) -> str:
-    safe = re.sub(r"[^a-z0-9_]", "_", doc_type.lower())[:40]
-    name = f"numbering_fast__{safe}"
+def _seq_name(seq: NumberSequence, period: str) -> str:
+    # Keyed on the row pk (stable + unique) so distinct doc_types never collide to one sequence.
+    name = f"numbering_fast_{seq.pk}"
     if period:
         name += "__" + period.replace("-", "_")
     return name
@@ -82,7 +92,7 @@ def _fast_next(seq: NumberSequence, local: datetime, code: str, key) -> str:
         existing = NumberAllocation.objects.filter(doc_type=seq.doc_type, key=key).first()
         if existing is not None:
             return existing.number
-    name = _seq_name(seq.doc_type, _period_key(seq.reset_period, local))
+    name = _seq_name(seq, _period_key(seq.reset_period, local))
     with connection.cursor() as cur:
         cur.execute(f'CREATE SEQUENCE IF NOT EXISTS "{name}"')
         cur.execute("SELECT nextval(%s)", [name])
@@ -90,7 +100,8 @@ def _fast_next(seq: NumberSequence, local: datetime, code: str, key) -> str:
     number = render_number(seq.format, value, padding=seq.padding, at=local, tenant_code=code)
     if key:
         try:
-            NumberAllocation.objects.create(doc_type=seq.doc_type, key=key, number=number)
+            with transaction.atomic():  # savepoint so a race's IntegrityError can't poison the caller's txn
+                NumberAllocation.objects.create(doc_type=seq.doc_type, key=key, number=number)
         except IntegrityError:
             number = NumberAllocation.objects.get(doc_type=seq.doc_type, key=key).number
     return number

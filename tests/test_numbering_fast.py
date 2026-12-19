@@ -4,6 +4,7 @@ import pytest
 from django.db import transaction
 from django_tenants.utils import tenant_context
 
+from easybiz.core.errors import DomainError
 from easybiz.core.numbering import service
 
 Y2026 = datetime(2026, 5, 1, 12, 0, tzinfo=dt_tz.utc)
@@ -50,6 +51,23 @@ def test_fast_tenant_isolation(synced, provision):
         with tenant_context(t):
             service.configure("s", format="{SEQ}", gapless=False)
             assert service.next_number("s") == "1"
+
+
+def test_fast_similar_doc_types_do_not_collide(synced, provision):
+    tenant = provision(slug="fn6")
+    with tenant_context(tenant):
+        service.configure("a-b", format="{SEQ}", gapless=False)
+        service.configure("a_b", format="{SEQ}", gapless=False)
+        assert service.next_number("a-b") == "1"
+        assert service.next_number("a_b") == "1"  # independent sequences, not shared
+        assert service.next_number("a-b") == "2"
+
+
+def test_configure_rejects_unknown_reset_period(synced, provision):
+    tenant = provision(slug="fn7")
+    with tenant_context(tenant):
+        with pytest.raises(DomainError):
+            service.configure("rp", format="{SEQ}", reset_period="yeraly", gapless=False)
 
 
 def test_fast_keyed_idempotency(synced, provision):
