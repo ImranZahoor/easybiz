@@ -1194,6 +1194,7 @@ def create_leave(params: LeaveRequestIn, actor_id: UUID) -> LeaveRequestOut:
                     "start_date": params.start_date.isoformat(),
                     "end_date": params.end_date.isoformat(),
                     "leave_type_code": leave_type.code,
+                    "employee_name": employee.display_label,
                 },
             )
     return LeaveRequestOut.of(leave_request)

@@ -2431,6 +2431,262 @@
         ]
       }
     },
+    "/api/core/workflow/definitions": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_list_definitions",
+        "summary": "List Definitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DefinitionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_core_workflow_api_create_definition",
+        "summary": "Create Definition",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/workflow/definitions/{definition_id}": {
+      "put": {
+        "operationId": "easybiz_core_workflow_api_update_definition",
+        "summary": "Update Definition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Definition Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_core_workflow_api_delete_definition",
+        "summary": "Delete Definition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Definition Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/workflow/my-tasks": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_my_tasks",
+        "summary": "My Tasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "request_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request Type"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/workflow/tasks/{task_id}/act": {
+      "post": {
+        "operationId": "easybiz_core_workflow_api_act_on_task",
+        "summary": "Act On Task",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/workflow/requests/{request_id}": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_get_request",
+        "summary": "Get Request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/tools": {
       "get": {
         "operationId": "easybiz_core_api_tools_routes_list_tools",
@@ -2833,88 +3089,6 @@
         ]
       }
     },
-    "/api/timesheets/entries/{entry_id}/approve": {
-      "post": {
-        "operationId": "easybiz_modules_timesheets_api_approve_entry",
-        "summary": "Approve Entry",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "entry_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Entry Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntryOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Approve a submitted entry (not your own); publishes timesheets.entry.approved.",
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/timesheets/entries/{entry_id}/reject": {
-      "post": {
-        "operationId": "easybiz_modules_timesheets_api_reject_entry",
-        "summary": "Reject Entry",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "entry_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Entry Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EntryOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Reject a submitted entry (not your own); publishes timesheets.entry.rejected.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
     "/api/timesheets/summary": {
       "get": {
         "operationId": "easybiz_modules_timesheets_api_summary",
@@ -3228,6 +3402,229 @@
             }
           },
           "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/employees/{employee_id}/bank-accounts": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_list_bank_accounts",
+        "summary": "List Bank Accounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankAccountOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_hr_api_add_bank_account",
+        "summary": "Add Bank Account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/bank-accounts/{account_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_hr_api_update_bank_account",
+        "summary": "Update Bank Account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_modules_hr_api_remove_bank_account",
+        "summary": "Remove Bank Account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/bank-accounts/{account_id}/approve": {
+      "post": {
+        "operationId": "easybiz_modules_hr_api_approve_bank_account",
+        "summary": "Approve Bank Account",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/employees/{employee_id}/pay-details": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_employee_pay_details",
+        "summary": "Employee Pay Details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayDetailsOut"
+                }
+              }
+            }
+          }
         },
         "security": [
           {
@@ -5538,88 +5935,6 @@
           }
         },
         "description": "Own requests for a plain requester; all requests (optionally filtered) for read_all.",
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/hr/leave/{request_id}/approve": {
-      "post": {
-        "operationId": "easybiz_modules_hr_api_approve_leave",
-        "summary": "Approve Leave",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "request_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Request Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LeaveRequestOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Approve a pending leave request (not the requester's own); publishes hr.leave.approved.",
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/hr/leave/{request_id}/reject": {
-      "post": {
-        "operationId": "easybiz_modules_hr_api_reject_leave",
-        "summary": "Reject Leave",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "request_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Request Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LeaveRequestOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Reject a pending leave request; no balance effect.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LeaveDecisionIn"
-              }
-            }
-          },
-          "required": true
-        },
         "security": [
           {
             "TenantJWTAuth": []
@@ -8293,6 +8608,393 @@
         "title": "WebhookIn",
         "type": "object"
       },
+      "DefinitionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "auto_approve_when_no_step": {
+            "title": "Auto Approve When No Step",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "request_type",
+          "name",
+          "is_active",
+          "auto_approve_when_no_step",
+          "steps"
+        ],
+        "title": "DefinitionOut",
+        "type": "object"
+      },
+      "StepOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "condition": {
+            "additionalProperties": true,
+            "title": "Condition",
+            "type": "object"
+          },
+          "approver_type": {
+            "title": "Approver Type",
+            "type": "string"
+          },
+          "approver_ref": {
+            "title": "Approver Ref",
+            "type": "string"
+          },
+          "fallback_role": {
+            "title": "Fallback Role",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "min_approvals": {
+            "title": "Min Approvals",
+            "type": "integer"
+          },
+          "on_empty": {
+            "title": "On Empty",
+            "type": "string"
+          },
+          "require_context": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Require Context",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "order",
+          "name",
+          "condition",
+          "approver_type",
+          "approver_ref",
+          "fallback_role",
+          "rule",
+          "min_approvals",
+          "on_empty",
+          "require_context"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
+      "DefinitionIn": {
+        "properties": {
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "auto_approve_when_no_step": {
+            "default": false,
+            "title": "Auto Approve When No Step",
+            "type": "boolean"
+          },
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StepIn"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_type",
+          "name"
+        ],
+        "title": "DefinitionIn",
+        "type": "object"
+      },
+      "StepIn": {
+        "properties": {
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "condition": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Condition",
+            "type": "object"
+          },
+          "approver_type": {
+            "title": "Approver Type",
+            "type": "string"
+          },
+          "approver_ref": {
+            "default": "",
+            "title": "Approver Ref",
+            "type": "string"
+          },
+          "fallback_role": {
+            "default": "",
+            "title": "Fallback Role",
+            "type": "string"
+          },
+          "rule": {
+            "default": "all_of",
+            "title": "Rule",
+            "type": "string"
+          },
+          "min_approvals": {
+            "default": 1,
+            "title": "Min Approvals",
+            "type": "integer"
+          },
+          "on_empty": {
+            "default": "block",
+            "title": "On Empty",
+            "type": "string"
+          },
+          "require_context": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Require Context",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order",
+          "name",
+          "approver_type"
+        ],
+        "title": "StepIn",
+        "type": "object"
+      },
+      "TaskOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "request_number": {
+            "title": "Request Number",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          },
+          "step_name": {
+            "title": "Step Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "request_number",
+          "request_type",
+          "entity_type",
+          "entity_id",
+          "context",
+          "step_name",
+          "status"
+        ],
+        "title": "TaskOut",
+        "type": "object"
+      },
+      "RequestOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "current_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Order"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/RequestTaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "request_type",
+          "entity_type",
+          "entity_id",
+          "context",
+          "status",
+          "current_order",
+          "tasks"
+        ],
+        "title": "RequestOut",
+        "type": "object"
+      },
+      "RequestTaskOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "step_order": {
+            "title": "Step Order",
+            "type": "integer"
+          },
+          "step_name": {
+            "title": "Step Name",
+            "type": "string"
+          },
+          "assignee_id": {
+            "title": "Assignee Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "step_order",
+          "step_name",
+          "assignee_id",
+          "status"
+        ],
+        "title": "RequestTaskOut",
+        "type": "object"
+      },
+      "ActIn": {
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "delegate_to": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delegate To"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ActIn",
+        "type": "object"
+      },
       "ToolSummaryOut": {
         "properties": {
           "name": {
@@ -8582,17 +9284,6 @@
           "hours"
         ],
         "title": "EntryUpdateIn",
-        "type": "object"
-      },
-      "RejectIn": {
-        "properties": {
-          "reason": {
-            "default": "",
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "title": "RejectIn",
         "type": "object"
       },
       "TimesheetsReviewOut": {
@@ -9077,6 +9768,25 @@
             "title": "Bank Ref",
             "type": "string"
           },
+          "worker_type": {
+            "title": "Worker Type",
+            "type": "string"
+          },
+          "work_province": {
+            "title": "Work Province",
+            "type": "string"
+          },
+          "contractor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractor Id"
+          },
           "photo_ref": {
             "title": "Photo Ref",
             "type": "string"
@@ -9127,6 +9837,9 @@
           "termination_date",
           "probation_end",
           "bank_ref",
+          "worker_type",
+          "work_province",
+          "contractor_id",
           "photo_ref",
           "custom",
           "created_at",
@@ -9326,6 +10039,36 @@
             "title": "Bank Ref",
             "type": "string"
           },
+          "national_id": {
+            "default": "",
+            "title": "National Id",
+            "type": "string"
+          },
+          "worker_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkerType"
+              }
+            ],
+            "default": "permanent"
+          },
+          "work_province": {
+            "default": "",
+            "title": "Work Province",
+            "type": "string"
+          },
+          "contractor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractor Id"
+          },
           "photo_ref": {
             "default": "",
             "title": "Photo Ref",
@@ -9346,6 +10089,17 @@
         ],
         "title": "EmployeeIn",
         "type": "object"
+      },
+      "WorkerType": {
+        "description": "Pay-model class of a worker (selects how payroll pays them).",
+        "enum": [
+          "permanent",
+          "contractor",
+          "piece_rate",
+          "daily_wage"
+        ],
+        "title": "WorkerType",
+        "type": "string"
       },
       "EmployeePatch": {
         "description": "Edit-employee request body; an omitted field leaves the existing value unchanged.",
@@ -9665,6 +10419,50 @@
             ],
             "title": "Bank Ref"
           },
+          "national_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Id"
+          },
+          "worker_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkerType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "work_province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Province"
+          },
+          "contractor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractor Id"
+          },
           "photo_ref": {
             "anyOf": [
               {
@@ -9710,6 +10508,231 @@
           "effective_date"
         ],
         "title": "TerminateIn",
+        "type": "object"
+      },
+      "BankAccountOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "bank_name": {
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "account_title": {
+            "title": "Account Title",
+            "type": "string"
+          },
+          "account_number": {
+            "title": "Account Number",
+            "type": "string"
+          },
+          "iban": {
+            "title": "Iban",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "is_approved": {
+            "title": "Is Approved",
+            "type": "boolean"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          }
+        },
+        "required": [
+          "id",
+          "bank_name",
+          "account_title",
+          "account_number",
+          "iban",
+          "is_primary",
+          "is_approved",
+          "approved_by",
+          "approved_at"
+        ],
+        "title": "BankAccountOut",
+        "type": "object"
+      },
+      "BankAccountIn": {
+        "properties": {
+          "bank_name": {
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "account_title": {
+            "title": "Account Title",
+            "type": "string"
+          },
+          "account_number": {
+            "default": "",
+            "title": "Account Number",
+            "type": "string"
+          },
+          "iban": {
+            "default": "",
+            "title": "Iban",
+            "type": "string"
+          },
+          "is_primary": {
+            "default": false,
+            "title": "Is Primary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bank_name",
+          "account_title"
+        ],
+        "title": "BankAccountIn",
+        "type": "object"
+      },
+      "BankAccountPatch": {
+        "properties": {
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name"
+          },
+          "account_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Title"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "iban": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iban"
+          },
+          "is_primary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Primary"
+          }
+        },
+        "title": "BankAccountPatch",
+        "type": "object"
+      },
+      "PayAccountOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "bank_name": {
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "account_title": {
+            "title": "Account Title",
+            "type": "string"
+          },
+          "account_number": {
+            "title": "Account Number",
+            "type": "string"
+          },
+          "iban": {
+            "title": "Iban",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "bank_name",
+          "account_title",
+          "account_number",
+          "iban",
+          "is_primary"
+        ],
+        "title": "PayAccountOut",
+        "type": "object"
+      },
+      "PayDetailsOut": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "national_id": {
+            "title": "National Id",
+            "type": "string"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/PayAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "employee_id",
+          "national_id",
+          "accounts"
+        ],
+        "title": "PayDetailsOut",
         "type": "object"
       },
       "EmploymentEventKind": {
@@ -12032,18 +13055,6 @@
           "end_date"
         ],
         "title": "LeaveRequestIn",
-        "type": "object"
-      },
-      "LeaveDecisionIn": {
-        "description": "Decision-note body for reject.",
-        "properties": {
-          "note": {
-            "default": "",
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "title": "LeaveDecisionIn",
         "type": "object"
       },
       "AccrualRunOut": {

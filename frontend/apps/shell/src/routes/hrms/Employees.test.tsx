@@ -96,6 +96,9 @@ const sana: EmployeeOut = {
   position_id: null,
   manager_id: null,
   manager: null,
+  worker_type: 'permanent',
+  work_province: '',
+  contractor_id: null,
   status: 'active',
   hire_date: '2024-01-01',
   termination_date: null,
@@ -117,6 +120,9 @@ const daniyal: EmployeeOut = {
   position_id: 'pos-1',
   manager_id: 'emp-1',
   manager: { id: 'emp-1', label: 'Sana Malik' },
+  worker_type: 'permanent',
+  work_province: '',
+  contractor_id: null,
   status: 'terminated',
 }
 

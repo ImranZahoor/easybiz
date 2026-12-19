@@ -2,18 +2,18 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { EmployeeOut, LeaveBalanceOut, LeaveRequestOut, LeaveTypeOut } from '@easybiz/api-client'
+import type { EmployeeOut, LeaveBalanceOut, LeaveRequestOut, LeaveTypeOut, TaskOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { LeaveInbox } from './LeaveInbox'
 import { useEmployees } from './employeeAdmin'
 import { useLeaveTypes } from './leaveTypeAdmin'
 import {
-  useApproveLeaveRequest,
+  useActOnLeaveTask,
   useLeaveBalances,
+  useLeaveTasks,
   useMyEmployeeId,
   usePendingLeaveRequests,
-  useRejectLeaveRequest,
 } from './leaveInboxAdmin'
 
 vi.mock('react-router-dom', async () => {
@@ -36,8 +36,8 @@ vi.mock('./leaveInboxAdmin', async () => {
   return {
     ...actual,
     usePendingLeaveRequests: vi.fn(),
-    useApproveLeaveRequest: vi.fn(),
-    useRejectLeaveRequest: vi.fn(),
+    useLeaveTasks: vi.fn(),
+    useActOnLeaveTask: vi.fn(),
     useLeaveBalances: vi.fn(),
     useMyEmployeeId: vi.fn(),
   }
@@ -71,6 +71,9 @@ function makeEmployee(overrides: Partial<EmployeeOut>): EmployeeOut {
     org_unit_id: null,
     position_id: null,
     manager_id: null,
+    worker_type: 'permanent',
+    work_province: '',
+    contractor_id: null,
     status: 'active',
     hire_date: '2022-01-01',
     termination_date: null,
@@ -192,19 +195,35 @@ function mockPendingRequests(requests: LeaveRequestOut[], refetch = vi.fn().mock
   return refetch
 }
 
-function mockApprove(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
-  vi.mocked(useApproveLeaveRequest).mockReturnValue({
-    mutateAsync,
-    isPending: false,
-  } as unknown as ReturnType<typeof useApproveLeaveRequest>)
-  return mutateAsync
+/** A workflow approval task for a leave request — the action layer looks these up by `entity_id`. */
+function taskFor(request: LeaveRequestOut): TaskOut {
+  return {
+    id: `task-${request.id}`,
+    request_id: `wf-${request.id}`,
+    request_number: 'LV-1',
+    request_type: 'hr.leave',
+    entity_type: 'hr.leave',
+    entity_id: request.id,
+    context: {},
+    step_name: 'Manager',
+    status: 'pending',
+  }
 }
 
-function mockReject(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
-  vi.mocked(useRejectLeaveRequest).mockReturnValue({
+/** Tasks default to one per request except the viewer's own (emp-2) — a submitter has no task. */
+function mockTasks(requests: LeaveRequestOut[]) {
+  const tasks = requests.filter((request) => request.employee_id !== 'emp-2').map(taskFor)
+  vi.mocked(useLeaveTasks).mockReturnValue({
+    data: tasks,
+    isLoading: false,
+  } as unknown as ReturnType<typeof useLeaveTasks>)
+}
+
+function mockAct(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useActOnLeaveTask).mockReturnValue({
     mutateAsync,
     isPending: false,
-  } as unknown as ReturnType<typeof useRejectLeaveRequest>)
+  } as unknown as ReturnType<typeof useActOnLeaveTask>)
   return mutateAsync
 }
 
@@ -217,8 +236,8 @@ function mockDefaults(requests: LeaveRequestOut[] = [hiraRequest, ownRequest]) {
   mockLeaveTypes()
   mockBalances()
   mockPendingRequests(requests)
-  mockApprove()
-  mockReject()
+  mockTasks(requests)
+  mockAct()
   mockMyEmployeeId('emp-2') // Sana is the viewer
 }
 
@@ -260,9 +279,9 @@ describe('LeaveInbox', () => {
     expect(within(panel).getByText('Family travel')).toBeInTheDocument()
   })
 
-  it('keeps Reject disabled until a reason is typed, then rejects with that note', async () => {
+  it('keeps Reject disabled until a reason is typed, then rejects the task with that comment', async () => {
     mockDefaults()
-    const rejectMutate = mockReject()
+    const actMutate = mockAct()
 
     renderInbox()
     await userEvent.click(screen.getByText('Hira Qureshi'))
@@ -277,13 +296,13 @@ describe('LeaveInbox', () => {
     await userEvent.click(rejectButton)
 
     await waitFor(() =>
-      expect(rejectMutate).toHaveBeenCalledWith({ requestId: 'req-hira', data: { note: 'Not enough notice' } }),
+      expect(actMutate).toHaveBeenCalledWith({ taskId: 'task-req-hira', data: { decision: 'reject', comment: 'Not enough notice' } }),
     )
   })
 
-  it('calls ApproveLeave when Approve is clicked', async () => {
+  it('approves the task when Approve is clicked', async () => {
     mockDefaults()
-    const approveMutate = mockApprove()
+    const actMutate = mockAct()
 
     renderInbox()
     await userEvent.click(screen.getByText('Hira Qureshi'))
@@ -291,7 +310,9 @@ describe('LeaveInbox', () => {
 
     await userEvent.click(within(panel).getByRole('button', { name: 'Approve' }))
 
-    await waitFor(() => expect(approveMutate).toHaveBeenCalledWith({ requestId: 'req-hira' }))
+    await waitFor(() =>
+      expect(actMutate).toHaveBeenCalledWith({ taskId: 'task-req-hira', data: { decision: 'approve' } }),
+    )
   })
 
   it("hides Approve for the caller's own request", async () => {

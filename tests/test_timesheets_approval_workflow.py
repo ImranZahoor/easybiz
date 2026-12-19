@@ -38,6 +38,7 @@ def test_submit_opens_workflow_to_manager(synced, provision):
         req, task = _pending_task(e.id)
         assert task.assignee_id == mgr_user.id
         assert req.context["hours"] == 8.0 and req.context["project_code"] == "P1"
+        assert req.context["employee_name"] == "A P"  # display field for the review row
 
 
 def test_approve_sets_entry_approved_with_event_parity(synced, provision):

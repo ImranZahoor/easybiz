@@ -133,6 +133,7 @@ def submit_entry(params: SubmitEntryParams) -> EntryOut:
                 "hours": float(entry.hours),
                 "work_date": entry.work_date.isoformat(),
                 "project_code": entry.project.code,
+                "employee_name": label_users([entry.user_id]).get(str(entry.user_id), ""),
             },
         )
     return _entry_out(entry)

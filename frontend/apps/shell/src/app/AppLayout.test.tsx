@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, createMemoryRouter, RouterProvider } from 
 import {
   ApiError,
   useEasybizCoreApiCoreRoutesContext,
-  useEasybizModulesTimesheetsApiListEntries,
+  useEasybizCoreWorkflowApiMyTasks,
   type ContextOut,
 } from '@easybiz/api-client'
 import { ThemeProvider } from '@easybiz/ui'
@@ -27,7 +27,7 @@ vi.mock('@easybiz/api-client', async () => {
   return {
     ...actual,
     useEasybizCoreApiCoreRoutesContext: vi.fn(),
-    useEasybizModulesTimesheetsApiListEntries: vi.fn(),
+    useEasybizCoreWorkflowApiMyTasks: vi.fn(),
   }
 })
 
@@ -67,11 +67,11 @@ function mockContext(data?: ContextOut) {
   } as unknown as ReturnType<typeof useEasybizCoreApiCoreRoutesContext>)
 }
 
-/** The Review-queue waiting-count query — defaults to no data (no badge) so no QueryClientProvider is needed. */
+/** The Review-queue waiting-count query (workflow tasks) — defaults to no data (no badge). */
 function mockWaitingEntries(data?: unknown[]) {
-  vi.mocked(useEasybizModulesTimesheetsApiListEntries).mockReturnValue({
+  vi.mocked(useEasybizCoreWorkflowApiMyTasks).mockReturnValue({
     data,
-  } as unknown as ReturnType<typeof useEasybizModulesTimesheetsApiListEntries>)
+  } as unknown as ReturnType<typeof useEasybizCoreWorkflowApiMyTasks>)
 }
 
 /** The notifications-bell data — defaults to nothing waiting so untouched tests see no badge/panel content. */

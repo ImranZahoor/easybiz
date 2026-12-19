@@ -15,7 +15,8 @@ import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { usePositions } from './positionAdmin'
 import { useLeaveTypes } from './leaveTypeAdmin'
-import { useApproveLeaveRequest, useLeaveBalances, useMyEmployeeId, useRejectLeaveRequest } from './leaveInboxAdmin'
+import { useActOnLeaveTask, useLeaveBalances, useLeaveTasks, useMyEmployeeId } from './leaveInboxAdmin'
+import { taskIdByEntity } from '../../app/workflowTasks'
 import { LeavePanel } from './LeavePanel'
 import { formatLeaveDateRange, formatWorkingDays, leaveTypeName } from './leaveInboxForm'
 import { useMyReports, useMyReportsLeave } from './myTeamAdmin'
@@ -58,16 +59,17 @@ export function MyTeam() {
 
   const { data: reportsData, isLoading: reportsLoading } = useMyReports()
   const { data: teamLeaveData, isLoading: leaveLoading, refetch: refetchLeave } = useMyReportsLeave()
+  const { data: tasksData } = useLeaveTasks()
   const { data: positionsData } = usePositions()
   const { data: leaveTypesData } = useLeaveTypes()
   const { data: balancesData } = useLeaveBalances()
   const myEmployeeId = useMyEmployeeId()
 
-  const approveMutation = useApproveLeaveRequest()
-  const rejectMutation = useRejectLeaveRequest()
+  const actMutation = useActOnLeaveTask()
 
   const reports = reportsData ?? []
   const teamLeave = teamLeaveData ?? []
+  const taskByEntity = useMemo(() => taskIdByEntity(tasksData), [tasksData])
   const leaveTypes = leaveTypesData ?? []
   const balances = balancesData ?? []
 
@@ -89,8 +91,13 @@ export function MyTeam() {
   }
 
   async function handleApprove(requestId: string) {
+    const taskId = taskByEntity.get(requestId)
+    if (!taskId) {
+      toast.error("Couldn't approve request", "This request isn't assigned to you for approval.")
+      return
+    }
     try {
-      await approveMutation.mutateAsync({ requestId })
+      await actMutation.mutateAsync({ taskId, data: { decision: 'approve' } })
     } catch (error) {
       handleMutationError(error, "Couldn't approve request")
       return
@@ -101,8 +108,13 @@ export function MyTeam() {
   }
 
   async function handleReject(requestId: string, note: string) {
+    const taskId = taskByEntity.get(requestId)
+    if (!taskId) {
+      toast.error("Couldn't reject request", "This request isn't assigned to you for approval.")
+      return
+    }
     try {
-      await rejectMutation.mutateAsync({ requestId, data: { note } })
+      await actMutation.mutateAsync({ taskId, data: { decision: 'reject', comment: note } })
     } catch (error) {
       handleMutationError(error, "Couldn't reject request")
       return
@@ -264,9 +276,9 @@ export function MyTeam() {
         balances={balances}
         isOwnRequest={Boolean(myEmployeeId) && panelRequest?.employee_id === myEmployeeId}
         onApprove={(requestId) => void handleApprove(requestId)}
-        approving={approveMutation.isPending}
+        approving={actMutation.isPending}
         onReject={(requestId, note) => void handleReject(requestId, note)}
-        rejecting={rejectMutation.isPending}
+        rejecting={actMutation.isPending}
       />
     </PageLayout>
   )

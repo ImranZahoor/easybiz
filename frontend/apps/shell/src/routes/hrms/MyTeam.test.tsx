@@ -8,7 +8,7 @@ import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { MyTeam } from './MyTeam'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
 import { useMyReports, useMyReportsLeave } from './myTeamAdmin'
-import { useApproveLeaveRequest, useLeaveBalances, useMyEmployeeId, useRejectLeaveRequest } from './leaveInboxAdmin'
+import { useActOnLeaveTask, useLeaveBalances, useLeaveTasks, useMyEmployeeId } from './leaveInboxAdmin'
 import { usePositions } from './positionAdmin'
 import { useLeaveTypes } from './leaveTypeAdmin'
 
@@ -31,8 +31,8 @@ vi.mock('./leaveInboxAdmin', async () => {
   const actual = await vi.importActual<typeof import('./leaveInboxAdmin')>('./leaveInboxAdmin')
   return {
     ...actual,
-    useApproveLeaveRequest: vi.fn(),
-    useRejectLeaveRequest: vi.fn(),
+    useLeaveTasks: vi.fn(),
+    useActOnLeaveTask: vi.fn(),
     useLeaveBalances: vi.fn(),
     useMyEmployeeId: vi.fn(),
   }
@@ -129,9 +129,9 @@ function mockDefaults(teamLeave: LeaveRequestOut[] = [leave({})]) {
   query(usePositions, positions)
   query(useLeaveTypes, leaveTypes)
   query(useLeaveBalances, balances)
+  query(useLeaveTasks, teamLeave.map((request) => ({ id: `task-${request.id}`, entity_id: request.id })))
   vi.mocked(useMyEmployeeId).mockReturnValue('me')
-  mockMutation(useApproveLeaveRequest)
-  mockMutation(useRejectLeaveRequest)
+  mockMutation(useActOnLeaveTask)
 }
 
 function renderMyTeam() {

@@ -54,6 +54,7 @@ def test_create_opens_workflow_to_manager(synced, provision):
         out = _request(emp, lt.code)
         req, task = _pending_task(out.id)
         assert task.assignee_id == mgr_u.id and req.context["leave_type_code"] == lt.code
+        assert req.context["employee_name"] == "E X"  # display field for the review row
 
 
 def test_approve_debits_balance_and_publishes_event(synced, provision):

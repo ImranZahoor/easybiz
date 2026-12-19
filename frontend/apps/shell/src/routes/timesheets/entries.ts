@@ -1,16 +1,18 @@
 import {
-  useEasybizModulesTimesheetsApiApproveEntry,
   useEasybizModulesTimesheetsApiCreateEntry,
   useEasybizModulesTimesheetsApiCreateProject,
   useEasybizModulesTimesheetsApiDeleteEntry,
   useEasybizModulesTimesheetsApiListEntries,
   useEasybizModulesTimesheetsApiListProjects,
-  useEasybizModulesTimesheetsApiRejectEntry,
   useEasybizModulesTimesheetsApiSubmitEntry,
   useEasybizModulesTimesheetsApiUpdateEntry,
   type EntryOut,
   type EntryStatus,
 } from '@easybiz/api-client'
+import { useActOnTask, useMyTasks } from '../../app/workflowTasks'
+
+/** The engine request type that timesheet-entry approvals run under. */
+export const ENTRY_REQUEST_TYPE = 'timesheets.entry'
 
 /** The `StatusChip` label for an entry's status, e.g. `"submitted"` -> `"Submitted"`. */
 export function statusLabel(status: EntryStatus): string {
@@ -88,25 +90,24 @@ export function useReviewableEntries() {
   return useEasybizModulesTimesheetsApiListEntries({ status: 'submitted' })
 }
 
+/** The viewer's open approval tasks for timesheet entries — drives the Review queue's action layer. */
+export function useReviewTasks() {
+  return useMyTasks(ENTRY_REQUEST_TYPE)
+}
+
+/** Approve/reject hook for a timesheet-entry task (generic workflow act). */
+export function useActOnEntryTask() {
+  return useActOnTask()
+}
+
 /**
- * The count of entries awaiting review, for the Review-queue nav badge. Fetched only when
- * `enabled` (the caller can approve); `throwOnError: false` keeps this background chrome
- * fetch from ever crashing the shell. Returns `undefined` when disabled or not yet loaded.
+ * The count of entries awaiting this approver's decision, for the Review-queue nav badge — the
+ * viewer's open workflow tasks. Fetched only when `enabled` (the caller can approve); `throwOnError`
+ * keeps this background chrome fetch from ever crashing the shell. `undefined` when disabled/unloaded.
  */
 export function useWaitingCount(enabled: boolean): number | undefined {
-  const query = useEasybizModulesTimesheetsApiListEntries(
-    { status: 'submitted' },
-    { query: { enabled, throwOnError: false } },
-  )
+  const query = useMyTasks(ENTRY_REQUEST_TYPE, enabled)
   return enabled ? query.data?.length : undefined
-}
-
-export function useApproveEntry() {
-  return useEasybizModulesTimesheetsApiApproveEntry()
-}
-
-export function useRejectEntry() {
-  return useEasybizModulesTimesheetsApiRejectEntry()
 }
 
 /**
