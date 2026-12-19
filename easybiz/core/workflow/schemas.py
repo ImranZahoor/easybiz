@@ -52,6 +52,9 @@ class TaskOut(Schema):
     request_id: str
     request_number: str
     request_type: str
+    entity_type: str
+    entity_id: str
+    context: dict
     step_name: str
     status: str
 
@@ -76,6 +79,7 @@ class RequestOut(Schema):
     request_type: str
     entity_type: str
     entity_id: str
+    context: dict
     status: str
     current_order: int | None
     tasks: list[RequestTaskOut]

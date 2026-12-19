@@ -56,6 +56,26 @@ def test_my_tasks_and_act_endpoints(synced, provision):
     assert r.status_code == 200 and r.json()["status"] == "approved"
 
 
+def test_my_tasks_filter_and_context(synced, provision):
+    tenant, _ = _setup(provision, "wr3")
+    with tenant_context(tenant):
+        appr = users.create_user("a@wr3.test", tenant, password="change-me-now")
+        UserRole.objects.create(user_id=appr.id, role=iam.create_role(tenant, "ap", [], ""))
+        sub = users.create_user("s@wr3.test", tenant, password="change-me-now")
+        for rt in ("timesheets.entry", "hr.leave"):
+            commands.set_definition(None, request_type=rt, name=rt, is_active=True,
+                                    auto_approve_when_no_step=False,
+                                    steps=[{"order": 1, "name": "Ap", "approver_type": "role", "approver_ref": "ap"}])
+            service.submit(rt, entity_type=rt, entity_id=uuid4(), submitted_by=sub.id, context={"hours": 8})
+        token = _tok(tenant, appr)
+    rows = Client().get(
+        "/api/core/workflow/my-tasks?request_type=hr.leave",
+        HTTP_HOST="wr3.localhost", HTTP_AUTHORIZATION=f"Bearer {token}",
+    ).json()
+    assert len(rows) == 1 and rows[0]["request_type"] == "hr.leave"
+    assert rows[0]["context"] == {"hours": 8} and rows[0]["entity_id"]
+
+
 def test_reference_amount_routing_with_manager_and_sod(synced, provision):
     tenant, _ = _setup(provision, "wr2")
     with tenant_context(tenant):
