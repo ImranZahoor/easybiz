@@ -50,6 +50,7 @@ TENANT_APPS = [
     "easybiz.core.org",
     "easybiz.core.files",
     "easybiz.core.notifications",
+    "easybiz.core.numbering",
     *EASYBIZ_MODULE_PACKAGES,
 ]
 INSTALLED_APPS = list(SHARED_APPS) + [a for a in TENANT_APPS if a not in SHARED_APPS]
