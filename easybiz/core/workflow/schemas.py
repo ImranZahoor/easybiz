@@ -43,3 +43,37 @@ class DefinitionOut(Schema):
     is_active: bool
     auto_approve_when_no_step: bool
     steps: list[StepOut]
+
+
+class TaskOut(Schema):
+    id: str
+    request_id: str
+    request_number: str
+    request_type: str
+    step_name: str
+    status: str
+
+
+class ActIn(Schema):
+    decision: str
+    comment: str = ""
+    delegate_to: UUID | None = None
+
+
+class RequestTaskOut(Schema):
+    id: str
+    step_order: int
+    step_name: str
+    assignee_id: str
+    status: str
+
+
+class RequestOut(Schema):
+    id: str
+    number: str
+    request_type: str
+    entity_type: str
+    entity_id: str
+    status: str
+    current_order: int | None
+    tasks: list[RequestTaskOut]
