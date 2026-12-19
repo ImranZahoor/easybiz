@@ -6,23 +6,20 @@ from django.db import transaction
 
 from easybiz.core.errors import DomainError
 from easybiz.core.iam import policy
+from easybiz.core.workflow.enums import ApproverType, OnEmpty, StepRule
 from easybiz.core.workflow.models import WorkflowDefinition, WorkflowStep
-
-_APPROVER_TYPES = {"role", "user", "employee_manager", "org_manager"}
-_RULES = {"any_of", "all_of"}
-_ON_EMPTY = {"block", "skip"}
 
 
 class WorkflowError(DomainError):
     """A workflow operation failed."""
 
 
-def _validate_step(step: dict) -> None:
-    if step.get("approver_type") not in _APPROVER_TYPES:
+def validate_step(step: dict) -> None:
+    if step.get("approver_type") not in set(ApproverType):
         raise WorkflowError(f"invalid approver_type {step.get('approver_type')!r}", 400)
-    if step.get("rule", "all_of") not in _RULES:
+    if step.get("rule", StepRule.ALL_OF) not in set(StepRule):
         raise WorkflowError(f"invalid rule {step.get('rule')!r}", 400)
-    if step.get("on_empty", "block") not in _ON_EMPTY:
+    if step.get("on_empty", OnEmpty.BLOCK) not in set(OnEmpty):
         raise WorkflowError(f"invalid on_empty {step.get('on_empty')!r}", 400)
     if step.get("min_approvals", 1) < 1:
         raise WorkflowError("min_approvals must be >= 1", 400)
@@ -47,7 +44,7 @@ def set_definition(
 ) -> WorkflowDefinition:
     """Create/replace a definition and its steps atomically; validates each step."""
     for step in steps:
-        _validate_step(step)
+        validate_step(step)
     with transaction.atomic():
         if is_active and (
             WorkflowDefinition.objects.filter(request_type=request_type, is_active=True)

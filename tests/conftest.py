@@ -10,6 +10,8 @@ from django.db import connection
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
+from easybiz.core.workflow import service as workflow_service  # noqa: E402 (needs django.setup first)
+
 
 def _recreate_test_db() -> None:
     """Drop and recreate the test database from the `postgres` maintenance DB."""
@@ -77,12 +79,10 @@ def _reset_notification_kinds():
 @pytest.fixture(autouse=True)
 def _reset_workflow_handlers():
     """Isolate the process-global workflow handler registry between tests."""
-    from easybiz.core.workflow import service as workflow
-
-    saved = dict(workflow._handlers)
+    saved = dict(workflow_service.handlers)
     yield
-    workflow._handlers.clear()
-    workflow._handlers.update(saved)
+    workflow_service.handlers.clear()
+    workflow_service.handlers.update(saved)
 
 
 @pytest.fixture(autouse=True)

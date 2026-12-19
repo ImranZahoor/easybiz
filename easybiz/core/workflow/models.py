@@ -3,6 +3,14 @@ import uuid
 from django.db import models
 from django.db.models import Q
 
+from easybiz.core.workflow.enums import (
+    ApproverType,
+    OnEmpty,
+    RequestStatus,
+    StepRule,
+    TaskStatus,
+)
+
 
 class WorkflowDefinition(models.Model):
     """A tenant's approval workflow for one request type."""
@@ -36,11 +44,11 @@ class WorkflowStep(models.Model):
     order = models.PositiveSmallIntegerField()
     name = models.CharField(max_length=140)
     condition = models.JSONField(default=dict, blank=True)
-    approver_type = models.CharField(max_length=20)
+    approver_type = models.CharField(max_length=20, choices=ApproverType.choices())
     approver_ref = models.CharField(max_length=140, blank=True, default="")
-    rule = models.CharField(max_length=10, default="all_of")
+    rule = models.CharField(max_length=10, choices=StepRule.choices(), default=StepRule.ALL_OF.value)
     min_approvals = models.PositiveSmallIntegerField(default=1)
-    on_empty = models.CharField(max_length=10, default="block")
+    on_empty = models.CharField(max_length=10, choices=OnEmpty.choices(), default=OnEmpty.BLOCK.value)
     require_context = models.JSONField(default=list, blank=True)
 
     class Meta:
@@ -58,7 +66,9 @@ class ApprovalRequest(models.Model):
     entity_id = models.UUIDField()
     submitted_by = models.UUIDField()
     context = models.JSONField(default=dict, blank=True)
-    status = models.CharField(max_length=10, default="pending")
+    status = models.CharField(
+        max_length=10, choices=RequestStatus.choices(), default=RequestStatus.PENDING.value
+    )
     current_order = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     decided_at = models.DateTimeField(null=True, blank=True)
@@ -76,7 +86,9 @@ class ApprovalTask(models.Model):
     step_order = models.PositiveSmallIntegerField()
     step_name = models.CharField(max_length=140)
     assignee_id = models.UUIDField()
-    status = models.CharField(max_length=10, default="pending")
+    status = models.CharField(
+        max_length=10, choices=TaskStatus.choices(), default=TaskStatus.PENDING.value
+    )
     acted_by = models.UUIDField(null=True, blank=True)
     acted_at = models.DateTimeField(null=True, blank=True)
     comment = models.CharField(max_length=500, blank=True, default="")
