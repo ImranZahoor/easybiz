@@ -1184,11 +1184,15 @@ def create_leave(params: LeaveRequestIn, actor_id: UUID) -> LeaveRequestOut:
         else:
             from easybiz.core.workflow import service as workflow
 
+            # An unlinked employee (no user) has no submitter identity: the manager chain
+            # can't be resolved, so routing falls back to the hr_manager role — never the
+            # filing admin's chain. A null submitter excludes nobody from SoD, which is fine
+            # since the subject has no login to self-approve with.
             workflow.submit(
                 "hr.leave",
                 entity_type="hr.leave",
                 entity_id=leave_request.id,
-                submitted_by=employee.user_id or actor_id,
+                submitted_by=employee.user_id,
                 context={
                     "working_days": float(working_days),
                     "start_date": params.start_date.isoformat(),

@@ -65,7 +65,7 @@ class ApprovalRequest(models.Model):
     request_type = models.CharField(max_length=80)
     entity_type = models.CharField(max_length=80)
     entity_id = models.UUIDField()
-    submitted_by = models.UUIDField()
+    submitted_by = models.UUIDField(null=True, blank=True)
     context = models.JSONField(default=dict, blank=True)
     status = models.CharField(
         max_length=10, choices=RequestStatus.choices(), default=RequestStatus.PENDING.value

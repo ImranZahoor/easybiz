@@ -38,7 +38,9 @@ def test_submit_opens_workflow_to_manager(synced, provision):
         req, task = _pending_task(e.id)
         assert task.assignee_id == mgr_user.id
         assert req.context["hours"] == 8.0 and req.context["project_code"] == "P1"
-        assert req.context["employee_name"] == "A P"  # display field for the review row
+        # Timesheets rows display the submitter's user label (like EntryOut.user.label); this test
+        # user has no profile name, so the label falls back to the email.
+        assert req.context["employee_name"] == "a@tw1.test"
 
 
 def test_approve_sets_entry_approved_with_event_parity(synced, provision):
@@ -109,3 +111,24 @@ def test_submitter_cannot_approve_own(synced, provision):
         commands.submit_entry(SubmitEntryParams(user_id=author.id, entry_id=e.id))
         req, task = _pending_task(e.id)
         assert task.assignee_id == other.id  # author excluded by SoD
+
+
+def test_backfill_opens_requests_for_in_flight_submitted_entries(synced, provision):
+    tenant = provision(slug="tw6", modules=("hr", "timesheets"))
+    with tenant_context(tenant):
+        from easybiz.modules.timesheets import seed
+
+        mgr_user, _ = _add_user(tenant, "m@tw6.test", [])
+        author, _ = _add_user(tenant, "a@tw6.test", [])
+        mgr = Employee.objects.create(employee_no="M", first_name="M", last_name="G", hire_date=date(2026, 1, 1), user_id=mgr_user.id)
+        Employee.objects.create(employee_no="A", first_name="A", last_name="P", hire_date=date(2026, 1, 1), user_id=author.id, manager_id=mgr.id)
+        p = Project.objects.create(code="P6", name="P6")
+        # Simulate a pre-migration submitted entry with no workflow request.
+        e = Entry.objects.create(user_id=author.id, project=p, work_date=date(2026, 11, 3), hours="8.00", status=EntryStatus.SUBMITTED)
+        assert not ApprovalRequest.objects.filter(entity_id=e.id).exists()
+        seed.backfill_in_flight()
+        req, task = _pending_task(e.id)
+        assert task.assignee_id == mgr_user.id and req.context["project_code"] == "P6"
+        # Idempotent.
+        seed.backfill_in_flight()
+        assert ApprovalRequest.objects.filter(entity_id=e.id).count() == 1

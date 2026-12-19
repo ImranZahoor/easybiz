@@ -64,6 +64,39 @@ def _seed_approval_workflow() -> None:
     workflow.register_default_definitions([_LEAVE_WORKFLOW])
 
 
+def backfill_in_flight() -> None:
+    """Open a workflow request for every pending leave request that lacks one, so items queued
+    before the migration aren't stranded (no task to act on). Idempotent: requests that already
+    have a workflow request are skipped. Call after `_seed_approval_workflow`."""
+    from easybiz.core.workflow import service as workflow_service
+    from easybiz.core.workflow.models import ApprovalRequest
+    from easybiz.modules.hr.enums import LeaveStatus
+    from easybiz.modules.hr.models import LeaveRequest
+
+    done = set(
+        ApprovalRequest.objects.filter(entity_type="hr.leave").values_list("entity_id", flat=True)
+    )
+    pending = LeaveRequest.objects.filter(status=LeaveStatus.PENDING.value).select_related(
+        "employee", "leave_type"
+    )
+    for lr in pending:
+        if lr.id in done:
+            continue
+        workflow_service.submit(
+            "hr.leave",
+            entity_type="hr.leave",
+            entity_id=lr.id,
+            submitted_by=lr.employee.user_id,
+            context={
+                "working_days": float(lr.working_days),
+                "start_date": lr.start_date.isoformat(),
+                "end_date": lr.end_date.isoformat(),
+                "leave_type_code": lr.leave_type.code,
+                "employee_name": lr.employee.display_label,
+            },
+        )
+
+
 def _seed_leave_types() -> None:
     if LeaveType.objects.exists():
         return
