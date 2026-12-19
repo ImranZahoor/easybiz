@@ -89,22 +89,6 @@ def submit_entry(request, entry_id: UUID):
     return commands.submit_entry(SubmitEntryParams(user_id=request.auth.id, entry_id=entry_id))
 
 
-@router.post(
-    "/entries/{entry_id}/approve", auth=perm("timesheets.entry.approve"), response=EntryOut
-)
-def approve_entry(request, entry_id: UUID):
-    """Approve a submitted entry (not your own); publishes timesheets.entry.approved."""
-    return commands.approve_entry(ReviewEntryParams(reviewer_id=request.auth.id, entry_id=entry_id))
-
-
-@router.post("/entries/{entry_id}/reject", auth=perm("timesheets.entry.approve"), response=EntryOut)
-def reject_entry(request, entry_id: UUID, data: RejectIn):
-    """Reject a submitted entry (not your own); publishes timesheets.entry.rejected."""
-    return commands.reject_entry(
-        ReviewEntryParams(reviewer_id=request.auth.id, entry_id=entry_id, review_note=data.reason)
-    )
-
-
 @router.get("/summary", auth=authenticated, response=TimesheetsSummaryOut)
 def summary(request):
     """Caller's current Mon-Sun week, rejected count, and (for approvers) review totals."""

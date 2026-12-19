@@ -7,6 +7,27 @@ from easybiz.core.users import service as users
 from tests.test_timesheets_projects_api import _delete, _get, _patch, _post
 
 
+def _act_via_workflow(entry_id, approver_tok, slug, decision, reason=""):
+    """Approve/reject a submitted entry through the workflow engine (old endpoints removed)."""
+    tasks = Client().get(
+        "/api/core/workflow/my-tasks?request_type=timesheets.entry",
+        HTTP_HOST=f"{slug}.localhost",
+        HTTP_AUTHORIZATION=f"Bearer {approver_tok}",
+    ).json()
+    task = next(t for t in tasks if t["entity_id"] == entry_id)
+    return Client().post(
+        f"/api/core/workflow/tasks/{task['id']}/act",
+        data={"decision": decision, "comment": reason},
+        content_type="application/json",
+        HTTP_HOST=f"{slug}.localhost",
+        HTTP_AUTHORIZATION=f"Bearer {approver_tok}",
+    )
+
+
+def _reject_via_workflow(entry_id, approver_tok, slug, reason):
+    return _act_via_workflow(entry_id, approver_tok, slug, "reject", reason)
+
+
 def _setup(provision, slug):
     """Provision a timesheets tenant; return (tenant, owner_token)."""
     tenant = provision(slug=slug, modules=("timesheets",))
@@ -174,9 +195,7 @@ def test_update_entry_own_rejected_stays_rejected(synced, provision):
     _, tok_app = _add_user(tenant, "app@tse7.test", ["timesheet_approver"])
     eid = _create_entry(pid, tok, "tse7")
     _post(f"/api/timesheets/entries/{eid}/submit", tok, {}, slug="tse7")
-    _post(
-        f"/api/timesheets/entries/{eid}/reject", tok_app, {"reason": "wrong project"}, slug="tse7"
-    )
+    _reject_via_workflow(eid, tok_app, "tse7", "wrong project")
     r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "3.0", "note": "fixed"}, slug="tse7")
     assert r.status_code == 200
     body = r.json()
@@ -204,7 +223,7 @@ def test_update_entry_wrong_status_409(synced, provision):
     _post(f"/api/timesheets/entries/{eid}/submit", tok, {}, slug="tse9")
     r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "1.0"}, slug="tse9")
     assert r.status_code == 409
-    _post(f"/api/timesheets/entries/{eid}/approve", tok_app, {}, slug="tse9")
+    _act_via_workflow(eid, tok_app, "tse9", "approve")
     r = _patch(f"/api/timesheets/entries/{eid}", tok, {"hours": "1.0"}, slug="tse9")
     assert r.status_code == 409
     unchanged = _get("/api/timesheets/entries", tok, slug="tse9").json()[0]
@@ -256,12 +275,12 @@ def test_delete_entry_wrong_status_409(synced, provision):
 
     approved = _create_entry(pid, tok, "tse13", work_date="2026-11-04")
     _post(f"/api/timesheets/entries/{approved}/submit", tok, {}, slug="tse13")
-    _post(f"/api/timesheets/entries/{approved}/approve", tok_app, {}, slug="tse13")
+    _act_via_workflow(approved, tok_app, "tse13", "approve")
     assert _delete(f"/api/timesheets/entries/{approved}", tok, slug="tse13").status_code == 409
 
     rejected = _create_entry(pid, tok, "tse13", work_date="2026-11-05")
     _post(f"/api/timesheets/entries/{rejected}/submit", tok, {}, slug="tse13")
-    _post(f"/api/timesheets/entries/{rejected}/reject", tok_app, {"reason": "no"}, slug="tse13")
+    _reject_via_workflow(rejected, tok_app, "tse13", "no")
     assert _delete(f"/api/timesheets/entries/{rejected}", tok, slug="tse13").status_code == 409
 
     assert len(_get("/api/timesheets/entries", tok, slug="tse13").json()) == 3

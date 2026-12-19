@@ -118,20 +118,24 @@ def submit_entry(params: SubmitEntryParams) -> EntryOut:
         raise TimesheetError("entry not found", 404)
     if entry.status not in (EntryStatus.DRAFT, EntryStatus.REJECTED):
         raise TimesheetError(f"cannot submit a {entry.status} entry", 409)
-    entry.status = EntryStatus.SUBMITTED
-    entry.submitted_at = timezone.now()
-    entry.save(update_fields=["status", "submitted_at"])
+    with transaction.atomic():
+        entry.status = EntryStatus.SUBMITTED
+        entry.submitted_at = timezone.now()
+        entry.save(update_fields=["status", "submitted_at"])
+        from easybiz.core.workflow import service as workflow
+
+        workflow.submit(
+            "timesheets.entry",
+            entity_type="timesheets.entry",
+            entity_id=entry.id,
+            submitted_by=entry.user_id,
+            context={
+                "hours": float(entry.hours),
+                "work_date": entry.work_date.isoformat(),
+                "project_code": entry.project.code,
+            },
+        )
     return _entry_out(entry)
-
-
-def approve_entry(params: ReviewEntryParams) -> EntryOut:
-    """Approve a submitted entry (not the reviewer's own); publishes timesheets.entry.approved."""
-    return _review(params, EntryStatus.APPROVED, "timesheets.entry.approved")
-
-
-def reject_entry(params: ReviewEntryParams) -> EntryOut:
-    """Reject a submitted entry (not the reviewer's own); publishes timesheets.entry.rejected."""
-    return _review(params, EntryStatus.REJECTED, "timesheets.entry.rejected")
 
 
 def drop_user_drafts(user_id: UUID) -> None:
@@ -147,45 +151,3 @@ def drop_user_drafts_after(user_id: UUID, effective_date: date) -> None:
     ).delete()
 
 
-def _review(params: ReviewEntryParams, new_status: str, event_name: str) -> EntryOut:
-    entry = queries.entry(params.entry_id)
-    if entry is None:
-        raise TimesheetError("entry not found", 404)
-    if entry.status != EntryStatus.SUBMITTED:
-        raise TimesheetError(f"entry is {entry.status}, not submitted", 409)
-    if entry.user_id == params.reviewer_id:
-        raise TimesheetError("cannot review your own time", 403)
-    if new_status == EntryStatus.APPROVED and not iam.authorize(
-        params.reviewer_id, "timesheets.entry.approve", resource={"hours": float(entry.hours)}
-    ):
-        raise TimesheetError("approval exceeds your approval limit", 403)
-    if (
-        new_status == EntryStatus.REJECTED
-        and settings.get_value("timesheets", "require_reject_reason")
-        and not (params.review_note or "").strip()
-    ):
-        raise TimesheetError("a reason is required to reject an entry", 422)
-    with transaction.atomic():
-        entry.status = new_status
-        entry.reviewed_by = params.reviewer_id
-        entry.review_note = params.review_note
-        entry.reviewed_at = timezone.now()
-        entry.save(update_fields=["status", "reviewed_by", "review_note", "reviewed_at"])
-        audit.record(
-            params.reviewer_id,
-            f"timesheets.entry.{new_status}",
-            entity="entry",
-            entity_id=str(entry.id),
-        )
-        events.publish(
-            event_name,
-            {
-                "entry_id": str(entry.id),
-                "user_id": str(entry.user_id),
-                "project_id": str(entry.project_id),
-                "work_date": entry.work_date.isoformat(),
-                "hours": str(entry.hours),
-            },
-            producer="timesheets",
-        )
-    return _entry_out(entry)
