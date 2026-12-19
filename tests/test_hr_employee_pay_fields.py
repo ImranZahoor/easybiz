@@ -31,6 +31,12 @@ def test_create_persists_pay_fields(synced, provision):
     assert fetched["work_province"] == "Punjab"
 
 
+def test_invalid_worker_type_rejected(synced, provision):
+    _, owner = _setup(provision, "pfwt")
+    r = _post("/api/hr/employees", owner, _body(worker_type="banana"), slug="pfwt")
+    assert r.status_code == 422
+
+
 def test_provider_exposes_new_fields(synced, provision):
     tenant, owner = _setup(provision, "pf2")
     eid = _post("/api/hr/employees", owner, _body(worker_type="contractor"), slug="pf2").json()["id"]

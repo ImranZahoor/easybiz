@@ -16,6 +16,7 @@ from easybiz.modules.hr.enums import (
     EmployeeStatus,
     EmploymentEventKind,
     LeaveStatus,
+    WorkerType,
 )
 
 # --- Positions ----------------------------------------------------------------
@@ -95,7 +96,7 @@ class EmployeeFields(Schema):
     probation_end: date | None = None
     bank_ref: str = ""
     national_id: str = ""
-    worker_type: str = "permanent"
+    worker_type: WorkerType = WorkerType.PERMANENT
     work_province: str = ""
     contractor_id: UUID | None = None
     photo_ref: str = ""
@@ -144,7 +145,7 @@ class EmployeePatch(Schema):
     probation_end: date | None = None
     bank_ref: str | None = None
     national_id: str | None = None
-    worker_type: str | None = None
+    worker_type: WorkerType | None = None
     work_province: str | None = None
     contractor_id: UUID | None = None
     photo_ref: str | None = None
