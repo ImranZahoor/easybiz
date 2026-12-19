@@ -75,6 +75,17 @@ def _reset_notification_kinds():
 
 
 @pytest.fixture(autouse=True)
+def _reset_workflow_handlers():
+    """Isolate the process-global workflow handler registry between tests."""
+    from easybiz.core.workflow import service as workflow
+
+    saved = dict(workflow._handlers)
+    yield
+    workflow._handlers.clear()
+    workflow._handlers.update(saved)
+
+
+@pytest.fixture(autouse=True)
 def _reset_tools():
     """Isolate the process-global agent-tool registry between tests."""
     from easybiz.core.tools.registry import registry

@@ -46,6 +46,23 @@ class HrEmployeeProvider:
     def list_active(self, on: date, org_unit_id: UUID | None = None) -> list[EmployeeInfo]:
         return [_to_info(e) for e in queries.list_active(on, org_unit_id)]
 
+    def manager_chain(self, user_id: UUID, levels: int) -> list[UUID]:
+        """User ids up the submitter's manager chain (cycle-safe, up to `levels`)."""
+        employee = queries.employee_for_user(user_id)
+        chain: list[UUID] = []
+        seen: set = set()
+        while employee is not None and employee.manager_id and len(chain) < levels:
+            if employee.manager_id in seen:
+                break
+            seen.add(employee.manager_id)
+            manager = queries.get_employee(employee.manager_id)
+            if manager is None:
+                break
+            if manager.user_id:
+                chain.append(manager.user_id)
+            employee = manager
+        return chain
+
 
 class HrEmployeePayDetails:
     """Pay-sensitive employee data for authorized payroll use (EmployeePayDetails)."""
@@ -68,6 +85,6 @@ class HrEmployeePayDetails:
         return PayDetails(employee_id=employee.id, national_id=employee.national_id, accounts=accounts)
 
 
-capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.1.0")
+capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.2.0")
 capabilities.register(EmployeePayDetails, HrEmployeePayDetails(), "hr", version="1.0.0")
 extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")
