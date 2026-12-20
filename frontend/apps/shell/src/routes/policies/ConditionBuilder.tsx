@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { Button, Checkbox, Input, Select } from '@easybiz/ui'
 import {
   LEAF_OPS,
@@ -22,7 +22,19 @@ export interface ConditionBuilderProps {
   onChange: (node: ConditionNode) => void
   /** Nesting level, for indentation and a UI-only cap below the backend's. Default 0. */
   depth?: number
+  /** Var roots the editor offers. Defaults to all (subject/resource/context) for policies; the
+   *  workflow step editor passes `['context']` since a step only evaluates `context.*`. */
+  allowedRoots?: readonly Root[]
+  /** Factory for a freshly added leaf, so a restricted editor seeds a var in an allowed root. */
+  defaultLeaf?: () => LeafNode
 }
+
+// Config flows to the nested sub-editors via context, so a restricted root set / default leaf
+// doesn't have to be drilled through every operand and group editor.
+const ConfigContext = createContext<{ roots: readonly Root[]; makeLeaf: () => LeafNode }>({
+  roots: ROOTS,
+  makeLeaf: emptyLeaf,
+})
 
 // Past this, "+ group" is disabled — keeps the UI well under the backend's 10-level cap.
 const UI_MAX_DEPTH = 8
@@ -33,8 +45,6 @@ const GROUP_OP_OPTIONS = [
 ]
 
 const LEAF_OP_OPTIONS = LEAF_OPS.map((op) => ({ value: op, label: OP_LABELS[op] }))
-
-const ROOT_OPTIONS = ROOTS.map((root) => ({ value: root, label: root }))
 
 // Attributes the app actually provides to policies today — surfaced as autocomplete hints.
 // `subject.*` = per-user attributes set on the Users screen; `resource.*` = provided by the
@@ -76,10 +86,10 @@ function parseList(text: string): JsonLiteral[] {
     .map(parseLiteral)
 }
 
-/** "resource.hours" → { root: "resource", sub: "hours" }; unknown roots fall back to the first. */
-function splitVar(path: string): { root: Root; sub: string } {
+/** "resource.hours" → { root: "resource", sub: "hours" }; unknown roots fall back to the first allowed. */
+function splitVar(path: string, roots: readonly Root[]): { root: Root; sub: string } {
   const [rootPart, ...rest] = path.split('.')
-  const root = (ROOTS as readonly string[]).includes(rootPart ?? '') ? (rootPart as Root) : ROOTS[0]
+  const root = (roots as readonly string[]).includes(rootPart ?? '') ? (rootPart as Root) : (roots[0] ?? ROOTS[0])
   return { root, sub: rest.join('.') }
 }
 
@@ -95,14 +105,16 @@ interface LabeledProps {
 }
 
 function VarEditor({ operand, onChange, label }: LabeledProps & { operand: { var: string }; onChange: (next: Operand) => void }) {
-  const { root, sub } = splitVar(operand.var)
+  const { roots } = useContext(ConfigContext)
+  const { root, sub } = splitVar(operand.var, roots)
   const listId = useId()
   const suggestions = KNOWN_PATHS[root] ?? []
+  const rootOptions = roots.map((r) => ({ value: r, label: r }))
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
         aria-label={`${label} root`}
-        options={ROOT_OPTIONS}
+        options={rootOptions}
         value={root}
         onValueChange={(nextRoot) => onChange({ var: `${nextRoot}.${sub}` })}
         className="w-28"
@@ -189,11 +201,12 @@ function OperandEditor({
   listMode,
   label,
 }: LabeledProps & { operand: Operand; onChange: (next: Operand) => void; listMode: boolean }) {
+  const { roots } = useContext(ConfigContext)
   const kind: 'var' | 'literal' = isVar(operand) ? 'var' : 'literal'
 
   function setKind(nextKind: string) {
     if (nextKind === kind) return
-    onChange(nextKind === 'var' ? { var: `${ROOTS[0]}.` } : listMode ? [] : '')
+    onChange(nextKind === 'var' ? { var: `${roots[0]}.` } : listMode ? [] : '')
   }
 
   return (
@@ -241,6 +254,7 @@ function GroupEditor({
   onChange,
   depth,
 }: { node: { op: 'and' | 'or'; args: ConditionNode[] }; onChange: (next: ConditionNode) => void; depth: number }) {
+  const { makeLeaf } = useContext(ConfigContext)
   function setOp(nextOp: string) {
     onChange({ op: nextOp === 'or' ? 'or' : 'and', args: node.args })
   }
@@ -261,7 +275,7 @@ function GroupEditor({
         {node.args.map((arg, index) => (
           <div key={index} className="flex items-start gap-2">
             <div className="flex-1">
-              <ConditionBuilder value={arg} onChange={(next) => updateChild(index, next)} depth={depth + 1} />
+              <Body value={arg} onChange={(next) => updateChild(index, next)} depth={depth + 1} />
             </div>
             <Button
               variant="ghost"
@@ -276,7 +290,7 @@ function GroupEditor({
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => onChange({ ...node, args: [...node.args, emptyLeaf()] })}>
+        <Button variant="secondary" size="sm" onClick={() => onChange({ ...node, args: [...node.args, makeLeaf()] })}>
           + condition
         </Button>
         <Button
@@ -307,7 +321,7 @@ function ConditionSummary({ value }: { value: ConditionNode }) {
 }
 
 /** Recursive ABAC condition editor: a Not toggle over a group (and/or, with child rows) or a leaf ([left] [op] [right]). */
-export function ConditionBuilder({ value, onChange, depth = 0 }: ConditionBuilderProps) {
+function Body({ value, onChange, depth }: { value: ConditionNode; onChange: (node: ConditionNode) => void; depth: number }) {
   function toggleNot(checked: boolean) {
     if (checked) {
       if (value.op !== 'not') onChange({ op: 'not', args: [value] })
@@ -324,11 +338,7 @@ export function ConditionBuilder({ value, onChange, depth = 0 }: ConditionBuilde
       </label>
 
       {value.op === 'not' ? (
-        <ConditionBuilder
-          value={value.args[0]}
-          onChange={(next) => onChange({ op: 'not', args: [next] })}
-          depth={depth + 1}
-        />
+        <Body value={value.args[0]} onChange={(next) => onChange({ op: 'not', args: [next] })} depth={depth + 1} />
       ) : value.op === 'and' || value.op === 'or' ? (
         <GroupEditor node={value} onChange={onChange} depth={depth} />
       ) : (
@@ -337,5 +347,14 @@ export function ConditionBuilder({ value, onChange, depth = 0 }: ConditionBuilde
 
       {depth === 0 && <ConditionSummary value={value} />}
     </div>
+  )
+}
+
+/** Recursive ABAC condition editor; provides the (roots, default leaf) config once at the root. */
+export function ConditionBuilder({ value, onChange, depth = 0, allowedRoots, defaultLeaf }: ConditionBuilderProps) {
+  return (
+    <ConfigContext.Provider value={{ roots: allowedRoots ?? ROOTS, makeLeaf: defaultLeaf ?? emptyLeaf }}>
+      <Body value={value} onChange={onChange} depth={depth} />
+    </ConfigContext.Provider>
   )
 }
