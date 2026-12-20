@@ -45,4 +45,5 @@ def backfill_in_flight():
                 "project_code": entry.project.code,
                 "employee_name": label_users([entry.user_id]).get(str(entry.user_id), ""),
             },
+            notify=False,
         )

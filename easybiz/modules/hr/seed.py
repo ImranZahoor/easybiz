@@ -97,6 +97,7 @@ def backfill_in_flight() -> None:
                 "leave_type_code": lr.leave_type.code,
                 "employee_name": lr.employee.display_label,
             },
+            notify=False,
         )
 
 
