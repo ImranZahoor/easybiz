@@ -49,6 +49,11 @@ class DefinitionOut(Schema):
     steps: list[StepOut]
 
 
+class RequestTypeOut(Schema):
+    request_type: str
+    context_keys: list[str]
+
+
 class TaskOut(Schema):
     id: str
     request_id: str

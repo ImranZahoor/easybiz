@@ -12,6 +12,7 @@ import {
   useDeleteWorkflowDefinition,
   useUpdateWorkflowDefinition,
   useWorkflowDefinition,
+  useWorkflowRequestTypes,
 } from './workflowAdmin'
 
 const APPROVER_TYPES = [
@@ -44,7 +45,7 @@ interface StepForm {
   rule: string
   min_approvals: number
   on_empty: string
-  require_context: string
+  require_context: string[]
   condition: ConditionNode | null
 }
 
@@ -57,7 +58,7 @@ function blankStep(): StepForm {
     rule: 'all_of',
     min_approvals: 1,
     on_empty: 'block',
-    require_context: '',
+    require_context: [],
     condition: null,
   }
 }
@@ -72,7 +73,7 @@ function stepFromOut(step: StepOut): StepForm {
     rule: step.rule,
     min_approvals: step.min_approvals,
     on_empty: step.on_empty,
-    require_context: (step.require_context ?? []).join(', '),
+    require_context: step.require_context ?? [],
     condition,
   }
 }
@@ -88,6 +89,7 @@ export function WorkflowEditor() {
   const { data: existing, isLoading } = useWorkflowDefinition(definitionId)
   const { data: rolesData } = useRoles()
   const { data: usersData } = useUsers()
+  const { data: requestTypesData } = useWorkflowRequestTypes()
   const createMutation = useCreateWorkflowDefinition()
   const updateMutation = useUpdateWorkflowDefinition()
   const deleteMutation = useDeleteWorkflowDefinition()
@@ -123,6 +125,16 @@ export function WorkflowEditor() {
     () => (usersData ?? []).map((u) => ({ value: u.id, label: u.email })),
     [usersData],
   )
+  const requestTypes = useMemo(() => requestTypesData ?? [], [requestTypesData])
+  const requestTypeOptions = useMemo(
+    () => requestTypes.map((t) => ({ value: t.request_type, label: t.request_type })),
+    [requestTypes],
+  )
+  // Context keys the selected request type's submit() provides — the step required-context pick-list.
+  const contextKeys = useMemo(
+    () => requestTypes.find((t) => t.request_type === requestType)?.context_keys ?? [],
+    [requestTypes, requestType],
+  )
 
   function patchStep(index: number, patch: Partial<StepForm>) {
     setSteps((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)))
@@ -144,7 +156,7 @@ export function WorkflowEditor() {
         rule: s.rule,
         min_approvals: s.min_approvals,
         on_empty: s.on_empty,
-        require_context: s.require_context.split(',').map((p) => p.trim()).filter(Boolean),
+        require_context: s.require_context,
       })),
     }
   }
@@ -208,9 +220,18 @@ export function WorkflowEditor() {
         <section className="flex flex-col gap-4">
           <Field
             label="Request type"
-            help={definitionId ? "A workflow's request type can't be changed — create a new workflow instead." : 'The approvable action, e.g. hr.leave or timesheets.entry.'}
+            help={definitionId ? "A workflow's request type can't be changed — create a new workflow instead." : 'The approvable action this workflow governs.'}
           >
-            <Input value={requestType} onChange={(e) => setRequestType(e.target.value)} placeholder="hr.leave" disabled={Boolean(definitionId)} />
+            {definitionId ? (
+              <Input value={requestType} disabled />
+            ) : (
+              <Select
+                aria-label="Request type"
+                options={requestTypeOptions}
+                value={requestType}
+                onValueChange={setRequestType}
+              />
+            )}
           </Field>
           <Field label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Leave approval" />
@@ -305,12 +326,32 @@ export function WorkflowEditor() {
                   />
                 </Field>
               </div>
-              <Field label="Required context keys" help="Comma-separated; the step blocks if any is missing.">
-                <Input
-                  value={step.require_context}
-                  onChange={(e) => patchStep(index, { require_context: e.target.value })}
-                  placeholder="working_days, leave_type_code"
-                />
+              <Field label="Required context keys" help="The step blocks if any selected key is missing from the request.">
+                {(() => {
+                  const options = [...new Set([...contextKeys, ...step.require_context])]
+                  if (options.length === 0) {
+                    return <p className="text-small text-muted">Pick a request type to choose its context keys.</p>
+                  }
+                  return (
+                    <div className="flex flex-wrap gap-3">
+                      {options.map((key) => (
+                        <Checkbox
+                          key={key}
+                          label={key}
+                          checked={step.require_context.includes(key)}
+                          onCheckedChange={(c) =>
+                            patchStep(index, {
+                              require_context:
+                                c === true
+                                  ? [...step.require_context, key]
+                                  : step.require_context.filter((k) => k !== key),
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  )
+                })()}
               </Field>
               <label className="flex items-center gap-2 text-small text-muted">
                 <Checkbox

@@ -9,6 +9,7 @@ import {
   useDeleteWorkflowDefinition,
   useUpdateWorkflowDefinition,
   useWorkflowDefinition,
+  useWorkflowRequestTypes,
 } from './workflowAdmin'
 import { useRoles } from '../roles/roleAdmin'
 import { useUsers } from '../users/userAdmin'
@@ -25,6 +26,7 @@ vi.mock('./workflowAdmin', async () => {
   return {
     ...actual,
     useWorkflowDefinition: vi.fn(),
+    useWorkflowRequestTypes: vi.fn(),
     useCreateWorkflowDefinition: vi.fn(),
     useUpdateWorkflowDefinition: vi.fn(),
     useDeleteWorkflowDefinition: vi.fn(),
@@ -39,6 +41,10 @@ function mutation(spy: ReturnType<typeof vi.fn>) {
 
 function setup({ existing }: { existing?: unknown } = {}) {
   vi.mocked(useWorkflowDefinition).mockReturnValue({ data: existing, isLoading: false } as unknown as ReturnType<typeof useWorkflowDefinition>)
+  vi.mocked(useWorkflowRequestTypes).mockReturnValue({ data: [
+    { request_type: 'hr.leave', context_keys: ['working_days', 'employee_name'] },
+    { request_type: 'timesheets.entry', context_keys: ['hours'] },
+  ] } as unknown as ReturnType<typeof useWorkflowRequestTypes>)
   vi.mocked(useRoles).mockReturnValue({ data: [{ id: 'r1', name: 'hr_manager', description: '', is_system: false, permissions: [] }] } as unknown as ReturnType<typeof useRoles>)
   vi.mocked(useUsers).mockReturnValue({ data: [{ id: 'u1', email: 'mgr@acme.test', roles: [] }] } as unknown as ReturnType<typeof useUsers>)
   const create = vi.fn().mockResolvedValue({})
@@ -70,7 +76,8 @@ describe('WorkflowEditor — create', () => {
     const { create } = setup()
     renderEditor()
 
-    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
     await userEvent.type(screen.getByPlaceholderText('Leave approval'), 'Leave approval')
     await userEvent.type(screen.getByPlaceholderText('Manager'), 'Manager')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -88,7 +95,8 @@ describe('WorkflowEditor — create', () => {
     const { create } = setup()
     renderEditor()
 
-    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
     await userEvent.click(screen.getByLabelText('Step 1 approver type'))
     await userEvent.click(await screen.findByRole('option', { name: 'Role' }))
     await userEvent.click(screen.getByLabelText('Step 1 role'))
@@ -104,7 +112,8 @@ describe('WorkflowEditor — create', () => {
     const { create } = setup()
     renderEditor()
 
-    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
     await userEvent.click(screen.getByLabelText('Step 1 add routing condition'))
     // The seeded leaf starts at `context.` (empty path, so invalid) — fill a real context key.
     await userEvent.type(screen.getByLabelText('Left path'), 'working_days')
@@ -119,7 +128,8 @@ describe('WorkflowEditor — create', () => {
     const { create } = setup()
     renderEditor()
 
-    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
     await userEvent.click(screen.getByLabelText('Step 1 approver type'))
     await userEvent.click(await screen.findByRole('option', { name: 'Role' }))
     await userEvent.click(screen.getByLabelText('Step 1 role'))
@@ -133,12 +143,28 @@ describe('WorkflowEditor — create', () => {
     expect(create.mock.calls[0]![0].data.steps[0]).toMatchObject({ approver_type: 'user', approver_ref: '' })
   })
 
+  it('offers the request type context keys as the required-context pick-list', async () => {
+    params = {}
+    const { create } = setup()
+    renderEditor()
+
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
+    // hr.leave's context keys appear as checkboxes; pick one.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'working_days' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(create.mock.calls[0]![0].data.steps[0].require_context).toEqual(['working_days'])
+  })
+
   it('blocks saving when a routing condition is left incomplete (empty var path)', async () => {
     params = {}
     const { create } = setup()
     renderEditor()
 
-    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Request type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr.leave' }))
     await userEvent.click(screen.getByLabelText('Step 1 add routing condition'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 

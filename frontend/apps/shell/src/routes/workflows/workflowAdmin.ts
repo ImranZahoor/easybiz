@@ -6,12 +6,18 @@ import {
   useEasybizCoreWorkflowApiDeleteDefinition,
   useEasybizCoreWorkflowApiGetDefinition,
   useEasybizCoreWorkflowApiListDefinitions,
+  useEasybizCoreWorkflowApiListRequestTypes,
   useEasybizCoreWorkflowApiUpdateDefinition,
 } from '@easybiz/api-client'
 
 /** Every workflow definition for the tenant — `GET /core/workflow/definitions`. */
 export function useWorkflowDefinitions() {
   return useEasybizCoreWorkflowApiListDefinitions()
+}
+
+/** Request types with a registered handler + the context keys each provides. */
+export function useWorkflowRequestTypes() {
+  return useEasybizCoreWorkflowApiListRequestTypes()
 }
 
 /** One definition with its steps — `GET /core/workflow/definitions/{id}`. `null` disables the fetch. */

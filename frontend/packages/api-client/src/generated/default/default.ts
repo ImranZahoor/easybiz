@@ -147,6 +147,7 @@ import type {
   ProjectOut,
   ReadAllOut,
   RequestOut,
+  RequestTypeOut,
   RoleCloneIn,
   RoleDetailOut,
   RoleIn,
@@ -6110,6 +6111,98 @@ export const useEasybizCoreNotificationsApiDeleteWebhook = <TError = unknown,
       return useMutation(getEasybizCoreNotificationsApiDeleteWebhookMutationOptions(options), queryClient);
     }
     /**
+ * @summary List Request Types
+ */
+export const easybizCoreWorkflowApiListRequestTypes = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RequestTypeOut[]>(
+      {url: `/api/core/workflow/request-types`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreWorkflowApiListRequestTypesQueryKey = () => {
+    return [
+    `/api/core/workflow/request-types`
+    ] as const;
+    }
+
+
+export const getEasybizCoreWorkflowApiListRequestTypesQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreWorkflowApiListRequestTypesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>> = ({ signal }) => easybizCoreWorkflowApiListRequestTypes(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreWorkflowApiListRequestTypesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>>
+export type EasybizCoreWorkflowApiListRequestTypesQueryError = unknown
+
+
+/** @summary List Request Types */
+export function useEasybizCoreWorkflowApiListRequestTypes<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Request Types */
+export function useEasybizCoreWorkflowApiListRequestTypes<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Request Types */
+export function useEasybizCoreWorkflowApiListRequestTypes<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Request Types */
+export function useEasybizCoreWorkflowApiListRequestTypes<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiListRequestTypes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreWorkflowApiListRequestTypesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary List Definitions
  */
 export const easybizCoreWorkflowApiListDefinitions = (

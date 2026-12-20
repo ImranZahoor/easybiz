@@ -68,4 +68,8 @@ class TimesheetsApprovalHandler:
         decide(request, EntryStatus.REJECTED, "timesheets.entry.rejected")
 
 
-workflow.register_handler("timesheets.entry", TimesheetsApprovalHandler())
+workflow.register_handler(
+    "timesheets.entry",
+    TimesheetsApprovalHandler(),
+    context_keys=["hours", "work_date", "project_code", "employee_name"],
+)

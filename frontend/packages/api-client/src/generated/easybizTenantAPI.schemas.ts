@@ -468,6 +468,11 @@ export interface WebhookIn {
   secret?: string | null;
 }
 
+export interface RequestTypeOut {
+  request_type: string;
+  context_keys: string[];
+}
+
 export type StepOutCondition = { [key: string]: unknown };
 
 export interface StepOut {

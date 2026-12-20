@@ -11,10 +11,16 @@ from easybiz.core.workflow.schemas import (
     DefinitionIn,
     DefinitionOut,
     RequestOut,
+    RequestTypeOut,
     TaskOut,
 )
 
 router = Router()
+
+
+@router.get("/request-types", auth=perm("core.workflow.manage"), response=list[RequestTypeOut])
+def list_request_types(request):
+    return service.registered_request_types()
 
 
 @router.get("/definitions", auth=perm("core.workflow.manage"), response=list[DefinitionOut])

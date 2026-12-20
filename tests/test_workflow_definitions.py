@@ -141,3 +141,11 @@ def test_hr_admin_role_holds_workflow_manage(synced, provision):
         role = Role.objects.get(name="hr_admin")
         grants = RolePermission.objects.filter(role=role, permission="core.workflow.manage")
         assert grants.count() == 1  # granted once, idempotent (no duplicate)
+
+
+def test_list_request_types_exposes_context_keys(synced, provision):
+    token = _owner(provision, "wfrt")
+    types = _req("get", "/api/core/workflow/request-types", token, "wfrt").json()
+    by = {t["request_type"]: t["context_keys"] for t in types}
+    assert "hr.leave" in by and "employee_name" in by["hr.leave"]
+    assert "timesheets.entry" in by and "hours" in by["timesheets.entry"]

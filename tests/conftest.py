@@ -80,9 +80,12 @@ def _reset_notification_kinds():
 def _reset_workflow_handlers():
     """Isolate the process-global workflow handler registry between tests."""
     saved = dict(workflow_service.handlers)
+    saved_keys = dict(workflow_service.handler_context_keys)
     yield
     workflow_service.handlers.clear()
     workflow_service.handlers.update(saved)
+    workflow_service.handler_context_keys.clear()
+    workflow_service.handler_context_keys.update(saved_keys)
 
 
 @pytest.fixture(autouse=True)

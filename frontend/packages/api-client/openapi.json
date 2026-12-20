@@ -2431,6 +2431,34 @@
         ]
       }
     },
+    "/api/core/workflow/request-types": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_list_request_types",
+        "summary": "List Request Types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RequestTypeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/definitions": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_definitions",
@@ -8639,6 +8667,27 @@
           "kinds"
         ],
         "title": "WebhookIn",
+        "type": "object"
+      },
+      "RequestTypeOut": {
+        "properties": {
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "context_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Context Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_type",
+          "context_keys"
+        ],
+        "title": "RequestTypeOut",
         "type": "object"
       },
       "DefinitionOut": {
