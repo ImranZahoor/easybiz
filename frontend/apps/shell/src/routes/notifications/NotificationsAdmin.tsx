@@ -1,12 +1,26 @@
 import { useMemo, useState } from 'react'
-import { Button, Card, Checkbox, Field, Input, PageLayout, Select, Spinner, TextArea, useToast } from '@easybiz/ui'
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  PageLayout,
+  Select,
+  Spinner,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TextArea,
+  useToast,
+} from '@easybiz/ui'
 import {
   useEasybizCoreNotificationsApiCreateSchedule,
   useEasybizCoreNotificationsApiCreateWebhook,
   useEasybizCoreNotificationsApiDeleteSchedule,
   useEasybizCoreNotificationsApiDeleteTemplate,
   useEasybizCoreNotificationsApiDeleteWebhook,
-  useEasybizCoreNotificationsApiGetTimezone,
   useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
   useEasybizCoreNotificationsApiListSchedules,
@@ -14,7 +28,6 @@ import {
   useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
-  useEasybizCoreNotificationsApiSetTimezone,
   type ScheduleOut,
   type TemplateOut,
 } from '@easybiz/api-client'
@@ -57,16 +70,12 @@ export function NotificationsAdmin() {
   const schedules = useEasybizCoreNotificationsApiListSchedules()
   const createSchedule = useEasybizCoreNotificationsApiCreateSchedule()
   const deleteSchedule = useEasybizCoreNotificationsApiDeleteSchedule()
-  const tz = useEasybizCoreNotificationsApiGetTimezone()
-  const setTimezone = useEasybizCoreNotificationsApiSetTimezone()
 
   const [whUrl, setWhUrl] = useState('')
   const [whSecret, setWhSecret] = useState('')
   const [whKinds, setWhKinds] = useState<string[]>([])
 
   const kinds = kindsCatalog.data?.kinds ?? []
-  const [tzValue, setTzValue] = useState<string | null>(null)
-  const timezone = tzValue ?? tz.data?.timezone ?? 'UTC'
   const [schKind, setSchKind] = useState('')
   const [schFreq, setSchFreq] = useState('daily')
   const [schHour, setSchHour] = useState('9')
@@ -179,18 +188,6 @@ export function NotificationsAdmin() {
     )
   }
 
-  function saveTimezone() {
-    setTimezone.mutate(
-      { data: { timezone } },
-      {
-        onSuccess: () => {
-          toast.success('Timezone saved')
-          tz.refetch()
-        },
-        onError: (err) => handleError(err, "Couldn't save the timezone"),
-      },
-    )
-  }
 
   function addSchedule() {
     const kind = schKind || kinds[0]?.key || ''
@@ -255,7 +252,15 @@ export function NotificationsAdmin() {
 
   return (
     <PageLayout breadcrumb={['Company', 'Notifications']} title="Notifications">
-      <div className="flex flex-col gap-6">
+      <Tabs defaultValue="channels" className="flex flex-col gap-6">
+        <TabsList aria-label="Notification settings">
+          <TabsTrigger value="channels">Channels</TabsTrigger>
+          <TabsTrigger value="templates">Templates</TabsTrigger>
+          <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
+          <TabsTrigger value="schedules">Schedules</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="channels">
         <Card title="Email channel">
           <div className="flex flex-col gap-4">
             <Checkbox
@@ -297,7 +302,9 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
+        </TabsContent>
 
+        <TabsContent value="templates">
         <Card title="Templates">
           <div className="flex flex-col gap-6">
             {(templates.data ?? []).map((t) => {
@@ -345,7 +352,9 @@ export function NotificationsAdmin() {
             })}
           </div>
         </Card>
+        </TabsContent>
 
+        <TabsContent value="webhooks">
         <Card title="Webhooks">
           <div className="flex flex-col gap-4">
             {(webhooks.data ?? []).map((w) => (
@@ -390,18 +399,9 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
+        </TabsContent>
 
-        <Card title="Timezone">
-          <div className="flex items-end gap-3">
-            <Field label="Timezone" help="Schedule times are computed in this zone (IANA name).">
-              <Input value={timezone} onChange={(e) => setTzValue(e.target.value)} />
-            </Field>
-            <Button onClick={saveTimezone} loading={setTimezone.isPending}>
-              Save timezone
-            </Button>
-          </div>
-        </Card>
-
+        <TabsContent value="schedules">
         <Card title="Schedules">
           <div className="flex flex-col gap-4">
             {(schedules.data ?? []).map((s) => (
@@ -476,7 +476,8 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
-      </div>
+        </TabsContent>
+      </Tabs>
     </PageLayout>
   )
 }

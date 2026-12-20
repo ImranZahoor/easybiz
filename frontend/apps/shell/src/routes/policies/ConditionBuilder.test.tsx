@@ -210,3 +210,35 @@ describe('ConditionBuilder — preview', () => {
     expect(screen.getByText('resource.id = ""')).toBeInTheDocument()
   })
 })
+
+describe('ConditionBuilder — restricted roots', () => {
+  it('offers only the allowed roots when allowedRoots is given', async () => {
+    const user = userEvent.setup()
+    render(<ConditionBuilder value={emptyLeaf()} onChange={() => {}} allowedRoots={['context']} />)
+    await user.click(screen.getByLabelText('Left root'))
+    expect(await screen.findByRole('option', { name: 'context' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'subject' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'resource' })).not.toBeInTheDocument()
+  })
+
+  it('still offers all three roots by default (policies unaffected)', async () => {
+    const user = userEvent.setup()
+    render(<ConditionBuilder value={emptyLeaf()} onChange={() => {}} />)
+    await user.click(screen.getByLabelText('Left root'))
+    expect(await screen.findByRole('option', { name: 'subject' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'resource' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'context' })).toBeInTheDocument()
+  })
+
+  it('seeds a newly added condition from defaultLeaf', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const makeLeaf = () => ({ op: 'eq' as const, left: { var: 'context.' }, right: '' })
+    render(
+      <ConditionBuilder value={emptyGroup('and')} onChange={onChange} allowedRoots={['context']} defaultLeaf={makeLeaf} />,
+    )
+    await user.click(screen.getByRole('button', { name: '+ condition' }))
+    const last = onChange.mock.calls.at(-1)![0]
+    expect(last.args.at(-1)).toEqual({ op: 'eq', left: { var: 'context.' }, right: '' })
+  })
+})

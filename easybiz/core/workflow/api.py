@@ -11,15 +11,29 @@ from easybiz.core.workflow.schemas import (
     DefinitionIn,
     DefinitionOut,
     RequestOut,
+    RequestTypeOut,
     TaskOut,
 )
 
 router = Router()
 
 
+@router.get("/request-types", auth=perm("core.workflow.manage"), response=list[RequestTypeOut])
+def list_request_types(request):
+    return service.registered_request_types()
+
+
 @router.get("/definitions", auth=perm("core.workflow.manage"), response=list[DefinitionOut])
 def list_definitions(request):
     return queries.list_definitions()
+
+
+@router.get("/definitions/{definition_id}", auth=perm("core.workflow.manage"), response=DefinitionOut)
+def get_definition(request, definition_id: UUID):
+    out = queries.get_definition(definition_id)
+    if out is None:
+        raise commands.WorkflowError("definition not found", 404)
+    return out
 
 
 @router.post("/definitions", auth=perm("core.workflow.manage"), response={201: DefinitionOut})

@@ -56,4 +56,8 @@ class LeaveApprovalHandler:
         )
 
 
-workflow.register_handler("hr.leave", LeaveApprovalHandler())
+workflow.register_handler(
+    "hr.leave",
+    LeaveApprovalHandler(),
+    context_keys=["working_days", "start_date", "end_date", "leave_type_code", "employee_name"],
+)

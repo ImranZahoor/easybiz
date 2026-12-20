@@ -411,14 +411,6 @@ export interface TemplateIn {
   html_body?: string;
 }
 
-export interface TimezoneOut {
-  timezone: string;
-}
-
-export interface TimezoneIn {
-  timezone: string;
-}
-
 export type ScheduleOutContext = { [key: string]: unknown };
 
 export interface ScheduleRecipients {
@@ -466,6 +458,11 @@ export interface WebhookIn {
   kinds: string[];
   is_active?: boolean;
   secret?: string | null;
+}
+
+export interface RequestTypeOut {
+  request_type: string;
+  context_keys: string[];
 }
 
 export type StepOutCondition = { [key: string]: unknown };

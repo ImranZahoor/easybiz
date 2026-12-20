@@ -2113,62 +2113,6 @@
         ]
       }
     },
-    "/api/core/notifications/timezone": {
-      "get": {
-        "operationId": "easybiz_core_notifications_api_get_timezone",
-        "summary": "Get Timezone",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TimezoneOut"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      },
-      "put": {
-        "operationId": "easybiz_core_notifications_api_set_timezone",
-        "summary": "Set Timezone",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TimezoneOut"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TimezoneIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
     "/api/core/notifications/schedules": {
       "get": {
         "operationId": "easybiz_core_notifications_api_list_schedules",
@@ -2431,6 +2375,34 @@
         ]
       }
     },
+    "/api/core/workflow/request-types": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_list_request_types",
+        "summary": "List Request Types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RequestTypeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/definitions": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_definitions",
@@ -2492,6 +2464,39 @@
       }
     },
     "/api/core/workflow/definitions/{definition_id}": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_get_definition",
+        "summary": "Get Definition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Definition Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
       "put": {
         "operationId": "easybiz_core_workflow_api_update_definition",
         "summary": "Update Definition",
@@ -8334,32 +8339,6 @@
         "title": "TemplateIn",
         "type": "object"
       },
-      "TimezoneOut": {
-        "properties": {
-          "timezone": {
-            "title": "Timezone",
-            "type": "string"
-          }
-        },
-        "required": [
-          "timezone"
-        ],
-        "title": "TimezoneOut",
-        "type": "object"
-      },
-      "TimezoneIn": {
-        "properties": {
-          "timezone": {
-            "title": "Timezone",
-            "type": "string"
-          }
-        },
-        "required": [
-          "timezone"
-        ],
-        "title": "TimezoneIn",
-        "type": "object"
-      },
       "ScheduleOut": {
         "properties": {
           "id": {
@@ -8606,6 +8585,27 @@
           "kinds"
         ],
         "title": "WebhookIn",
+        "type": "object"
+      },
+      "RequestTypeOut": {
+        "properties": {
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "context_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Context Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_type",
+          "context_keys"
+        ],
+        "title": "RequestTypeOut",
         "type": "object"
       },
       "DefinitionOut": {

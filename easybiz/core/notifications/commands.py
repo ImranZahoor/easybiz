@@ -77,20 +77,6 @@ def get_tenant_timezone() -> str:
     return getattr(connection.tenant, "timezone", "UTC") or "UTC"
 
 
-def set_tenant_timezone(tz: str) -> None:
-    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-    from django.db import connection
-
-    try:
-        ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise DomainError(f"unknown timezone {tz!r}", 400) from exc
-    tenant = connection.tenant
-    tenant.timezone = tz
-    tenant.save(update_fields=["timezone"])
-
-
 def set_template(kind: str, channel: str, subject: str, body: str, html_body: str = ""):
     """Upsert a per-tenant template override for (kind, channel). Validates kind + channel."""
     spec = get_kind(kind)  # raises KindError (400) for an unknown kind

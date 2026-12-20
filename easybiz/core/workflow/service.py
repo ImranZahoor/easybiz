@@ -22,14 +22,26 @@ from easybiz.core.workflow.models import ApprovalRequest, ApprovalTask, Workflow
 logger = logging.getLogger(__name__)
 
 handlers: dict = {}
+# The context keys each request type's submit() provides — declared at registration so the
+# workflow-admin UI can offer them as the pick-list for a step's required-context.
+handler_context_keys: dict[str, list[str]] = {}
 
 
-def register_handler(request_type: str, handler) -> None:
+def register_handler(request_type: str, handler, *, context_keys=()) -> None:
     handlers[request_type] = handler
+    handler_context_keys[request_type] = list(context_keys)
 
 
 def get_handler(request_type: str):
     return handlers.get(request_type)
+
+
+def registered_request_types() -> list[dict]:
+    """Each request type with a registered handler, and the context keys it provides."""
+    return [
+        {"request_type": rt, "context_keys": handler_context_keys.get(rt, [])}
+        for rt in sorted(handlers)
+    ]
 
 
 def role_holders(role_name: str) -> list[UUID]:
