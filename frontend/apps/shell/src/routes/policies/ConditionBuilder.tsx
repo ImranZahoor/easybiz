@@ -4,7 +4,6 @@ import {
   LEAF_OPS,
   OP_LABELS,
   ROOTS,
-  emptyGroup,
   emptyLeaf,
   formatCondition,
   isVar,
@@ -297,7 +296,7 @@ function GroupEditor({
           variant="secondary"
           size="sm"
           disabled={depth >= UI_MAX_DEPTH}
-          onClick={() => onChange({ ...node, args: [...node.args, emptyGroup('and')] })}
+          onClick={() => onChange({ ...node, args: [...node.args, { op: 'and', args: [makeLeaf()] }] })}
         >
           + group
         </Button>

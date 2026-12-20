@@ -114,6 +114,25 @@ describe('WorkflowEditor — create', () => {
     expect(create.mock.calls[0]![0].data.steps[0].condition).toMatchObject({ op: 'eq', left: { var: 'context.working_days' } })
   })
 
+  it('clears a stale approver_ref when the approver type changes (no role name saved under user)', async () => {
+    params = {}
+    const { create } = setup()
+    renderEditor()
+
+    await userEvent.type(screen.getByPlaceholderText('hr.leave'), 'hr.leave')
+    await userEvent.click(screen.getByLabelText('Step 1 approver type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'Role' }))
+    await userEvent.click(screen.getByLabelText('Step 1 role'))
+    await userEvent.click(await screen.findByRole('option', { name: 'hr_manager' }))
+    // Switch to user WITHOUT reselecting — the stale role name must not survive.
+    await userEvent.click(screen.getByLabelText('Step 1 approver type'))
+    await userEvent.click(await screen.findByRole('option', { name: 'User' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(create.mock.calls[0]![0].data.steps[0]).toMatchObject({ approver_type: 'user', approver_ref: '' })
+  })
+
   it('blocks saving when a routing condition is left incomplete (empty var path)', async () => {
     params = {}
     const { create } = setup()
@@ -143,6 +162,8 @@ describe('WorkflowEditor — edit', () => {
     renderEditor()
 
     expect(await screen.findByDisplayValue('Leave approval')).toBeInTheDocument()
+    // The request type is locked when editing an existing definition.
+    expect(screen.getByDisplayValue('hr.leave')).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1))

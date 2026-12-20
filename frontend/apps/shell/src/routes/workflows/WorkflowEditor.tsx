@@ -105,10 +105,15 @@ export function WorkflowEditor() {
       setName(existing.name)
       setIsActive(existing.is_active)
       setAutoApprove(existing.auto_approve_when_no_step)
-      setSteps(existing.steps.length ? existing.steps.map(stepFromOut) : [blankStep()])
+      setSteps(existing.steps.map(stepFromOut)) // keep a 0-step (auto-approve) definition as-is
       setLoaded(true)
     }
   }, [existing, loaded])
+
+  // Re-arm the load latch when the edited id changes, so navigating editor→editor reloads.
+  useEffect(() => {
+    setLoaded(false)
+  }, [id])
 
   const roleOptions = useMemo(
     () => (rolesData ?? []).map((r) => ({ value: r.name, label: r.name })),
@@ -201,8 +206,11 @@ export function WorkflowEditor() {
     <PageLayout breadcrumb={['Company', 'Workflows', definitionId ? name || 'Edit' : 'New']} title={definitionId ? name || 'Workflow' : 'New workflow'}>
       <div className="flex max-w-3xl flex-col gap-6">
         <section className="flex flex-col gap-4">
-          <Field label="Request type" help="The approvable action, e.g. hr.leave or timesheets.entry.">
-            <Input value={requestType} onChange={(e) => setRequestType(e.target.value)} placeholder="hr.leave" />
+          <Field
+            label="Request type"
+            help={definitionId ? "A workflow's request type can't be changed — create a new workflow instead." : 'The approvable action, e.g. hr.leave or timesheets.entry.'}
+          >
+            <Input value={requestType} onChange={(e) => setRequestType(e.target.value)} placeholder="hr.leave" disabled={Boolean(definitionId)} />
           </Field>
           <Field label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Leave approval" />
@@ -226,7 +234,6 @@ export function WorkflowEditor() {
                   variant="ghost"
                   size="sm"
                   aria-label={`Remove step ${index + 1}`}
-                  disabled={steps.length <= 1}
                   onClick={() => setSteps((prev) => prev.filter((_, i) => i !== index))}
                 >
                   Remove
@@ -240,7 +247,7 @@ export function WorkflowEditor() {
                   aria-label={`Step ${index + 1} approver type`}
                   options={APPROVER_TYPES}
                   value={step.approver_type}
-                  onValueChange={(v) => patchStep(index, { approver_type: v })}
+                  onValueChange={(v) => patchStep(index, { approver_type: v, approver_ref: '' })}
                 />
               </Field>
               {step.approver_type === 'role' && (
