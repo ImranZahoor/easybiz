@@ -2492,6 +2492,39 @@
       }
     },
     "/api/core/workflow/definitions/{definition_id}": {
+      "get": {
+        "operationId": "easybiz_core_workflow_api_get_definition",
+        "summary": "Get Definition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Definition Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
       "put": {
         "operationId": "easybiz_core_workflow_api_update_definition",
         "summary": "Update Definition",

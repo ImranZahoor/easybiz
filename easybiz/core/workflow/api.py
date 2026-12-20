@@ -22,6 +22,14 @@ def list_definitions(request):
     return queries.list_definitions()
 
 
+@router.get("/definitions/{definition_id}", auth=perm("core.workflow.manage"), response=DefinitionOut)
+def get_definition(request, definition_id: UUID):
+    out = queries.get_definition(definition_id)
+    if out is None:
+        raise commands.WorkflowError("definition not found", 404)
+    return out
+
+
 @router.post("/definitions", auth=perm("core.workflow.manage"), response={201: DefinitionOut})
 def create_definition(request, data: DefinitionIn):
     row = commands.set_definition(

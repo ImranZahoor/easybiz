@@ -264,6 +264,7 @@ CORE_MENU: list[dict] = [
     {"label": "Roles", "route": "/roles", "permission": "core.role.read"},
     {"label": "Org tree", "route": "/org-tree", "permission": "core.org.read"},
     {"label": "Policies", "route": "/policies", "permission": "core.policy.manage"},
+    {"label": "Workflows", "route": "/workflows", "permission": "core.workflow.manage"},
     {"label": "API keys", "route": "/apikeys", "permission": "core.apikey.manage"},
     {"label": "Audit log", "route": "/audit-log", "permission": "core.audit.read"},
     {"label": "Notifications", "route": "/notifications", "permission": "core.notification.manage"},

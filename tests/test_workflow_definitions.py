@@ -109,3 +109,35 @@ def test_admin_requires_permission(synced, provision):
     tenant = Tenant.objects.get(slug="wf5")
     tok = _limited(tenant, ["core.user.read"])
     assert _req("get", "/api/core/workflow/definitions", tok, "wf5").status_code == 403
+
+
+def test_get_definition_by_id_and_404(synced, provision):
+    import uuid
+
+    token = _owner(provision, "wfg")
+    created = _req("post", "/api/core/workflow/definitions", token, "wfg", _def_body()).json()
+    got = _req("get", f"/api/core/workflow/definitions/{created['id']}", token, "wfg")
+    assert got.status_code == 200 and got.json()["request_type"] == "payroll.run"
+    missing = _req("get", f"/api/core/workflow/definitions/{uuid.uuid4()}", token, "wfg")
+    assert missing.status_code == 404
+
+
+def test_menu_includes_workflows_only_for_manage_holder(synced, provision):
+    from easybiz.core.iam.service import menu_for
+
+    tenant = provision(slug="wfm")
+    with tenant_context(tenant):
+        with_perm = {i["route"] for i in menu_for(tenant, {"core.workflow.manage"})}
+        without = {i["route"] for i in menu_for(tenant, {"core.user.read"})}
+    assert "/workflows" in with_perm
+    assert "/workflows" not in without
+
+
+def test_hr_admin_role_holds_workflow_manage(synced, provision):
+    from easybiz.core.iam.models import Role, RolePermission
+
+    tenant = provision(slug="wfh", modules=("hr",))
+    with tenant_context(tenant):
+        role = Role.objects.get(name="hr_admin")
+        grants = RolePermission.objects.filter(role=role, permission="core.workflow.manage")
+        assert grants.count() == 1  # granted once, idempotent (no duplicate)

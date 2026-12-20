@@ -6267,6 +6267,98 @@ export const useEasybizCoreWorkflowApiCreateDefinition = <TError = unknown,
       return useMutation(getEasybizCoreWorkflowApiCreateDefinitionMutationOptions(options), queryClient);
     }
     /**
+ * @summary Get Definition
+ */
+export const easybizCoreWorkflowApiGetDefinition = (
+    definitionId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DefinitionOut>(
+      {url: `/api/core/workflow/definitions/${definitionId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreWorkflowApiGetDefinitionQueryKey = (definitionId: string,) => {
+    return [
+    `/api/core/workflow/definitions/${definitionId}`
+    ] as const;
+    }
+
+
+export const getEasybizCoreWorkflowApiGetDefinitionQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError = unknown>(definitionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreWorkflowApiGetDefinitionQueryKey(definitionId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>> = ({ signal }) => easybizCoreWorkflowApiGetDefinition(definitionId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: definitionId !== null && definitionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreWorkflowApiGetDefinitionQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>>
+export type EasybizCoreWorkflowApiGetDefinitionQueryError = unknown
+
+
+/** @summary Get Definition */
+export function useEasybizCoreWorkflowApiGetDefinition<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError = unknown>(
+ definitionId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Definition */
+export function useEasybizCoreWorkflowApiGetDefinition<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError = unknown>(
+ definitionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Definition */
+export function useEasybizCoreWorkflowApiGetDefinition<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError = unknown>(
+ definitionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Definition */
+export function useEasybizCoreWorkflowApiGetDefinition<TData = Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError = unknown>(
+ definitionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreWorkflowApiGetDefinition>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreWorkflowApiGetDefinitionQueryOptions(definitionId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Update Definition
  */
 export const easybizCoreWorkflowApiUpdateDefinition = (
