@@ -114,14 +114,15 @@ def notify_decided(request) -> None:
     )
 
 
-def open_step(request, step, assignees) -> None:
+def open_step(request, step, assignees, *, notify=True) -> None:
     request.current_order = step.order
     request.save(update_fields=["current_order"])
     for uid in assignees:
         ApprovalTask.objects.create(
             request=request, step_order=step.order, step_name=step.name, assignee_id=uid
         )
-    notify_assigned(request, assignees, step.name)
+    if notify:
+        notify_assigned(request, assignees, step.name)
 
 
 def block(request, step, reason: str) -> None:
@@ -144,7 +145,7 @@ def finalize(request, status: str) -> None:
     events.publish(f"workflow.request.{status}", {"request_id": str(request.id)}, producer="core")
 
 
-def advance(request, definition, after_order: int, *, finalize_when_done: bool) -> None:
+def advance(request, definition, after_order: int, *, finalize_when_done: bool, notify=True) -> None:
     """Open the next applicable, staffable step after after_order; else block or finalize."""
     for step in definition.steps.all():
         if step.order <= after_order:
@@ -156,7 +157,7 @@ def advance(request, definition, after_order: int, *, finalize_when_done: bool) 
             continue
         assignees = resolve_assignees(step, request)
         if assignees:
-            open_step(request, step, assignees)
+            open_step(request, step, assignees, notify=notify)
             return
         if step.on_empty == OnEmpty.SKIP:
             continue
@@ -174,8 +175,12 @@ def request_number() -> str:
     return numbering.next_number("workflow_request")
 
 
-def submit(request_type, *, entity_type, entity_id, submitted_by, context=None) -> ApprovalRequest:
-    """Create an approval request and open its first applicable, staffable step."""
+def submit(request_type, *, entity_type, entity_id, submitted_by, context=None, notify=True) -> ApprovalRequest:
+    """Create an approval request and open its first applicable, staffable step.
+
+    `notify=False` suppresses the task-assigned notification — used by the one-time cutover
+    backfill so migrating existing items doesn't blast approvers with a notification each.
+    """
     context = context or {}
     with transaction.atomic():
         request = ApprovalRequest.objects.create(
@@ -199,7 +204,7 @@ def submit(request_type, *, entity_type, entity_id, submitted_by, context=None) 
                 request_type,
             )
             return request
-        advance(request, definition, 0, finalize_when_done=definition.auto_approve_when_no_step)
+        advance(request, definition, 0, finalize_when_done=definition.auto_approve_when_no_step, notify=notify)
         return request
 
 
