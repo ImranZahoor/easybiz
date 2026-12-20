@@ -1,5 +1,20 @@
 import { useMemo, useState } from 'react'
-import { Button, Card, Checkbox, Field, Input, PageLayout, Select, Spinner, TextArea, useToast } from '@easybiz/ui'
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  PageLayout,
+  Select,
+  Spinner,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TextArea,
+  useToast,
+} from '@easybiz/ui'
 import {
   useEasybizCoreNotificationsApiCreateSchedule,
   useEasybizCoreNotificationsApiCreateWebhook,
@@ -255,7 +270,15 @@ export function NotificationsAdmin() {
 
   return (
     <PageLayout breadcrumb={['Company', 'Notifications']} title="Notifications">
-      <div className="flex flex-col gap-6">
+      <Tabs defaultValue="channels" className="flex flex-col gap-6">
+        <TabsList aria-label="Notification settings">
+          <TabsTrigger value="channels">Channels</TabsTrigger>
+          <TabsTrigger value="templates">Templates</TabsTrigger>
+          <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
+          <TabsTrigger value="schedules">Schedules</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="channels">
         <Card title="Email channel">
           <div className="flex flex-col gap-4">
             <Checkbox
@@ -297,7 +320,9 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
+        </TabsContent>
 
+        <TabsContent value="templates">
         <Card title="Templates">
           <div className="flex flex-col gap-6">
             {(templates.data ?? []).map((t) => {
@@ -345,7 +370,9 @@ export function NotificationsAdmin() {
             })}
           </div>
         </Card>
+        </TabsContent>
 
+        <TabsContent value="webhooks">
         <Card title="Webhooks">
           <div className="flex flex-col gap-4">
             {(webhooks.data ?? []).map((w) => (
@@ -390,7 +417,9 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
+        </TabsContent>
 
+        <TabsContent value="schedules">
         <Card title="Timezone">
           <div className="flex items-end gap-3">
             <Field label="Timezone" help="Schedule times are computed in this zone (IANA name).">
@@ -476,7 +505,8 @@ export function NotificationsAdmin() {
             </div>
           </div>
         </Card>
-      </div>
+        </TabsContent>
+      </Tabs>
     </PageLayout>
   )
 }
