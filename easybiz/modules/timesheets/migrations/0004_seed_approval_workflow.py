@@ -1,9 +1,9 @@
 from django.db import migrations
 
+from easybiz.modules.timesheets.seed import seed_defaults
+
 
 def seed_workflow(apps, schema_editor):
-    from easybiz.modules.timesheets.seed import seed_defaults
-
     seed_defaults()
 
 

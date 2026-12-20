@@ -1,9 +1,9 @@
 from django.db import migrations
 
+from easybiz.modules.hr.seed import backfill_in_flight
+
 
 def backfill(apps, schema_editor):
-    from easybiz.modules.hr.seed import backfill_in_flight
-
     backfill_in_flight()
 
 

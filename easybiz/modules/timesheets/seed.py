@@ -1,6 +1,7 @@
 from easybiz.core.api.refs import label_users
 from easybiz.core.workflow import commands as workflow_commands
 from easybiz.core.workflow import service as workflow_service
+from easybiz.core.workflow.enums import ApproverType
 from easybiz.core.workflow.models import ApprovalRequest
 from easybiz.modules.timesheets.enums import EntryStatus
 from easybiz.modules.timesheets.models import Entry
@@ -12,7 +13,7 @@ _WORKFLOW = {
         {
             "order": 1,
             "name": "Manager",
-            "approver_type": "employee_manager",
+            "approver_type": ApproverType.EMPLOYEE_MANAGER.value,
             "fallback_role": "timesheet_approver",
         },
     ],

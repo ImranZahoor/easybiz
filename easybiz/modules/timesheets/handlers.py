@@ -24,11 +24,11 @@ def drop_draft_entries_after_termination(event):
     commands.drop_user_drafts_after(payload["user_id"], payload["effective_date"])
 
 
-def _final_task(request, status):
+def final_task(request, status):
     return request.tasks.filter(status=status).order_by("-acted_at").first()
 
 
-def _publish(entry, event_name):
+def publish(entry, event_name):
     events.publish(
         event_name,
         {
@@ -42,30 +42,30 @@ def _publish(entry, event_name):
     )
 
 
-def _decide(request, status, event_name):
+def decide(request, status, event_name):
     entry = Entry.objects.get(id=request.entity_id)
-    task = _final_task(request, status)
+    task = final_task(request, status)
     entry.status = status
     entry.reviewed_by = task.acted_by if task else None
     entry.review_note = task.comment if task else ""
     entry.reviewed_at = timezone.now()
     entry.save(update_fields=["status", "reviewed_by", "review_note", "reviewed_at"])
     audit.record(entry.reviewed_by, event_name, entity="entry", entity_id=str(entry.id))
-    _publish(entry, event_name)
+    publish(entry, event_name)
 
 
 class TimesheetsApprovalHandler:
     """Applies a workflow decision to the underlying timesheet entry."""
 
     def on_approved(self, request):
-        _decide(request, EntryStatus.APPROVED, "timesheets.entry.approved")
+        decide(request, EntryStatus.APPROVED, "timesheets.entry.approved")
 
     def on_rejected(self, request):
-        task = _final_task(request, EntryStatus.REJECTED)
+        task = final_task(request, EntryStatus.REJECTED)
         note = (task.comment if task else "") or ""
         if settings.get_value("timesheets", "require_reject_reason") and not note.strip():
             raise TimesheetError("a reason is required to reject an entry", 422)
-        _decide(request, EntryStatus.REJECTED, "timesheets.entry.rejected")
+        decide(request, EntryStatus.REJECTED, "timesheets.entry.rejected")
 
 
 workflow.register_handler("timesheets.entry", TimesheetsApprovalHandler())

@@ -1,10 +1,10 @@
 from django.db import migrations
 
+from easybiz.modules.hr.seed import seed_approval_workflow
+
 
 def seed_workflow(apps, schema_editor):
-    from easybiz.modules.hr.seed import _seed_approval_workflow
-
-    _seed_approval_workflow()
+    seed_approval_workflow()
 
 
 class Migration(migrations.Migration):

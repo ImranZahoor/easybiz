@@ -26,7 +26,7 @@ def spawn_offboarding_checklists(event):
     commands.spawn_checklist_runs(event["payload"]["employee_id"], ChecklistTrigger.OFFBOARDING)
 
 
-def _final_task(request, status):
+def final_task(request, status):
     return request.tasks.filter(status=status).order_by("-acted_at").first()
 
 
@@ -35,12 +35,12 @@ class LeaveApprovalHandler:
 
     def on_approved(self, request):
         leave_request = LeaveRequest.objects.get(id=request.entity_id)
-        task = _final_task(request, LeaveStatus.APPROVED.value)
+        task = final_task(request, LeaveStatus.APPROVED.value)
         commands._apply_approval(leave_request, actor_id=task.acted_by if task else None)
 
     def on_rejected(self, request):
         leave_request = LeaveRequest.objects.get(id=request.entity_id)
-        task = _final_task(request, LeaveStatus.REJECTED.value)
+        task = final_task(request, LeaveStatus.REJECTED.value)
         actor_id = task.acted_by if task else None
         note = (task.comment if task else "") or ""
         leave_request.status = LeaveStatus.REJECTED.value
