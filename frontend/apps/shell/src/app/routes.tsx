@@ -29,6 +29,8 @@ import { MyHrLayout } from '../routes/myhr/MyHrLayout'
 import { OrgTree } from '../routes/org/OrgTree'
 import { Policies } from '../routes/policies/Policies'
 import { Roles } from '../routes/roles/Roles'
+import { Workflows } from '../routes/workflows/Workflows'
+import { WorkflowEditor } from '../routes/workflows/WorkflowEditor'
 import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
@@ -74,6 +76,9 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'roles', element: <Roles />, errorElement: <ErrorBoundary /> },
   { path: 'org-tree', element: <OrgTree />, errorElement: <ErrorBoundary /> },
   { path: 'policies', element: <Policies />, errorElement: <ErrorBoundary /> },
+  { path: 'workflows', element: <Workflows />, errorElement: <ErrorBoundary /> },
+  { path: 'workflows/new', element: <WorkflowEditor />, errorElement: <ErrorBoundary /> },
+  { path: 'workflows/:id', element: <WorkflowEditor />, errorElement: <ErrorBoundary /> },
   { path: 'apikeys', element: <ApiKeys />, errorElement: <ErrorBoundary /> },
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
   { path: 'notifications', element: <NotificationsAdmin />, errorElement: <ErrorBoundary /> },
