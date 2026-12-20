@@ -21,7 +21,6 @@ import {
   useEasybizCoreNotificationsApiDeleteSchedule,
   useEasybizCoreNotificationsApiDeleteTemplate,
   useEasybizCoreNotificationsApiDeleteWebhook,
-  useEasybizCoreNotificationsApiGetTimezone,
   useEasybizCoreNotificationsApiKindsCatalog,
   useEasybizCoreNotificationsApiListChannels,
   useEasybizCoreNotificationsApiListSchedules,
@@ -29,7 +28,6 @@ import {
   useEasybizCoreNotificationsApiListWebhooks,
   useEasybizCoreNotificationsApiSetChannel,
   useEasybizCoreNotificationsApiSetTemplate,
-  useEasybizCoreNotificationsApiSetTimezone,
   type ScheduleOut,
   type TemplateOut,
 } from '@easybiz/api-client'
@@ -72,16 +70,12 @@ export function NotificationsAdmin() {
   const schedules = useEasybizCoreNotificationsApiListSchedules()
   const createSchedule = useEasybizCoreNotificationsApiCreateSchedule()
   const deleteSchedule = useEasybizCoreNotificationsApiDeleteSchedule()
-  const tz = useEasybizCoreNotificationsApiGetTimezone()
-  const setTimezone = useEasybizCoreNotificationsApiSetTimezone()
 
   const [whUrl, setWhUrl] = useState('')
   const [whSecret, setWhSecret] = useState('')
   const [whKinds, setWhKinds] = useState<string[]>([])
 
   const kinds = kindsCatalog.data?.kinds ?? []
-  const [tzValue, setTzValue] = useState<string | null>(null)
-  const timezone = tzValue ?? tz.data?.timezone ?? 'UTC'
   const [schKind, setSchKind] = useState('')
   const [schFreq, setSchFreq] = useState('daily')
   const [schHour, setSchHour] = useState('9')
@@ -194,18 +188,6 @@ export function NotificationsAdmin() {
     )
   }
 
-  function saveTimezone() {
-    setTimezone.mutate(
-      { data: { timezone } },
-      {
-        onSuccess: () => {
-          toast.success('Timezone saved')
-          tz.refetch()
-        },
-        onError: (err) => handleError(err, "Couldn't save the timezone"),
-      },
-    )
-  }
 
   function addSchedule() {
     const kind = schKind || kinds[0]?.key || ''
@@ -420,17 +402,6 @@ export function NotificationsAdmin() {
         </TabsContent>
 
         <TabsContent value="schedules">
-        <Card title="Timezone">
-          <div className="flex items-end gap-3">
-            <Field label="Timezone" help="Schedule times are computed in this zone (IANA name).">
-              <Input value={timezone} onChange={(e) => setTzValue(e.target.value)} />
-            </Field>
-            <Button onClick={saveTimezone} loading={setTimezone.isPending}>
-              Save timezone
-            </Button>
-          </div>
-        </Card>
-
         <Card title="Schedules">
           <div className="flex flex-col gap-4">
             {(schedules.data ?? []).map((s) => (

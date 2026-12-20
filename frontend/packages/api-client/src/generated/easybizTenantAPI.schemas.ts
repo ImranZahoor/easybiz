@@ -411,14 +411,6 @@ export interface TemplateIn {
   html_body?: string;
 }
 
-export interface TimezoneOut {
-  timezone: string;
-}
-
-export interface TimezoneIn {
-  timezone: string;
-}
-
 export type ScheduleOutContext = { [key: string]: unknown };
 
 export interface ScheduleRecipients {

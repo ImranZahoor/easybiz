@@ -19,7 +19,6 @@ vi.mock('@easybiz/api-client', async () => {
     'useEasybizCoreNotificationsApiDeleteSchedule',
     'useEasybizCoreNotificationsApiDeleteTemplate',
     'useEasybizCoreNotificationsApiDeleteWebhook',
-    'useEasybizCoreNotificationsApiGetTimezone',
     'useEasybizCoreNotificationsApiKindsCatalog',
     'useEasybizCoreNotificationsApiListChannels',
     'useEasybizCoreNotificationsApiListSchedules',
@@ -27,7 +26,6 @@ vi.mock('@easybiz/api-client', async () => {
     'useEasybizCoreNotificationsApiListWebhooks',
     'useEasybizCoreNotificationsApiSetChannel',
     'useEasybizCoreNotificationsApiSetTemplate',
-    'useEasybizCoreNotificationsApiSetTimezone',
   ]
   return { ...actual, ...Object.fromEntries(names.map((n) => [n, hook])) }
 })
@@ -64,10 +62,10 @@ describe('NotificationsAdmin tabs', () => {
     expect(screen.queryByText('SMTP host')).not.toBeInTheDocument()
   })
 
-  it('groups Timezone and Schedules under the Schedules tab', async () => {
+  it('shows Schedules under the Schedules tab (timezone moved to General settings)', async () => {
     renderAdmin()
     await userEvent.click(screen.getByRole('tab', { name: 'Schedules' }))
-    expect(screen.getByRole('button', { name: 'Save timezone' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add schedule' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save timezone' })).not.toBeInTheDocument()
   })
 })

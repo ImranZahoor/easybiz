@@ -130,6 +130,11 @@ def get_settings(namespace: str, org_unit_id: UUID | None = None) -> dict:
             for key, value in by_unit.get(uid, {}).items():
                 values[key] = value
                 source[key] = "org"
+    if namespace == "core":
+        # Timezone is a tenant-wide field (numbering, scheduling, dates all key off it), so it
+        # lives on the Tenant model, not the settings KV — surface that single source here.
+        values["timezone"] = getattr(connection.tenant, "timezone", "UTC") or "UTC"
+        source["timezone"] = "tenant"
     return {"schema": spec["schema"], "values": values, "source": source}
 
 
@@ -144,6 +149,11 @@ def put_settings(
     if org_unit_id is not None:
         org.get_unit(org_unit_id)  # 404 if not a real tenant unit
     validated = validate_values(spec, values)
+    if namespace == "core" and "timezone" in validated:
+        # Persist timezone to the tenant-wide model field, not the KV (see get_settings).
+        tenant = connection.tenant
+        tenant.timezone = validated.pop("timezone")
+        tenant.save(update_fields=["timezone"])
     scope = "org" if org_unit_id is not None else "tenant"
     for key, value in validated.items():
         Setting.objects.update_or_create(
@@ -170,6 +180,8 @@ def put_settings(
 def get_value(namespace: str, key: str, org_unit_id: UUID | None = None):
     """The effective value for ``key``: nearest org-unit override in the chain, else the tenant
     override, else the spec default, else None; never raises (beyond a bad ``org_unit_id``)."""
+    if namespace == "core" and key == "timezone":
+        return getattr(connection.tenant, "timezone", "UTC") or "UTC"
     if org_unit_id is not None:
         chain_ids = [u.id for u in _org_chain(org_unit_id)]
         by_unit = dict(

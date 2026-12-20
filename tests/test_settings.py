@@ -65,6 +65,18 @@ def test_put_settings_overrides_one_key_and_keeps_other_default(synced, db_tenan
         assert settings_service.get_value("core", "locale") == "en"
 
 
+def test_core_timezone_is_the_tenant_field_not_a_kv_row(synced, db_tenant):
+    from easybiz.core.settings.models import Setting
+
+    with tenant_context(db_tenant):
+        settings_service.put_settings("core", {"timezone": "Asia/Karachi"}, uuid.uuid4())
+        db_tenant.refresh_from_db()
+        assert db_tenant.timezone == "Asia/Karachi"  # single source: the Tenant model field
+        assert not Setting.objects.filter(namespace="core", key="timezone").exists()  # not duplicated in the KV
+        assert settings_service.get_settings("core")["values"]["timezone"] == "Asia/Karachi"
+        assert settings_service.get_value("core", "timezone") == "Asia/Karachi"
+
+
 def test_get_settings_unknown_namespace_is_not_found(synced, db_tenant):
     with tenant_context(db_tenant):
         with pytest.raises(Exception) as exc_info:

@@ -2113,62 +2113,6 @@
         ]
       }
     },
-    "/api/core/notifications/timezone": {
-      "get": {
-        "operationId": "easybiz_core_notifications_api_get_timezone",
-        "summary": "Get Timezone",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TimezoneOut"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      },
-      "put": {
-        "operationId": "easybiz_core_notifications_api_set_timezone",
-        "summary": "Set Timezone",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TimezoneOut"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TimezoneIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
     "/api/core/notifications/schedules": {
       "get": {
         "operationId": "easybiz_core_notifications_api_list_schedules",
@@ -8393,32 +8337,6 @@
           "body"
         ],
         "title": "TemplateIn",
-        "type": "object"
-      },
-      "TimezoneOut": {
-        "properties": {
-          "timezone": {
-            "title": "Timezone",
-            "type": "string"
-          }
-        },
-        "required": [
-          "timezone"
-        ],
-        "title": "TimezoneOut",
-        "type": "object"
-      },
-      "TimezoneIn": {
-        "properties": {
-          "timezone": {
-            "title": "Timezone",
-            "type": "string"
-          }
-        },
-        "required": [
-          "timezone"
-        ],
-        "title": "TimezoneIn",
         "type": "object"
       },
       "ScheduleOut": {

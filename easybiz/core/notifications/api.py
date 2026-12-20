@@ -21,8 +21,6 @@ from easybiz.core.notifications.schemas import (
     ScheduleOut,
     TemplateIn,
     TemplateOut,
-    TimezoneIn,
-    TimezoneOut,
     UnreadCountOut,
     WebhookIn,
     WebhookOut,
@@ -120,17 +118,6 @@ def set_template(request, kind: str, channel: str, data: TemplateIn):
 def delete_template(request, kind: str, channel: str):
     commands.delete_template(kind, channel)
     return 204, None
-
-
-@router.get("/timezone", auth=perm("core.notification.manage"), response=TimezoneOut)
-def get_timezone(request):
-    return {"timezone": commands.get_tenant_timezone()}
-
-
-@router.put("/timezone", auth=perm("core.notification.manage"), response=TimezoneOut)
-def set_timezone(request, data: TimezoneIn):
-    commands.set_tenant_timezone(data.timezone)
-    return {"timezone": commands.get_tenant_timezone()}
 
 
 def _schedule_out(schedule_id) -> dict:
