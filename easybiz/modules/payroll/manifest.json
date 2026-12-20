@@ -1,0 +1,13 @@
+{
+  "id": "payroll",
+  "name": "Payroll",
+  "version": "0.1.0",
+  "manifest_version": 2,
+  "requires": [{"module": "hr", "range": "^0.1"}],
+  "optional": [],
+  "consumes": [{"contract": "EmployeeProvider", "range": "*"}],
+  "permissions": [],
+  "roles": [],
+  "events": {"publishes": [], "subscribes": []},
+  "menu": []
+}
