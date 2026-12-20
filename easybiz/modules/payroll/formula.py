@@ -55,6 +55,8 @@ def _eval(node, namespace: dict) -> Decimal:
             if len(args) not in (1, 2):
                 raise FormulaError("round() takes 1 or 2 arguments")
             ndigits = int(args[1]) if len(args) == 2 else 0
+            if not -28 <= ndigits <= 28:
+                raise FormulaError("round() ndigits out of range")
             return _dec(round(args[0], ndigits))
         if not args:
             raise FormulaError(f"{node.func.id}() needs at least one argument")
@@ -68,7 +70,14 @@ def evaluate(expr: str, namespace: dict) -> Decimal:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as exc:
         raise FormulaError(f"invalid formula syntax: {expr!r}") from exc
-    return _eval(tree, namespace)
+    try:
+        return _eval(tree, namespace)
+    except FormulaError:
+        raise
+    except (ArithmeticError, ValueError, TypeError) as exc:
+        # A non-numeric value (e.g. a string employee attribute) or an out-of-range
+        # operation reached arithmetic — surface it as a FormulaError, never a raw crash.
+        raise FormulaError(f"formula cannot be evaluated: {expr!r}") from exc
 
 
 def variables(expr: str) -> set[str]:

@@ -159,6 +159,28 @@ def test_recompute_replaces_row(synced, provision):
         assert Payslip.objects.filter(employee_id=emp.id, pay_group=g, period_start=PS).count() == 1
 
 
+def test_proration_factor_capped_at_one(synced, provision):
+    tenant = provision(slug="pe10", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp(hire=date(2026, 11, 3))  # 28 of 30 days worked, fixed_26 → 28/26 > 1
+        _component("basic", "earning", "fixed", {"amount": "52000"}, prorated=True)
+        _wire(emp, ["basic"])
+        slip = compute_payslip(emp.id, _group("fixed_26"), PS, PE)
+        # Capped at 1 — a joiner never out-earns a full-period employee.
+        assert next(l for l in slip.lines.all()).amount == Decimal("52000.0000")
+
+
+def test_rounding_is_half_up(synced, provision):
+    tenant = provision(slug="pe11", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp()
+        # 100.12345 at 4dp: HALF_UP → 100.1235 (banker's would give 100.1234).
+        _component("basic", "earning", "formula", {"formula": "100.12345"})
+        _wire(emp, ["basic"])
+        slip = compute_payslip(emp.id, _group(), PS, PE)
+        assert next(l for l in slip.lines.all()).amount == Decimal("100.1235")
+
+
 def test_validate_component_rejects_reserved_and_cycle(synced, provision):
     tenant = provision(slug="pe9", modules=("hr", "payroll"))
     with tenant_context(tenant):

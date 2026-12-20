@@ -52,3 +52,16 @@ def test_topological_order_sorts_dependencies():
 def test_topological_order_detects_cycle():
     with pytest.raises(FormulaError):
         topological_order({"a": {"b"}, "b": {"a"}})
+
+
+def test_non_numeric_value_raises_formula_error_not_crash():
+    # A string employee attribute (e.g. grade) used in arithmetic must raise FormulaError.
+    with pytest.raises(FormulaError):
+        evaluate("basic * grade", {"basic": Decimal("1000"), "grade": "A1"})
+
+
+def test_round_out_of_range_raises_formula_error():
+    with pytest.raises(FormulaError):
+        evaluate("round(1, 999999999)", {})
+    with pytest.raises(FormulaError):
+        evaluate("round(1, 100000000000000000000)", {})

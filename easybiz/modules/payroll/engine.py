@@ -1,13 +1,15 @@
+import logging
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
+from zlib import crc32
 
-from django.db import transaction
+from django.db import connection, transaction
 
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.commands import PayrollError, RESERVED_NAMES, component_deps
+from easybiz.modules.payroll.commands import PayrollError, component_deps
 from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, ProrationMethod
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
@@ -18,7 +20,14 @@ from easybiz.modules.payroll.models import (
     PayslipLine,
 )
 
+logger = logging.getLogger(__name__)
+
 CENTS = Decimal("0.0001")
+
+
+def money(amount: Decimal) -> Decimal:
+    """Quantize to 4dp with payroll's ROUND_HALF_UP convention (never banker's rounding)."""
+    return amount.quantize(CENTS, rounding=ROUND_HALF_UP)
 
 
 def effective(rows, as_of: date):
@@ -51,6 +60,7 @@ def resolve_components(salary, as_of: date) -> list[dict]:
     for sc in structure_rows:
         component = effective(PayComponent.objects.filter(code=sc.component_code), as_of)
         if component is None:
+            logger.warning("payroll: component %s skipped — no effective version at %s", sc.component_code, as_of)
             continue
         config = {**component.config, **sc.config_override, **salary.overrides.get(sc.component_code, {})}
         specs.append(
@@ -74,7 +84,7 @@ def apply_limits(amount: Decimal, limits: dict) -> Decimal:
     if "max" in limits:
         amount = min(amount, Decimal(str(limits["max"])))
     if "rounding" in limits:
-        amount = amount.quantize(Decimal(str(limits["rounding"])))
+        amount = amount.quantize(Decimal(str(limits["rounding"])), rounding=ROUND_HALF_UP)
     return amount
 
 
@@ -130,7 +140,9 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
     divisor = divisor_days(pay_group.proration, period_start, period_end)
     worked = service_days(emp.hire_date, emp.termination_date, period_start, period_end)
     full_period = emp.hire_date <= period_start and (emp.termination_date is None or emp.termination_date >= period_end)
-    factor = Decimal(1) if full_period else (Decimal(worked) / divisor if divisor else Decimal(0))
+    # Partial periods prorate by worked/divisor, capped at 1 so a joiner can never out-earn a
+    # full-period employee (e.g. 28 worked days on a fixed_26 divisor would otherwise exceed 1).
+    factor = Decimal(1) if full_period else min(Decimal(worked) / divisor if divisor else Decimal(0), Decimal(1))
 
     namespace: dict = {
         "days_in_service": Decimal(worked),
@@ -156,6 +168,11 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
         computed[code] = {"spec": spec, "amount": amount, "used": used, "formula": text, "result": result}
 
     with transaction.atomic():
+        # Serialize recompute of the same payslip key (there's no row to lock before the first
+        # compute, so a transaction-scoped advisory lock is the stable serialization point).
+        lock_key = crc32(f"{employee_id}:{pay_group.id}:{period_start.isoformat()}".encode()) - 2**31
+        with connection.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", [lock_key])
         Payslip.objects.filter(
             employee_id=employee_id, pay_group=pay_group, period_start=period_start
         ).delete()
@@ -172,7 +189,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             c = computed[code]
             spec = c["spec"]
             amount = (c["amount"] * factor) if spec["prorated"] else c["amount"]
-            amount = amount.quantize(CENTS)
+            amount = money(amount)
             PayslipLine.objects.create(
                 payslip=payslip,
                 sequence=sequence,
@@ -184,7 +201,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 prorated=spec["prorated"],
                 inputs=c["used"],
                 formula=c["formula"],
-                formula_result=c["result"].quantize(CENTS) if c["result"] is not None else None,
+                formula_result=money(c["result"]) if c["result"] is not None else None,
                 resolved_config=spec["config"],
                 shown_on_payslip=spec["shown"],
             )
