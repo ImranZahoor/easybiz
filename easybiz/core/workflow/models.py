@@ -46,6 +46,7 @@ class WorkflowStep(models.Model):
     condition = models.JSONField(default=dict, blank=True)
     approver_type = models.CharField(max_length=20, choices=ApproverType.choices())
     approver_ref = models.CharField(max_length=140, blank=True, default="")
+    fallback_role = models.CharField(max_length=140, blank=True, default="")
     rule = models.CharField(max_length=10, choices=StepRule.choices(), default=StepRule.ALL_OF.value)
     min_approvals = models.PositiveSmallIntegerField(default=1)
     on_empty = models.CharField(max_length=10, choices=OnEmpty.choices(), default=OnEmpty.BLOCK.value)
@@ -64,7 +65,7 @@ class ApprovalRequest(models.Model):
     request_type = models.CharField(max_length=80)
     entity_type = models.CharField(max_length=80)
     entity_id = models.UUIDField()
-    submitted_by = models.UUIDField()
+    submitted_by = models.UUIDField(null=True, blank=True)
     context = models.JSONField(default=dict, blank=True)
     status = models.CharField(
         max_length=10, choices=RequestStatus.choices(), default=RequestStatus.PENDING.value

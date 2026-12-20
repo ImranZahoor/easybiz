@@ -69,6 +69,7 @@ def set_definition(
                 condition=step.get("condition") or {},
                 approver_type=step["approver_type"],
                 approver_ref=step.get("approver_ref", ""),
+                fallback_role=step.get("fallback_role", ""),
                 rule=step.get("rule", "all_of"),
                 min_approvals=step.get("min_approvals", 1),
                 on_empty=step.get("on_empty", "block"),

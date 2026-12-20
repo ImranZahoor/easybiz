@@ -1,16 +1,26 @@
 from decimal import Decimal
 
-from easybiz.modules.hr.enums import ChecklistTrigger
-from easybiz.modules.hr.models import Calendar, ChecklistTemplate, ChecklistTemplateItem, LeaveType
+from easybiz.core.workflow import commands as workflow_commands
+from easybiz.core.workflow import service as workflow_service
+from easybiz.core.workflow.enums import ApproverType
+from easybiz.core.workflow.models import ApprovalRequest
+from easybiz.modules.hr.enums import AccrualPeriod, ChecklistTrigger, LeaveStatus
+from easybiz.modules.hr.models import (
+    Calendar,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
+    LeaveRequest,
+    LeaveType,
+)
 
 _LEAVE_TYPES = [
-    dict(code="annual", name="Annual leave", paid=True, requires_approval=True, accrual_rate=Decimal("20"), accrual_period="annual", carryover_cap=Decimal("5"), max_balance=Decimal("30")),
-    dict(code="sick", name="Sick leave", paid=True, requires_approval=True, accrual_rate=Decimal("10"), accrual_period="annual", max_balance=Decimal("15")),
-    dict(code="casual", name="Casual leave", paid=True, requires_approval=True, accrual_rate=Decimal("10"), accrual_period="annual"),
-    dict(code="unpaid", name="Unpaid leave", paid=False, requires_approval=True, accrual_period="none", allow_negative=True),
-    dict(code="maternity", name="Maternity leave", paid=True, requires_approval=True, accrual_period="none"),
-    dict(code="paternity", name="Paternity leave", paid=True, requires_approval=True, accrual_period="none"),
-    dict(code="bereavement", name="Bereavement leave", paid=True, requires_approval=True, accrual_period="none"),
+    dict(code="annual", name="Annual leave", paid=True, requires_approval=True, accrual_rate=Decimal("20"), accrual_period=AccrualPeriod.ANNUAL.value, carryover_cap=Decimal("5"), max_balance=Decimal("30")),
+    dict(code="sick", name="Sick leave", paid=True, requires_approval=True, accrual_rate=Decimal("10"), accrual_period=AccrualPeriod.ANNUAL.value, max_balance=Decimal("15")),
+    dict(code="casual", name="Casual leave", paid=True, requires_approval=True, accrual_rate=Decimal("10"), accrual_period=AccrualPeriod.ANNUAL.value),
+    dict(code="unpaid", name="Unpaid leave", paid=False, requires_approval=True, accrual_period=AccrualPeriod.NONE.value, allow_negative=True),
+    dict(code="maternity", name="Maternity leave", paid=True, requires_approval=True, accrual_period=AccrualPeriod.NONE.value),
+    dict(code="paternity", name="Paternity leave", paid=True, requires_approval=True, accrual_period=AccrualPeriod.NONE.value),
+    dict(code="bereavement", name="Bereavement leave", paid=True, requires_approval=True, accrual_period=AccrualPeriod.NONE.value),
 ]
 
 _ONBOARDING_ITEMS = [
@@ -41,6 +51,53 @@ def seed_defaults() -> None:
     _seed_leave_types()
     _seed_calendar()
     _seed_checklists()
+    seed_approval_workflow()
+
+
+_LEAVE_WORKFLOW = {
+    "request_type": "hr.leave",
+    "name": "Leave approval",
+    "steps": [
+        {
+            "order": 1,
+            "name": "Manager",
+            "approver_type": ApproverType.EMPLOYEE_MANAGER.value,
+            "fallback_role": "hr_manager",
+        },
+    ],
+}
+
+
+def seed_approval_workflow() -> None:
+    workflow_commands.register_default_definitions([_LEAVE_WORKFLOW])
+
+
+def backfill_in_flight() -> None:
+    """Open a workflow request for every pending leave request that lacks one, so items queued
+    before the migration aren't stranded (no task to act on). Idempotent: requests that already
+    have a workflow request are skipped. Call after `seed_approval_workflow`."""
+    done = set(
+        ApprovalRequest.objects.filter(entity_type="hr.leave").values_list("entity_id", flat=True)
+    )
+    pending = LeaveRequest.objects.filter(status=LeaveStatus.PENDING.value).select_related(
+        "employee", "leave_type"
+    )
+    for lr in pending:
+        if lr.id in done:
+            continue
+        workflow_service.submit(
+            "hr.leave",
+            entity_type="hr.leave",
+            entity_id=lr.id,
+            submitted_by=lr.employee.user_id,
+            context={
+                "working_days": float(lr.working_days),
+                "start_date": lr.start_date.isoformat(),
+                "end_date": lr.end_date.isoformat(),
+                "leave_type_code": lr.leave_type.code,
+                "employee_name": lr.employee.display_label,
+            },
+        )
 
 
 def _seed_leave_types() -> None:

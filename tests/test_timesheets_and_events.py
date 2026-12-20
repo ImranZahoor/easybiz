@@ -51,8 +51,23 @@ def test_full_submit_approve_flow(synced, provision):
         _post(f"/api/timesheets/entries/{eid}/submit", author, {}, slug="tsflow").json()["status"]
         == "submitted"
     )
-    approved = _post(f"/api/timesheets/entries/{eid}/approve", approver, {}, slug="tsflow")
-    assert approved.status_code == 200 and approved.json()["status"] == "approved"
+    # approval now runs through the workflow engine: the approver acts on their task
+    from django.test import Client
+
+    tasks = Client().get(
+        "/api/core/workflow/my-tasks?request_type=timesheets.entry",
+        HTTP_HOST="tsflow.localhost",
+        HTTP_AUTHORIZATION=f"Bearer {approver}",
+    ).json()
+    task = next(t for t in tasks if t["entity_id"] == eid)
+    acted = Client().post(
+        f"/api/core/workflow/tasks/{task['id']}/act",
+        data={"decision": "approve"},
+        content_type="application/json",
+        HTTP_HOST="tsflow.localhost",
+        HTTP_AUTHORIZATION=f"Bearer {approver}",
+    )
+    assert acted.status_code == 200 and acted.json()["status"] == "approved"
 
     with tenant_context(tenant):
         assert AuditLog.objects.filter(action="timesheets.entry.approved", entity_id=eid).exists()

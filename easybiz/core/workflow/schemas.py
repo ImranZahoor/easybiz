@@ -11,6 +11,7 @@ class StepIn(Schema):
     condition: dict = {}
     approver_type: str
     approver_ref: str = ""
+    fallback_role: str = ""
     rule: str = "all_of"
     min_approvals: int = 1
     on_empty: str = "block"
@@ -32,6 +33,7 @@ class StepOut(Schema):
     condition: dict
     approver_type: str
     approver_ref: str
+    fallback_role: str
     rule: str
     min_approvals: int
     on_empty: str
@@ -52,6 +54,9 @@ class TaskOut(Schema):
     request_id: str
     request_number: str
     request_type: str
+    entity_type: str
+    entity_id: str
+    context: dict
     step_name: str
     status: str
 
@@ -76,6 +81,7 @@ class RequestOut(Schema):
     request_type: str
     entity_type: str
     entity_id: str
+    context: dict
     status: str
     current_order: int | None
     tasks: list[RequestTaskOut]

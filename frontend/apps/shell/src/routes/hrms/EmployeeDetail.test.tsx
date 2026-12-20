@@ -163,6 +163,9 @@ const bilal: EmployeeOut = {
   position_id: 'pos-1',
   manager_id: 'emp-2',
   manager: { id: 'emp-2', label: 'Omar Farooq' },
+  worker_type: 'permanent',
+  work_province: '',
+  contractor_id: null,
   status: 'active',
   hire_date: '2022-03-01',
   termination_date: null,
@@ -176,6 +179,9 @@ const bilal: EmployeeOut = {
 
 const terminatedBilal: EmployeeOut = {
   ...bilal,
+  worker_type: 'permanent',
+  work_province: '',
+  contractor_id: null,
   status: 'terminated',
   termination_date: '2026-06-30',
 }

@@ -141,6 +141,15 @@ def test_missing_required_context_fails_closed(synced, provision):
         assert req.status == "pending" and req.tasks.count() == 0
 
 
+def test_no_active_definition_fails_closed(synced, provision):
+    tenant, _ = _setup(provision, "ws10")
+    with tenant_context(tenant):
+        submitter = users.create_user("s@ws10.test", tenant, password="change-me-now")
+        # No definition registered for this request type — must NOT silently auto-approve.
+        req = _submit(submitter.id, request_type="unconfigured.type")
+        assert req.status == "pending" and req.tasks.count() == 0
+
+
 def test_my_tasks_returns_pending_for_assignee(synced, provision):
     tenant, _ = _setup(provision, "ws8")
     with tenant_context(tenant):

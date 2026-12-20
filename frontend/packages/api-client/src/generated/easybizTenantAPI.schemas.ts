@@ -468,6 +468,96 @@ export interface WebhookIn {
   secret?: string | null;
 }
 
+export type StepOutCondition = { [key: string]: unknown };
+
+export interface StepOut {
+  id: string;
+  order: number;
+  name: string;
+  condition: StepOutCondition;
+  approver_type: string;
+  approver_ref: string;
+  fallback_role: string;
+  rule: string;
+  min_approvals: number;
+  on_empty: string;
+  require_context: string[];
+}
+
+export interface DefinitionOut {
+  id: string;
+  request_type: string;
+  name: string;
+  is_active: boolean;
+  auto_approve_when_no_step: boolean;
+  steps: StepOut[];
+}
+
+export type StepInCondition = { [key: string]: unknown };
+
+export interface StepIn {
+  order: number;
+  name: string;
+  condition?: StepInCondition;
+  approver_type: string;
+  approver_ref?: string;
+  fallback_role?: string;
+  rule?: string;
+  min_approvals?: number;
+  on_empty?: string;
+  require_context?: string[];
+}
+
+export interface DefinitionIn {
+  request_type: string;
+  name: string;
+  is_active?: boolean;
+  auto_approve_when_no_step?: boolean;
+  steps?: StepIn[];
+}
+
+export type TaskOutContext = { [key: string]: unknown };
+
+export interface TaskOut {
+  id: string;
+  request_id: string;
+  request_number: string;
+  request_type: string;
+  entity_type: string;
+  entity_id: string;
+  context: TaskOutContext;
+  step_name: string;
+  status: string;
+}
+
+export type RequestOutContext = { [key: string]: unknown };
+
+export interface RequestTaskOut {
+  id: string;
+  step_order: number;
+  step_name: string;
+  assignee_id: string;
+  status: string;
+}
+
+export interface RequestOut {
+  id: string;
+  number: string;
+  request_type: string;
+  entity_type: string;
+  entity_id: string;
+  context: RequestOutContext;
+  status: string;
+  current_order: number | null;
+  tasks: RequestTaskOut[];
+}
+
+export interface ActIn {
+  decision: string;
+  comment?: string;
+  delegate_to?: string | null;
+}
+
 export interface ToolSummaryOut {
   name: string;
   description: string;
@@ -545,10 +635,6 @@ export interface EntryIn {
 export interface EntryUpdateIn {
   hours: number | string;
   note?: string | null;
-}
-
-export interface RejectIn {
-  reason?: string;
 }
 
 export interface TimesheetsReviewOut {
@@ -658,6 +744,9 @@ export interface EmployeeOut {
   termination_date: string | null;
   probation_end: string | null;
   bank_ref: string;
+  worker_type: string;
+  work_province: string;
+  contractor_id: string | null;
   photo_ref: string;
   custom: EmployeeOutCustom;
   created_at: string;
@@ -665,6 +754,19 @@ export interface EmployeeOut {
 }
 
 export type EmployeeInCustom = { [key: string]: unknown };
+
+/**
+ * Pay-model class of a worker (selects how payroll pays them).
+ */
+export type WorkerType = typeof WorkerType[keyof typeof WorkerType];
+
+
+export const WorkerType = {
+  permanent: 'permanent',
+  contractor: 'contractor',
+  piece_rate: 'piece_rate',
+  daily_wage: 'daily_wage',
+} as const;
 
 /**
  * Create-employee request body.
@@ -698,6 +800,10 @@ export interface EmployeeIn {
   hire_date: string;
   probation_end?: string | null;
   bank_ref?: string;
+  national_id?: string;
+  worker_type?: WorkerType;
+  work_province?: string;
+  contractor_id?: string | null;
   photo_ref?: string;
   custom?: EmployeeInCustom;
 }
@@ -736,6 +842,10 @@ export interface EmployeePatch {
   hire_date?: string | null;
   probation_end?: string | null;
   bank_ref?: string | null;
+  national_id?: string | null;
+  worker_type?: WorkerType | null;
+  work_province?: string | null;
+  contractor_id?: string | null;
   photo_ref?: string | null;
   custom?: EmployeePatchCustom;
 }
@@ -746,6 +856,49 @@ export interface EmployeePatch {
 export interface TerminateIn {
   effective_date: string;
   note?: string;
+}
+
+export interface BankAccountOut {
+  id: string;
+  bank_name: string;
+  account_title: string;
+  account_number: string;
+  iban: string;
+  is_primary: boolean;
+  is_approved: boolean;
+  approved_by: string | null;
+  approved_at: string | null;
+}
+
+export interface BankAccountIn {
+  bank_name: string;
+  account_title: string;
+  account_number?: string;
+  iban?: string;
+  is_primary?: boolean;
+}
+
+export interface BankAccountPatch {
+  bank_name?: string | null;
+  account_title?: string | null;
+  account_number?: string | null;
+  iban?: string | null;
+  is_primary?: boolean | null;
+}
+
+export interface PayAccountOut {
+  id: string;
+  bank_name: string;
+  account_title: string;
+  account_number: string;
+  iban: string;
+  is_primary: boolean;
+}
+
+export interface PayDetailsOut {
+  employee_id: string;
+  national_id: string;
+  accounts: PayAccountOut[];
 }
 
 /**
@@ -1258,13 +1411,6 @@ export interface LeaveRequestIn {
   reason?: string;
 }
 
-/**
- * Decision-note body for reject.
- */
-export interface LeaveDecisionIn {
-  note?: string;
-}
-
 export interface AccrualRunOut {
   granted: number;
 }
@@ -1406,6 +1552,10 @@ export type EasybizCoreApiCoreRoutesPutSettingsParams = {
 export type EasybizCoreNotificationsApiListNotificationsParams = {
   limit?: number;
   cursor?: string | null;
+};
+
+export type EasybizCoreWorkflowApiMyTasksParams = {
+  request_type?: string | null;
 };
 
 export type EasybizCoreApiToolsRoutesListToolsParams = {

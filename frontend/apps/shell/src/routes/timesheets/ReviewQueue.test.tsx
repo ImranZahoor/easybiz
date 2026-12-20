@@ -2,12 +2,12 @@ import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, type EntryOut } from '@easybiz/api-client'
+import { ApiError, type EntryOut, type TaskOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { ReviewQueue } from './ReviewQueue'
 import { useAuth, type AuthContextValue } from '../../auth/AuthContext'
-import { useApproveEntry, useRejectEntry, useReviewableEntries } from './entries'
+import { useActOnEntryTask, useReviewTasks, useReviewableEntries } from './entries'
 
 const navigateMock = vi.fn()
 
@@ -26,8 +26,8 @@ vi.mock('./entries', async () => {
   return {
     ...actual,
     useReviewableEntries: vi.fn(),
-    useApproveEntry: vi.fn(),
-    useRejectEntry: vi.fn(),
+    useReviewTasks: vi.fn(),
+    useActOnEntryTask: vi.fn(),
   }
 })
 
@@ -73,6 +73,21 @@ const entryB: EntryOut = {
     created_at: '2026-11-24T10:00:00Z',
 }
 
+/** A workflow approval task for an entry — the review action layer looks these up by `entity_id`. */
+function taskFor(entry: EntryOut): TaskOut {
+  return {
+    id: `task-${entry.id}`,
+    request_id: `req-${entry.id}`,
+    request_number: 'TS-1',
+    request_type: 'timesheets.entry',
+    entity_type: 'timesheets.entry',
+    entity_id: entry.id,
+    context: {},
+    step_name: 'Manager',
+    status: 'pending',
+  }
+}
+
 function mockAuth(overrides: Partial<AuthContextValue> = {}) {
   vi.mocked(useAuth).mockReturnValue({
     status: 'authed',
@@ -94,20 +109,29 @@ function mockEntries(entries: EntryOut[], overrides: Partial<ReturnType<typeof u
   } as unknown as ReturnType<typeof useReviewableEntries>)
 }
 
-function mockApprove(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
-  vi.mocked(useApproveEntry).mockReturnValue({
+/** Tasks default to one per entry (keyed by entity_id); a viewer never has a task for their own entry. */
+function mockTasks(entries: EntryOut[]) {
+  const tasks = entries.filter((entry) => entry.user_id !== VIEWER_ID).map(taskFor)
+  vi.mocked(useReviewTasks).mockReturnValue({
+    data: tasks,
+    isLoading: false,
+  } as unknown as ReturnType<typeof useReviewTasks>)
+}
+
+function mockAct(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
+  vi.mocked(useActOnEntryTask).mockReturnValue({
     mutateAsync,
     isPending: false,
-  } as unknown as ReturnType<typeof useApproveEntry>)
+  } as unknown as ReturnType<typeof useActOnEntryTask>)
   return mutateAsync
 }
 
-function mockReject(mutateAsync = vi.fn().mockResolvedValue(undefined)) {
-  vi.mocked(useRejectEntry).mockReturnValue({
-    mutateAsync,
-    isPending: false,
-  } as unknown as ReturnType<typeof useRejectEntry>)
-  return mutateAsync
+/** Sets up every hook the queue reads with the given entries (and their default tasks). */
+function setup(entries: EntryOut[]) {
+  mockAuth()
+  mockEntries(entries)
+  mockTasks(entries)
+  return mockAct()
 }
 
 // ReviewQueue renders a Radix Toast (for reject failures), which needs a ToastProvider ancestor.
@@ -128,10 +152,7 @@ afterEach(() => {
 
 describe('ReviewQueue', () => {
   it('renders a row per submitted entry', () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -140,10 +161,7 @@ describe('ReviewQueue', () => {
   })
 
   it('shows the employee and project labels, not the raw ids', () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -159,8 +177,8 @@ describe('ReviewQueue', () => {
   it('sorts the Employee column by label (name)', async () => {
     mockAuth()
     mockEntries([entryB, entryA]) // insertion order Carol then Bilal
-    mockApprove()
-    mockReject()
+    mockTasks([entryB, entryA])
+    mockAct()
 
     renderQueue()
 
@@ -177,10 +195,7 @@ describe('ReviewQueue', () => {
   })
 
   it('narrows rows via the filter input (globalFilter over employee/project/note)', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -197,10 +212,7 @@ describe('ReviewQueue', () => {
   })
 
   it('narrows rows via the Project column filter', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -212,10 +224,7 @@ describe('ReviewQueue', () => {
   })
 
   it('disables Approve on the viewer own row', () => {
-    mockAuth()
-    mockEntries([ownEntry, entryA])
-    mockApprove()
-    mockReject()
+    setup([ownEntry, entryA])
 
     renderQueue()
 
@@ -230,10 +239,7 @@ describe('ReviewQueue', () => {
   })
 
   it('also disables Reject on the viewer own row (reviewing own time is blocked both ways)', () => {
-    mockAuth()
-    mockEntries([ownEntry, entryA])
-    mockApprove()
-    mockReject()
+    setup([ownEntry, entryA])
 
     renderQueue()
 
@@ -244,10 +250,7 @@ describe('ReviewQueue', () => {
   })
 
   it('makes the viewer own row non-selectable (its checkbox is disabled)', () => {
-    mockAuth()
-    mockEntries([ownEntry, entryA])
-    mockApprove()
-    mockReject()
+    setup([ownEntry, entryA])
 
     renderQueue()
 
@@ -257,24 +260,11 @@ describe('ReviewQueue', () => {
     expect(within(otherRow).getByRole('checkbox', { name: 'Select row' })).toBeEnabled()
   })
 
-  it('shows the approval-limit note as a tooltip trigger, not a persistent banner', () => {
-    mockAuth()
-    mockEntries([entryA])
-    mockApprove()
-    mockReject()
-
-    renderQueue()
-
-    expect(screen.getByRole('button', { name: 'About approval limits' })).toBeInTheDocument()
-    // the explanatory text is tooltip content (shown on hover), not a persistent banner
-    expect(screen.queryByText(/limit on how many hours/)).not.toBeInTheDocument()
-  })
-
-  it('calls approve twice and clears the selection on "Approve selected"', async () => {
+  it('acts on both tasks and clears the selection on "Approve selected"', async () => {
     mockAuth()
     mockEntries([entryA, entryB])
-    const approveMutateAsync = mockApprove()
-    mockReject()
+    mockTasks([entryA, entryB])
+    const actMutateAsync = mockAct()
 
     renderQueue()
 
@@ -286,9 +276,9 @@ describe('ReviewQueue', () => {
     const approveSelected = screen.getByRole('button', { name: 'Approve selected' })
     await userEvent.click(approveSelected)
 
-    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledTimes(2))
-    expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' })
-    expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-b' })
+    await waitFor(() => expect(actMutateAsync).toHaveBeenCalledTimes(2))
+    expect(actMutateAsync).toHaveBeenCalledWith({ taskId: 'task-entry-a', data: { decision: 'approve' } })
+    expect(actMutateAsync).toHaveBeenCalledWith({ taskId: 'task-entry-b', data: { decision: 'approve' } })
 
     await waitFor(() =>
       expect(within(rowA).getByRole('checkbox', { name: /select row/i })).not.toBeChecked(),
@@ -297,10 +287,7 @@ describe('ReviewQueue', () => {
   })
 
   it('renders exactly one selection toolbar (DataGrid own) with count + hours + Clear + Approve selected', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -321,10 +308,7 @@ describe('ReviewQueue', () => {
   })
 
   it('keeps the same entry selected (id-keyed) after re-sorting the grid', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -342,80 +326,78 @@ describe('ReviewQueue', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument()
   })
 
-  it('marks a row "Over your approval limit" and disables it when approve rejects with an ApiError', async () => {
+  it('approves a row by acting on its workflow task', async () => {
     mockAuth()
     mockEntries([entryA])
-    const approveMutateAsync = mockApprove(
-      vi.fn().mockRejectedValue(new ApiError({ status: 403, code: 'policy.denied', detail: 'Over limit' })),
-    )
-    mockReject()
+    mockTasks([entryA])
+    const actMutateAsync = mockAct()
 
     renderQueue()
 
     const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
-    const approveButton = within(row).getByRole('button', { name: 'Approve' })
-    await userEvent.click(approveButton)
+    await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
 
-    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
-    await waitFor(() => expect(within(row).getByText('Over your approval limit')).toBeInTheDocument())
-    expect(within(row).getByText('Over your approval limit')).toHaveClass('text-warn')
-    expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled()
+    await waitFor(() =>
+      expect(actMutateAsync).toHaveBeenCalledWith({ taskId: 'task-entry-a', data: { decision: 'approve' } }),
+    )
   })
 
-  it('warn-styles the over-limit reason but keeps the own-entry reason muted', () => {
+  it('rejects a row by acting on its task with an empty comment', async () => {
     mockAuth()
-    mockEntries([ownEntry, entryA])
-    mockApprove()
-    mockReject()
+    mockEntries([entryA])
+    mockTasks([entryA])
+    const actMutateAsync = mockAct()
+
+    renderQueue()
+
+    const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Reject' }))
+
+    await waitFor(() =>
+      expect(actMutateAsync).toHaveBeenCalledWith({ taskId: 'task-entry-a', data: { decision: 'reject', comment: '' } }),
+    )
+  })
+
+  it('keeps the own-entry reason muted', () => {
+    setup([ownEntry, entryA])
 
     renderQueue()
 
     const ownRow = screen.getByText('My own entry').closest('tr') as HTMLElement
     expect(within(ownRow).getByText('Your own entry')).toHaveClass('text-muted')
-    expect(within(ownRow).getByText('Your own entry')).not.toHaveClass('text-warn')
   })
 
-  it('shows a failure toast (and does not disable the row) when approve rejects with a non-403 ApiError', async () => {
+  it('shows a failure toast (and does not disable the row) when approve fails with a non-401 ApiError', async () => {
     mockAuth()
     mockEntries([entryA])
-    const approveMutateAsync = mockApprove(
-      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
-    )
-    mockReject()
+    mockTasks([entryA])
+    mockAct(vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })))
 
     renderQueue()
 
     const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
     await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
 
-    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
     await waitFor(() => expect(screen.getByText("Couldn't approve entry")).toBeInTheDocument())
-    expect(within(row).queryByText('Over your approval limit')).not.toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeEnabled()
   })
 
-  it('navigates to /login when approve rejects with a 401', async () => {
+  it('navigates to /login when approve fails with a 401', async () => {
     mockAuth()
     mockEntries([entryA])
-    const approveMutateAsync = mockApprove(
-      vi.fn().mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' })),
-    )
-    mockReject()
+    mockTasks([entryA])
+    mockAct(vi.fn().mockRejectedValue(new ApiError({ status: 401, code: 'auth.invalid_token', detail: 'Session expired' })))
 
     renderQueue()
 
     const row = screen.getByText('Worked on the release').closest('tr') as HTMLElement
     await userEvent.click(within(row).getByRole('button', { name: 'Approve' }))
 
-    await waitFor(() => expect(approveMutateAsync).toHaveBeenCalledWith({ entryId: 'entry-a' }))
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login'))
   })
 
   it('opens the entry panel for its note when a row is clicked', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -427,10 +409,7 @@ describe('ReviewQueue', () => {
   })
 
   it('opens the entry panel when a row is activated via the keyboard', async () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -442,10 +421,7 @@ describe('ReviewQueue', () => {
   })
 
   it('does NOT open the panel when the row checkbox is clicked', async () => {
-    mockAuth()
-    mockEntries([entryA])
-    mockApprove()
-    mockReject()
+    setup([entryA])
 
     renderQueue()
 
@@ -459,10 +435,7 @@ describe('ReviewQueue', () => {
   })
 
   it('renders the work-date range in the header meta', () => {
-    mockAuth()
-    mockEntries([entryA, entryB])
-    mockApprove()
-    mockReject()
+    setup([entryA, entryB])
 
     renderQueue()
 
@@ -476,10 +449,10 @@ describe('ReviewQueue', () => {
   it('does not fire a second approve while the first is still pending (in-flight guard)', async () => {
     mockAuth()
     mockEntries([entryA])
-    // A deferred approve that never settles during the test — keeps the row in flight.
-    const approveMutateAsync = vi.fn().mockReturnValue(new Promise<void>(() => {}))
-    mockApprove(approveMutateAsync)
-    mockReject()
+    mockTasks([entryA])
+    // A deferred act that never settles during the test — keeps the row in flight.
+    const actMutateAsync = vi.fn().mockReturnValue(new Promise<void>(() => {}))
+    mockAct(actMutateAsync)
 
     renderQueue()
 
@@ -496,16 +469,14 @@ describe('ReviewQueue', () => {
     // A second click on the disabled/in-flight button must be a no-op.
     await userEvent.click(within(freshRow).getByRole('button', { name: /approve/i }))
 
-    expect(approveMutateAsync).toHaveBeenCalledTimes(1)
+    expect(actMutateAsync).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces a toast when a reject fails', async () => {
     mockAuth()
     mockEntries([entryA])
-    mockApprove()
-    mockReject(
-      vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })),
-    )
+    mockTasks([entryA])
+    mockAct(vi.fn().mockRejectedValue(new ApiError({ status: 500, code: 'error', detail: 'boom' })))
 
     renderQueue()
 
@@ -516,10 +487,7 @@ describe('ReviewQueue', () => {
   })
 
   it('hides the Reject action in the detail panel for your own entry', async () => {
-    mockAuth()
-    mockEntries([ownEntry])
-    mockApprove()
-    mockReject()
+    setup([ownEntry])
 
     renderQueue()
 
@@ -530,10 +498,7 @@ describe('ReviewQueue', () => {
   })
 
   it("shows the Reject action in the detail panel for another user's entry", async () => {
-    mockAuth()
-    mockEntries([entryA])
-    mockApprove()
-    mockReject()
+    setup([entryA])
 
     renderQueue()
 
@@ -543,10 +508,7 @@ describe('ReviewQueue', () => {
   })
 
   it('shows the entry HISTORY (submitted + draft-created) in the detail panel', async () => {
-    mockAuth()
-    mockEntries([entryA])
-    mockApprove()
-    mockReject()
+    setup([entryA])
 
     renderQueue()
 

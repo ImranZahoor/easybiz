@@ -55,8 +55,8 @@ def delete_definition(request, definition_id: UUID):
 
 
 @router.get("/my-tasks", auth=authenticated, response=list[TaskOut])
-def my_tasks(request):
-    return queries.my_tasks(request.auth.id)
+def my_tasks(request, request_type: str | None = None):
+    return queries.my_tasks(request.auth.id, request_type)
 
 
 @router.post("/tasks/{task_id}/act", auth=authenticated, response=RequestOut)

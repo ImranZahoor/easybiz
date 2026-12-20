@@ -4,7 +4,26 @@ from django_tenants.utils import tenant_context
 
 from easybiz.core.events.models import OutboxEvent
 from easybiz.modules.hr.models import LeaveBalance
+from django.test import Client
+
 from tests.test_hr_positions_api import _add_user, _get, _post, _setup
+
+
+def _wf_task(rid, tok, slug):
+    tasks = Client().get(
+        "/api/core/workflow/my-tasks?request_type=hr.leave",
+        HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {tok}",
+    ).json()
+    return next((t for t in tasks if t["entity_id"] == rid), None)
+
+
+def _wf_act(rid, tok, slug, decision, comment=""):
+    task = _wf_task(rid, tok, slug)
+    return Client().post(
+        f"/api/core/workflow/tasks/{task['id']}/act",
+        data={"decision": decision, "comment": comment}, content_type="application/json",
+        HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {tok}",
+    )
 
 
 def _leave_type_body(**over):
@@ -80,7 +99,7 @@ def test_approve_by_different_user_debits_and_publishes_once(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
         slug="hrlr2",
     ).json()["id"]
-    r = _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr2")
+    r = _wf_act(rid, approver, "hrlr2", "approve")
     assert r.status_code == 200
     assert r.json()["status"] == "approved"
     with tenant_context(tenant):
@@ -126,7 +145,7 @@ def test_rejected_request_dates_are_reretestable(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
         slug="hrlr4",
     ).json()["id"]
-    reject = _post(f"/api/hr/leave/{rid}/reject", approver, {"note": "no"}, slug="hrlr4")
+    reject = _wf_act(rid, approver, "hrlr4", "reject", "no")
     assert reject.status_code == 200
     assert reject.json()["status"] == "rejected"
     r = _post(
@@ -150,9 +169,8 @@ def test_self_approval_rejected(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
         slug="hrlr5",
     ).json()["id"]
-    r = _post(f"/api/hr/leave/{rid}/approve", approver_tok, {}, slug="hrlr5")
-    assert r.status_code == 422
-    assert "approver cannot be the requester" in r.json()["detail"]
+    # the requester is the only hr_manager, so separation-of-duties leaves no one to approve
+    assert _wf_task(rid, approver_tok, "hrlr5") is None
 
 
 def test_auto_approve_requires_approval_false(synced, provision):
@@ -192,7 +210,7 @@ def test_cancel_repays_balance(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
         slug="hrlr7",
     ).json()["id"]
-    _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr7")
+    _wf_act(rid, approver, "hrlr7", "approve")
     with tenant_context(tenant):
         balance = LeaveBalance.objects.get(employee_id=eid, leave_type_id=lt["id"], year=2026)
         assert balance.balance == Decimal("3")
@@ -255,9 +273,10 @@ def test_approve_non_pending_409(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid),
         slug="hrlr10",
     ).json()["id"]
-    _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr10")
-    r = _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr10")
-    assert r.status_code == 409
+    first = _wf_act(rid, approver, "hrlr10", "approve")
+    assert first.status_code == 200 and first.json()["status"] == "approved"
+    # the task is consumed once the request is decided — no pending task remains to re-approve
+    assert _wf_task(rid, approver, "hrlr10") is None
 
 
 def test_get_leave_read_all_sees_all(synced, provision):
@@ -327,7 +346,7 @@ def test_cancel_another_employees_request_404(synced, provision):
         _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=a_eid),
         slug="hrlr13",
     ).json()["id"]
-    _post(f"/api/hr/leave/{rid}/approve", approver, {}, slug="hrlr13")
+    _wf_act(rid, approver, "hrlr13", "approve")
     b_user, b_tok = _add_user(tenant, "b@hrlr13.test", ["hr_employee"])
     _mk_employee(owner, "hrlr13", employee_no="E-13b", user_id=str(b_user.id))
     r = _post(f"/api/hr/leave/{rid}/cancel", b_tok, {}, slug="hrlr13")
@@ -403,27 +422,28 @@ def _unpaid_setup(provision, slug, paid):
     _mk_default_calendar(owner, slug)
     lt = _mk_leave_type(owner, slug, code="LT", name="LT", paid=paid, allow_negative=False)
     eid = _mk_employee(owner, slug)
+    _, approver = _add_user(tenant, f"appr@{slug}.test", ["hr_manager"])
     rid = _post(
         "/api/hr/leave", owner, _leave_body(lt["code"], "2026-03-02", "2026-03-03", employee_id=eid), slug=slug
     ).json()["id"]
-    return tenant, owner, lt, eid, rid
+    return tenant, owner, lt, eid, rid, approver
 
 
 def test_unpaid_leave_approves_without_balance(synced, provision):
-    _tenant, owner, _lt, _eid, rid = _unpaid_setup(provision, "hrunp1", paid=False)
-    r = _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp1")
+    _tenant, _owner, _lt, _eid, rid, approver = _unpaid_setup(provision, "hrunp1", paid=False)
+    r = _wf_act(rid, approver, "hrunp1", "approve")
     assert r.status_code == 200 and r.json()["status"] == "approved"
 
 
 def test_paid_leave_still_requires_balance(synced, provision):
-    _tenant, owner, _lt, _eid, rid = _unpaid_setup(provision, "hrunp2", paid=True)
-    r = _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp2")
+    _tenant, _owner, _lt, _eid, rid, approver = _unpaid_setup(provision, "hrunp2", paid=True)
+    r = _wf_act(rid, approver, "hrunp2", "approve")
     assert r.status_code == 422
 
 
 def test_cancel_unpaid_does_not_credit(synced, provision):
-    tenant, owner, lt, eid, rid = _unpaid_setup(provision, "hrunp3", paid=False)
-    _post(f"/api/hr/leave/{rid}/approve", owner, {}, slug="hrunp3")
+    tenant, owner, lt, eid, rid, approver = _unpaid_setup(provision, "hrunp3", paid=False)
+    _wf_act(rid, approver, "hrunp3", "approve")
     c = _post(f"/api/hr/leave/{rid}/cancel", owner, {}, slug="hrunp3")
     assert c.status_code == 200
     with tenant_context(tenant):

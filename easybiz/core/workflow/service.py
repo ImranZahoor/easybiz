@@ -62,10 +62,17 @@ def resolve_assignees(step, request) -> list[UUID]:
         candidates = [unit.manager_id] if unit and unit.manager_id else []
     else:
         candidates = []
+    out = without_submitter(candidates, request.submitted_by)
+    if not out and step.fallback_role:
+        out = without_submitter(role_holders(step.fallback_role), request.submitted_by)
+    return out
+
+
+def without_submitter(candidates, submitter_id) -> list[UUID]:
     seen: set = set()
     out: list[UUID] = []
     for uid in candidates:
-        if uid and uid != request.submitted_by and uid not in seen:
+        if uid and uid != submitter_id and uid not in seen:
             seen.add(uid)
             out.append(uid)
     return out
@@ -98,6 +105,8 @@ def notify_assigned(request, assignees, step_name) -> None:
 
 
 def notify_decided(request) -> None:
+    if not request.submitted_by:  # a request filed for an unlinked employee has no user to notify
+        return
     notifications.notify(
         [request.submitted_by],
         "core.workflow.decided",
@@ -181,7 +190,14 @@ def submit(request_type, *, entity_type, entity_id, submitted_by, context=None) 
             request_type=request_type, is_active=True
         ).first()
         if definition is None:
-            finalize(request, RequestStatus.APPROVED.value)
+            # Fail closed: a caller asking for approval with no active definition is a
+            # misconfiguration — leave the request PENDING (unactionable) rather than
+            # silently auto-approving and running side-effecting handlers.
+            logger.warning(
+                "workflow %s: no active definition for %s; left pending (fail-closed)",
+                request.id,
+                request_type,
+            )
             return request
         advance(request, definition, 0, finalize_when_done=definition.auto_approve_when_no_step)
         return request

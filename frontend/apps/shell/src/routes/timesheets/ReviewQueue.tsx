@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DataGrid, PageLayout, Tooltip, TooltipProvider, useToast, type DataGridColumn } from '@easybiz/ui'
+import { Button, DataGrid, PageLayout, useToast, type DataGridColumn } from '@easybiz/ui'
 import { ApiError, type EntryOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
+import { taskIdByEntity } from '../../app/workflowTasks'
 import { EntryPanel } from './EntryPanel'
 import {
   canApprove,
@@ -10,9 +11,9 @@ import {
   formatWorkDate,
   formatWorkDateRange,
   sumHours,
-  useApproveEntry,
-  useRejectEntry,
+  useActOnEntryTask,
   useReviewableEntries,
+  useReviewTasks,
 } from './entries'
 
 /**
@@ -33,11 +34,10 @@ export function ReviewQueue() {
   const navigate = useNavigate()
   const toast = useToast()
   const { data, isLoading, refetch } = useReviewableEntries()
-  const approveMutation = useApproveEntry()
-  const rejectMutation = useRejectEntry()
+  const { data: tasksData } = useReviewTasks()
+  const actMutation = useActOnEntryTask()
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [deniedIds, setDeniedIds] = useState<Set<string>>(new Set())
   const [approvingIds, setApprovingIds] = useState<Set<string>>(new Set())
   const [bulkApproving, setBulkApproving] = useState(false)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
@@ -45,23 +45,27 @@ export function ReviewQueue() {
   const [panelOpen, setPanelOpen] = useState(false)
 
   const entries = data ?? []
+  const taskByEntity = useMemo(() => taskIdByEntity(tasksData), [tasksData])
   const viewer = useMemo(() => (me ? { id: me.id } : null), [me])
 
   function blockedReasonFor(entry: EntryOut): string | undefined {
-    if (deniedIds.has(entry.id)) return 'Over your approval limit'
     if (viewer && !canApprove(entry, viewer).ok) return 'Your own entry'
     return undefined
   }
 
-  /** Approves one entry; a 403 denial is marked denied, a 401 redirects to login, anything else surfaces a toast. */
+  /**
+   * Approves one entry by acting on its workflow task; a 401 redirects to login, anything else
+   * (incl. an entry not assigned to this viewer) surfaces a toast. The entry stays put on failure.
+   */
   async function approveEntry(entryId: string) {
+    const taskId = taskByEntity.get(entryId)
+    if (!taskId) {
+      toast.error("Couldn't approve entry", "This entry isn't assigned to you for approval.")
+      return
+    }
     try {
-      await approveMutation.mutateAsync({ entryId })
+      await actMutation.mutateAsync({ taskId, data: { decision: 'approve' } })
     } catch (error) {
-      if (error instanceof ApiError && error.status === 403) {
-        setDeniedIds((prev) => new Set(prev).add(entryId))
-        return
-      }
       if (error instanceof ApiError && error.status === 401) {
         navigate('/login')
         return
@@ -104,9 +108,14 @@ export function ReviewQueue() {
   }
 
   async function handleReject(entryId: string, reason?: string) {
+    const taskId = taskByEntity.get(entryId)
+    if (!taskId) {
+      toast.error("Couldn't reject entry", "This entry isn't assigned to you for approval.")
+      return
+    }
     setRejectingId(entryId)
     try {
-      await rejectMutation.mutateAsync({ entryId, data: { reason: reason || undefined } })
+      await actMutation.mutateAsync({ taskId, data: { decision: 'reject', comment: reason || '' } })
       if (panelEntryId === entryId) setPanelOpen(false)
       await refetch()
     } catch {
@@ -189,9 +198,7 @@ export function ReviewQueue() {
               className="flex items-center justify-end gap-2"
               onClick={(event) => event.stopPropagation()}
             >
-              {reason && (
-                <span className={`text-small ${deniedIds.has(entry.id) ? 'text-warn' : 'text-muted'}`}>{reason}</span>
-              )}
+              {reason && <span className="text-small text-muted">{reason}</span>}
               <Button
                 variant="secondary"
                 size="sm"
@@ -215,7 +222,7 @@ export function ReviewQueue() {
         },
       },
     ],
-    [viewer, deniedIds, approvingIds, rejectingId],
+    [viewer, approvingIds, rejectingId],
   )
 
   const dateRange = formatWorkDateRange(entries)
@@ -225,22 +232,9 @@ export function ReviewQueue() {
       breadcrumb={['Timesheets', 'Review queue']}
       title="Review queue"
       subtitle={
-        <p className="flex items-center gap-1.5 text-small text-muted">
-          <span>
-            {dateRange ? `${dateRange} · ` : ''}
-            {entries.length} waiting · {sumHours(entries).toFixed(1)} h
-          </span>
-          <TooltipProvider>
-            <Tooltip content="There's a limit on how many hours you can approve per entry — entries over your limit need another approver.">
-              <button
-                type="button"
-                aria-label="About approval limits"
-                className="flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] leading-none text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent-line"
-              >
-                i
-              </button>
-            </Tooltip>
-          </TooltipProvider>
+        <p className="text-small text-muted">
+          {dateRange ? `${dateRange} · ` : ''}
+          {entries.length} waiting · {sumHours(entries).toFixed(1)} h
         </p>
       }
     >

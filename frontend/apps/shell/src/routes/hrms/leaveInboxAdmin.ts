@@ -2,26 +2,28 @@
 // on a case-insensitive filesystem, where either would collide with `LeaveInbox.tsx`'s module
 // path (see `employeeAdmin.ts` for the same issue with `employees.ts`/`Employees.tsx`).
 import {
-  useEasybizModulesHrApiApproveLeave,
   useEasybizModulesHrApiListBalances,
   useEasybizModulesHrApiListLeave,
   useEasybizModulesHrApiMe,
-  useEasybizModulesHrApiRejectLeave,
 } from '@easybiz/api-client'
+import { useActOnTask, useMyTasks } from '../../app/workflowTasks'
+
+/** The engine request type that leave approvals run under. */
+export const LEAVE_REQUEST_TYPE = 'hr.leave'
 
 /** Every pending leave request — `GET /hr/leave?status=pending`. Requires `hr.leave.read_all` (an approver). */
 export function usePendingLeaveRequests() {
   return useEasybizModulesHrApiListLeave({ status: 'pending' })
 }
 
-/** Approves a pending leave request — `POST /hr/leave/{id}/approve`. 422 on a self-approval attempt. */
-export function useApproveLeaveRequest() {
-  return useEasybizModulesHrApiApproveLeave()
+/** The viewer's open approval tasks for leave requests — drives the inbox/My-team action layer. */
+export function useLeaveTasks() {
+  return useMyTasks(LEAVE_REQUEST_TYPE)
 }
 
-/** Rejects a pending leave request with a required note — `POST /hr/leave/{id}/reject`. */
-export function useRejectLeaveRequest() {
-  return useEasybizModulesHrApiRejectLeave()
+/** Approve/reject hook for a leave-request task (generic workflow act). */
+export function useActOnLeaveTask() {
+  return useActOnTask()
 }
 
 /**
@@ -34,9 +36,9 @@ export function useLeaveBalances() {
 
 /**
  * The caller's own employee id, to detect their own request in the pending list (no Approve
- * button on your own row — self-approval is also blocked server-side with a 422). 404s when the
- * caller isn't an employee (e.g. a pure-HR admin account); `throwOnError`/`retry` are both off so
- * that 404 settles quietly instead of retrying or crashing the screen.
+ * button on your own row — the workflow engine also won't route a submitter their own approval
+ * task, so there is nothing to act on). 404s when the caller isn't an employee (e.g. a pure-HR
+ * admin account); `throwOnError`/`retry` are both off so that 404 settles quietly.
  */
 export function useMyEmployeeId(): string | undefined {
   const query = useEasybizModulesHrApiMe({ query: { throwOnError: false, retry: false } })
