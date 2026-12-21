@@ -5,6 +5,7 @@ from uuid import UUID
 from zlib import crc32
 
 from django.db import connection, transaction
+from django.db.models import Q
 
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
@@ -22,20 +23,21 @@ from easybiz.modules.payroll.models import (
 
 logger = logging.getLogger(__name__)
 
-CENTS = Decimal("0.0001")
+CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_result keeps this
 
 
-def money(amount: Decimal) -> Decimal:
-    """Quantize to 4dp with payroll's ROUND_HALF_UP convention (never banker's rounding)."""
-    return amount.quantize(CENTS, rounding=ROUND_HALF_UP)
+def money(amount: Decimal, quantum: Decimal = CENTS) -> Decimal:
+    """Quantize to the given currency step with payroll's ROUND_HALF_UP convention (never banker's)."""
+    return amount.quantize(quantum, rounding=ROUND_HALF_UP)
+
+
+def _covers(as_of: date) -> Q:
+    return Q(effective_from__lte=as_of) & (Q(effective_to__isnull=True) | Q(effective_to__gte=as_of))
 
 
 def effective(rows, as_of: date):
     """The row whose effective window covers ``as_of`` (latest start wins); None if none covers it."""
-    for row in rows.filter(effective_from__lte=as_of).order_by("-effective_from"):
-        if row.effective_to is None or row.effective_to >= as_of:
-            return row
-    return None
+    return rows.filter(_covers(as_of)).order_by("-effective_from").first()
 
 
 def divisor_days(proration: str, period_start: date, period_end: date) -> Decimal:
@@ -56,9 +58,16 @@ def resolve_components(salary, as_of: date) -> list[dict]:
     """The ordered components for a salary: structure components merged with employee overrides,
     each resolved to its effective PayComponent version; codes with no effective version are skipped."""
     specs: list[dict] = []
-    structure_rows = salary.structure.components.all() if salary.structure else []
+    structure_rows = list(salary.structure.components.all()) if salary.structure else []
+    # Batch-resolve every code's effective version in one query (ordered newest-first per code)
+    # instead of a query per component; first row seen for a code is the one covering as_of.
+    chosen: dict[str, PayComponent] = {}
+    for version in PayComponent.objects.filter(
+        _covers(as_of), code__in=[sc.component_code for sc in structure_rows]
+    ).order_by("code", "-effective_from"):
+        chosen.setdefault(version.code, version)
     for sc in structure_rows:
-        component = effective(PayComponent.objects.filter(code=sc.component_code), as_of)
+        component = chosen.get(sc.component_code)
         if component is None:
             logger.warning("payroll: component %s skipped — no effective version at %s", sc.component_code, as_of)
             continue
@@ -189,7 +198,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             c = computed[code]
             spec = c["spec"]
             amount = (c["amount"] * factor) if spec["prorated"] else c["amount"]
-            amount = money(amount)
+            amount = money(amount, pay_group.rounding)
             PayslipLine.objects.create(
                 payslip=payslip,
                 sequence=sequence,

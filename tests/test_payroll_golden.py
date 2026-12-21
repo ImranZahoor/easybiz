@@ -71,7 +71,7 @@ GOLDEN = {
     "structure": ["basic", "house_rent", "transport", "overtime"],
     "salary_amount": Decimal("52000"),
     "inputs": [{"work_date": date(2026, 11, 20), "input_code": "ot_hours", "quantity": Decimal("10"), "source_key": "g-ot", "period_start": date(2026, 11, 1), "period_end": date(2026, 11, 30)}],
-    "pay_group": {"proration": "fixed_26", "hours_per_day": Decimal("8")},
+    "pay_group": {"proration": "fixed_26", "hours_per_day": Decimal("8"), "rounding": Decimal("0.0001")},
 }
 
 

@@ -2,12 +2,14 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.db import connection, reset_queries
+from django.test.utils import CaptureQueriesContext
 from django_tenants.utils import tenant_context
 
 from easybiz.modules.hr.models import Employee
 from easybiz.modules.payroll import commands
 from easybiz.modules.payroll.commands import PayrollError
-from easybiz.modules.payroll.engine import compute_payslip
+from easybiz.modules.payroll.engine import compute_payslip, resolve_components
 from easybiz.modules.payroll.formula import FormulaError
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
@@ -48,8 +50,11 @@ def _salary(emp, structure, overrides=None):
     )
 
 
-def _group(proration="fixed_26"):
-    return PayGroup.objects.create(code="m", name="M", frequency="monthly", proration=proration, hours_per_day=Decimal("8"))
+def _group(proration="fixed_26", rounding=Decimal("0.0001")):
+    return PayGroup.objects.create(
+        code="m", name="M", frequency="monthly", proration=proration,
+        hours_per_day=Decimal("8"), rounding=rounding,
+    )
 
 
 def _wire(emp, codes, overrides=None):
@@ -179,6 +184,56 @@ def test_rounding_is_half_up(synced, provision):
         _wire(emp, ["basic"])
         slip = compute_payslip(emp.id, _group(), PS, PE)
         assert next(l for l in slip.lines.all()).amount == Decimal("100.1235")
+
+
+def test_paygroup_rounding_to_whole_units(synced, provision):
+    tenant = provision(slug="pe12", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp()
+        _component("basic", "earning", "fixed", {"amount": "50000.75"})
+        _wire(emp, ["basic"])
+        # Whole-unit currency (e.g. JPY / whole-rupee): 50000.75 rounds half-up to 50001.
+        slip = compute_payslip(emp.id, _group(rounding=Decimal("1")), PS, PE)
+        assert next(l for l in slip.lines.all()).amount == Decimal("50001.0000")
+
+
+def test_paygroup_rounding_to_two_dp(synced, provision):
+    tenant = provision(slug="pe13", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp()
+        _component("basic", "earning", "formula", {"formula": "100.12345"})
+        _wire(emp, ["basic"])
+        slip = compute_payslip(emp.id, _group(rounding=Decimal("0.01")), PS, PE)
+        assert next(l for l in slip.lines.all()).amount == Decimal("100.1200")
+
+
+def test_resolve_picks_version_effective_for_period(synced, provision):
+    tenant = provision(slug="pe14", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp()
+        # Two versions: the 2020 one covers the Nov-2026 period; a 2027 one is not yet effective.
+        PayComponent.objects.create(code="basic", name="basic", kind="earning", method="fixed",
+                                    config={"amount": "50000"}, effective_from=date(2020, 1, 1))
+        PayComponent.objects.create(code="basic", name="basic", kind="earning", method="fixed",
+                                    config={"amount": "60000"}, effective_from=date(2027, 1, 1))
+        _wire(emp, ["basic"])
+        slip = compute_payslip(emp.id, _group(), PS, PE)
+        assert next(l for l in slip.lines.all()).amount == Decimal("50000.0000")
+
+
+def test_resolve_batches_component_queries(synced, provision):
+    tenant = provision(slug="pe15", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        emp = _emp()
+        for code in ("a", "b", "c", "d", "e"):
+            _component(code, "earning", "fixed", {"amount": "1000"})
+        salary = _wire(emp, ["a", "b", "c", "d", "e"])
+        reset_queries()  # clear the log filled by provisioning so the deque cap doesn't skew capture
+        with CaptureQueriesContext(connection) as ctx:
+            resolve_components(salary, PS)
+        component_queries = [q for q in ctx.captured_queries if "payroll_paycomponent" in q["sql"]]
+        # One batched query regardless of component count — no per-component N+1.
+        assert len(component_queries) == 1, component_queries
 
 
 def test_validate_component_rejects_reserved_and_cycle(synced, provision):

@@ -2,6 +2,7 @@
 
 import django.db.models.deletion
 import uuid
+from decimal import Decimal
 from django.db import migrations, models
 
 
@@ -23,6 +24,7 @@ class Migration(migrations.Migration):
                 ('proration', models.CharField(choices=[('calendar_days', 'Calendar Days'), ('fixed_26', 'Fixed 26'), ('fixed_30', 'Fixed 30')], default='calendar_days', max_length=16)),
                 ('work_calendar_id', models.UUIDField(blank=True, null=True)),
                 ('hours_per_day', models.DecimalField(decimal_places=2, default=8, max_digits=6)),
+                ('rounding', models.DecimalField(decimal_places=4, default=Decimal('0.01'), max_digits=19)),
             ],
         ),
         migrations.CreateModel(

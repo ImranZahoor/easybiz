@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.db import models
 
@@ -77,6 +78,7 @@ class PayGroup(models.Model):
     proration = models.CharField(max_length=16, choices=ProrationMethod.choices(), default=ProrationMethod.CALENDAR_DAYS.value)
     work_calendar_id = models.UUIDField(null=True, blank=True)
     hours_per_day = models.DecimalField(max_digits=6, decimal_places=2, default=8)
+    rounding = models.DecimalField(max_digits=19, decimal_places=4, default=Decimal("0.01"))  # currency step for line amounts
 
 
 class EmployeeSalary(models.Model):
