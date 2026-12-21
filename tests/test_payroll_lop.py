@@ -23,10 +23,9 @@ def _cal():
 
 
 def _setup():
+    # `lop` is seeded by the payroll module on enable — reference it, don't recreate it.
     PayComponent.objects.create(code="basic", name="Basic", kind="earning", method="fixed",
                                 config={"amount": "52000"}, effective_from=FROM)
-    PayComponent.objects.create(code="lop", name="Loss of pay", kind="deduction", method="formula",
-                                config={"formula": "salary_amount / period_working_days * lop_days"}, effective_from=FROM)
     s = SalaryStructure.objects.create(code="staff", name="Staff", effective_from=FROM)
     StructureComponent.objects.create(structure=s, component_code="basic", order=0)
     StructureComponent.objects.create(structure=s, component_code="lop", order=1)
