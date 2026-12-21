@@ -16,6 +16,17 @@ class AttendanceProvider(Protocol):
     def approved_hours(self, user_id: UUID, start: date, end: date) -> Decimal: ...
 
 
+@runtime_checkable
+class LeaveProvider(Protocol):
+    """Approved unpaid-leave days and calendar working-days for payroll LOP (provided by HR)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def unpaid_leave_days(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+    def working_days(self, start: date, end: date) -> Decimal: ...
+
+
 @dataclass(frozen=True)
 class EmployeeInfo:
     """A read-only snapshot of an employee, shared across modules via EmployeeProvider."""
