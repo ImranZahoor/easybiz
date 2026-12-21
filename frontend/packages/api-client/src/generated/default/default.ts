@@ -54,6 +54,8 @@ import type {
   ChecklistTemplateItemOut,
   ChecklistTemplateOut,
   ChecklistTemplatePatch,
+  ComponentIn,
+  ComponentOut,
   ContextOut,
   ContractIn,
   ContractOut,
@@ -87,6 +89,8 @@ import type {
   EasybizModulesHrApiUploadDocumentFileBody,
   EasybizModulesHrApiUploadEmployeePhotoBody,
   EasybizModulesHrApiUploadMyPhotoBody,
+  EasybizModulesPayrollApiListPayslipsParams,
+  EasybizModulesPayrollApiListSalariesParams,
   EasybizModulesTimesheetsApiListEntriesParams,
   EducationIn,
   EducationOut,
@@ -125,6 +129,7 @@ import type {
   ModuleOut,
   NotificationOut,
   NotificationPage,
+  OkOut,
   OrgMembersIn,
   OrgUnitIn,
   OrgUnitOut,
@@ -132,6 +137,10 @@ import type {
   PasswordForgotIn,
   PasswordResetIn,
   PayDetailsOut,
+  PayGroupIn,
+  PayGroupOut,
+  PayslipDetailOut,
+  PayslipOut,
   PermissionGroupOut,
   PolicyAckOut,
   PolicyIn,
@@ -153,12 +162,18 @@ import type {
   RoleIn,
   RoleOut,
   RoleUpdateIn,
+  RunIn,
+  RunOut,
+  SalaryIn,
+  SalaryOut,
   ScheduleIn,
   ScheduleOut,
   SessionOut,
   SettingsIn,
   SettingsNamespaceOut,
   SettingsOut,
+  StructureIn,
+  StructureOut,
   TaskOut,
   TeamMemberOut,
   TemplateIn,
@@ -175,6 +190,7 @@ import type {
   UserIn,
   UserOut,
   UserRolesIn,
+  ValidateComponentIn,
   WebhookIn,
   WebhookOut
 } from '../easybizTenantAPI.schemas';
@@ -14805,6 +14821,2047 @@ export function useEasybizModulesHrApiLeaveUtilizationReport<TData = Awaited<Ret
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEasybizModulesHrApiLeaveUtilizationReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List Components
+ */
+export const easybizModulesPayrollApiListComponents = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ComponentOut[]>(
+      {url: `/api/payroll/components`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListComponentsQueryKey = () => {
+    return [
+    `/api/payroll/components`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListComponentsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListComponentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>> = ({ signal }) => easybizModulesPayrollApiListComponents(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListComponentsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>>
+export type EasybizModulesPayrollApiListComponentsQueryError = unknown
+
+
+/** @summary List Components */
+export function useEasybizModulesPayrollApiListComponents<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Components */
+export function useEasybizModulesPayrollApiListComponents<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Components */
+export function useEasybizModulesPayrollApiListComponents<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Components */
+export function useEasybizModulesPayrollApiListComponents<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListComponents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListComponentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Component
+ */
+export const easybizModulesPayrollApiCreateComponent = (
+    componentIn: ComponentIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ComponentOut>(
+      {url: `/api/payroll/components`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: componentIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreateComponentMutationKey = () => ['easybizModulesPayrollApiCreateComponent'] as const;
+
+export const getEasybizModulesPayrollApiCreateComponentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>, TError,EasybizModulesPayrollApiCreateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>, TError,EasybizModulesPayrollApiCreateComponentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreateComponentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>, EasybizModulesPayrollApiCreateComponentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreateComponent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreateComponentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>>
+    export type EasybizModulesPayrollApiCreateComponentMutationBody = ComponentIn
+    export type EasybizModulesPayrollApiCreateComponentMutationError = unknown
+    export type EasybizModulesPayrollApiCreateComponentMutationVariables = {data: ComponentIn}
+
+    /** @summary Create Component */
+export const useEasybizModulesPayrollApiCreateComponent = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>, TError,EasybizModulesPayrollApiCreateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateComponent>>,
+        TError,
+        EasybizModulesPayrollApiCreateComponentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreateComponentMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Component
+ */
+export const easybizModulesPayrollApiUpdateComponent = (
+    componentId: string,
+    componentIn: ComponentIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ComponentOut>(
+      {url: `/api/payroll/components/${componentId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: componentIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdateComponentMutationKey = () => ['easybizModulesPayrollApiUpdateComponent'] as const;
+
+export const getEasybizModulesPayrollApiUpdateComponentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>, TError,EasybizModulesPayrollApiUpdateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>, TError,EasybizModulesPayrollApiUpdateComponentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdateComponentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>, EasybizModulesPayrollApiUpdateComponentMutationVariables> = (props) => {
+          const {componentId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdateComponent(componentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdateComponentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>>
+    export type EasybizModulesPayrollApiUpdateComponentMutationBody = ComponentIn
+    export type EasybizModulesPayrollApiUpdateComponentMutationError = unknown
+    export type EasybizModulesPayrollApiUpdateComponentMutationVariables = {componentId: string;data: ComponentIn}
+
+    /** @summary Update Component */
+export const useEasybizModulesPayrollApiUpdateComponent = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>, TError,EasybizModulesPayrollApiUpdateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateComponent>>,
+        TError,
+        EasybizModulesPayrollApiUpdateComponentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdateComponentMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Validate Component
+ */
+export const easybizModulesPayrollApiValidateComponent = (
+    validateComponentIn: ValidateComponentIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OkOut>(
+      {url: `/api/payroll/components/validate`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: validateComponentIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiValidateComponentMutationKey = () => ['easybizModulesPayrollApiValidateComponent'] as const;
+
+export const getEasybizModulesPayrollApiValidateComponentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>, TError,EasybizModulesPayrollApiValidateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>, TError,EasybizModulesPayrollApiValidateComponentMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiValidateComponentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>, EasybizModulesPayrollApiValidateComponentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiValidateComponent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiValidateComponentMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>>
+    export type EasybizModulesPayrollApiValidateComponentMutationBody = ValidateComponentIn
+    export type EasybizModulesPayrollApiValidateComponentMutationError = unknown
+    export type EasybizModulesPayrollApiValidateComponentMutationVariables = {data: ValidateComponentIn}
+
+    /** @summary Validate Component */
+export const useEasybizModulesPayrollApiValidateComponent = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>, TError,EasybizModulesPayrollApiValidateComponentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiValidateComponent>>,
+        TError,
+        EasybizModulesPayrollApiValidateComponentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiValidateComponentMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Structures
+ */
+export const easybizModulesPayrollApiListStructures = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StructureOut[]>(
+      {url: `/api/payroll/structures`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListStructuresQueryKey = () => {
+    return [
+    `/api/payroll/structures`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListStructuresQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListStructuresQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>> = ({ signal }) => easybizModulesPayrollApiListStructures(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListStructuresQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>>
+export type EasybizModulesPayrollApiListStructuresQueryError = unknown
+
+
+/** @summary List Structures */
+export function useEasybizModulesPayrollApiListStructures<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Structures */
+export function useEasybizModulesPayrollApiListStructures<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Structures */
+export function useEasybizModulesPayrollApiListStructures<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Structures */
+export function useEasybizModulesPayrollApiListStructures<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStructures>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListStructuresQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Structure
+ */
+export const easybizModulesPayrollApiCreateStructure = (
+    structureIn: StructureIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StructureOut>(
+      {url: `/api/payroll/structures`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: structureIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreateStructureMutationKey = () => ['easybizModulesPayrollApiCreateStructure'] as const;
+
+export const getEasybizModulesPayrollApiCreateStructureMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>, TError,EasybizModulesPayrollApiCreateStructureMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>, TError,EasybizModulesPayrollApiCreateStructureMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreateStructureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>, EasybizModulesPayrollApiCreateStructureMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreateStructure(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreateStructureMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>>
+    export type EasybizModulesPayrollApiCreateStructureMutationBody = StructureIn
+    export type EasybizModulesPayrollApiCreateStructureMutationError = unknown
+    export type EasybizModulesPayrollApiCreateStructureMutationVariables = {data: StructureIn}
+
+    /** @summary Create Structure */
+export const useEasybizModulesPayrollApiCreateStructure = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>, TError,EasybizModulesPayrollApiCreateStructureMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStructure>>,
+        TError,
+        EasybizModulesPayrollApiCreateStructureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreateStructureMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Structure
+ */
+export const easybizModulesPayrollApiUpdateStructure = (
+    structureId: string,
+    structureIn: StructureIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StructureOut>(
+      {url: `/api/payroll/structures/${structureId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: structureIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdateStructureMutationKey = () => ['easybizModulesPayrollApiUpdateStructure'] as const;
+
+export const getEasybizModulesPayrollApiUpdateStructureMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>, TError,EasybizModulesPayrollApiUpdateStructureMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>, TError,EasybizModulesPayrollApiUpdateStructureMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdateStructureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>, EasybizModulesPayrollApiUpdateStructureMutationVariables> = (props) => {
+          const {structureId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdateStructure(structureId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdateStructureMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>>
+    export type EasybizModulesPayrollApiUpdateStructureMutationBody = StructureIn
+    export type EasybizModulesPayrollApiUpdateStructureMutationError = unknown
+    export type EasybizModulesPayrollApiUpdateStructureMutationVariables = {structureId: string;data: StructureIn}
+
+    /** @summary Update Structure */
+export const useEasybizModulesPayrollApiUpdateStructure = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>, TError,EasybizModulesPayrollApiUpdateStructureMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStructure>>,
+        TError,
+        EasybizModulesPayrollApiUpdateStructureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdateStructureMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Pay Groups
+ */
+export const easybizModulesPayrollApiListPayGroups = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayGroupOut[]>(
+      {url: `/api/payroll/pay-groups`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListPayGroupsQueryKey = () => {
+    return [
+    `/api/payroll/pay-groups`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListPayGroupsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListPayGroupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>> = ({ signal }) => easybizModulesPayrollApiListPayGroups(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListPayGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>>
+export type EasybizModulesPayrollApiListPayGroupsQueryError = unknown
+
+
+/** @summary List Pay Groups */
+export function useEasybizModulesPayrollApiListPayGroups<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Pay Groups */
+export function useEasybizModulesPayrollApiListPayGroups<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Pay Groups */
+export function useEasybizModulesPayrollApiListPayGroups<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Pay Groups */
+export function useEasybizModulesPayrollApiListPayGroups<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListPayGroupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Pay Group
+ */
+export const easybizModulesPayrollApiCreatePayGroup = (
+    payGroupIn: PayGroupIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayGroupOut>(
+      {url: `/api/payroll/pay-groups`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: payGroupIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreatePayGroupMutationKey = () => ['easybizModulesPayrollApiCreatePayGroup'] as const;
+
+export const getEasybizModulesPayrollApiCreatePayGroupMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>, TError,EasybizModulesPayrollApiCreatePayGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>, TError,EasybizModulesPayrollApiCreatePayGroupMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreatePayGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>, EasybizModulesPayrollApiCreatePayGroupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreatePayGroup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreatePayGroupMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>>
+    export type EasybizModulesPayrollApiCreatePayGroupMutationBody = PayGroupIn
+    export type EasybizModulesPayrollApiCreatePayGroupMutationError = unknown
+    export type EasybizModulesPayrollApiCreatePayGroupMutationVariables = {data: PayGroupIn}
+
+    /** @summary Create Pay Group */
+export const useEasybizModulesPayrollApiCreatePayGroup = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>, TError,EasybizModulesPayrollApiCreatePayGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreatePayGroup>>,
+        TError,
+        EasybizModulesPayrollApiCreatePayGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreatePayGroupMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Pay Group
+ */
+export const easybizModulesPayrollApiUpdatePayGroup = (
+    payGroupId: string,
+    payGroupIn: PayGroupIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayGroupOut>(
+      {url: `/api/payroll/pay-groups/${payGroupId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: payGroupIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdatePayGroupMutationKey = () => ['easybizModulesPayrollApiUpdatePayGroup'] as const;
+
+export const getEasybizModulesPayrollApiUpdatePayGroupMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>, TError,EasybizModulesPayrollApiUpdatePayGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>, TError,EasybizModulesPayrollApiUpdatePayGroupMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdatePayGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>, EasybizModulesPayrollApiUpdatePayGroupMutationVariables> = (props) => {
+          const {payGroupId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdatePayGroup(payGroupId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdatePayGroupMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>>
+    export type EasybizModulesPayrollApiUpdatePayGroupMutationBody = PayGroupIn
+    export type EasybizModulesPayrollApiUpdatePayGroupMutationError = unknown
+    export type EasybizModulesPayrollApiUpdatePayGroupMutationVariables = {payGroupId: string;data: PayGroupIn}
+
+    /** @summary Update Pay Group */
+export const useEasybizModulesPayrollApiUpdatePayGroup = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>, TError,EasybizModulesPayrollApiUpdatePayGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdatePayGroup>>,
+        TError,
+        EasybizModulesPayrollApiUpdatePayGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdatePayGroupMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Salaries
+ */
+export const easybizModulesPayrollApiListSalaries = (
+    params?: EasybizModulesPayrollApiListSalariesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SalaryOut[]>(
+      {url: `/api/payroll/salaries`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListSalariesQueryKey = (params?: EasybizModulesPayrollApiListSalariesParams,) => {
+    return [
+    `/api/payroll/salaries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListSalariesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError = unknown>(params?: EasybizModulesPayrollApiListSalariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListSalariesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>> = ({ signal }) => easybizModulesPayrollApiListSalaries(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListSalariesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>>
+export type EasybizModulesPayrollApiListSalariesQueryError = unknown
+
+
+/** @summary List Salaries */
+export function useEasybizModulesPayrollApiListSalaries<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError = unknown>(
+ params: undefined |  EasybizModulesPayrollApiListSalariesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Salaries */
+export function useEasybizModulesPayrollApiListSalaries<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListSalariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Salaries */
+export function useEasybizModulesPayrollApiListSalaries<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListSalariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Salaries */
+export function useEasybizModulesPayrollApiListSalaries<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListSalariesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListSalaries>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListSalariesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Salary
+ */
+export const easybizModulesPayrollApiCreateSalary = (
+    salaryIn: SalaryIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SalaryOut>(
+      {url: `/api/payroll/salaries`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: salaryIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreateSalaryMutationKey = () => ['easybizModulesPayrollApiCreateSalary'] as const;
+
+export const getEasybizModulesPayrollApiCreateSalaryMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>, TError,EasybizModulesPayrollApiCreateSalaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>, TError,EasybizModulesPayrollApiCreateSalaryMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreateSalaryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>, EasybizModulesPayrollApiCreateSalaryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreateSalary(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreateSalaryMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>>
+    export type EasybizModulesPayrollApiCreateSalaryMutationBody = SalaryIn
+    export type EasybizModulesPayrollApiCreateSalaryMutationError = unknown
+    export type EasybizModulesPayrollApiCreateSalaryMutationVariables = {data: SalaryIn}
+
+    /** @summary Create Salary */
+export const useEasybizModulesPayrollApiCreateSalary = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>, TError,EasybizModulesPayrollApiCreateSalaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateSalary>>,
+        TError,
+        EasybizModulesPayrollApiCreateSalaryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreateSalaryMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Salary
+ */
+export const easybizModulesPayrollApiUpdateSalary = (
+    salaryId: string,
+    salaryIn: SalaryIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SalaryOut>(
+      {url: `/api/payroll/salaries/${salaryId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: salaryIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdateSalaryMutationKey = () => ['easybizModulesPayrollApiUpdateSalary'] as const;
+
+export const getEasybizModulesPayrollApiUpdateSalaryMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>, TError,EasybizModulesPayrollApiUpdateSalaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>, TError,EasybizModulesPayrollApiUpdateSalaryMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdateSalaryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>, EasybizModulesPayrollApiUpdateSalaryMutationVariables> = (props) => {
+          const {salaryId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdateSalary(salaryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdateSalaryMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>>
+    export type EasybizModulesPayrollApiUpdateSalaryMutationBody = SalaryIn
+    export type EasybizModulesPayrollApiUpdateSalaryMutationError = unknown
+    export type EasybizModulesPayrollApiUpdateSalaryMutationVariables = {salaryId: string;data: SalaryIn}
+
+    /** @summary Update Salary */
+export const useEasybizModulesPayrollApiUpdateSalary = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>, TError,EasybizModulesPayrollApiUpdateSalaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateSalary>>,
+        TError,
+        EasybizModulesPayrollApiUpdateSalaryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdateSalaryMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Runs
+ */
+export const easybizModulesPayrollApiListRuns = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut[]>(
+      {url: `/api/payroll/runs`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListRunsQueryKey = () => {
+    return [
+    `/api/payroll/runs`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListRunsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>> = ({ signal }) => easybizModulesPayrollApiListRuns(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListRunsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>>
+export type EasybizModulesPayrollApiListRunsQueryError = unknown
+
+
+/** @summary List Runs */
+export function useEasybizModulesPayrollApiListRuns<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Runs */
+export function useEasybizModulesPayrollApiListRuns<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Runs */
+export function useEasybizModulesPayrollApiListRuns<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Runs */
+export function useEasybizModulesPayrollApiListRuns<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListRuns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Run
+ */
+export const easybizModulesPayrollApiCreateRun = (
+    runIn: RunIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut>(
+      {url: `/api/payroll/runs`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: runIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreateRunMutationKey = () => ['easybizModulesPayrollApiCreateRun'] as const;
+
+export const getEasybizModulesPayrollApiCreateRunMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>, TError,EasybizModulesPayrollApiCreateRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>, TError,EasybizModulesPayrollApiCreateRunMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreateRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>, EasybizModulesPayrollApiCreateRunMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreateRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreateRunMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>>
+    export type EasybizModulesPayrollApiCreateRunMutationBody = RunIn
+    export type EasybizModulesPayrollApiCreateRunMutationError = unknown
+    export type EasybizModulesPayrollApiCreateRunMutationVariables = {data: RunIn}
+
+    /** @summary Create Run */
+export const useEasybizModulesPayrollApiCreateRun = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>, TError,EasybizModulesPayrollApiCreateRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateRun>>,
+        TError,
+        EasybizModulesPayrollApiCreateRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreateRunMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Run
+ */
+export const easybizModulesPayrollApiGetRun = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut>(
+      {url: `/api/payroll/runs/${runId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiGetRunQueryKey = (runId: string,) => {
+    return [
+    `/api/payroll/runs/${runId}`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiGetRunQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError = unknown>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiGetRunQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>> = ({ signal }) => easybizModulesPayrollApiGetRun(runId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiGetRunQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>>
+export type EasybizModulesPayrollApiGetRunQueryError = unknown
+
+
+/** @summary Get Run */
+export function useEasybizModulesPayrollApiGetRun<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError = unknown>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Run */
+export function useEasybizModulesPayrollApiGetRun<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Run */
+export function useEasybizModulesPayrollApiGetRun<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Run */
+export function useEasybizModulesPayrollApiGetRun<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetRun>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiGetRunQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Run Payslips
+ */
+export const easybizModulesPayrollApiRunPayslips = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayslipOut[]>(
+      {url: `/api/payroll/runs/${runId}/payslips`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiRunPayslipsQueryKey = (runId: string,) => {
+    return [
+    `/api/payroll/runs/${runId}/payslips`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiRunPayslipsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError = unknown>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiRunPayslipsQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>> = ({ signal }) => easybizModulesPayrollApiRunPayslips(runId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiRunPayslipsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>>
+export type EasybizModulesPayrollApiRunPayslipsQueryError = unknown
+
+
+/** @summary Run Payslips */
+export function useEasybizModulesPayrollApiRunPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError = unknown>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Run Payslips */
+export function useEasybizModulesPayrollApiRunPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Run Payslips */
+export function useEasybizModulesPayrollApiRunPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Run Payslips */
+export function useEasybizModulesPayrollApiRunPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiRunPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiRunPayslipsQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Compute Run
+ */
+export const easybizModulesPayrollApiComputeRun = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut>(
+      {url: `/api/payroll/runs/${runId}/compute`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiComputeRunMutationKey = () => ['easybizModulesPayrollApiComputeRun'] as const;
+
+export const getEasybizModulesPayrollApiComputeRunMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>, TError,EasybizModulesPayrollApiComputeRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>, TError,EasybizModulesPayrollApiComputeRunMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiComputeRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>, EasybizModulesPayrollApiComputeRunMutationVariables> = (props) => {
+          const {runId} = props ?? {};
+
+          return  easybizModulesPayrollApiComputeRun(runId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiComputeRunMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>>
+
+    export type EasybizModulesPayrollApiComputeRunMutationError = unknown
+    export type EasybizModulesPayrollApiComputeRunMutationVariables = {runId: string}
+
+    /** @summary Compute Run */
+export const useEasybizModulesPayrollApiComputeRun = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>, TError,EasybizModulesPayrollApiComputeRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiComputeRun>>,
+        TError,
+        EasybizModulesPayrollApiComputeRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiComputeRunMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Submit Run
+ */
+export const easybizModulesPayrollApiSubmitRun = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut>(
+      {url: `/api/payroll/runs/${runId}/submit`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiSubmitRunMutationKey = () => ['easybizModulesPayrollApiSubmitRun'] as const;
+
+export const getEasybizModulesPayrollApiSubmitRunMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>, TError,EasybizModulesPayrollApiSubmitRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>, TError,EasybizModulesPayrollApiSubmitRunMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiSubmitRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>, EasybizModulesPayrollApiSubmitRunMutationVariables> = (props) => {
+          const {runId} = props ?? {};
+
+          return  easybizModulesPayrollApiSubmitRun(runId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiSubmitRunMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>>
+
+    export type EasybizModulesPayrollApiSubmitRunMutationError = unknown
+    export type EasybizModulesPayrollApiSubmitRunMutationVariables = {runId: string}
+
+    /** @summary Submit Run */
+export const useEasybizModulesPayrollApiSubmitRun = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>, TError,EasybizModulesPayrollApiSubmitRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiSubmitRun>>,
+        TError,
+        EasybizModulesPayrollApiSubmitRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiSubmitRunMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Mark Paid
+ */
+export const easybizModulesPayrollApiMarkPaid = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RunOut>(
+      {url: `/api/payroll/runs/${runId}/mark-paid`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiMarkPaidMutationKey = () => ['easybizModulesPayrollApiMarkPaid'] as const;
+
+export const getEasybizModulesPayrollApiMarkPaidMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>, TError,EasybizModulesPayrollApiMarkPaidMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>, TError,EasybizModulesPayrollApiMarkPaidMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiMarkPaidMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>, EasybizModulesPayrollApiMarkPaidMutationVariables> = (props) => {
+          const {runId} = props ?? {};
+
+          return  easybizModulesPayrollApiMarkPaid(runId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiMarkPaidMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>>
+
+    export type EasybizModulesPayrollApiMarkPaidMutationError = unknown
+    export type EasybizModulesPayrollApiMarkPaidMutationVariables = {runId: string}
+
+    /** @summary Mark Paid */
+export const useEasybizModulesPayrollApiMarkPaid = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>, TError,EasybizModulesPayrollApiMarkPaidMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiMarkPaid>>,
+        TError,
+        EasybizModulesPayrollApiMarkPaidMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiMarkPaidMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Bank File
+ */
+export const easybizModulesPayrollApiBankFile = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/payroll/runs/${runId}/bank-file`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiBankFileQueryKey = (runId: string,) => {
+    return [
+    `/api/payroll/runs/${runId}/bank-file`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiBankFileQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError = unknown>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiBankFileQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>> = ({ signal }) => easybizModulesPayrollApiBankFile(runId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiBankFileQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>>
+export type EasybizModulesPayrollApiBankFileQueryError = unknown
+
+
+/** @summary Bank File */
+export function useEasybizModulesPayrollApiBankFile<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError = unknown>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Bank File */
+export function useEasybizModulesPayrollApiBankFile<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Bank File */
+export function useEasybizModulesPayrollApiBankFile<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Bank File */
+export function useEasybizModulesPayrollApiBankFile<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiBankFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiBankFileQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Cash Sheet
+ */
+export const easybizModulesPayrollApiCashSheet = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/payroll/runs/${runId}/cash-sheet`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCashSheetQueryKey = (runId: string,) => {
+    return [
+    `/api/payroll/runs/${runId}/cash-sheet`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiCashSheetQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError = unknown>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiCashSheetQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>> = ({ signal }) => easybizModulesPayrollApiCashSheet(runId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiCashSheetQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>>
+export type EasybizModulesPayrollApiCashSheetQueryError = unknown
+
+
+/** @summary Cash Sheet */
+export function useEasybizModulesPayrollApiCashSheet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError = unknown>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cash Sheet */
+export function useEasybizModulesPayrollApiCashSheet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cash Sheet */
+export function useEasybizModulesPayrollApiCashSheet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Cash Sheet */
+export function useEasybizModulesPayrollApiCashSheet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCashSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiCashSheetQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Journal
+ */
+export const easybizModulesPayrollApiJournal = (
+    runId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/payroll/runs/${runId}/journal`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiJournalQueryKey = (runId: string,) => {
+    return [
+    `/api/payroll/runs/${runId}/journal`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiJournalQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError = unknown>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiJournalQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>> = ({ signal }) => easybizModulesPayrollApiJournal(runId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiJournalQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>>
+export type EasybizModulesPayrollApiJournalQueryError = unknown
+
+
+/** @summary Journal */
+export function useEasybizModulesPayrollApiJournal<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError = unknown>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Journal */
+export function useEasybizModulesPayrollApiJournal<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Journal */
+export function useEasybizModulesPayrollApiJournal<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Journal */
+export function useEasybizModulesPayrollApiJournal<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError = unknown>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiJournal>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiJournalQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List Payslips
+ */
+export const easybizModulesPayrollApiListPayslips = (
+    params?: EasybizModulesPayrollApiListPayslipsParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayslipOut[]>(
+      {url: `/api/payroll/payslips`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListPayslipsQueryKey = (params?: EasybizModulesPayrollApiListPayslipsParams,) => {
+    return [
+    `/api/payroll/payslips`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListPayslipsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError = unknown>(params?: EasybizModulesPayrollApiListPayslipsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListPayslipsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>> = ({ signal }) => easybizModulesPayrollApiListPayslips(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListPayslipsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>>
+export type EasybizModulesPayrollApiListPayslipsQueryError = unknown
+
+
+/** @summary List Payslips */
+export function useEasybizModulesPayrollApiListPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError = unknown>(
+ params: undefined |  EasybizModulesPayrollApiListPayslipsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Payslips */
+export function useEasybizModulesPayrollApiListPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListPayslipsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Payslips */
+export function useEasybizModulesPayrollApiListPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListPayslipsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Payslips */
+export function useEasybizModulesPayrollApiListPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListPayslipsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListPayslipsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary My Payslips
+ */
+export const easybizModulesPayrollApiMyPayslips = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayslipOut[]>(
+      {url: `/api/payroll/payslips/mine`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiMyPayslipsQueryKey = () => {
+    return [
+    `/api/payroll/payslips/mine`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiMyPayslipsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiMyPayslipsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>> = ({ signal }) => easybizModulesPayrollApiMyPayslips(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiMyPayslipsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>>
+export type EasybizModulesPayrollApiMyPayslipsQueryError = unknown
+
+
+/** @summary My Payslips */
+export function useEasybizModulesPayrollApiMyPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary My Payslips */
+export function useEasybizModulesPayrollApiMyPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary My Payslips */
+export function useEasybizModulesPayrollApiMyPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary My Payslips */
+export function useEasybizModulesPayrollApiMyPayslips<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiMyPayslips>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiMyPayslipsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get Payslip
+ */
+export const easybizModulesPayrollApiGetPayslip = (
+    payslipId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayslipDetailOut>(
+      {url: `/api/payroll/payslips/${payslipId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiGetPayslipQueryKey = (payslipId: string,) => {
+    return [
+    `/api/payroll/payslips/${payslipId}`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiGetPayslipQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError = unknown>(payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiGetPayslipQueryKey(payslipId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>> = ({ signal }) => easybizModulesPayrollApiGetPayslip(payslipId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: payslipId !== null && payslipId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiGetPayslipQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>>
+export type EasybizModulesPayrollApiGetPayslipQueryError = unknown
+
+
+/** @summary Get Payslip */
+export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError = unknown>(
+ payslipId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Payslip */
+export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Payslip */
+export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Payslip */
+export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetPayslip>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiGetPayslipQueryOptions(payslipId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
