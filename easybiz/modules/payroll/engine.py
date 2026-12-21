@@ -7,7 +7,7 @@ from zlib import crc32
 from django.db import connection, transaction
 from django.db.models import Q
 
-from easybiz.core.contracts import EmployeeProvider
+from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
 from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, ProrationMethod
@@ -167,6 +167,19 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
     # full-period employee (e.g. 28 worked days on a fixed_26 divisor would otherwise exceed 1).
     factor = Decimal(1) if full_period else min(Decimal(worked) / divisor if divisor else Decimal(0), Decimal(1))
 
+    # Loss-of-pay: approved unpaid-leave working-days within the EMPLOYED window (so a leaver's
+    # post-termination leave isn't deducted), over the period's working days. Capped so LOP can't
+    # exceed one full salary (net floor for salary_amount<=gross; full min-wage is a later slice).
+    leave = capabilities.get(LeaveProvider, optional=True)
+    period_working_days = leave.working_days(period_start, period_end) if leave else divisor
+    period_working_days = max(period_working_days, Decimal(1))
+    lop_days = Decimal(0)
+    if leave:
+        lop_days = leave.unpaid_leave_days(
+            employee_id, max(period_start, emp.hire_date), min(period_end, emp.termination_date or period_end)
+        )
+    lop_days = min(lop_days, period_working_days)
+
     namespace: dict = {
         "days_in_service": Decimal(worked),
         "grade": emp.grade or "",
@@ -175,6 +188,9 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
         "status": emp.status,
         "divisor_days": divisor,
         "hours_per_day": pay_group.hours_per_day,
+        "salary_amount": salary.amount,
+        "lop_days": lop_days,
+        "period_working_days": period_working_days,
         **inputs,
     }
 
