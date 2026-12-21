@@ -222,21 +222,36 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             period_end=period_end,
             currency=salary.currency,
         )
-        gross = Decimal(0)
-        deductions = Decimal(0)
+        # Final per-line amounts (prorated + rounded), in sequence order.
+        lines = []
         for sequence, code in enumerate(order):
             c = computed[code]
             spec = c["spec"]
             amount = (c["amount"] * factor) if spec["prorated"] else c["amount"]
-            amount = money(amount, pay_group.rounding)
+            lines.append({"seq": sequence, "code": code, "spec": spec, "c": c, "amount": money(amount, pay_group.rounding)})
+
+        gross = sum((l["amount"] for l in lines if l["spec"]["kind"] == ComponentKind.EARNING), Decimal(0))
+        # Net floor: cap each deduction (in sequence) at the earnings still available, so net is
+        # never negative — you never pay, or claw back, below zero (e.g. LOP exceeding a short-tenure
+        # joiner/leaver's prorated earnings). A min-wage floor + carry-forward of an unaffordable
+        # deduction is a later slice.
+        available = gross
+        for line in lines:
+            if line["spec"]["kind"] == ComponentKind.DEDUCTION:
+                line["amount"] = min(line["amount"], max(available, Decimal(0)))
+                available -= line["amount"]
+
+        deductions = Decimal(0)
+        for line in lines:
+            spec, c = line["spec"], line["c"]
             PayslipLine.objects.create(
                 payslip=payslip,
-                sequence=sequence,
-                component_code=code,
+                sequence=line["seq"],
+                component_code=line["code"],
                 component_version_id=spec["version_id"],
                 kind=spec["kind"],
                 method=spec["method"],
-                amount=amount,
+                amount=line["amount"],
                 prorated=spec["prorated"],
                 inputs=c["used"],
                 formula=c["formula"],
@@ -244,10 +259,8 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 resolved_config=spec["config"],
                 shown_on_payslip=spec["shown"],
             )
-            if spec["kind"] == ComponentKind.EARNING:
-                gross += amount
-            elif spec["kind"] == ComponentKind.DEDUCTION:
-                deductions += amount
+            if spec["kind"] == ComponentKind.DEDUCTION:
+                deductions += line["amount"]
         payslip.gross = gross
         payslip.total_deductions = deductions
         payslip.net = gross - deductions

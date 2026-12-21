@@ -91,6 +91,28 @@ def test_full_month_unpaid_zeroes_net(synced, provision):
         assert lop.amount == Decimal("52000.00") and slip.net == Decimal("0.00")
 
 
+def test_net_floored_at_zero_when_lop_exceeds_prorated_earnings(synced, provision):
+    tenant = provision(slug="lop5", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        Calendar.objects.update(is_default=False)
+        Calendar.objects.create(code="wk", name="Wk", is_default=True, weekend_days=[5, 6])  # ~21 working days
+        # Prorated basic + a leaver employed only Nov 1–6 (factor 6/26), unpaid those working days.
+        # LOP/day = salary/21 > earned/day = salary/26, so raw LOP exceeds prorated gross.
+        PayComponent.objects.create(code="basic", name="Basic", kind="earning", method="fixed",
+                                    config={"amount": "52000"}, prorated=True, effective_from=FROM)
+        s = SalaryStructure.objects.create(code="staff", name="Staff", effective_from=FROM)
+        StructureComponent.objects.create(structure=s, component_code="basic", order=0)
+        StructureComponent.objects.create(structure=s, component_code="lop", order=1)
+        g = _group()
+        emp = _emp(termination=date(2026, 11, 6), no="L")
+        _salary(emp, s, g)
+        _unpaid(emp, date(2026, 11, 2), date(2026, 11, 6))  # 5 working days, all in employment
+        slip = compute_payslip(emp.id, g, PS, PE)
+        lop = next(l for l in slip.lines.all() if l.component_code == "lop")
+        assert slip.net == Decimal("0.00")  # floored, never negative
+        assert lop.amount == slip.gross  # LOP capped at available earnings
+
+
 def test_leaver_lop_clipped_to_employment(synced, provision):
     tenant = provision(slug="lop4", modules=("hr", "payroll"))
     with tenant_context(tenant):
