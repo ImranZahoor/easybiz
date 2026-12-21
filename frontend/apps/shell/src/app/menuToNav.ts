@@ -30,6 +30,7 @@ export const LEAVE_GROUP_LABEL = 'LEAVE'
 export const COMPLIANCE_GROUP_LABEL = 'LIFECYCLE & COMPLIANCE'
 export const REPORTS_GROUP_LABEL = 'REPORTS'
 export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
+export const PAYROLL_GROUP_LABEL = 'PAYROLL'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
 export const HOME_GROUP_LABEL = ''
@@ -81,6 +82,15 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/hrms/calendars': { icon: CalendarIcon, order: 80 },
   '/hrms/checklist-templates': { icon: DocCheckIcon, order: 90 },
   '/hrms/custom-fields': { icon: ListIcon, order: 95 },
+  // Payroll (module "payroll")
+  '/payroll/pay-runs': { icon: ChartIcon, order: 200 },
+  '/payroll/approvals': { icon: InboxIcon, order: 205 },
+  '/payroll/payslips': { icon: ListIcon, order: 210 },
+  '/payroll/my-payslips': { icon: DocCheckIcon, order: 215 },
+  '/payroll/components': { icon: TagIcon, order: 220 },
+  '/payroll/structures': { icon: BriefcaseIcon, order: 225 },
+  '/payroll/pay-groups': { icon: CalendarIcon, order: 230 },
+  '/payroll/salaries': { icon: UsersIcon, order: 235 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
@@ -121,6 +131,7 @@ function groupLabelFor(item: MenuItemOut): string {
   if (HR_COMPLIANCE_ROUTES.has(item.route)) return COMPLIANCE_GROUP_LABEL
   if (HR_REPORTS_ROUTES.has(item.route)) return REPORTS_GROUP_LABEL
   if (HR_SETTINGS_ROUTES.has(item.route)) return HR_SETTINGS_GROUP_LABEL
+  if (item.module === 'payroll') return PAYROLL_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
 
@@ -170,6 +181,7 @@ export function menuToNav(
     COMPLIANCE_GROUP_LABEL,
     REPORTS_GROUP_LABEL,
     HR_SETTINGS_GROUP_LABEL,
+    PAYROLL_GROUP_LABEL,
     COMPANY_GROUP_LABEL,
   ]
   const labels = [...buckets.keys()].sort((a, b) => {
