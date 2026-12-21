@@ -104,3 +104,16 @@ class CreateSalaryParams(SalaryFields):
 class UpdateSalaryParams(SalaryFields):
     actor_id: UUID
     salary_id: UUID
+
+
+# --- Pay runs ----------------------------------------------------------------
+
+
+class RunFields(Schema):
+    pay_group_id: UUID
+    period_start: date
+    period_end: date
+
+
+class CreateRunParams(RunFields):
+    actor_id: UUID

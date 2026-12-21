@@ -1,9 +1,13 @@
 from uuid import UUID
 
+from easybiz.core.contracts import EmployeeProvider
+from easybiz.core.kernel import capabilities
+from easybiz.modules.payroll.engine import effective
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
     PayComponent,
     PayGroup,
+    PayRun,
     SalaryStructure,
 )
 
@@ -50,3 +54,31 @@ def pay_group(pay_group_id: UUID) -> PayGroup | None:
 
 def salary(salary_id: UUID) -> EmployeeSalary | None:
     return EmployeeSalary.objects.filter(id=salary_id).first()
+
+
+def all_runs() -> list[PayRun]:
+    return list(PayRun.objects.select_related("pay_group").order_by("-period_start", "-created_at"))
+
+
+def run(run_id: UUID) -> PayRun | None:
+    return PayRun.objects.filter(id=run_id).select_related("pay_group").first()
+
+
+def run_members(payrun: PayRun) -> list[EmployeeSalary]:
+    """The effective salary of every employee paid in the run's group for its period — resolved with
+    the engine's latest-start-covering semantics at as_of=max(period_start, hire), re-asserting the
+    group so a membership row can't pull in a wrong-group salary."""
+    provider = capabilities.get(EmployeeProvider)
+    members: list[EmployeeSalary] = []
+    emp_ids = set(
+        EmployeeSalary.objects.filter(pay_group=payrun.pay_group).values_list("employee_id", flat=True)
+    )
+    for employee_id in emp_ids:
+        info = provider.get(employee_id)
+        if info is None:
+            continue
+        as_of = max(payrun.period_start, info.hire_date)
+        sal = effective(EmployeeSalary.objects.filter(employee_id=employee_id), as_of)
+        if sal is not None and sal.pay_group_id == payrun.pay_group_id:
+            members.append(sal)
+    return members

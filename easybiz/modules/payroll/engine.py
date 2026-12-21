@@ -10,8 +10,8 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.commands import PayrollError, component_deps
 from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, ProrationMethod
+from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
     PayComponent,
@@ -29,6 +29,15 @@ CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_resu
 def money(amount: Decimal, quantum: Decimal = CENTS) -> Decimal:
     """Quantize to the given currency step with payroll's ROUND_HALF_UP convention (never banker's)."""
     return amount.quantize(quantum, rounding=ROUND_HALF_UP)
+
+
+def component_deps(method: str, config: dict, codes: set[str]) -> set[str]:
+    """The other component codes a component depends on (for cycle detection / ordering)."""
+    if method == ComponentMethod.PERCENT:
+        return set(config.get("of", [])) & codes
+    if method == ComponentMethod.FORMULA:
+        return formula.variables(config.get("formula", "")) & codes
+    return set()
 
 
 def _covers(as_of: date) -> Q:
