@@ -1,0 +1,234 @@
+from uuid import UUID
+
+from django.http import HttpResponse
+from ninja import Query, Router
+from ninja.errors import HttpError
+from ninja.responses import Status
+
+from easybiz.core.api.security import perm
+from easybiz.core.audit import service as audit
+from easybiz.core.contracts import EmployeeProvider
+from easybiz.core.kernel import capabilities
+from easybiz.modules.payroll import commands, exports, queries
+from easybiz.modules.payroll.enums import PayRunStatus
+from easybiz.modules.payroll.types import (
+    ComponentIn,
+    ComponentOut,
+    CreateComponentParams,
+    CreatePayGroupParams,
+    CreateRunParams,
+    CreateSalaryParams,
+    CreateStructureParams,
+    OkOut,
+    PayGroupIn,
+    PayGroupOut,
+    PayslipDetailOut,
+    PayslipOut,
+    RunIn,
+    RunOut,
+    SalaryIn,
+    SalaryOut,
+    StructureIn,
+    StructureOut,
+    UpdateComponentParams,
+    UpdatePayGroupParams,
+    UpdateSalaryParams,
+    UpdateStructureParams,
+    ValidateComponentIn,
+)
+
+router = Router()
+
+
+def run_or_404(run_id: UUID):
+    run = queries.run(run_id)
+    if run is None:
+        raise HttpError(404, "pay run not found")
+    return run
+
+
+# --- components --------------------------------------------------------------
+
+
+@router.get("/components", auth=perm("payroll.component.read"), response=list[ComponentOut])
+def list_components(request):
+    return [ComponentOut.of(c) for c in queries.all_components()]
+
+
+@router.post("/components", auth=perm("payroll.component.manage"), response={201: ComponentOut})
+def create_component(request, data: ComponentIn):
+    component = commands.create_component(CreateComponentParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, ComponentOut.of(component))
+
+
+@router.put("/components/{component_id}", auth=perm("payroll.component.manage"), response=ComponentOut)
+def update_component(request, component_id: UUID, data: ComponentIn):
+    component = commands.update_component(
+        UpdateComponentParams(actor_id=request.auth.id, component_id=component_id, **data.model_dump())
+    )
+    return ComponentOut.of(component)
+
+
+@router.post("/components/validate", auth=perm("payroll.component.manage"), response=OkOut)
+def validate_component(request, data: ValidateComponentIn):
+    commands.validate_component(data.code, data.method, data.config)
+    return OkOut()
+
+
+# --- structures --------------------------------------------------------------
+
+
+@router.get("/structures", auth=perm("payroll.structure.read"), response=list[StructureOut])
+def list_structures(request):
+    return [StructureOut.of(s) for s in queries.all_structures()]
+
+
+@router.post("/structures", auth=perm("payroll.structure.manage"), response={201: StructureOut})
+def create_structure(request, data: StructureIn):
+    structure = commands.create_structure(CreateStructureParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, StructureOut.of(structure))
+
+
+@router.put("/structures/{structure_id}", auth=perm("payroll.structure.manage"), response=StructureOut)
+def update_structure(request, structure_id: UUID, data: StructureIn):
+    structure = commands.update_structure(
+        UpdateStructureParams(actor_id=request.auth.id, structure_id=structure_id, **data.model_dump())
+    )
+    return StructureOut.of(structure)
+
+
+# --- pay groups --------------------------------------------------------------
+
+
+@router.get("/pay-groups", auth=perm("payroll.paygroup.read"), response=list[PayGroupOut])
+def list_pay_groups(request):
+    return [PayGroupOut.of(g) for g in queries.all_pay_groups()]
+
+
+@router.post("/pay-groups", auth=perm("payroll.paygroup.manage"), response={201: PayGroupOut})
+def create_pay_group(request, data: PayGroupIn):
+    group = commands.create_pay_group(CreatePayGroupParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, PayGroupOut.of(group))
+
+
+@router.put("/pay-groups/{pay_group_id}", auth=perm("payroll.paygroup.manage"), response=PayGroupOut)
+def update_pay_group(request, pay_group_id: UUID, data: PayGroupIn):
+    group = commands.update_pay_group(
+        UpdatePayGroupParams(actor_id=request.auth.id, pay_group_id=pay_group_id, **data.model_dump())
+    )
+    return PayGroupOut.of(group)
+
+
+# --- salaries ----------------------------------------------------------------
+
+
+@router.get("/salaries", auth=perm("payroll.salary.read"), response=list[SalaryOut])
+def list_salaries(request, employee_id: UUID | None = Query(None)):
+    return [SalaryOut.of(s) for s in queries.employee_salaries(employee_id)]
+
+
+@router.post("/salaries", auth=perm("payroll.salary.manage"), response={201: SalaryOut})
+def create_salary(request, data: SalaryIn):
+    salary = commands.create_salary(CreateSalaryParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, SalaryOut.of(salary))
+
+
+@router.put("/salaries/{salary_id}", auth=perm("payroll.salary.manage"), response=SalaryOut)
+def update_salary(request, salary_id: UUID, data: SalaryIn):
+    salary = commands.update_salary(
+        UpdateSalaryParams(actor_id=request.auth.id, salary_id=salary_id, **data.model_dump())
+    )
+    return SalaryOut.of(salary)
+
+
+# --- runs --------------------------------------------------------------------
+
+
+@router.get("/runs", auth=perm("payroll.run.read"), response=list[RunOut])
+def list_runs(request):
+    return [RunOut.of(r) for r in queries.all_runs()]
+
+
+@router.post("/runs", auth=perm("payroll.run.manage"), response={201: RunOut})
+def create_run(request, data: RunIn):
+    run = commands.create_run(CreateRunParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, RunOut.of(run))
+
+
+@router.get("/runs/{run_id}", auth=perm("payroll.run.read"), response=RunOut)
+def get_run(request, run_id: UUID):
+    run = queries.run_detail(run_id)
+    if run is None:
+        raise HttpError(404, "pay run not found")
+    return RunOut.of(run)
+
+
+@router.get("/runs/{run_id}/payslips", auth=perm("payroll.run.read"), response=list[PayslipOut])
+def run_payslips(request, run_id: UUID):
+    return [PayslipOut.of(p) for p in queries.run_payslips(run_or_404(run_id))]
+
+
+@router.post("/runs/{run_id}/compute", auth=perm("payroll.run.manage"), response=RunOut)
+def compute_run(request, run_id: UUID):
+    run, _failed = commands.compute_run(run_or_404(run_id), request.auth.id)
+    return RunOut.of(run)
+
+
+@router.post("/runs/{run_id}/submit", auth=perm("payroll.run.manage"), response=RunOut)
+def submit_run(request, run_id: UUID):
+    return RunOut.of(commands.submit_run(run_or_404(run_id), request.auth.id))
+
+
+@router.post("/runs/{run_id}/mark-paid", auth=perm("payroll.run.pay"), response=RunOut)
+def mark_paid(request, run_id: UUID):
+    return RunOut.of(commands.mark_paid(run_or_404(run_id), request.auth.id))
+
+
+def payout_csv(request, run_id: UUID, builder, filename: str) -> HttpResponse:
+    run = run_or_404(run_id)
+    if run.status not in (PayRunStatus.APPROVED, PayRunStatus.PAID):
+        raise HttpError(409, "exports are available only for an approved or paid run")
+    audit.record(request.auth.id, "payroll.run.export", entity="payrun", entity_id=str(run.id))
+    response = HttpResponse(builder(run), content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{filename}-{run.number}.csv"'
+    return response
+
+
+@router.get("/runs/{run_id}/bank-file", auth=perm("payroll.run.pay"))
+def bank_file(request, run_id: UUID):
+    return payout_csv(request, run_id, exports.bank_file_csv, "bank-file")
+
+
+@router.get("/runs/{run_id}/cash-sheet", auth=perm("payroll.run.pay"))
+def cash_sheet(request, run_id: UUID):
+    return payout_csv(request, run_id, exports.cash_sheet_csv, "cash-sheet")
+
+
+@router.get("/runs/{run_id}/journal", auth=perm("payroll.run.pay"))
+def journal(request, run_id: UUID):
+    return payout_csv(request, run_id, exports.journal_summary_csv, "journal")
+
+
+# --- payslips ----------------------------------------------------------------
+
+
+@router.get("/payslips", auth=perm("payroll.payslip.read"), response=list[PayslipOut])
+def list_payslips(request, employee_id: UUID | None = Query(None)):
+    return [PayslipOut.of(p) for p in queries.all_payslips(employee_id)]
+
+
+@router.get("/payslips/mine", auth=perm("payroll.payslip.read_own"), response=list[PayslipOut])
+def my_payslips(request):
+    provider = capabilities.get(EmployeeProvider)
+    employee = provider.find_by_user(request.auth.id) if provider else None
+    if employee is None:
+        return []
+    return [PayslipOut.of(p) for p in queries.own_payslips(employee.id)]
+
+
+@router.get("/payslips/{payslip_id}", auth=perm("payroll.payslip.read"), response=PayslipDetailOut)
+def get_payslip(request, payslip_id: UUID):
+    payslip = queries.payslip_detail(payslip_id)
+    if payslip is None:
+        raise HttpError(404, "payslip not found")
+    return PayslipDetailOut.of(payslip)
