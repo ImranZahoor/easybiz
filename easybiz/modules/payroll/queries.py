@@ -4,7 +4,7 @@ from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll.engine import effective
 from easybiz.modules.payroll.enums import PayRunStatus
-from easybiz.modules.payroll.handlers import sync_run_from_request
+from easybiz.modules.payroll.reconcile import sync_run_from_request
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
     PayComponent,
