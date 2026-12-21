@@ -6,7 +6,9 @@ from django.db import models
 from easybiz.modules.payroll.enums import (
     ComponentKind,
     ComponentMethod,
+    PaymentMethod,
     PayFrequency,
+    PayRunStatus,
     PayslipStatus,
     ProrationMethod,
     SalaryBasis,
@@ -89,7 +91,11 @@ class EmployeeSalary(models.Model):
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
     structure = models.ForeignKey(SalaryStructure, on_delete=models.PROTECT, null=True, blank=True)
+    pay_group = models.ForeignKey(PayGroup, on_delete=models.PROTECT, null=True, blank=True)
     basis = models.CharField(max_length=8, choices=SalaryBasis.choices(), default=SalaryBasis.BASIC.value)
+    payment_method = models.CharField(
+        max_length=16, choices=PaymentMethod.choices(), default=PaymentMethod.BANK_TRANSFER.value
+    )
     amount = models.DecimalField(**MONEY)
     overrides = models.JSONField(default=dict, blank=True)
     currency = models.CharField(max_length=3, default="PKR")
@@ -99,6 +105,30 @@ class EmployeeSalary(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["employee_id", "effective_from"], name="uniq_salary_emp_from")
+        ]
+
+
+class PayRun(models.Model):
+    """A payroll run over a pay group for a period: the batch that computes, is approved, and paid."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    number = models.CharField(max_length=40, blank=True, default="")
+    pay_group = models.ForeignKey(PayGroup, on_delete=models.PROTECT)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    status = models.CharField(max_length=20, choices=PayRunStatus.choices(), default=PayRunStatus.DRAFT.value)
+    created_by = models.UUIDField(null=True, blank=True)
+    approval_request_id = models.UUIDField(null=True, blank=True)
+    gross = models.DecimalField(**MONEY, default=0)
+    total_deductions = models.DecimalField(**MONEY, default=0)
+    net = models.DecimalField(**MONEY, default=0)
+    employee_count = models.PositiveIntegerField(default=0)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["pay_group", "period_start"], name="uniq_run_group_period")
         ]
 
 
@@ -123,7 +153,11 @@ class Payslip(models.Model):
     pay_group = models.ForeignKey(PayGroup, on_delete=models.PROTECT)
     period_start = models.DateField()
     period_end = models.DateField()
-    run_id = models.UUIDField(null=True, blank=True)
+    pay_run = models.ForeignKey(PayRun, on_delete=models.PROTECT, null=True, blank=True, related_name="payslips")
+    number = models.CharField(max_length=40, blank=True, default="")
+    payment_method = models.CharField(
+        max_length=16, choices=PaymentMethod.choices(), default=PaymentMethod.BANK_TRANSFER.value
+    )
     status = models.CharField(max_length=12, choices=PayslipStatus.choices(), default=PayslipStatus.COMPUTED.value)
     currency = models.CharField(max_length=3, default="PKR")
     gross = models.DecimalField(**MONEY, default=0)
