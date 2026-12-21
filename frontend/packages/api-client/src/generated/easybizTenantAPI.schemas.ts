@@ -1526,6 +1526,206 @@ export interface LeaveUtilizationRowOut {
   approved_days: string;
 }
 
+export type ComponentOutConfig = { [key: string]: unknown };
+
+export type ComponentOutLimits = { [key: string]: unknown };
+
+export interface ComponentOut {
+  id: string;
+  code: string;
+  name: string;
+  kind: string;
+  method: string;
+  config: ComponentOutConfig;
+  prorated: boolean;
+  taxable: boolean;
+  shown_on_payslip: boolean;
+  limits: ComponentOutLimits;
+  effective_from: string;
+  effective_to: string | null;
+}
+
+export type ComponentInConfig = { [key: string]: unknown };
+
+export type ComponentInLimits = { [key: string]: unknown };
+
+export interface ComponentIn {
+  code: string;
+  name: string;
+  kind: string;
+  method: string;
+  config?: ComponentInConfig;
+  prorated?: boolean;
+  taxable?: boolean;
+  shown_on_payslip?: boolean;
+  limits?: ComponentInLimits;
+  effective_from: string;
+  effective_to?: string | null;
+}
+
+export interface OkOut {
+  ok?: boolean;
+}
+
+export type ValidateComponentInConfig = { [key: string]: unknown };
+
+export interface ValidateComponentIn {
+  code: string;
+  method: string;
+  config?: ValidateComponentInConfig;
+}
+
+export type StructureComponentOutConfigOverride = { [key: string]: unknown };
+
+export interface StructureComponentOut {
+  component_code: string;
+  order: number;
+  config_override: StructureComponentOutConfigOverride;
+}
+
+export interface StructureOut {
+  id: string;
+  code: string;
+  name: string;
+  effective_from: string;
+  effective_to: string | null;
+  components: StructureComponentOut[];
+}
+
+export type StructureComponentInConfigOverride = { [key: string]: unknown };
+
+export interface StructureComponentIn {
+  component_code: string;
+  order?: number;
+  config_override?: StructureComponentInConfigOverride;
+}
+
+export interface StructureIn {
+  code: string;
+  name: string;
+  effective_from: string;
+  effective_to?: string | null;
+  components?: StructureComponentIn[];
+}
+
+export interface PayGroupOut {
+  id: string;
+  code: string;
+  name: string;
+  frequency: string;
+  proration: string;
+  hours_per_day: string;
+  rounding: string;
+}
+
+export interface PayGroupIn {
+  code: string;
+  name: string;
+  frequency?: string;
+  proration?: string;
+  hours_per_day?: number | string;
+  rounding?: number | string;
+}
+
+export interface SalaryOut {
+  id: string;
+  employee_id: string;
+  effective_from: string;
+  effective_to: string | null;
+  structure_id: string | null;
+  pay_group_id: string | null;
+  basis: string;
+  payment_method: string;
+  amount: string;
+  currency: string;
+}
+
+export type SalaryInOverrides = { [key: string]: unknown };
+
+export interface SalaryIn {
+  employee_id: string;
+  effective_from: string;
+  effective_to?: string | null;
+  structure_id?: string | null;
+  pay_group_id?: string | null;
+  basis?: string;
+  payment_method?: string;
+  amount: number | string;
+  overrides?: SalaryInOverrides;
+  currency?: string;
+}
+
+export interface RunOut {
+  id: string;
+  number: string;
+  pay_group_id: string;
+  pay_group_code: string;
+  period_start: string;
+  period_end: string;
+  status: string;
+  employee_count: number;
+  gross: string;
+  total_deductions: string;
+  net: string;
+  paid_at: string | null;
+  approval_request_id: string | null;
+}
+
+export interface RunIn {
+  pay_group_id: string;
+  period_start: string;
+  period_end: string;
+}
+
+export interface PayslipOut {
+  id: string;
+  employee_id: string;
+  number: string;
+  period_start: string;
+  period_end: string;
+  payment_method: string;
+  status: string;
+  gross: string;
+  total_deductions: string;
+  net: string;
+  currency: string;
+  pay_run_id: string | null;
+}
+
+export type PayslipLineOutInputs = { [key: string]: unknown };
+
+export type PayslipLineOutResolvedConfig = { [key: string]: unknown };
+
+export interface PayslipLineOut {
+  sequence: number;
+  component_code: string;
+  kind: string;
+  method: string;
+  amount: string;
+  prorated: boolean;
+  inputs: PayslipLineOutInputs;
+  formula: string;
+  formula_result: string | null;
+  resolved_config: PayslipLineOutResolvedConfig;
+  shown_on_payslip: boolean;
+}
+
+export interface PayslipDetailOut {
+  id: string;
+  employee_id: string;
+  number: string;
+  period_start: string;
+  period_end: string;
+  payment_method: string;
+  status: string;
+  gross: string;
+  total_deductions: string;
+  net: string;
+  currency: string;
+  pay_run_id: string | null;
+  lines: PayslipLineOut[];
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -1624,5 +1824,13 @@ export type EasybizModulesHrApiTurnoverReportParams = {
 
 export type EasybizModulesHrApiLeaveUtilizationReportParams = {
   year?: number | null;
+};
+
+export type EasybizModulesPayrollApiListSalariesParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesPayrollApiListPayslipsParams = {
+  employee_id?: string | null;
 };
 

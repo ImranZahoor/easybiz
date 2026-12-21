@@ -1,0 +1,62 @@
+// Intent-named wrappers over the generated payroll hooks (named *Admin.ts to avoid a
+// case-insensitive filesystem collision with the screen components in this folder).
+import {
+  useEasybizModulesPayrollApiComputeRun,
+  useEasybizModulesPayrollApiCreateComponent,
+  useEasybizModulesPayrollApiCreatePayGroup,
+  useEasybizModulesPayrollApiCreateRun,
+  useEasybizModulesPayrollApiCreateSalary,
+  useEasybizModulesPayrollApiCreateStructure,
+  useEasybizModulesPayrollApiGetPayslip,
+  useEasybizModulesPayrollApiGetRun,
+  useEasybizModulesPayrollApiListComponents,
+  useEasybizModulesPayrollApiListPayGroups,
+  useEasybizModulesPayrollApiListPayslips,
+  useEasybizModulesPayrollApiListRuns,
+  useEasybizModulesPayrollApiListSalaries,
+  useEasybizModulesPayrollApiListStructures,
+  useEasybizModulesPayrollApiMarkPaid,
+  useEasybizModulesPayrollApiMyPayslips,
+  useEasybizModulesPayrollApiRunPayslips,
+  useEasybizModulesPayrollApiSubmitRun,
+  useEasybizModulesPayrollApiUpdateComponent,
+  useEasybizModulesPayrollApiUpdatePayGroup,
+  useEasybizModulesPayrollApiUpdateSalary,
+  useEasybizModulesPayrollApiUpdateStructure,
+  useEasybizModulesPayrollApiValidateComponent,
+} from '@easybiz/api-client'
+
+// Components
+export const usePayComponents = useEasybizModulesPayrollApiListComponents
+export const useCreateComponent = useEasybizModulesPayrollApiCreateComponent
+export const useUpdateComponent = useEasybizModulesPayrollApiUpdateComponent
+export const useValidateComponent = useEasybizModulesPayrollApiValidateComponent
+
+// Structures
+export const useStructures = useEasybizModulesPayrollApiListStructures
+export const useCreateStructure = useEasybizModulesPayrollApiCreateStructure
+export const useUpdateStructure = useEasybizModulesPayrollApiUpdateStructure
+
+// Pay groups
+export const usePayGroups = useEasybizModulesPayrollApiListPayGroups
+export const useCreatePayGroup = useEasybizModulesPayrollApiCreatePayGroup
+export const useUpdatePayGroup = useEasybizModulesPayrollApiUpdatePayGroup
+
+// Salaries
+export const useSalaries = useEasybizModulesPayrollApiListSalaries
+export const useCreateSalary = useEasybizModulesPayrollApiCreateSalary
+export const useUpdateSalary = useEasybizModulesPayrollApiUpdateSalary
+
+// Runs
+export const useRuns = useEasybizModulesPayrollApiListRuns
+export const useRun = useEasybizModulesPayrollApiGetRun
+export const useRunPayslips = useEasybizModulesPayrollApiRunPayslips
+export const useCreateRun = useEasybizModulesPayrollApiCreateRun
+export const useComputeRun = useEasybizModulesPayrollApiComputeRun
+export const useSubmitRun = useEasybizModulesPayrollApiSubmitRun
+export const useMarkPaid = useEasybizModulesPayrollApiMarkPaid
+
+// Payslips
+export const usePayslips = useEasybizModulesPayrollApiListPayslips
+export const useMyPayslips = useEasybizModulesPayrollApiMyPayslips
+export const usePayslip = useEasybizModulesPayrollApiGetPayslip

@@ -1,7 +1,38 @@
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from easybiz.core.audit import service as audit
+from easybiz.core.contracts import EmployeePayDetails
 from easybiz.core.errors import DomainError
-from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.enums import ComponentMethod
-from easybiz.modules.payroll.models import PayComponent
+from easybiz.core.events import service as events
+from easybiz.core.kernel import capabilities
+from easybiz.core.numbering import service as numbering
+from easybiz.core.workflow import service as workflow
+from easybiz.modules.payroll import engine, formula, queries
+from easybiz.modules.payroll.enums import PaymentMethod, PayRunStatus, PayslipStatus
+from easybiz.modules.payroll.errors import PayrollError
+from easybiz.modules.payroll.models import (
+    EmployeeSalary,
+    PayComponent,
+    PayGroup,
+    PayRun,
+    SalaryStructure,
+    StructureComponent,
+)
+from easybiz.modules.payroll.types import (
+    CreateComponentParams,
+    CreatePayGroupParams,
+    CreateRunParams,
+    CreateSalaryParams,
+    CreateStructureParams,
+    StructureFields,
+    UpdateComponentParams,
+    UpdatePayGroupParams,
+    UpdateSalaryParams,
+    UpdateStructureParams,
+)
 
 # Names the formula namespace reserves (pay constants + the employee attributes the engine exposes).
 # A component code may not collide with these, so formula names resolve unambiguously.
@@ -16,27 +47,251 @@ RESERVED_NAMES = {
 }
 
 
-class PayrollError(DomainError):
-    """A payroll domain-rule violation (maps to its HTTP status via the API handler)."""
-
-    def __init__(self, message: str, status: int = 422) -> None:
-        super().__init__(message, status)
-
-
-def component_deps(method: str, config: dict, codes: set[str]) -> set[str]:
-    """The other component codes a component depends on (for cycle detection / ordering)."""
-    if method == ComponentMethod.PERCENT:
-        return set(config.get("of", [])) & codes
-    if method == ComponentMethod.FORMULA:
-        return formula.variables(config.get("formula", "")) & codes
-    return set()
-
-
 def validate_component(code: str, method: str, config: dict) -> None:
     """Reject a component whose code is reserved or whose dependencies form a cycle across components."""
     if code in RESERVED_NAMES:
         raise PayrollError(f"component code {code!r} is a reserved name")
     codes = set(PayComponent.objects.values_list("code", flat=True)) | {code}
-    deps = {c.code: component_deps(c.method, c.config, codes) for c in PayComponent.objects.all()}
-    deps[code] = component_deps(method, config, codes)
+    deps = {c.code: engine.component_deps(c.method, c.config, codes) for c in PayComponent.objects.all()}
+    deps[code] = engine.component_deps(method, config, codes)
     formula.topological_order(deps)  # raises FormulaError on a cycle
+
+
+def component_fields(params) -> dict:
+    return dict(
+        code=params.code, name=params.name, kind=params.kind, method=params.method,
+        config=params.config, prorated=params.prorated, taxable=params.taxable,
+        shown_on_payslip=params.shown_on_payslip, limits=params.limits,
+        effective_from=params.effective_from, effective_to=params.effective_to,
+    )
+
+
+def create_component(params: CreateComponentParams) -> PayComponent:
+    validate_component(params.code, params.method, params.config)
+    if PayComponent.objects.filter(code=params.code, effective_from=params.effective_from).exists():
+        raise PayrollError(f"component {params.code!r} already exists from {params.effective_from}", 409)
+    component = PayComponent.objects.create(**component_fields(params))
+    audit.record(params.actor_id, "payroll.component.created", entity="component", entity_id=str(component.id))
+    return component
+
+
+def update_component(params: UpdateComponentParams) -> PayComponent:
+    component = queries.component(params.component_id)
+    if component is None:
+        raise PayrollError("component not found", 404)
+    validate_component(params.code, params.method, params.config)
+    for field, value in component_fields(params).items():
+        setattr(component, field, value)
+    component.save()
+    audit.record(params.actor_id, "payroll.component.updated", entity="component", entity_id=str(component.id))
+    return component
+
+
+def set_structure_components(structure: SalaryStructure, rows: list[StructureFields]) -> None:
+    """Replace a structure's component rows with ``rows`` (component_code, order, config_override)."""
+    structure.components.all().delete()
+    for row in rows:
+        StructureComponent.objects.create(
+            structure=structure, component_code=row.component_code, order=row.order,
+            config_override=row.config_override,
+        )
+
+
+def create_structure(params: CreateStructureParams) -> SalaryStructure:
+    if SalaryStructure.objects.filter(code=params.code, effective_from=params.effective_from).exists():
+        raise PayrollError(f"structure {params.code!r} already exists from {params.effective_from}", 409)
+    with transaction.atomic():
+        structure = SalaryStructure.objects.create(
+            code=params.code, name=params.name,
+            effective_from=params.effective_from, effective_to=params.effective_to,
+        )
+        set_structure_components(structure, params.components)
+    audit.record(params.actor_id, "payroll.structure.created", entity="structure", entity_id=str(structure.id))
+    return structure
+
+
+def update_structure(params: UpdateStructureParams) -> SalaryStructure:
+    structure = queries.structure(params.structure_id)
+    if structure is None:
+        raise PayrollError("structure not found", 404)
+    with transaction.atomic():
+        structure.code = params.code
+        structure.name = params.name
+        structure.effective_from = params.effective_from
+        structure.effective_to = params.effective_to
+        structure.save()
+        set_structure_components(structure, params.components)
+    audit.record(params.actor_id, "payroll.structure.updated", entity="structure", entity_id=str(structure.id))
+    return structure
+
+
+def pay_group_fields(params) -> dict:
+    return dict(
+        code=params.code, name=params.name, frequency=params.frequency, proration=params.proration,
+        hours_per_day=params.hours_per_day, rounding=params.rounding,
+    )
+
+
+def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
+    if PayGroup.objects.filter(code=params.code).exists():
+        raise PayrollError(f"pay group {params.code!r} already exists", 409)
+    group = PayGroup.objects.create(**pay_group_fields(params))
+    audit.record(params.actor_id, "payroll.paygroup.created", entity="paygroup", entity_id=str(group.id))
+    return group
+
+
+def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
+    group = queries.pay_group(params.pay_group_id)
+    if group is None:
+        raise PayrollError("pay group not found", 404)
+    for field, value in pay_group_fields(params).items():
+        setattr(group, field, value)
+    group.save()
+    audit.record(params.actor_id, "payroll.paygroup.updated", entity="paygroup", entity_id=str(group.id))
+    return group
+
+
+def salary_fields(params) -> dict:
+    return dict(
+        employee_id=params.employee_id, effective_from=params.effective_from,
+        effective_to=params.effective_to, structure_id=params.structure_id,
+        pay_group_id=params.pay_group_id, basis=params.basis, payment_method=params.payment_method,
+        amount=params.amount, overrides=params.overrides, currency=params.currency,
+    )
+
+
+def create_salary(params: CreateSalaryParams) -> EmployeeSalary:
+    if EmployeeSalary.objects.filter(
+        employee_id=params.employee_id, effective_from=params.effective_from
+    ).exists():
+        raise PayrollError("a salary with that effective date already exists for the employee", 409)
+    sal = EmployeeSalary.objects.create(**salary_fields(params))
+    audit.record(params.actor_id, "payroll.salary.created", entity="salary", entity_id=str(sal.id))
+    return sal
+
+
+def update_salary(params: UpdateSalaryParams) -> EmployeeSalary:
+    sal = queries.salary(params.salary_id)
+    if sal is None:
+        raise PayrollError("salary not found", 404)
+    for field, value in salary_fields(params).items():
+        setattr(sal, field, value)
+    sal.save()
+    audit.record(params.actor_id, "payroll.salary.updated", entity="salary", entity_id=str(sal.id))
+    return sal
+
+
+def create_run(params: CreateRunParams) -> PayRun:
+    group = queries.pay_group(params.pay_group_id)
+    if group is None:
+        raise PayrollError("pay group not found", 404)
+    if PayRun.objects.filter(pay_group=group, period_start=params.period_start).exists():
+        raise PayrollError("a run for that pay group and period already exists", 409)
+    run = PayRun.objects.create(
+        pay_group=group, period_start=params.period_start, period_end=params.period_end,
+        created_by=params.actor_id, number=numbering.next_number("payroll_run"),
+    )
+    audit.record(params.actor_id, "payroll.run.created", entity="payrun", entity_id=str(run.id))
+    return run
+
+
+def compute_run(run: PayRun, actor_id) -> tuple[PayRun, list]:
+    """Compute a payslip for every member of a draft run. Per-employee savepoint: a member whose
+    compute raises is skipped (left without a payslip), not aborting the batch. Returns (run, failed)."""
+    if run.status != PayRunStatus.DRAFT:
+        raise PayrollError("only a draft run can be computed", 409)
+    run.payslips.all().delete()
+    failed, count = [], 0
+    gross = deductions = net = Decimal(0)
+    for sal in queries.run_members(run):
+        try:
+            with transaction.atomic():
+                slip = engine.compute_payslip(sal.employee_id, run.pay_group, run.period_start, run.period_end)
+                slip.pay_run = run
+                slip.payment_method = sal.payment_method
+                slip.save(update_fields=["pay_run", "payment_method"])
+        except DomainError:
+            failed.append(sal.employee_id)
+            continue
+        count += 1
+        gross += slip.gross
+        deductions += slip.total_deductions
+        net += slip.net
+    run.employee_count = count
+    run.gross, run.total_deductions, run.net = gross, deductions, net
+    run.save(update_fields=["employee_count", "gross", "total_deductions", "net"])
+    audit.record(actor_id, "payroll.run.computed", entity="payrun", entity_id=str(run.id))
+    return run, failed
+
+
+def submit_run(run: PayRun, actor_id) -> PayRun:
+    """Submit a draft run for approval. Blocks if a member is uncomputed, or is a bank-transfer
+    payee with no approved account (cash/cheque payees pass — a joiner can be paid in cash)."""
+    if run.status != PayRunStatus.DRAFT:
+        raise PayrollError("only a draft run can be submitted", 409)
+    members = queries.run_members(run)
+    slip_by_emp = {p.employee_id: p for p in run.payslips.all()}
+    if any(sal.employee_id not in slip_by_emp for sal in members):
+        raise PayrollError("compute the run before submitting — some members have no payslip", 409)
+    pay = capabilities.get(EmployeePayDetails, optional=True)
+    unbanked = []
+    for sal in members:
+        if slip_by_emp[sal.employee_id].payment_method != PaymentMethod.BANK_TRANSFER:
+            continue
+        details = pay.get(sal.employee_id) if pay else None
+        if details is None or not details.accounts:
+            unbanked.append(sal.employee_id)
+    if unbanked:
+        raise PayrollError("some bank-transfer members have no approved bank account", 422)
+    request = workflow.submit(
+        "payroll.run",
+        entity_type="payroll.run",
+        entity_id=run.id,
+        submitted_by=actor_id,
+        context={
+            "pay_group_code": run.pay_group.code,
+            "period_start": run.period_start.isoformat(),
+            "period_end": run.period_end.isoformat(),
+            "employee_count": run.employee_count,
+        },
+    )
+    run.approval_request_id = request.id
+    run.status = PayRunStatus.PENDING_APPROVAL.value
+    run.save(update_fields=["approval_request_id", "status"])
+    audit.record(actor_id, "payroll.run.submitted", entity="payrun", entity_id=str(run.id))
+    return run
+
+
+def mark_paid(run: PayRun, actor_id) -> PayRun:
+    """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
+    Locks the run row so two concurrent calls can't both transition and double-emit the event."""
+    if run.status == PayRunStatus.PAID:
+        return run
+    with transaction.atomic():
+        run = PayRun.objects.select_for_update().get(id=run.id)
+        if run.status == PayRunStatus.PAID:
+            return run
+        if run.status != PayRunStatus.APPROVED:
+            raise PayrollError("only an approved run can be marked paid", 409)
+        for slip in run.payslips.all():
+            if not slip.number:
+                slip.number = numbering.next_number("payslip", key=f"{run.id}:{slip.employee_id}")
+            slip.status = PayslipStatus.PAID.value
+            slip.save(update_fields=["number", "status"])
+        run.status = PayRunStatus.PAID.value
+        run.paid_at = timezone.now()
+        run.save(update_fields=["status", "paid_at"])
+    events.publish(
+        "payroll.run.completed",
+        {
+            "run_id": str(run.id),
+            "pay_group_id": str(run.pay_group_id),
+            "period_start": run.period_start.isoformat(),
+            "period_end": run.period_end.isoformat(),
+            "employee_count": run.employee_count,
+            "status": run.status,
+        },
+        producer="payroll",
+    )
+    audit.record(actor_id, "payroll.run.paid", entity="payrun", entity_id=str(run.id))
+    return run

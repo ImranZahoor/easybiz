@@ -1,0 +1,146 @@
+from datetime import date
+from decimal import Decimal
+
+from django.core.management.base import BaseCommand, CommandError
+from django_tenants.utils import get_tenant_model, tenant_context
+
+from easybiz.core.iam import service as iam
+from easybiz.core.kernel import state
+from easybiz.core.users import service as users
+from easybiz.core.workflow import service as workflow
+from easybiz.core.workflow.enums import RequestStatus, TaskStatus
+from easybiz.core.workflow.models import ApprovalRequest
+from easybiz.modules.hr.models import Employee, EmployeeBankAccount
+from easybiz.modules.payroll import commands
+from easybiz.modules.payroll.enums import PaymentMethod
+from easybiz.modules.payroll.models import PayGroup
+from easybiz.modules.payroll.types import (
+    CreateComponentParams,
+    CreatePayGroupParams,
+    CreateRunParams,
+    CreateSalaryParams,
+    CreateStructureParams,
+    StructureComponentIn,
+)
+
+FROM = date(2020, 1, 1)
+OCT = (date(2026, 10, 1), date(2026, 10, 31))
+NOV = (date(2026, 11, 1), date(2026, 11, 30))
+PASSWORD = "change-me-now"
+
+COMPONENTS = [
+    dict(code="basic", name="Basic salary", kind="earning", method="fixed", config={"amount": "50000"}, prorated=True),
+    dict(code="house_rent", name="House rent", kind="earning", method="percent", config={"percent": "50", "of": ["basic"]}, prorated=True),
+    dict(code="transport", name="Transport", kind="earning", method="fixed", config={"amount": "5000"}, prorated=True),
+    dict(code="overtime", name="Overtime", kind="earning", method="formula", config={"formula": "basic / divisor_days / hours_per_day * ot_hours * 2"}),
+    dict(code="loan", name="Loan repayment", kind="deduction", method="fixed", config={"amount": "3000"}),
+]
+# (employee_no, basic, payment_method, hire_date, has_bank_account)
+EMPLOYEES = [
+    ("E1", "90000", PaymentMethod.BANK_TRANSFER, FROM, True),
+    ("E2", "70000", PaymentMethod.BANK_TRANSFER, FROM, True),
+    ("E3", "55000", PaymentMethod.BANK_TRANSFER, FROM, True),
+    ("E4", "50000", PaymentMethod.BANK_TRANSFER, FROM, True),
+    ("E5", "48000", PaymentMethod.CHEQUE, FROM, False),
+    ("E6", "40000", PaymentMethod.CASH, date(2026, 10, 20), False),  # cash joiner, no bank account
+]
+
+
+def make_components(admin_id):
+    for spec in COMPONENTS:
+        commands.create_component(CreateComponentParams(actor_id=admin_id, effective_from=FROM, **spec))
+
+
+def make_structures(admin_id):
+    # overtime is defined (visible in the admin) but left out of structures — it needs an ot_hours
+    # input per run, which this static demo does not provide.
+    staff = commands.create_structure(CreateStructureParams(
+        actor_id=admin_id, code="staff", name="Staff", effective_from=FROM,
+        components=[StructureComponentIn(component_code=c, order=i)
+                    for i, c in enumerate(["basic", "house_rent", "transport", "loan"])],
+    ))
+    management = commands.create_structure(CreateStructureParams(
+        actor_id=admin_id, code="management", name="Management", effective_from=FROM,
+        components=[StructureComponentIn(component_code=c, order=i)
+                    for i, c in enumerate(["basic", "house_rent", "transport"])],
+    ))
+    return staff, management
+
+
+def make_employees(group, staff, management, admin_id):
+    for no, basic, method, hire, banked in EMPLOYEES:
+        structure = management if no in ("E1", "E2") else staff
+        emp = Employee.objects.create(employee_no=no, first_name=no, last_name="Demo", hire_date=hire)
+        commands.create_salary(CreateSalaryParams(
+            actor_id=admin_id, employee_id=emp.id, effective_from=max(FROM, hire), amount=Decimal(basic),
+            structure_id=structure.id, pay_group_id=group.id, payment_method=method.value,
+            overrides={"basic": {"amount": basic}},
+        ))
+        if banked:
+            EmployeeBankAccount.objects.create(employee=emp, bank_name="Demo Bank", account_title=f"{no} Demo",
+                                               account_number=f"ACC-{no}", is_primary=True, is_approved=True)
+
+
+def make_paid_run(group, admin_id, approver_id):
+    run = commands.create_run(CreateRunParams(actor_id=admin_id, pay_group_id=group.id, period_start=OCT[0], period_end=OCT[1]))
+    commands.compute_run(run, admin_id)
+    commands.submit_run(run, admin_id)
+    request = ApprovalRequest.objects.get(entity_id=run.id, status=RequestStatus.PENDING.value)
+    # Two approvers are seeded, so the step opens a task each — act on this approver's own.
+    task = request.tasks.get(status=TaskStatus.PENDING.value, assignee_id=approver_id)
+    workflow.act(task.id, approver_id, "approve")
+    run.refresh_from_db()
+    commands.mark_paid(run, admin_id)
+
+
+def make_draft_run(group, admin_id):
+    run = commands.create_run(CreateRunParams(actor_id=admin_id, pay_group_id=group.id, period_start=NOV[0], period_end=NOV[1]))
+    commands.compute_run(run, admin_id)
+
+
+def make_user(tenant, email, roles):
+    user = users.create_user(email, tenant, password=PASSWORD)
+    iam.set_user_roles(user.id, roles)
+    return user
+
+
+def seed_demo(tenant, stdout=None) -> bool:
+    """Idempotent demo payroll: components, structures, a monthly group, employees, a paid + a draft
+    run, and users across roles. Returns False (and does nothing) if already seeded."""
+    with tenant_context(tenant):
+        if PayGroup.objects.filter(code="monthly").exists():
+            return False
+        admin = make_user(tenant, f"padmin@{tenant.slug}.test", ["payroll_admin"])
+        approver = make_user(tenant, f"papprover1@{tenant.slug}.test", ["payroll_approver"])
+        make_user(tenant, f"papprover2@{tenant.slug}.test", ["payroll_approver"])
+        make_components(admin.id)
+        staff, management = make_structures(admin.id)
+        group = commands.create_pay_group(CreatePayGroupParams(actor_id=admin.id, code="monthly", name="Monthly", proration="fixed_26"))
+        make_employees(group, staff, management, admin.id)
+        make_paid_run(group, admin.id, approver.id)
+        make_draft_run(group, admin.id)
+        make_user(tenant, f"employee1@{tenant.slug}.test", ["hr_employee"])
+        make_user(tenant, f"employee2@{tenant.slug}.test", ["hr_employee"])
+    if stdout:
+        for who in ("padmin", "papprover1", "papprover2", "employee1", "employee2"):
+            stdout.write(f"  {who}@{tenant.slug}.test / {PASSWORD}")
+    return True
+
+
+class Command(BaseCommand):
+    """Seed a realistic demo payroll (components, structures, employees, a paid + draft run, users)."""
+
+    def add_arguments(self, parser) -> None:
+        parser.add_argument("slug")
+
+    def handle(self, *args, **options) -> None:
+        tenant = get_tenant_model().objects.filter(slug=options["slug"]).first()
+        if tenant is None:
+            raise CommandError(f"no tenant with slug {options['slug']!r}")
+        if not state.is_enabled(tenant, "payroll"):
+            raise CommandError(f"payroll is not enabled for {options['slug']!r}")
+        self.stdout.write(f"seeding payroll demo for {tenant.slug!r} …")
+        if seed_demo(tenant, self.stdout):
+            self.stdout.write("done — demo logins above")
+        else:
+            self.stdout.write("already seeded — nothing to do")

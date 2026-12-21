@@ -32,6 +32,17 @@ import { Roles } from '../routes/roles/Roles'
 import { Workflows } from '../routes/workflows/Workflows'
 import { WorkflowEditor } from '../routes/workflows/WorkflowEditor'
 import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
+import { Components as PayrollComponents } from '../routes/payroll/Components'
+import { Structures as PayrollStructures } from '../routes/payroll/Structures'
+import { StructureEditor } from '../routes/payroll/StructureEditor'
+import { PayGroups } from '../routes/payroll/PayGroups'
+import { Salaries } from '../routes/payroll/Salaries'
+import { PayRuns } from '../routes/payroll/PayRuns'
+import { PayRunDetail } from '../routes/payroll/PayRunDetail'
+import { Payslips } from '../routes/payroll/Payslips'
+import { Payslip } from '../routes/payroll/Payslip'
+import { MyPayslips } from '../routes/payroll/MyPayslips'
+import { Approvals as PayrollApprovals } from '../routes/payroll/Approvals'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
@@ -93,6 +104,18 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'sessions', element: <Navigate to="/account/sessions" replace />, errorElement: <ErrorBoundary /> },
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
   // inside the shell rather than white-screening via the router's default error element.
+  { path: 'payroll/pay-runs', element: <PayRuns />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/pay-runs/:id', element: <PayRunDetail />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/approvals', element: <PayrollApprovals />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/payslips', element: <Payslips />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/payslips/:id', element: <Payslip />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/my-payslips', element: <MyPayslips />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/components', element: <PayrollComponents />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/structures', element: <PayrollStructures />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/structures/new', element: <StructureEditor />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/structures/:id', element: <StructureEditor />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/pay-groups', element: <PayGroups />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/salaries', element: <Salaries />, errorElement: <ErrorBoundary /> },
   { path: '*', element: <NotFound />, errorElement: <ErrorBoundary /> },
 ]
 

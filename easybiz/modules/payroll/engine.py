@@ -1,6 +1,6 @@
 import logging
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import UUID
 from zlib import crc32
 
@@ -10,8 +10,8 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.commands import PayrollError, component_deps
 from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, ProrationMethod
+from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
     EmployeeSalary,
     PayComponent,
@@ -29,6 +29,15 @@ CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_resu
 def money(amount: Decimal, quantum: Decimal = CENTS) -> Decimal:
     """Quantize to the given currency step with payroll's ROUND_HALF_UP convention (never banker's)."""
     return amount.quantize(quantum, rounding=ROUND_HALF_UP)
+
+
+def component_deps(method: str, config: dict, codes: set[str]) -> set[str]:
+    """The other component codes a component depends on (for cycle detection / ordering)."""
+    if method == ComponentMethod.PERCENT:
+        return set(config.get("of", [])) & codes
+    if method == ComponentMethod.FORMULA:
+        return formula.variables(config.get("formula", "")) & codes
+    return set()
 
 
 def _covers(as_of: date) -> Q:
@@ -98,28 +107,33 @@ def apply_limits(amount: Decimal, limits: dict) -> Decimal:
 
 
 def compute_amount(spec: dict, namespace: dict, inputs: dict) -> tuple[Decimal, dict, str, Decimal | None]:
-    """Return (amount, inputs_used, formula_text, formula_result) for a component, pre-proration."""
+    """Return (amount, inputs_used, formula_text, formula_result) for a component, pre-proration.
+    A malformed config (missing key, non-numeric amount) raises PayrollError — never a raw
+    KeyError/InvalidOperation — so compute_run flags the member instead of aborting the batch."""
     method, config = spec["method"], spec["config"]
-    if method == ComponentMethod.FIXED:
-        return Decimal(str(config["amount"])), {}, "", None
-    if method == ComponentMethod.PERCENT:
-        of = config.get("of", [])
-        used = {code: namespace.get(code, Decimal(0)) for code in of}
-        base = sum(used.values(), Decimal(0))
-        return (Decimal(str(config["percent"])) / 100) * base, {"of": {k: str(v) for k, v in used.items()}}, "", None
-    if method == ComponentMethod.FORMULA:
-        text = config["formula"]
-        result = formula.evaluate(text, namespace)
-        used = {name: str(namespace[name]) for name in formula.variables(text) if name in namespace}
-        return result, used, text, result
-    if method == ComponentMethod.QUANTITY_RATE:
-        code = config["quantity_input"]
-        qty = inputs.get(code, Decimal(0))
-        return Decimal(str(config["rate"])) * qty, {code: str(qty)}, "", None
-    if method == ComponentMethod.ENTERED:
-        code = config["input"]
-        qty = inputs.get(code, Decimal(0))
-        return qty, {code: str(qty)}, "", None
+    try:
+        if method == ComponentMethod.FIXED:
+            return Decimal(str(config["amount"])), {}, "", None
+        if method == ComponentMethod.PERCENT:
+            of = config.get("of", [])
+            used = {code: namespace.get(code, Decimal(0)) for code in of}
+            base = sum(used.values(), Decimal(0))
+            return (Decimal(str(config["percent"])) / 100) * base, {"of": {k: str(v) for k, v in used.items()}}, "", None
+        if method == ComponentMethod.FORMULA:
+            text = config["formula"]
+            result = formula.evaluate(text, namespace)  # FormulaError (a DomainError) passes through
+            used = {name: str(namespace[name]) for name in formula.variables(text) if name in namespace}
+            return result, used, text, result
+        if method == ComponentMethod.QUANTITY_RATE:
+            code = config["quantity_input"]
+            qty = inputs.get(code, Decimal(0))
+            return Decimal(str(config["rate"])) * qty, {code: str(qty)}, "", None
+        if method == ComponentMethod.ENTERED:
+            code = config["input"]
+            qty = inputs.get(code, Decimal(0))
+            return qty, {code: str(qty)}, "", None
+    except (KeyError, InvalidOperation, TypeError, ValueError) as exc:
+        raise PayrollError(f"invalid config for component {spec['code']!r}: {exc}") from exc
     raise PayrollError(f"unknown component method: {method}")
 
 

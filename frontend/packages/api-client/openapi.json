@@ -6484,6 +6484,910 @@
           }
         ]
       }
+    },
+    "/api/payroll/components": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_components",
+        "summary": "List Components",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ComponentOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_component",
+        "summary": "Create Component",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/components/{component_id}": {
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_component",
+        "summary": "Update Component",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "component_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Component Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/components/validate": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_validate_component",
+        "summary": "Validate Component",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateComponentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/structures": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_structures",
+        "summary": "List Structures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StructureOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_structure",
+        "summary": "Create Structure",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/structures/{structure_id}": {
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_structure",
+        "summary": "Update Structure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "structure_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Structure Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/pay-groups": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_pay_groups",
+        "summary": "List Pay Groups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayGroupOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_pay_group",
+        "summary": "Create Pay Group",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayGroupOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayGroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/pay-groups/{pay_group_id}": {
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_pay_group",
+        "summary": "Update Pay Group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pay_group_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Pay Group Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayGroupOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayGroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/salaries": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_salaries",
+        "summary": "List Salaries",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_salary",
+        "summary": "Create Salary",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/salaries/{salary_id}": {
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_salary",
+        "summary": "Update Salary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "salary_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Salary Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_runs",
+        "summary": "List Runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_run",
+        "summary": "Create Run",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_get_run",
+        "summary": "Get Run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/payslips": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_run_payslips",
+        "summary": "Run Payslips",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayslipOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/compute": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_compute_run",
+        "summary": "Compute Run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/submit": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_submit_run",
+        "summary": "Submit Run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/mark-paid": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_mark_paid",
+        "summary": "Mark Paid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/bank-file": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_bank_file",
+        "summary": "Bank File",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/cash-sheet": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_cash_sheet",
+        "summary": "Cash Sheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/runs/{run_id}/journal": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_journal",
+        "summary": "Journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/payslips": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_payslips",
+        "summary": "List Payslips",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayslipOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/payslips/mine": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_my_payslips",
+        "summary": "My Payslips",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayslipOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/payslips/{payslip_id}": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_get_payslip",
+        "summary": "Get Payslip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payslip_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Payslip Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipDetailOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -13464,6 +14368,937 @@
           "approved_days"
         ],
         "title": "LeaveUtilizationRowOut",
+        "type": "object"
+      },
+      "ComponentOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "prorated": {
+            "title": "Prorated",
+            "type": "boolean"
+          },
+          "taxable": {
+            "title": "Taxable",
+            "type": "boolean"
+          },
+          "shown_on_payslip": {
+            "title": "Shown On Payslip",
+            "type": "boolean"
+          },
+          "limits": {
+            "additionalProperties": true,
+            "title": "Limits",
+            "type": "object"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "method",
+          "config",
+          "prorated",
+          "taxable",
+          "shown_on_payslip",
+          "limits",
+          "effective_from",
+          "effective_to"
+        ],
+        "title": "ComponentOut",
+        "type": "object"
+      },
+      "ComponentIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config",
+            "type": "object"
+          },
+          "prorated": {
+            "default": false,
+            "title": "Prorated",
+            "type": "boolean"
+          },
+          "taxable": {
+            "default": false,
+            "title": "Taxable",
+            "type": "boolean"
+          },
+          "shown_on_payslip": {
+            "default": true,
+            "title": "Shown On Payslip",
+            "type": "boolean"
+          },
+          "limits": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Limits",
+            "type": "object"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "method",
+          "effective_from"
+        ],
+        "title": "ComponentIn",
+        "type": "object"
+      },
+      "OkOut": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "OkOut",
+        "type": "object"
+      },
+      "ValidateComponentIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "method"
+        ],
+        "title": "ValidateComponentIn",
+        "type": "object"
+      },
+      "StructureComponentOut": {
+        "properties": {
+          "component_code": {
+            "title": "Component Code",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "config_override": {
+            "additionalProperties": true,
+            "title": "Config Override",
+            "type": "object"
+          }
+        },
+        "required": [
+          "component_code",
+          "order",
+          "config_override"
+        ],
+        "title": "StructureComponentOut",
+        "type": "object"
+      },
+      "StructureOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/StructureComponentOut"
+            },
+            "title": "Components",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "effective_from",
+          "effective_to",
+          "components"
+        ],
+        "title": "StructureOut",
+        "type": "object"
+      },
+      "StructureComponentIn": {
+        "properties": {
+          "component_code": {
+            "title": "Component Code",
+            "type": "string"
+          },
+          "order": {
+            "default": 0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "config_override": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config Override",
+            "type": "object"
+          }
+        },
+        "required": [
+          "component_code"
+        ],
+        "title": "StructureComponentIn",
+        "type": "object"
+      },
+      "StructureIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "components": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StructureComponentIn"
+            },
+            "title": "Components",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "effective_from"
+        ],
+        "title": "StructureIn",
+        "type": "object"
+      },
+      "PayGroupOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "frequency": {
+            "title": "Frequency",
+            "type": "string"
+          },
+          "proration": {
+            "title": "Proration",
+            "type": "string"
+          },
+          "hours_per_day": {
+            "title": "Hours Per Day",
+            "type": "string"
+          },
+          "rounding": {
+            "title": "Rounding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "frequency",
+          "proration",
+          "hours_per_day",
+          "rounding"
+        ],
+        "title": "PayGroupOut",
+        "type": "object"
+      },
+      "PayGroupIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "frequency": {
+            "default": "monthly",
+            "title": "Frequency",
+            "type": "string"
+          },
+          "proration": {
+            "default": "calendar_days",
+            "title": "Proration",
+            "type": "string"
+          },
+          "hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "8",
+            "title": "Hours Per Day"
+          },
+          "rounding": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.01",
+            "title": "Rounding"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "PayGroupIn",
+        "type": "object"
+      },
+      "SalaryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "pay_group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Group Id"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "effective_from",
+          "effective_to",
+          "structure_id",
+          "pay_group_id",
+          "basis",
+          "payment_method",
+          "amount",
+          "currency"
+        ],
+        "title": "SalaryOut",
+        "type": "object"
+      },
+      "SalaryIn": {
+        "properties": {
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "pay_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Group Id"
+          },
+          "basis": {
+            "default": "basic",
+            "title": "Basis",
+            "type": "string"
+          },
+          "payment_method": {
+            "default": "bank_transfer",
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "overrides": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Overrides",
+            "type": "object"
+          },
+          "currency": {
+            "default": "PKR",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "effective_from",
+          "amount"
+        ],
+        "title": "SalaryIn",
+        "type": "object"
+      },
+      "RunOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "pay_group_id": {
+            "title": "Pay Group Id",
+            "type": "string"
+          },
+          "pay_group_code": {
+            "title": "Pay Group Code",
+            "type": "string"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "employee_count": {
+            "title": "Employee Count",
+            "type": "integer"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "total_deductions": {
+            "title": "Total Deductions",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "approval_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Request Id"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "pay_group_id",
+          "pay_group_code",
+          "period_start",
+          "period_end",
+          "status",
+          "employee_count",
+          "gross",
+          "total_deductions",
+          "net",
+          "paid_at",
+          "approval_request_id"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
+      "RunIn": {
+        "properties": {
+          "pay_group_id": {
+            "format": "uuid",
+            "title": "Pay Group Id",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pay_group_id",
+          "period_start",
+          "period_end"
+        ],
+        "title": "RunIn",
+        "type": "object"
+      },
+      "PayslipOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "total_deductions": {
+            "title": "Total Deductions",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "pay_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Run Id"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "number",
+          "period_start",
+          "period_end",
+          "payment_method",
+          "status",
+          "gross",
+          "total_deductions",
+          "net",
+          "currency",
+          "pay_run_id"
+        ],
+        "title": "PayslipOut",
+        "type": "object"
+      },
+      "PayslipDetailOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "total_deductions": {
+            "title": "Total Deductions",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "pay_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Run Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "number",
+          "period_start",
+          "period_end",
+          "payment_method",
+          "status",
+          "gross",
+          "total_deductions",
+          "net",
+          "currency",
+          "pay_run_id",
+          "lines"
+        ],
+        "title": "PayslipDetailOut",
+        "type": "object"
+      },
+      "PayslipLineOut": {
+        "properties": {
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "component_code": {
+            "title": "Component Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "prorated": {
+            "title": "Prorated",
+            "type": "boolean"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "formula_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Result"
+          },
+          "resolved_config": {
+            "additionalProperties": true,
+            "title": "Resolved Config",
+            "type": "object"
+          },
+          "shown_on_payslip": {
+            "title": "Shown On Payslip",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sequence",
+          "component_code",
+          "kind",
+          "method",
+          "amount",
+          "prorated",
+          "inputs",
+          "formula",
+          "formula_result",
+          "resolved_config",
+          "shown_on_payslip"
+        ],
+        "title": "PayslipLineOut",
         "type": "object"
       }
     },

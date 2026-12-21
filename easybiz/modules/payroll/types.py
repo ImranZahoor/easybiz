@@ -1,0 +1,329 @@
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from ninja import Schema
+
+from easybiz.modules.payroll.enums import PaymentMethod, SalaryBasis
+
+# --- Pay components ----------------------------------------------------------
+
+
+class ComponentFields(Schema):
+    code: str
+    name: str
+    kind: str
+    method: str
+    config: dict = {}
+    prorated: bool = False
+    taxable: bool = False
+    shown_on_payslip: bool = True
+    limits: dict = {}
+    effective_from: date
+    effective_to: date | None = None
+
+
+class CreateComponentParams(ComponentFields):
+    actor_id: UUID
+
+
+class UpdateComponentParams(ComponentFields):
+    actor_id: UUID
+    component_id: UUID
+
+
+# --- Salary structures -------------------------------------------------------
+
+
+class StructureComponentIn(Schema):
+    component_code: str
+    order: int = 0
+    config_override: dict = {}
+
+
+class StructureFields(Schema):
+    code: str
+    name: str
+    effective_from: date
+    effective_to: date | None = None
+    components: list[StructureComponentIn] = []
+
+
+class CreateStructureParams(StructureFields):
+    actor_id: UUID
+
+
+class UpdateStructureParams(StructureFields):
+    actor_id: UUID
+    structure_id: UUID
+
+
+# --- Pay groups --------------------------------------------------------------
+
+
+class PayGroupFields(Schema):
+    code: str
+    name: str
+    frequency: str = "monthly"
+    proration: str = "calendar_days"
+    hours_per_day: Decimal = Decimal("8")
+    rounding: Decimal = Decimal("0.01")
+
+
+class CreatePayGroupParams(PayGroupFields):
+    actor_id: UUID
+
+
+class UpdatePayGroupParams(PayGroupFields):
+    actor_id: UUID
+    pay_group_id: UUID
+
+
+# --- Employee salaries -------------------------------------------------------
+
+
+class SalaryFields(Schema):
+    employee_id: UUID
+    effective_from: date
+    effective_to: date | None = None
+    structure_id: UUID | None = None
+    pay_group_id: UUID | None = None
+    basis: str = SalaryBasis.BASIC.value
+    payment_method: str = PaymentMethod.BANK_TRANSFER.value
+    amount: Decimal
+    overrides: dict = {}
+    currency: str = "PKR"
+
+
+class CreateSalaryParams(SalaryFields):
+    actor_id: UUID
+
+
+class UpdateSalaryParams(SalaryFields):
+    actor_id: UUID
+    salary_id: UUID
+
+
+# --- Pay runs ----------------------------------------------------------------
+
+
+class RunFields(Schema):
+    pay_group_id: UUID
+    period_start: date
+    period_end: date
+
+
+class CreateRunParams(RunFields):
+    actor_id: UUID
+
+
+# --- request bodies (In) -----------------------------------------------------
+
+
+class ComponentIn(ComponentFields):
+    pass
+
+
+class StructureIn(StructureFields):
+    pass
+
+
+class PayGroupIn(PayGroupFields):
+    pass
+
+
+class SalaryIn(SalaryFields):
+    pass
+
+
+class RunIn(RunFields):
+    pass
+
+
+class ValidateComponentIn(Schema):
+    code: str
+    method: str
+    config: dict = {}
+
+
+class OkOut(Schema):
+    ok: bool = True
+
+
+# --- responses (Out) ---------------------------------------------------------
+
+
+class ComponentOut(Schema):
+    id: str
+    code: str
+    name: str
+    kind: str
+    method: str
+    config: dict
+    prorated: bool
+    taxable: bool
+    shown_on_payslip: bool
+    limits: dict
+    effective_from: str
+    effective_to: str | None
+
+    @classmethod
+    def of(cls, c) -> ComponentOut:
+        return cls(
+            id=str(c.id), code=c.code, name=c.name, kind=c.kind, method=c.method, config=c.config,
+            prorated=c.prorated, taxable=c.taxable, shown_on_payslip=c.shown_on_payslip, limits=c.limits,
+            effective_from=c.effective_from.isoformat(),
+            effective_to=c.effective_to.isoformat() if c.effective_to else None,
+        )
+
+
+class StructureComponentOut(Schema):
+    component_code: str
+    order: int
+    config_override: dict
+
+
+class StructureOut(Schema):
+    id: str
+    code: str
+    name: str
+    effective_from: str
+    effective_to: str | None
+    components: list[StructureComponentOut]
+
+    @classmethod
+    def of(cls, s) -> StructureOut:
+        return cls(
+            id=str(s.id), code=s.code, name=s.name,
+            effective_from=s.effective_from.isoformat(),
+            effective_to=s.effective_to.isoformat() if s.effective_to else None,
+            components=[
+                StructureComponentOut(component_code=r.component_code, order=r.order, config_override=r.config_override)
+                for r in s.components.all()
+            ],
+        )
+
+
+class PayGroupOut(Schema):
+    id: str
+    code: str
+    name: str
+    frequency: str
+    proration: str
+    hours_per_day: str
+    rounding: str
+
+    @classmethod
+    def of(cls, g) -> PayGroupOut:
+        return cls(
+            id=str(g.id), code=g.code, name=g.name, frequency=g.frequency, proration=g.proration,
+            hours_per_day=str(g.hours_per_day), rounding=str(g.rounding),
+        )
+
+
+class SalaryOut(Schema):
+    id: str
+    employee_id: str
+    effective_from: str
+    effective_to: str | None
+    structure_id: str | None
+    pay_group_id: str | None
+    basis: str
+    payment_method: str
+    amount: str
+    currency: str
+
+    @classmethod
+    def of(cls, s) -> SalaryOut:
+        return cls(
+            id=str(s.id), employee_id=str(s.employee_id), effective_from=s.effective_from.isoformat(),
+            effective_to=s.effective_to.isoformat() if s.effective_to else None,
+            structure_id=str(s.structure_id) if s.structure_id else None,
+            pay_group_id=str(s.pay_group_id) if s.pay_group_id else None,
+            basis=s.basis, payment_method=s.payment_method, amount=str(s.amount), currency=s.currency,
+        )
+
+
+class RunOut(Schema):
+    id: str
+    number: str
+    pay_group_id: str
+    pay_group_code: str
+    period_start: str
+    period_end: str
+    status: str
+    employee_count: int
+    gross: str
+    total_deductions: str
+    net: str
+    paid_at: str | None
+    approval_request_id: str | None
+
+    @classmethod
+    def of(cls, r) -> RunOut:
+        return cls(
+            id=str(r.id), number=r.number, pay_group_id=str(r.pay_group_id), pay_group_code=r.pay_group.code,
+            period_start=r.period_start.isoformat(), period_end=r.period_end.isoformat(), status=r.status,
+            employee_count=r.employee_count, gross=str(r.gross), total_deductions=str(r.total_deductions),
+            net=str(r.net), paid_at=r.paid_at.isoformat() if r.paid_at else None,
+            approval_request_id=str(r.approval_request_id) if r.approval_request_id else None,
+        )
+
+
+class PayslipLineOut(Schema):
+    sequence: int
+    component_code: str
+    kind: str
+    method: str
+    amount: str
+    prorated: bool
+    inputs: dict
+    formula: str
+    formula_result: str | None
+    resolved_config: dict
+    shown_on_payslip: bool
+
+    @classmethod
+    def of(cls, line) -> PayslipLineOut:
+        return cls(
+            sequence=line.sequence, component_code=line.component_code, kind=line.kind, method=line.method,
+            amount=str(line.amount), prorated=line.prorated, inputs=line.inputs, formula=line.formula,
+            formula_result=str(line.formula_result) if line.formula_result is not None else None,
+            resolved_config=line.resolved_config, shown_on_payslip=line.shown_on_payslip,
+        )
+
+
+class PayslipOut(Schema):
+    id: str
+    employee_id: str
+    number: str
+    period_start: str
+    period_end: str
+    payment_method: str
+    status: str
+    gross: str
+    total_deductions: str
+    net: str
+    currency: str
+    pay_run_id: str | None
+
+    @classmethod
+    def of(cls, p) -> PayslipOut:
+        return cls(
+            id=str(p.id), employee_id=str(p.employee_id), number=p.number,
+            period_start=p.period_start.isoformat(), period_end=p.period_end.isoformat(),
+            payment_method=p.payment_method, status=p.status, gross=str(p.gross),
+            total_deductions=str(p.total_deductions), net=str(p.net), currency=p.currency,
+            pay_run_id=str(p.pay_run_id) if p.pay_run_id else None,
+        )
+
+
+class PayslipDetailOut(PayslipOut):
+    lines: list[PayslipLineOut]
+
+    @classmethod
+    def of(cls, p) -> PayslipDetailOut:
+        base = PayslipOut.of(p).dict()
+        return cls(**base, lines=[PayslipLineOut.of(line) for line in p.lines.all()])

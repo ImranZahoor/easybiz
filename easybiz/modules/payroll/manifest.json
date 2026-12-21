@@ -6,8 +6,50 @@
   "requires": [{"module": "hr", "range": "^0.1"}],
   "optional": [],
   "consumes": [{"contract": "EmployeeProvider", "range": "*"}],
-  "permissions": [],
-  "roles": [],
-  "events": {"publishes": [], "subscribes": []},
-  "menu": []
+  "permissions": [
+    {"code": "payroll.component.read", "description": "View pay components"},
+    {"code": "payroll.component.manage", "description": "Create and edit pay components"},
+    {"code": "payroll.structure.read", "description": "View salary structures"},
+    {"code": "payroll.structure.manage", "description": "Create and edit salary structures"},
+    {"code": "payroll.paygroup.read", "description": "View pay groups"},
+    {"code": "payroll.paygroup.manage", "description": "Create and edit pay groups"},
+    {"code": "payroll.salary.read", "description": "View employee salaries"},
+    {"code": "payroll.salary.manage", "description": "Assign and edit employee salaries"},
+    {"code": "payroll.run.read", "description": "View pay runs"},
+    {"code": "payroll.run.manage", "description": "Create, compute and submit pay runs"},
+    {"code": "payroll.run.approve", "description": "Approve pay runs"},
+    {"code": "payroll.run.pay", "description": "Mark a pay run paid and download payout files"},
+    {"code": "payroll.payslip.read", "description": "View all payslips"},
+    {"code": "payroll.payslip.read_own", "description": "View own payslips"}
+  ],
+  "roles": [
+    {
+      "name": "payroll_admin",
+      "description": "Payroll setup and run preparation",
+      "permissions": [
+        "payroll.component.read", "payroll.component.manage",
+        "payroll.structure.read", "payroll.structure.manage",
+        "payroll.paygroup.read", "payroll.paygroup.manage",
+        "payroll.salary.read", "payroll.salary.manage",
+        "payroll.run.read", "payroll.run.manage", "payroll.run.pay",
+        "payroll.payslip.read"
+      ]
+    },
+    {
+      "name": "payroll_approver",
+      "description": "Payroll run approval",
+      "permissions": ["payroll.run.read", "payroll.run.approve", "payroll.payslip.read"]
+    }
+  ],
+  "events": {"publishes": ["payroll.run.completed"], "subscribes": []},
+  "menu": [
+    {"label": "Pay runs", "route": "/payroll/pay-runs", "permission": "payroll.run.read"},
+    {"label": "Approvals", "route": "/payroll/approvals", "permission": "payroll.run.approve"},
+    {"label": "Payslips", "route": "/payroll/payslips", "permission": "payroll.payslip.read"},
+    {"label": "My payslips", "route": "/payroll/my-payslips", "permission": "payroll.payslip.read_own"},
+    {"label": "Pay components", "route": "/payroll/components", "permission": "payroll.component.manage"},
+    {"label": "Salary structures", "route": "/payroll/structures", "permission": "payroll.structure.manage"},
+    {"label": "Pay groups", "route": "/payroll/pay-groups", "permission": "payroll.paygroup.manage"},
+    {"label": "Employee salaries", "route": "/payroll/salaries", "permission": "payroll.salary.manage"}
+  ]
 }

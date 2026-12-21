@@ -54,6 +54,25 @@ class SalaryBasis(_Choices):
 
 
 class PayslipStatus(_Choices):
-    """Lifecycle of a payslip (slice 1 only computes; run lifecycle is a later slice)."""
+    """Lifecycle of a payslip."""
 
     COMPUTED = "computed"
+    PAID = "paid"
+
+
+class PayRunStatus(_Choices):
+    """Lifecycle of a pay run."""
+
+    DRAFT = "draft"
+    PENDING_APPROVAL = "pending_approval"
+    APPROVED = "approved"
+    PAID = "paid"
+    REJECTED = "rejected"
+
+
+class PaymentMethod(_Choices):
+    """How an employee is paid."""
+
+    BANK_TRANSFER = "bank_transfer"
+    CASH = "cash"
+    CHEQUE = "cheque"
