@@ -1,11 +1,14 @@
 from datetime import date
 from uuid import UUID
 
+from decimal import Decimal
+
 from easybiz.core.contracts import (
     BankAccountInfo,
     EmployeeInfo,
     EmployeePayDetails,
     EmployeeProvider,
+    LeaveProvider,
     PayDetails,
 )
 from easybiz.core.kernel import capabilities, extensions
@@ -85,6 +88,17 @@ class HrEmployeePayDetails:
         return PayDetails(employee_id=employee.id, national_id=employee.national_id, accounts=accounts)
 
 
+class HrLeaveProvider:
+    """Serves approved unpaid-leave days + calendar working-days to payroll (LOP)."""
+
+    def unpaid_leave_days(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.unpaid_leave_days(employee_id, start, end)
+
+    def working_days(self, start: date, end: date) -> Decimal:
+        return queries.working_days_in(start, end)
+
+
 capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.2.0")
 capabilities.register(EmployeePayDetails, HrEmployeePayDetails(), "hr", version="1.0.0")
+capabilities.register(LeaveProvider, HrLeaveProvider(), "hr", version="1.0.0")
 extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")

@@ -198,6 +198,36 @@ def default_calendar() -> Calendar | None:
     return Calendar.objects.filter(is_default=True).first()
 
 
+def unpaid_leave_days(employee_id: UUID, start: date, end: date) -> Decimal:
+    """Working-days of approved, unpaid-type leave for the employee, each request clipped to
+    [start, end] and recomputed against the current default calendar (half-day aware)."""
+    calendar = default_calendar() or Calendar(weekend_days=[])
+    total = Decimal(0)
+    requests = LeaveRequest.objects.filter(
+        employee_id=employee_id,
+        status=LeaveStatus.APPROVED.value,
+        leave_type__paid=False,
+        start_date__lte=end,
+        end_date__gte=start,
+    ).select_related("leave_type")
+    for request in requests:
+        clip_start = max(request.start_date, start)
+        clip_end = min(request.end_date, end)
+        if clip_end < clip_start:
+            continue
+        start_half = request.start_half and clip_start == request.start_date
+        end_half = request.end_half and clip_end == request.end_date
+        total += working_days(calendar, clip_start, clip_end, start_half=start_half, end_half=end_half)
+    return total
+
+
+def working_days_in(start: date, end: date) -> Decimal:
+    """Net working days in [start, end] per the default calendar (LOP daily-rate denominator)."""
+    if end < start:
+        return Decimal(0)
+    return working_days(default_calendar() or Calendar(weekend_days=[]), start, end)
+
+
 def calendar_code_exists(code: str) -> bool:
     return Calendar.objects.filter(code=code).exists()
 

@@ -10,7 +10,8 @@ from easybiz.core.users import service as users
 from easybiz.core.workflow import service as workflow
 from easybiz.core.workflow.enums import RequestStatus, TaskStatus
 from easybiz.core.workflow.models import ApprovalRequest
-from easybiz.modules.hr.models import Employee, EmployeeBankAccount
+from easybiz.modules.hr.enums import LeaveStatus
+from easybiz.modules.hr.models import Calendar, Employee, EmployeeBankAccount, LeaveRequest, LeaveType
 from easybiz.modules.payroll import commands
 from easybiz.modules.payroll.enums import PaymentMethod
 from easybiz.modules.payroll.models import PayGroup
@@ -57,14 +58,29 @@ def make_structures(admin_id):
     staff = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="staff", name="Staff", effective_from=FROM,
         components=[StructureComponentIn(component_code=c, order=i)
-                    for i, c in enumerate(["basic", "house_rent", "transport", "loan"])],
+                    for i, c in enumerate(["basic", "house_rent", "transport", "loan", "lop"])],
     ))
     management = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="management", name="Management", effective_from=FROM,
         components=[StructureComponentIn(component_code=c, order=i)
-                    for i, c in enumerate(["basic", "house_rent", "transport"])],
+                    for i, c in enumerate(["basic", "house_rent", "transport", "lop"])],
     ))
     return staff, management
+
+
+def make_unpaid_leave():
+    """An approved unpaid-leave request for E3 in the Nov draft-run period, so its payslip shows a
+    loss-of-pay line. Seeds a default working calendar if none exists."""
+    if not Calendar.objects.filter(is_default=True).exists():
+        Calendar.objects.create(code="payroll_std", name="Standard", is_default=True, weekend_days=[5, 6])
+    leave_type, _ = LeaveType.objects.get_or_create(
+        code="unpaid_lwp", defaults={"name": "Leave without pay", "paid": False, "requires_approval": False},
+    )
+    LeaveRequest.objects.create(
+        employee=Employee.objects.get(employee_no="E3"), leave_type=leave_type,
+        start_date=date(2026, 11, 10), end_date=date(2026, 11, 11), working_days=Decimal("2"),
+        status=LeaveStatus.APPROVED.value,
+    )
 
 
 def make_employees(group, staff, management, admin_id):
@@ -117,6 +133,7 @@ def seed_demo(tenant, stdout=None) -> bool:
         staff, management = make_structures(admin.id)
         group = commands.create_pay_group(CreatePayGroupParams(actor_id=admin.id, code="monthly", name="Monthly", proration="fixed_26"))
         make_employees(group, staff, management, admin.id)
+        make_unpaid_leave()  # before the Nov draft run so compute picks up the LOP
         make_paid_run(group, admin.id, approver.id)
         make_draft_run(group, admin.id)
         make_user(tenant, f"employee1@{tenant.slug}.test", ["hr_employee"])

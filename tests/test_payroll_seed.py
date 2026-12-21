@@ -14,6 +14,19 @@ def test_run_workflow_seeded(synced, provision):
         assert step.fallback_role == "hr_admin"
 
 
+def test_lop_component_seeded(synced, provision):
+    from easybiz.modules.payroll.models import PayComponent
+
+    tenant = provision(slug="ps3", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        lops = PayComponent.objects.filter(code="lop")
+        assert lops.count() == 1
+        assert lops.first().config["formula"] == "salary_amount / period_working_days * lop_days"
+        seed_defaults()
+        seed_defaults()
+        assert PayComponent.objects.filter(code="lop").count() == 1
+
+
 def test_seed_defaults_idempotent(synced, provision):
     tenant = provision(slug="ps2", modules=("hr", "payroll"))
     with tenant_context(tenant):

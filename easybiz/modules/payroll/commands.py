@@ -44,6 +44,9 @@ RESERVED_NAMES = {
     "worker_type",
     "work_province",
     "status",
+    "salary_amount",
+    "lop_days",
+    "period_working_days",
 }
 
 
