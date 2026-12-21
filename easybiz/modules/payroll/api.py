@@ -5,9 +5,10 @@ from ninja import Query, Router
 from ninja.errors import HttpError
 from ninja.responses import Status
 
-from easybiz.core.api.security import perm
+from easybiz.core.api.security import authenticated, perm
 from easybiz.core.audit import service as audit
 from easybiz.core.contracts import EmployeeProvider
+from easybiz.core.iam import service as iam
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import commands, exports, queries
 from easybiz.modules.payroll.enums import PayRunStatus
@@ -61,18 +62,18 @@ def create_component(request, data: ComponentIn):
     return Status(201, ComponentOut.of(component))
 
 
+@router.post("/components/validate", auth=perm("payroll.component.manage"), response=OkOut)
+def validate_component(request, data: ValidateComponentIn):
+    commands.validate_component(data.code, data.method, data.config)
+    return OkOut()
+
+
 @router.put("/components/{component_id}", auth=perm("payroll.component.manage"), response=ComponentOut)
 def update_component(request, component_id: UUID, data: ComponentIn):
     component = commands.update_component(
         UpdateComponentParams(actor_id=request.auth.id, component_id=component_id, **data.model_dump())
     )
     return ComponentOut.of(component)
-
-
-@router.post("/components/validate", auth=perm("payroll.component.manage"), response=OkOut)
-def validate_component(request, data: ValidateComponentIn):
-    commands.validate_component(data.code, data.method, data.config)
-    return OkOut()
 
 
 # --- structures --------------------------------------------------------------
@@ -188,7 +189,9 @@ def payout_csv(request, run_id: UUID, builder, filename: str) -> HttpResponse:
     run = run_or_404(run_id)
     if run.status not in (PayRunStatus.APPROVED, PayRunStatus.PAID):
         raise HttpError(409, "exports are available only for an approved or paid run")
-    audit.record(request.auth.id, "payroll.run.export", entity="payrun", entity_id=str(run.id))
+    # Per-file action: the bank file carries account numbers + net, so which payout file was
+    # pulled must be distinguishable in the audit trail.
+    audit.record(request.auth.id, f"payroll.run.export.{filename.replace('-', '_')}", entity="payrun", entity_id=str(run.id))
     response = HttpResponse(builder(run), content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="{filename}-{run.number}.csv"'
     return response
@@ -226,9 +229,19 @@ def my_payslips(request):
     return [PayslipOut.of(p) for p in queries.own_payslips(employee.id)]
 
 
-@router.get("/payslips/{payslip_id}", auth=perm("payroll.payslip.read"), response=PayslipDetailOut)
+@router.get("/payslips/{payslip_id}", auth=authenticated, response=PayslipDetailOut)
 def get_payslip(request, payslip_id: UUID):
+    """A payslip's full breakdown. `payslip.read` sees any; `payslip.read_own` sees only the
+    caller's own (so an employee can open the payslip their 'My payslips' list links to)."""
     payslip = queries.payslip_detail(payslip_id)
     if payslip is None:
         raise HttpError(404, "payslip not found")
-    return PayslipDetailOut.of(payslip)
+    perms = iam.permissions_for(request.auth.id)
+    if iam.has_permission(perms, "payroll.payslip.read"):
+        return PayslipDetailOut.of(payslip)
+    if iam.has_permission(perms, "payroll.payslip.read_own"):
+        provider = capabilities.get(EmployeeProvider)
+        employee = provider.find_by_user(request.auth.id) if provider else None
+        if employee is not None and payslip.employee_id == employee.id:
+            return PayslipDetailOut.of(payslip)
+    raise HttpError(403, "not permitted to view this payslip")

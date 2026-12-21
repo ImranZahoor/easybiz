@@ -221,6 +221,28 @@ def test_mark_paid_is_idempotent(synced, provision):
         assert OutboxEvent.objects.filter(name="payroll.run.completed", payload__run_id=str(run.id)).count() == 1
 
 
+def test_bad_component_config_flags_member_not_500(synced, provision):
+    tenant = provision(slug="rl10", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        # A fixed component created with no amount in config: compute must raise a DomainError
+        # (flagged member), not a raw KeyError that escapes the per-employee savepoint.
+        PayComponent.objects.create(code="basic", name="Basic", kind="earning", method="fixed",
+                                    config={}, effective_from=FROM)
+        s = SalaryStructure.objects.create(code="staff", name="Staff", effective_from=FROM)
+        StructureComponent.objects.create(structure=s, component_code="basic", order=0)
+        group = _group()
+        emp = Employee.objects.create(employee_no="E", first_name="E", last_name="X", hire_date=date(2020, 1, 1))
+        EmployeeSalary.objects.create(employee_id=emp.id, effective_from=FROM, structure=s, pay_group=group,
+                                      amount=Decimal("50000"), payment_method=PaymentMethod.CASH.value)
+        submitter = users.create_user("sub@rl10.test", tenant, password="change-me-now")
+        run = _run(group, submitter.id)
+        _out, failed = commands.compute_run(run, submitter.id)
+        run.refresh_from_db()
+        assert emp.id in failed and run.employee_count == 0
+        with pytest.raises(PayrollError):
+            commands.submit_run(run, submitter.id)
+
+
 def test_recompute_refused_once_not_draft(synced, provision):
     tenant = provision(slug="rl9", modules=("hr", "payroll"))
     with tenant_context(tenant):

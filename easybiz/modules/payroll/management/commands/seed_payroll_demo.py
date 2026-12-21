@@ -8,6 +8,7 @@ from easybiz.core.iam import service as iam
 from easybiz.core.kernel import state
 from easybiz.core.users import service as users
 from easybiz.core.workflow import service as workflow
+from easybiz.core.workflow.enums import RequestStatus, TaskStatus
 from easybiz.core.workflow.models import ApprovalRequest
 from easybiz.modules.hr.models import Employee, EmployeeBankAccount
 from easybiz.modules.payroll import commands
@@ -84,7 +85,9 @@ def make_paid_run(group, admin_id, approver_id):
     run = commands.create_run(CreateRunParams(actor_id=admin_id, pay_group_id=group.id, period_start=OCT[0], period_end=OCT[1]))
     commands.compute_run(run, admin_id)
     commands.submit_run(run, admin_id)
-    task = ApprovalRequest.objects.get(entity_id=run.id, status="pending").tasks.get(status="pending")
+    request = ApprovalRequest.objects.get(entity_id=run.id, status=RequestStatus.PENDING.value)
+    # Two approvers are seeded, so the step opens a task each — act on this approver's own.
+    task = request.tasks.get(status=TaskStatus.PENDING.value, assignee_id=approver_id)
     workflow.act(task.id, approver_id, "approve")
     run.refresh_from_db()
     commands.mark_paid(run, admin_id)

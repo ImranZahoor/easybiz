@@ -110,3 +110,10 @@ def test_my_payslips_returns_only_own(synced, provision):
         Payslip.objects.create(employee_id=other.id, pay_group=g, period_start=PS, period_end=PE)
     rows = _req("get", "/api/payroll/payslips/mine", tok, "pa4").json()
     assert len(rows) == 1 and rows[0]["employee_id"] == str(emp.id)
+
+    # An employee can open their OWN payslip detail (read_own), but not another's.
+    own_id = rows[0]["id"]
+    with tenant_context(tenant):
+        others = Payslip.objects.get(employee_id=other.id)
+    assert _req("get", f"/api/payroll/payslips/{own_id}", tok, "pa4").status_code == 200
+    assert _req("get", f"/api/payroll/payslips/{others.id}", tok, "pa4").status_code == 403

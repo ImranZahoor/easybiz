@@ -263,12 +263,16 @@ def submit_run(run: PayRun, actor_id) -> PayRun:
 
 
 def mark_paid(run: PayRun, actor_id) -> PayRun:
-    """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed."""
+    """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
+    Locks the run row so two concurrent calls can't both transition and double-emit the event."""
     if run.status == PayRunStatus.PAID:
         return run
-    if run.status != PayRunStatus.APPROVED:
-        raise PayrollError("only an approved run can be marked paid", 409)
     with transaction.atomic():
+        run = PayRun.objects.select_for_update().get(id=run.id)
+        if run.status == PayRunStatus.PAID:
+            return run
+        if run.status != PayRunStatus.APPROVED:
+            raise PayrollError("only an approved run can be marked paid", 409)
         for slip in run.payslips.all():
             if not slip.number:
                 slip.number = numbering.next_number("payslip", key=f"{run.id}:{slip.employee_id}")
