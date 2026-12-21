@@ -1,0 +1,161 @@
+import uuid
+from decimal import Decimal
+
+from django.db import models
+
+from easybiz.modules.payroll.enums import (
+    ComponentKind,
+    ComponentMethod,
+    PayFrequency,
+    PayslipStatus,
+    ProrationMethod,
+    SalaryBasis,
+)
+
+MONEY = dict(max_digits=19, decimal_places=4)
+
+
+class PayComponent(models.Model):
+    """An effective-dated pay element (earning/deduction/…) and how its amount is produced."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40)
+    name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=24, choices=ComponentKind.choices())
+    method = models.CharField(max_length=16, choices=ComponentMethod.choices())
+    config = models.JSONField(default=dict, blank=True)
+    taxable = models.BooleanField(default=False)
+    counts_overtime = models.BooleanField(default=False)
+    eobi = models.BooleanField(default=False)
+    prorated = models.BooleanField(default=False)
+    shown_on_payslip = models.BooleanField(default=True)
+    frequency = models.CharField(max_length=16, choices=PayFrequency.choices(), default=PayFrequency.MONTHLY.value)
+    limits = models.JSONField(default=dict, blank=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["code", "effective_from"], name="uniq_component_code_from")
+        ]
+
+
+class SalaryStructure(models.Model):
+    """An effective-dated template grouping components (Staff/Worker/Management)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40)
+    name = models.CharField(max_length=200)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["code", "effective_from"], name="uniq_structure_code_from")
+        ]
+
+
+class StructureComponent(models.Model):
+    """A component in a structure, in display order, with an optional config override."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    structure = models.ForeignKey(SalaryStructure, on_delete=models.CASCADE, related_name="components")
+    component_code = models.CharField(max_length=40)
+    order = models.PositiveSmallIntegerField(default=0)
+    config_override = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["order"]
+
+
+class PayGroup(models.Model):
+    """A pay cycle: frequency + proration basis + work calendar + hours/day."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=200)
+    frequency = models.CharField(max_length=16, choices=PayFrequency.choices(), default=PayFrequency.MONTHLY.value)
+    proration = models.CharField(max_length=16, choices=ProrationMethod.choices(), default=ProrationMethod.CALENDAR_DAYS.value)
+    work_calendar_id = models.UUIDField(null=True, blank=True)
+    hours_per_day = models.DecimalField(max_digits=6, decimal_places=2, default=8)
+    rounding = models.DecimalField(max_digits=19, decimal_places=4, default=Decimal("0.01"))  # currency step for line amounts
+
+
+class EmployeeSalary(models.Model):
+    """An effective-dated salary assignment for an employee: a structure + amount + overrides."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+    structure = models.ForeignKey(SalaryStructure, on_delete=models.PROTECT, null=True, blank=True)
+    basis = models.CharField(max_length=8, choices=SalaryBasis.choices(), default=SalaryBasis.BASIC.value)
+    amount = models.DecimalField(**MONEY)
+    overrides = models.JSONField(default=dict, blank=True)
+    currency = models.CharField(max_length=3, default="PKR")
+    reason = models.CharField(max_length=200, blank=True, default="")
+    approved_by = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_id", "effective_from"], name="uniq_salary_emp_from")
+        ]
+
+
+class PayrollInput(models.Model):
+    """A uniform input record — every source (device, scan, sheet) produces this shape."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    work_date = models.DateField()
+    input_code = models.CharField(max_length=40)
+    quantity = models.DecimalField(**MONEY)
+    source_key = models.CharField(max_length=200, unique=True)
+    period_start = models.DateField()
+    period_end = models.DateField()
+
+
+class Payslip(models.Model):
+    """A computed payslip for one employee + period. One per (employee, pay group, period start)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    pay_group = models.ForeignKey(PayGroup, on_delete=models.PROTECT)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    run_id = models.UUIDField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=PayslipStatus.choices(), default=PayslipStatus.COMPUTED.value)
+    currency = models.CharField(max_length=3, default="PKR")
+    gross = models.DecimalField(**MONEY, default=0)
+    total_deductions = models.DecimalField(**MONEY, default=0)
+    net = models.DecimalField(**MONEY, default=0)
+    computed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee_id", "pay_group", "period_start"], name="uniq_payslip_emp_group_period"
+            )
+        ]
+
+
+class PayslipLine(models.Model):
+    """One component on a payslip, self-explaining: inputs, formula, result, resolved config, rule version."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    payslip = models.ForeignKey(Payslip, on_delete=models.CASCADE, related_name="lines")
+    sequence = models.PositiveSmallIntegerField(default=0)
+    component_code = models.CharField(max_length=40)
+    component_version_id = models.UUIDField()
+    kind = models.CharField(max_length=24, choices=ComponentKind.choices())
+    method = models.CharField(max_length=16, choices=ComponentMethod.choices())
+    amount = models.DecimalField(**MONEY)
+    prorated = models.BooleanField(default=False)
+    inputs = models.JSONField(default=dict, blank=True)
+    formula = models.CharField(max_length=500, blank=True, default="")
+    formula_result = models.DecimalField(**MONEY, null=True, blank=True)
+    resolved_config = models.JSONField(default=dict, blank=True)
+    shown_on_payslip = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sequence"]
