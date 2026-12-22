@@ -1713,6 +1713,10 @@ export interface LoanIn {
   note?: string;
 }
 
+export interface PaymentMethodIn {
+  payment_method: string;
+}
+
 export type PayslipLineOutInputs = { [key: string]: unknown };
 
 export type PayslipLineOutResolvedConfig = { [key: string]: unknown };
