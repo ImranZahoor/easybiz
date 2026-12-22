@@ -4,11 +4,12 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import UUID
 from zlib import crc32
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
+from easybiz.core.numbering import service as numbering
 from easybiz.modules.payroll import formula
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
@@ -20,6 +21,7 @@ from easybiz.modules.payroll.enums import (
 )
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    ClawbackObligation,
     DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
@@ -378,6 +380,32 @@ def arrears_for(employee_id: UUID, period_start: date, as_of: date):
     return records, total
 
 
+def detect_overpayments(employee_id: UUID, period_start: date) -> None:
+    """Mirror of arrears_for's negative side: for each earlier PAID period whose entitlement now
+    recomputes BELOW its settled baseline, record a pending ClawbackObligation for the overpaid
+    amount. Idempotent — the open-per-source unique index makes concurrent detection race-safe."""
+    cutoff = period_start - timedelta(days=366)
+    sources = Payslip.objects.filter(
+        employee_id=employee_id, status=PayslipStatus.PAID.value,
+        period_start__lt=period_start, period_start__gte=cutoff,
+    ).select_related("pay_group")
+    for src in sources:
+        shadow = shadow_entitlement(employee_id, src.pay_group, src.period_start, src.period_end)
+        baseline = src.settled_entitlement if src.settled_entitlement is not None else entitlement_of(src)
+        overpaid = baseline - shadow
+        if overpaid <= Decimal(0):
+            continue
+        amount = money(overpaid, src.pay_group.rounding)
+        try:
+            with transaction.atomic():
+                ClawbackObligation.objects.create(
+                    employee_id=employee_id, source_payslip_id=src.id, amount=amount, balance=amount,
+                    currency=src.currency, number=numbering.next_number("payroll_clawback"),
+                )
+        except IntegrityError:
+            pass  # an open obligation already covers this source (idempotent / concurrent-safe)
+
+
 def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Payslip:
     """Resolve effective config for the period, evaluate + prorate via build_result, add any
     back-dated arrears, and persist an immutable, self-explaining payslip (replacing the key)."""
@@ -386,6 +414,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
         EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
     )
     carry_lines = carry_forward_recovery(employee_id, as_of)
+    detect_overpayments(employee_id, period_start)
     with transaction.atomic():
         # Serialize recompute of the same payslip key (there's no row to lock before the first
         # compute, so a transaction-scoped advisory lock is the stable serialization point).
