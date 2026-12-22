@@ -14,6 +14,8 @@ from easybiz.modules.payroll import commands, exports, queries
 from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.types import (
     CarryForwardOut,
+    ClawbackApproveIn,
+    ClawbackOut,
     ComponentIn,
     ComponentOut,
     CreateComponentParams,
@@ -242,6 +244,21 @@ def list_loans(request, employee_id: UUID | None = Query(None)):
 @router.get("/carry-forward", auth=perm("payroll.loan.read"), response=list[CarryForwardOut])
 def list_carry_forward(request, employee_id: UUID | None = Query(None)):
     return [CarryForwardOut.of(row) for row in queries.all_carry_forward(employee_id)]
+
+
+@router.get("/clawbacks", auth=perm("payroll.clawback.read"), response=list[ClawbackOut])
+def list_clawbacks(request, employee_id: UUID | None = Query(None), status: str | None = Query(None)):
+    return [ClawbackOut.of(cb) for cb in queries.all_clawbacks(employee_id, status)]
+
+
+@router.post("/clawbacks/{clawback_id}/approve", auth=perm("payroll.clawback.manage"), response=ClawbackOut)
+def approve_clawback(request, clawback_id: UUID, data: ClawbackApproveIn):
+    return ClawbackOut.of(commands.approve_clawback(clawback_id, data.instalment, request.auth.id))
+
+
+@router.post("/clawbacks/{clawback_id}/cancel", auth=perm("payroll.clawback.manage"), response=ClawbackOut)
+def cancel_clawback(request, clawback_id: UUID):
+    return ClawbackOut.of(commands.cancel_clawback(clawback_id, request.auth.id))
 
 
 @router.post("/loans", auth=perm("payroll.loan.manage"), response={201: LoanOut})

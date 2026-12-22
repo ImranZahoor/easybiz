@@ -134,6 +134,20 @@ def active_clawbacks(employee_id: UUID) -> list[ClawbackObligation]:
     )
 
 
+def all_clawbacks(employee_id: UUID | None = None, status: str | None = None) -> list[ClawbackObligation]:
+    """Clawback obligations (newest first), optionally filtered by employee and/or status."""
+    qs = ClawbackObligation.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
+
+
+def clawback(clawback_id: UUID) -> ClawbackObligation | None:
+    return ClawbackObligation.objects.filter(id=clawback_id).first()
+
+
 def all_carry_forward(employee_id: UUID | None = None) -> list[DeductionCarryForward]:
     """Open carry-forward rows (newest first), optionally filtered to one employee — the read view."""
     qs = DeductionCarryForward.objects.filter(status=CarryForwardStatus.OPEN.value, balance__gt=0)

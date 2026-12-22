@@ -198,6 +198,31 @@ class CarryForwardOut(Schema):
         )
 
 
+class ClawbackApproveIn(Schema):
+    instalment: Decimal
+
+
+class ClawbackOut(Schema):
+    id: str
+    number: str
+    employee_id: str
+    source_payslip_id: str
+    amount: str
+    instalment: str
+    balance: str
+    currency: str
+    status: str
+    note: str
+
+    @classmethod
+    def of(cls, cb) -> ClawbackOut:
+        return cls(
+            id=str(cb.id), number=cb.number, employee_id=str(cb.employee_id),
+            source_payslip_id=str(cb.source_payslip_id), amount=str(cb.amount), instalment=str(cb.instalment),
+            balance=str(cb.balance), currency=cb.currency, status=cb.status, note=cb.note,
+        )
+
+
 class LoanOut(Schema):
     id: str
     number: str
