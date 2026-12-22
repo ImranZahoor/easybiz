@@ -21,6 +21,8 @@ class ComponentFields(Schema):
     taxable: bool = False
     shown_on_payslip: bool = True
     limits: dict = {}
+    deferrable: bool = False
+    deferral_priority: int = 100
     effective_from: date
     effective_to: date | None = None
 
@@ -71,6 +73,7 @@ class PayGroupFields(Schema):
     hours_per_day: Decimal = Decimal("8")
     rounding: Decimal = Decimal("0.01")
     max_deduction_pct: Decimal = Decimal("1.00")
+    min_net: Decimal = Decimal("0")
 
 
 class CreatePayGroupParams(PayGroupFields):

@@ -20,6 +20,7 @@ from easybiz.modules.payroll.models import (
     PayGroup,
     PayRun,
     Payslip,
+    PayslipLine,
     SalaryStructure,
     StructureComponent,
 )
@@ -71,6 +72,7 @@ def component_fields(params) -> dict:
         code=params.code, name=params.name, kind=params.kind, method=params.method,
         config=params.config, prorated=params.prorated, taxable=params.taxable,
         shown_on_payslip=params.shown_on_payslip, limits=params.limits,
+        deferrable=params.deferrable, deferral_priority=params.deferral_priority,
         effective_from=params.effective_from, effective_to=params.effective_to,
     )
 
@@ -89,6 +91,14 @@ def update_component(params: UpdateComponentParams) -> PayComponent:
     if component is None:
         raise PayrollError("component not found", 404)
     validate_component(params.code, params.method, params.config)
+    reclassified = params.deferrable != component.deferrable or params.deferral_priority != component.deferral_priority
+    if reclassified and PayslipLine.objects.filter(
+        component_version_id=component.id, payslip__status=PayslipStatus.PAID.value
+    ).exists():
+        raise PayrollError(
+            "cannot change deferrable/priority on a component with paid history; "
+            "add a new effective-dated version instead", 422
+        )
     for field, value in component_fields(params).items():
         setattr(component, field, value)
     component.save()
@@ -138,13 +148,15 @@ def pay_group_fields(params) -> dict:
     return dict(
         code=params.code, name=params.name, frequency=params.frequency, proration=params.proration,
         hours_per_day=params.hours_per_day, rounding=params.rounding,
-        max_deduction_pct=params.max_deduction_pct,
+        max_deduction_pct=params.max_deduction_pct, min_net=params.min_net,
     )
 
 
 def validate_pay_group(params) -> None:
     if not (Decimal(0) < params.max_deduction_pct <= Decimal(1)):
         raise PayrollError("max_deduction_pct must be greater than 0 and at most 1", 422)
+    if params.min_net < Decimal(0):
+        raise PayrollError("min_net must not be negative", 422)
 
 
 def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
