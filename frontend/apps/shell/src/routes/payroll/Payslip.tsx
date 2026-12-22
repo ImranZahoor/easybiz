@@ -50,7 +50,10 @@ export function Payslip() {
         {deductions.length > 0 && (
           <Card>
             <SectionHeading>Deductions</SectionHeading>
-            <DetailList items={deductions.map((l) => ({ key: l.component_code, label: l.component_code, value: l.amount }))} />
+            <DetailList items={deductions.map((l) => {
+              const deferred = (l.resolved_config as Record<string, string> | undefined)?.deferred
+              return { key: l.component_code, label: deferred ? `${l.component_code} (${deferred} deferred)` : l.component_code, value: l.amount }
+            })} />
           </Card>
         )}
       </div>

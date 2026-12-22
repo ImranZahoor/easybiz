@@ -44,6 +44,7 @@ import { Payslip } from '../routes/payroll/Payslip'
 import { MyPayslips } from '../routes/payroll/MyPayslips'
 import { Approvals as PayrollApprovals } from '../routes/payroll/Approvals'
 import { Loans as PayrollLoans } from '../routes/payroll/Loans'
+import { CarryForward as PayrollCarryForward } from '../routes/payroll/CarryForward'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
@@ -118,6 +119,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'payroll/pay-groups', element: <PayGroups />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/salaries', element: <Salaries />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/loans', element: <PayrollLoans />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/carry-forward', element: <PayrollCarryForward />, errorElement: <ErrorBoundary /> },
   { path: '*', element: <NotFound />, errorElement: <ErrorBoundary /> },
 ]
 

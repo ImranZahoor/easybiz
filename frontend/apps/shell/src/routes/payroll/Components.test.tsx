@@ -35,7 +35,7 @@ afterEach(cleanup)
 const basic: ComponentOut = {
   id: 'c1', code: 'basic', name: 'Basic salary', kind: 'earning', method: 'fixed',
   config: { amount: '50000' }, prorated: true, taxable: false, shown_on_payslip: true, limits: {},
-  effective_from: '2026-01-01', effective_to: null,
+  deferrable: false, deferral_priority: 100, effective_from: '2026-01-01', effective_to: null,
 }
 
 function setup(createMock = vi.fn().mockResolvedValue(basic)) {

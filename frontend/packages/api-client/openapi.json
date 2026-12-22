@@ -7432,6 +7432,52 @@
         ]
       }
     },
+    "/api/payroll/carry-forward": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_carry_forward",
+        "summary": "List Carry Forward",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CarryForwardOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/loans/{loan_id}/close": {
       "post": {
         "operationId": "easybiz_modules_payroll_api_close_loan",
@@ -14528,6 +14574,14 @@
             "title": "Limits",
             "type": "object"
           },
+          "deferrable": {
+            "title": "Deferrable",
+            "type": "boolean"
+          },
+          "deferral_priority": {
+            "title": "Deferral Priority",
+            "type": "integer"
+          },
           "effective_from": {
             "title": "Effective From",
             "type": "string"
@@ -14555,6 +14609,8 @@
           "taxable",
           "shown_on_payslip",
           "limits",
+          "deferrable",
+          "deferral_priority",
           "effective_from",
           "effective_to"
         ],
@@ -14605,6 +14661,16 @@
             "default": {},
             "title": "Limits",
             "type": "object"
+          },
+          "deferrable": {
+            "default": false,
+            "title": "Deferrable",
+            "type": "boolean"
+          },
+          "deferral_priority": {
+            "default": 100,
+            "title": "Deferral Priority",
+            "type": "integer"
           },
           "effective_from": {
             "format": "date",
@@ -14838,6 +14904,14 @@
           "rounding": {
             "title": "Rounding",
             "type": "string"
+          },
+          "max_deduction_pct": {
+            "title": "Max Deduction Pct",
+            "type": "string"
+          },
+          "min_net": {
+            "title": "Min Net",
+            "type": "string"
           }
         },
         "required": [
@@ -14847,7 +14921,9 @@
           "frequency",
           "proration",
           "hours_per_day",
-          "rounding"
+          "rounding",
+          "max_deduction_pct",
+          "min_net"
         ],
         "title": "PayGroupOut",
         "type": "object"
@@ -14907,6 +14983,18 @@
             ],
             "default": "1.00",
             "title": "Max Deduction Pct"
+          },
+          "min_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Min Net"
           }
         },
         "required": [
@@ -15373,6 +15461,54 @@
         "title": "LoanIn",
         "type": "object"
       },
+      "CarryForwardOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "component_code": {
+            "title": "Component Code",
+            "type": "string"
+          },
+          "source_payslip_id": {
+            "title": "Source Payslip Id",
+            "type": "string"
+          },
+          "original_amount": {
+            "title": "Original Amount",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "component_code",
+          "source_payslip_id",
+          "original_amount",
+          "balance",
+          "status",
+          "created_at"
+        ],
+        "title": "CarryForwardOut",
+        "type": "object"
+      },
       "PayslipDetailOut": {
         "properties": {
           "id": {
@@ -15510,6 +15646,10 @@
           "shown_on_payslip": {
             "title": "Shown On Payslip",
             "type": "boolean"
+          },
+          "deferrable": {
+            "title": "Deferrable",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15523,7 +15663,8 @@
           "formula",
           "formula_result",
           "resolved_config",
-          "shown_on_payslip"
+          "shown_on_payslip",
+          "deferrable"
         ],
         "title": "PayslipLineOut",
         "type": "object"

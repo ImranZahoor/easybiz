@@ -41,6 +41,7 @@ import type {
   CalendarIn,
   CalendarOut,
   CalendarPatch,
+  CarryForwardOut,
   CaseIn,
   CaseOut,
   CasePatch,
@@ -89,6 +90,7 @@ import type {
   EasybizModulesHrApiUploadDocumentFileBody,
   EasybizModulesHrApiUploadEmployeePhotoBody,
   EasybizModulesHrApiUploadMyPhotoBody,
+  EasybizModulesPayrollApiListCarryForwardParams,
   EasybizModulesPayrollApiListLoansParams,
   EasybizModulesPayrollApiListPayslipsParams,
   EasybizModulesPayrollApiListSalariesParams,
@@ -16943,6 +16945,99 @@ export const useEasybizModulesPayrollApiCreateLoan = <TError = unknown,
       return useMutation(getEasybizModulesPayrollApiCreateLoanMutationOptions(options), queryClient);
     }
     /**
+ * @summary List Carry Forward
+ */
+export const easybizModulesPayrollApiListCarryForward = (
+    params?: EasybizModulesPayrollApiListCarryForwardParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CarryForwardOut[]>(
+      {url: `/api/payroll/carry-forward`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListCarryForwardQueryKey = (params?: EasybizModulesPayrollApiListCarryForwardParams,) => {
+    return [
+    `/api/payroll/carry-forward`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListCarryForwardQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError = unknown>(params?: EasybizModulesPayrollApiListCarryForwardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListCarryForwardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>> = ({ signal }) => easybizModulesPayrollApiListCarryForward(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListCarryForwardQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>>
+export type EasybizModulesPayrollApiListCarryForwardQueryError = unknown
+
+
+/** @summary List Carry Forward */
+export function useEasybizModulesPayrollApiListCarryForward<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError = unknown>(
+ params: undefined |  EasybizModulesPayrollApiListCarryForwardParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Carry Forward */
+export function useEasybizModulesPayrollApiListCarryForward<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListCarryForwardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Carry Forward */
+export function useEasybizModulesPayrollApiListCarryForward<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListCarryForwardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Carry Forward */
+export function useEasybizModulesPayrollApiListCarryForward<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListCarryForwardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListCarryForward>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListCarryForwardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Close Loan
  */
 export const easybizModulesPayrollApiCloseLoan = (
