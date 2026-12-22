@@ -26,6 +26,11 @@ logger = logging.getLogger(__name__)
 
 CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_result keeps this
 
+# Defer-priority of engine-generated marker lines (higher defers first under the net floor): the
+# carry-forward recovery is most dispensable, then loan recovery; structure deductions default to 100.
+CARRYFORWARD_DEFER_PRIORITY = 9999
+LOAN_DEFER_PRIORITY = 9000
+
 
 def money(amount: Decimal, quantum: Decimal = CENTS) -> Decimal:
     """Quantize to the given currency step with payroll's ROUND_HALF_UP convention (never banker's)."""
@@ -91,6 +96,8 @@ def resolve_components(salary, as_of: date) -> list[dict]:
                 "prorated": component.prorated,
                 "shown": component.shown_on_payslip,
                 "limits": component.limits,
+                "deferrable": component.deferrable,
+                "deferral_priority": component.deferral_priority,
                 "config": config,
             }
         )
@@ -201,10 +208,12 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
     return computed, order, factor, as_of, salary
 
 
-def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGroup, active_loans: list, as_of: date):
+def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGroup, active_loans: list,
+                 as_of: date, carry_lines=(), for_entitlement: bool = False):
     """The base payslip's lines + gross/deductions/net from a prepared calc. Pure (no writes; it does
-    read the loan marker). With an empty `active_loans` the loan block is skipped — the arrears shadow
-    uses that to get a period's entitlement (earnings − mandatory deductions, no loans, no arrears)."""
+    read the loan marker). `active_loans`/`carry_lines` empty skips those blocks. `for_entitlement`
+    returns the timing-invariant entitlement (earnings − non-deferrable deductions): no floor deferral,
+    no loans, no carry-forward, deferrable deductions excluded — the arrears shadow's 'what it should be'."""
     lines = []
     for sequence, code in enumerate(order):
         c = computed[code]
@@ -216,58 +225,105 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
             "inputs": c["used"], "formula": c["formula"],
             "formula_result": money(c["result"]) if c["result"] is not None else None,
             "resolved_config": spec["config"], "shown": spec["shown"],
+            "deferrable": spec["deferrable"], "priority": spec["deferral_priority"],
         })
 
     gross = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.EARNING), Decimal(0))
-    # Net floor: cap each structure deduction (in sequence) at the earnings still available.
-    available = gross
+    # Non-deferrable deductions are taken first, each capped at the earnings still available (net never
+    # negative); deferrable ones are left for the floor pass. Entitlement is these only.
+    taken_nondef = Decimal(0)
     for line in lines:
-        if line["kind"] == ComponentKind.DEDUCTION:
-            line["amount"] = min(line["amount"], max(available, Decimal(0)))
-            available -= line["amount"]
+        if line["kind"] == ComponentKind.DEDUCTION and not line["deferrable"]:
+            line["amount"] = min(line["amount"], max(gross - taken_nondef, Decimal(0)))
+            taken_nondef += line["amount"]
 
-    if active_loans:
-        marker = effective(PayComponent.objects.filter(code="loan"), as_of)
-        if marker is None:
-            raise PayrollError("loan recovery component not seeded")
-        mandatory = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.DEDUCTION), Decimal(0))
-        cap = money(pay_group.max_deduction_pct * gross, pay_group.rounding)
-        cap_room = min(max(cap - mandatory, Decimal(0)), gross - mandatory)
-        seq = len(order)
-        for loan in active_loans:
-            collect = money(min(loan.installment, loan.balance, cap_room), pay_group.rounding)
-            if collect <= Decimal(0):
-                continue
-            lines.append({
-                "seq": seq, "code": "loan", "version_id": marker.id, "kind": ComponentKind.DEDUCTION.value,
-                "method": marker.method, "amount": collect, "prorated": False, "inputs": {}, "formula": "",
-                "formula_result": None,
+    if for_entitlement:
+        return lines, gross, taken_nondef, gross - taken_nondef
+
+    # Deferrable chain: structure deferrables + carry-forward recovery + loan recoveries, collected in
+    # ascending priority (reverse of defer order) out of two pools decremented per line.
+    floor = money(pay_group.min_net * factor, pay_group.rounding)
+    floor_room = max(gross - taken_nondef - floor, Decimal(0))
+    pct_room = max(money(pay_group.max_deduction_pct * gross, pay_group.rounding) - taken_nondef, Decimal(0))
+
+    chain = [{"kind": "structure", "line": line, "desired": line["amount"], "priority": line["priority"]}
+             for line in lines if line["kind"] == ComponentKind.DEDUCTION and line["deferrable"]]
+    for carry in carry_lines:
+        chain.append({"kind": "carry", "carry": carry, "desired": carry["desired"],
+                      "priority": CARRYFORWARD_DEFER_PRIORITY})
+    for loan in active_loans:
+        chain.append({"kind": "loan", "loan": loan, "desired": min(loan.installment, loan.balance),
+                      "priority": LOAN_DEFER_PRIORITY})
+
+    appended = []
+    seq = len(order)
+    for item in sorted(chain, key=lambda i: (i["priority"], i.get("line", {}).get("seq", seq))):
+        collected = money(min(item["desired"], floor_room, pct_room), pay_group.rounding)
+        floor_room -= collected
+        pct_room -= collected
+        if item["kind"] == "structure":
+            deferred = item["line"]["amount"] - collected
+            item["line"]["amount"] = collected
+            if deferred > Decimal(0):
+                item["line"]["resolved_config"] = {**item["line"]["resolved_config"],
+                                                    "deferred": str(deferred), "deferred_component": item["line"]["code"]}
+        elif collected > Decimal(0):
+            appended.append((item, collected))
+
+    for item, collected in appended:
+        if item["kind"] == "carry":
+            carry = item["carry"]
+            appended_line = {
+                "seq": seq, "code": "carryforward", "version_id": carry["version_id"],
+                "kind": ComponentKind.DEDUCTION.value, "method": carry["method"], "amount": collected,
+                "prorated": False, "inputs": {}, "formula": "", "formula_result": None,
+                "resolved_config": {"sources": carry["sources"]}, "shown": True, "deferrable": True,
+                "priority": CARRYFORWARD_DEFER_PRIORITY,
+            }
+        else:
+            loan = item["loan"]
+            appended_line = {
+                "seq": seq, "code": "loan", "version_id": loan_marker(as_of).id,
+                "kind": ComponentKind.DEDUCTION.value, "method": ComponentMethod.FIXED.value, "amount": collected,
+                "prorated": False, "inputs": {}, "formula": "", "formula_result": None,
                 "resolved_config": {"loan_id": str(loan.id), "loan_number": loan.number, "balance_before": str(loan.balance)},
-                "shown": True,
-            })
-            cap_room -= collect
-            seq += 1
+                "shown": True, "deferrable": True, "priority": LOAN_DEFER_PRIORITY,
+            }
+        lines.append(appended_line)
+        seq += 1
 
     deductions = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.DEDUCTION), Decimal(0))
     return lines, gross, deductions, gross - deductions
 
 
+def loan_marker(as_of: date):
+    marker = effective(PayComponent.objects.filter(code="loan"), as_of)
+    if marker is None:
+        raise PayrollError("loan recovery component not seeded")
+    return marker
+
+
 def shadow_entitlement(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Decimal:
-    """A period's entitlement (earnings − mandatory deductions, NO loans/arrears) recomputed under
-    the current effective config/data. Never persists — the arrears diff's 'what it should be'."""
+    """A period's entitlement (earnings − non-deferrable deductions, NO loans/arrears/carry-forward
+    and NO deferrable deductions) recomputed under the current effective config/data. Never persists —
+    the arrears diff's 'what it should be', invariant to deferral timing."""
     computed, order, factor, as_of, _salary = prepare_calc(employee_id, pay_group, period_start, period_end)
-    _lines, _gross, _deductions, net = build_result(computed, order, factor, pay_group, [], as_of)
+    _lines, _gross, _deductions, net = build_result(computed, order, factor, pay_group, [], as_of, for_entitlement=True)
     return net
 
 
 def entitlement_of(payslip) -> Decimal:
-    """The entitlement a stored payslip actually recorded: its lines excluding loan + arrears
-    (earnings positive, mandatory deductions negative) — the arrears diff's 'what was paid'."""
+    """The entitlement a stored payslip recorded: lines excluding the loan/arrears/carry-forward
+    markers and any deferrable deduction (earnings positive, non-deferrable deductions negative) —
+    the arrears diff's 'what was paid', invariant to deferral timing."""
     total = Decimal(0)
     for line in payslip.lines.all():
-        if line.component_code in ("loan", "arrears"):
+        if line.component_code in ("loan", "arrears", "carryforward"):
             continue
-        total += line.amount if line.kind == ComponentKind.EARNING else -line.amount
+        if line.kind == ComponentKind.EARNING:
+            total += line.amount
+        elif not line.deferrable:
+            total -= line.amount
     return total
 
 
@@ -327,6 +383,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 "seq": len(lines), "code": "arrears", "version_id": marker.id, "kind": ComponentKind.EARNING.value,
                 "method": marker.method, "amount": amount, "prorated": False, "inputs": {}, "formula": "",
                 "formula_result": None, "resolved_config": {"arrears": arrears_records}, "shown": True,
+                "deferrable": False,
             })
             gross += amount
             net += amount
@@ -337,6 +394,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 amount=line["amount"], prorated=line["prorated"], inputs=line["inputs"],
                 formula=line["formula"], formula_result=line["formula_result"],
                 resolved_config=line["resolved_config"], shown_on_payslip=line["shown"],
+                deferrable=line.get("deferrable", False),
             )
         payslip.gross = gross
         payslip.total_deductions = deductions
