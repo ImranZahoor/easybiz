@@ -1,8 +1,11 @@
 // Intent-named wrappers over the generated payroll hooks (named *Admin.ts to avoid a
 // case-insensitive filesystem collision with the screen components in this folder).
 import {
+  useEasybizModulesPayrollApiCloseLoan,
   useEasybizModulesPayrollApiComputeRun,
   useEasybizModulesPayrollApiCreateComponent,
+  useEasybizModulesPayrollApiCreateLoan,
+  useEasybizModulesPayrollApiListLoans,
   useEasybizModulesPayrollApiCreatePayGroup,
   useEasybizModulesPayrollApiCreateRun,
   useEasybizModulesPayrollApiCreateSalary,
@@ -55,6 +58,11 @@ export const useCreateRun = useEasybizModulesPayrollApiCreateRun
 export const useComputeRun = useEasybizModulesPayrollApiComputeRun
 export const useSubmitRun = useEasybizModulesPayrollApiSubmitRun
 export const useMarkPaid = useEasybizModulesPayrollApiMarkPaid
+
+// Loans
+export const useLoans = useEasybizModulesPayrollApiListLoans
+export const useCreateLoan = useEasybizModulesPayrollApiCreateLoan
+export const useCloseLoan = useEasybizModulesPayrollApiCloseLoan
 
 // Payslips
 export const usePayslips = useEasybizModulesPayrollApiListPayslips

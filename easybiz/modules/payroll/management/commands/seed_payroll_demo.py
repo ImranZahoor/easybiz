@@ -17,6 +17,7 @@ from easybiz.modules.payroll.enums import PaymentMethod
 from easybiz.modules.payroll.models import PayGroup
 from easybiz.modules.payroll.types import (
     CreateComponentParams,
+    CreateLoanParams,
     CreatePayGroupParams,
     CreateRunParams,
     CreateSalaryParams,
@@ -34,7 +35,6 @@ COMPONENTS = [
     dict(code="house_rent", name="House rent", kind="earning", method="percent", config={"percent": "50", "of": ["basic"]}, prorated=True),
     dict(code="transport", name="Transport", kind="earning", method="fixed", config={"amount": "5000"}, prorated=True),
     dict(code="overtime", name="Overtime", kind="earning", method="formula", config={"formula": "basic / divisor_days / hours_per_day * ot_hours * 2"}),
-    dict(code="loan", name="Loan repayment", kind="deduction", method="fixed", config={"amount": "3000"}),
 ]
 # (employee_no, basic, payment_method, hire_date, has_bank_account)
 EMPLOYEES = [
@@ -58,7 +58,7 @@ def make_structures(admin_id):
     staff = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="staff", name="Staff", effective_from=FROM,
         components=[StructureComponentIn(component_code=c, order=i)
-                    for i, c in enumerate(["basic", "house_rent", "transport", "loan", "lop"])],
+                    for i, c in enumerate(["basic", "house_rent", "transport", "lop"])],
     ))
     management = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="management", name="Management", effective_from=FROM,
@@ -95,6 +95,14 @@ def make_employees(group, staff, management, admin_id):
         if banked:
             EmployeeBankAccount.objects.create(employee=emp, bank_name="Demo Bank", account_title=f"{no} Demo",
                                                account_number=f"ACC-{no}", is_primary=True, is_approved=True)
+
+
+def make_loan(admin_id):
+    """An active loan for E4 so the Nov draft run shows a recovery line."""
+    commands.create_loan(CreateLoanParams(
+        actor_id=admin_id, employee_id=Employee.objects.get(employee_no="E4").id,
+        principal=Decimal("30000"), installment=Decimal("5000"), note="Advance",
+    ))
 
 
 def make_paid_run(group, admin_id, approver_id):
@@ -134,6 +142,7 @@ def seed_demo(tenant, stdout=None) -> bool:
         group = commands.create_pay_group(CreatePayGroupParams(actor_id=admin.id, code="monthly", name="Monthly", proration="fixed_26"))
         make_employees(group, staff, management, admin.id)
         make_unpaid_leave()  # before the Nov draft run so compute picks up the LOP
+        make_loan(admin.id)  # before the Nov draft run so compute picks up the recovery
         make_paid_run(group, admin.id, approver.id)
         make_draft_run(group, admin.id)
         make_user(tenant, f"employee1@{tenant.slug}.test", ["hr_employee"])

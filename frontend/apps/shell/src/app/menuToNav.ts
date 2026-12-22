@@ -91,6 +91,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/payroll/structures': { icon: BriefcaseIcon, order: 225 },
   '/payroll/pay-groups': { icon: CalendarIcon, order: 230 },
   '/payroll/salaries': { icon: UsersIcon, order: 235 },
+  '/payroll/loans': { icon: FolderIcon, order: 240 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */

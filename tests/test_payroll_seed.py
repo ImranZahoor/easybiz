@@ -27,6 +27,18 @@ def test_lop_component_seeded(synced, provision):
         assert PayComponent.objects.filter(code="lop").count() == 1
 
 
+def test_loan_marker_and_numbering_seeded(synced, provision):
+    from easybiz.core.numbering import service as numbering
+    from easybiz.modules.payroll.models import PayComponent
+
+    tenant = provision(slug="ps4", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        assert PayComponent.objects.filter(code="loan").count() == 1
+        assert numbering.next_number("payroll_loan").startswith("LN-")
+        seed_defaults()
+        assert PayComponent.objects.filter(code="loan").count() == 1
+
+
 def test_seed_defaults_idempotent(synced, provision):
     tenant = provision(slug="ps2", modules=("hr", "payroll"))
     with tenant_context(tenant):

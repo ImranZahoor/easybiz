@@ -11,9 +11,10 @@ from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
-from easybiz.modules.payroll.enums import PaymentMethod, PayRunStatus, PayslipStatus
+from easybiz.modules.payroll.enums import ComponentKind, LoanStatus, PaymentMethod, PayRunStatus, PayslipStatus
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    EmployeeLoan,
     EmployeeSalary,
     PayComponent,
     PayGroup,
@@ -23,6 +24,7 @@ from easybiz.modules.payroll.models import (
 )
 from easybiz.modules.payroll.types import (
     CreateComponentParams,
+    CreateLoanParams,
     CreatePayGroupParams,
     CreateRunParams,
     CreateSalaryParams,
@@ -47,6 +49,8 @@ RESERVED_NAMES = {
     "salary_amount",
     "lop_days",
     "period_working_days",
+    "lop",   # seeded LOP component code — an admin component may not shadow it
+    "loan",  # seeded loan-recovery marker code
 }
 
 
@@ -132,10 +136,17 @@ def pay_group_fields(params) -> dict:
     return dict(
         code=params.code, name=params.name, frequency=params.frequency, proration=params.proration,
         hours_per_day=params.hours_per_day, rounding=params.rounding,
+        max_deduction_pct=params.max_deduction_pct,
     )
 
 
+def validate_pay_group(params) -> None:
+    if not (Decimal(0) < params.max_deduction_pct <= Decimal(1)):
+        raise PayrollError("max_deduction_pct must be greater than 0 and at most 1", 422)
+
+
 def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
+    validate_pay_group(params)
     if PayGroup.objects.filter(code=params.code).exists():
         raise PayrollError(f"pay group {params.code!r} already exists", 409)
     group = PayGroup.objects.create(**pay_group_fields(params))
@@ -144,6 +155,7 @@ def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
 
 
 def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
+    validate_pay_group(params)
     group = queries.pay_group(params.pay_group_id)
     if group is None:
         raise PayrollError("pay group not found", 404)
@@ -152,6 +164,28 @@ def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
     group.save()
     audit.record(params.actor_id, "payroll.paygroup.updated", entity="paygroup", entity_id=str(group.id))
     return group
+
+
+def create_loan(params: CreateLoanParams) -> EmployeeLoan:
+    if params.principal <= Decimal(0) or params.installment <= Decimal(0):
+        raise PayrollError("loan principal and installment must be greater than 0", 422)
+    loan = EmployeeLoan.objects.create(
+        employee_id=params.employee_id, principal=params.principal, installment=params.installment,
+        balance=params.principal, currency=params.currency, note=params.note,
+        created_by=params.actor_id, number=numbering.next_number("payroll_loan"),
+    )
+    audit.record(params.actor_id, "payroll.loan.created", entity="loan", entity_id=str(loan.id))
+    return loan
+
+
+def close_loan(loan_id, actor_id) -> EmployeeLoan:
+    loan = queries.loan(loan_id)
+    if loan is None:
+        raise PayrollError("loan not found", 404)
+    loan.status = LoanStatus.CLOSED.value
+    loan.save(update_fields=["status"])
+    audit.record(actor_id, "payroll.loan.closed", entity="loan", entity_id=str(loan.id))
+    return loan
 
 
 def salary_fields(params) -> dict:
@@ -265,6 +299,38 @@ def submit_run(run: PayRun, actor_id) -> PayRun:
     return run
 
 
+def recover_loans(slip) -> None:
+    """Finalize each loan-recovery line on a paid payslip: collect min(scheduled, live balance) —
+    reconciling against the current balance, since compute may have read a stale one across
+    overlapping unpaid runs — decrement the loan, close it at zero, and adjust the line + payslip
+    totals if the collected amount came out lower."""
+    changed = False
+    for line in slip.lines.filter(component_code="loan").order_by("component_version_id", "id"):
+        loan_id = line.resolved_config.get("loan_id")
+        loan = (
+            EmployeeLoan.objects.filter(id=loan_id, status=LoanStatus.ACTIVE.value).select_for_update().first()
+            if loan_id else None
+        )
+        # A loan closed (forgiven) between compute and pay → collect nothing and zero the line, so the
+        # employee isn't docked for a loan an admin cancelled (refunds to net); never mutate a closed loan.
+        collected = min(line.amount, loan.balance) if loan is not None else Decimal(0)
+        if collected != line.amount:
+            line.amount = collected
+            line.save(update_fields=["amount"])
+            changed = True
+        if loan is not None:
+            loan.balance -= collected
+            if loan.balance <= Decimal(0):
+                loan.balance = Decimal(0)
+                loan.status = LoanStatus.CLOSED.value
+            loan.save(update_fields=["balance", "status"])
+    if changed:
+        deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.total_deductions = deductions
+        slip.net = slip.gross - deductions
+        slip.save(update_fields=["total_deductions", "net"])
+
+
 def mark_paid(run: PayRun, actor_id) -> PayRun:
     """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
     Locks the run row so two concurrent calls can't both transition and double-emit the event."""
@@ -276,14 +342,19 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             return run
         if run.status != PayRunStatus.APPROVED:
             raise PayrollError("only an approved run can be marked paid", 409)
-        for slip in run.payslips.all():
+        for slip in run.payslips.all().order_by("employee_id"):  # deterministic loan-lock order across runs
             if not slip.number:
                 slip.number = numbering.next_number("payslip", key=f"{run.id}:{slip.employee_id}")
             slip.status = PayslipStatus.PAID.value
             slip.save(update_fields=["number", "status"])
+            recover_loans(slip)
+        # Re-aggregate run totals in case a loan line was reconciled down at pay time.
+        run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))
+        run.total_deductions = sum((p.total_deductions for p in run.payslips.all()), Decimal(0))
+        run.net = run.gross - run.total_deductions
         run.status = PayRunStatus.PAID.value
         run.paid_at = timezone.now()
-        run.save(update_fields=["status", "paid_at"])
+        run.save(update_fields=["status", "paid_at", "gross", "total_deductions", "net"])
     events.publish(
         "payroll.run.completed",
         {

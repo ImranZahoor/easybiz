@@ -3,9 +3,10 @@ from uuid import UUID
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll.engine import effective
-from easybiz.modules.payroll.enums import PayRunStatus
+from easybiz.modules.payroll.enums import LoanStatus, PayRunStatus
 from easybiz.modules.payroll.reconcile import sync_run_from_request
 from easybiz.modules.payroll.models import (
+    EmployeeLoan,
     EmployeeSalary,
     PayComponent,
     PayGroup,
@@ -93,6 +94,24 @@ def own_payslips(employee_id: UUID) -> list[Payslip]:
 
 def payslip_detail(payslip_id: UUID) -> Payslip | None:
     return Payslip.objects.filter(id=payslip_id).prefetch_related("lines").first()
+
+
+def all_loans(employee_id: UUID | None = None) -> list[EmployeeLoan]:
+    qs = EmployeeLoan.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    return list(qs.order_by("-created_at"))
+
+
+def loan(loan_id: UUID) -> EmployeeLoan | None:
+    return EmployeeLoan.objects.filter(id=loan_id).first()
+
+
+def active_loans(employee_id: UUID) -> list[EmployeeLoan]:
+    """Active loans for an employee, in a stable recovery order (oldest first)."""
+    return list(
+        EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
+    )
 
 
 def run_members(payrun: PayRun) -> list[EmployeeSalary]:

@@ -16,6 +16,9 @@ from easybiz.modules.payroll.types import (
     ComponentIn,
     ComponentOut,
     CreateComponentParams,
+    CreateLoanParams,
+    LoanIn,
+    LoanOut,
     CreatePayGroupParams,
     CreateRunParams,
     CreateSalaryParams,
@@ -227,6 +230,22 @@ def my_payslips(request):
     if employee is None:
         return []
     return [PayslipOut.of(p) for p in queries.own_payslips(employee.id)]
+
+
+@router.get("/loans", auth=perm("payroll.loan.read"), response=list[LoanOut])
+def list_loans(request, employee_id: UUID | None = Query(None)):
+    return [LoanOut.of(loan) for loan in queries.all_loans(employee_id)]
+
+
+@router.post("/loans", auth=perm("payroll.loan.manage"), response={201: LoanOut})
+def create_loan(request, data: LoanIn):
+    loan = commands.create_loan(CreateLoanParams(actor_id=request.auth.id, **data.model_dump()))
+    return Status(201, LoanOut.of(loan))
+
+
+@router.post("/loans/{loan_id}/close", auth=perm("payroll.loan.manage"), response=LoanOut)
+def close_loan(request, loan_id: UUID):
+    return LoanOut.of(commands.close_loan(loan_id, request.auth.id))
 
 
 @router.get("/payslips/{payslip_id}", auth=authenticated, response=PayslipDetailOut)
