@@ -13,6 +13,7 @@ from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import commands, exports, queries
 from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.types import (
+    CarryForwardOut,
     ComponentIn,
     ComponentOut,
     CreateComponentParams,
@@ -235,6 +236,11 @@ def my_payslips(request):
 @router.get("/loans", auth=perm("payroll.loan.read"), response=list[LoanOut])
 def list_loans(request, employee_id: UUID | None = Query(None)):
     return [LoanOut.of(loan) for loan in queries.all_loans(employee_id)]
+
+
+@router.get("/carry-forward", auth=perm("payroll.loan.read"), response=list[CarryForwardOut])
+def list_carry_forward(request, employee_id: UUID | None = Query(None)):
+    return [CarryForwardOut.of(row) for row in queries.all_carry_forward(employee_id)]
 
 
 @router.post("/loans", auth=perm("payroll.loan.manage"), response={201: LoanOut})

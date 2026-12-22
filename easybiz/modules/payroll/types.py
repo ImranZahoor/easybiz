@@ -175,6 +175,25 @@ class CreateLoanParams(LoanFields):
     actor_id: UUID
 
 
+class CarryForwardOut(Schema):
+    id: str
+    employee_id: str
+    component_code: str
+    source_payslip_id: str
+    original_amount: str
+    balance: str
+    status: str
+    created_at: str
+
+    @classmethod
+    def of(cls, row) -> CarryForwardOut:
+        return cls(
+            id=str(row.id), employee_id=str(row.employee_id), component_code=row.component_code,
+            source_payslip_id=str(row.source_payslip_id), original_amount=str(row.original_amount),
+            balance=str(row.balance), status=row.status, created_at=row.created_at.isoformat(),
+        )
+
+
 class LoanOut(Schema):
     id: str
     number: str
@@ -209,6 +228,8 @@ class ComponentOut(Schema):
     taxable: bool
     shown_on_payslip: bool
     limits: dict
+    deferrable: bool
+    deferral_priority: int
     effective_from: str
     effective_to: str | None
 
@@ -217,6 +238,7 @@ class ComponentOut(Schema):
         return cls(
             id=str(c.id), code=c.code, name=c.name, kind=c.kind, method=c.method, config=c.config,
             prorated=c.prorated, taxable=c.taxable, shown_on_payslip=c.shown_on_payslip, limits=c.limits,
+            deferrable=c.deferrable, deferral_priority=c.deferral_priority,
             effective_from=c.effective_from.isoformat(),
             effective_to=c.effective_to.isoformat() if c.effective_to else None,
         )
@@ -257,12 +279,15 @@ class PayGroupOut(Schema):
     proration: str
     hours_per_day: str
     rounding: str
+    max_deduction_pct: str
+    min_net: str
 
     @classmethod
     def of(cls, g) -> PayGroupOut:
         return cls(
             id=str(g.id), code=g.code, name=g.name, frequency=g.frequency, proration=g.proration,
             hours_per_day=str(g.hours_per_day), rounding=str(g.rounding),
+            max_deduction_pct=str(g.max_deduction_pct), min_net=str(g.min_net),
         )
 
 
@@ -327,6 +352,7 @@ class PayslipLineOut(Schema):
     formula_result: str | None
     resolved_config: dict
     shown_on_payslip: bool
+    deferrable: bool
 
     @classmethod
     def of(cls, line) -> PayslipLineOut:
@@ -335,6 +361,7 @@ class PayslipLineOut(Schema):
             amount=str(line.amount), prorated=line.prorated, inputs=line.inputs, formula=line.formula,
             formula_result=str(line.formula_result) if line.formula_result is not None else None,
             resolved_config=line.resolved_config, shown_on_payslip=line.shown_on_payslip,
+            deferrable=line.deferrable,
         )
 
 

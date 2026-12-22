@@ -124,6 +124,14 @@ def open_carry_forward(employee_id: UUID) -> list[DeductionCarryForward]:
     )
 
 
+def all_carry_forward(employee_id: UUID | None = None) -> list[DeductionCarryForward]:
+    """Open carry-forward rows (newest first), optionally filtered to one employee — the read view."""
+    qs = DeductionCarryForward.objects.filter(status=CarryForwardStatus.OPEN.value, balance__gt=0)
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    return list(qs.order_by("-created_at"))
+
+
 def run_members(payrun: PayRun) -> list[EmployeeSalary]:
     """The effective salary of every employee paid in the run's group for its period — resolved with
     the engine's latest-start-covering semantics at as_of=max(period_start, hire), re-asserting the
