@@ -6,7 +6,7 @@ from easybiz.core.workflow.enums import ApproverType, StepRule
 from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod
 from easybiz.modules.payroll.models import PayComponent
 
-_LOP_FROM = date(2020, 1, 1)
+_MARKER_FROM = date(2020, 1, 1)
 _LOP_COMPONENT = {
     "code": "lop",
     "name": "Loss of pay",
@@ -16,10 +16,21 @@ _LOP_COMPONENT = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# A label-holder for engine-generated loan-recovery lines; never placed in a structure.
+_LOAN_MARKER = {
+    "code": "loan",
+    "name": "Loan recovery",
+    "kind": ComponentKind.DEDUCTION.value,
+    "method": ComponentMethod.FIXED.value,
+    "config": {"amount": "0"},
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 _NUMBER_SEQUENCES = [
     {"doc_type": "payroll_run", "format": "PR-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
     {"doc_type": "payslip", "format": "PS-{YYYY}-{SEQ}", "padding": 5, "reset_period": "yearly", "gapless": True},
+    {"doc_type": "payroll_loan", "format": "LN-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
 ]
 
 _RUN_WORKFLOW = {
@@ -43,5 +54,6 @@ _RUN_WORKFLOW = {
 def seed_defaults():
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    if not PayComponent.objects.filter(code=_LOP_COMPONENT["code"]).exists():
-        PayComponent.objects.create(effective_from=_LOP_FROM, **_LOP_COMPONENT)
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER):
+        if not PayComponent.objects.filter(code=spec["code"]).exists():
+            PayComponent.objects.create(effective_from=_MARKER_FROM, **spec)
