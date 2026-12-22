@@ -484,10 +484,45 @@ def recover_carryforward(slip) -> None:
         slip.save(update_fields=["total_deductions", "net"])
 
 
+def recover_clawback(slip) -> None:
+    """Finalize each clawback-recovery line on a paid payslip: collect min(scheduled, live balance)
+    against the obligation (reconciled across overlapping unpaid runs), close it at zero, lower the
+    SOURCE payslip's settled baseline by what was recovered (so it is not re-detected), and shrink
+    the line + payslip totals if the collectable came out lower."""
+    changed = False
+    for line in slip.lines.filter(component_code="clawback"):
+        clawback_id = line.resolved_config.get("clawback_id")
+        clawback = (
+            ClawbackObligation.objects.filter(id=clawback_id, status=ClawbackStatus.ACTIVE.value).select_for_update().first()
+            if clawback_id else None
+        )
+        collected = min(line.amount, clawback.balance) if clawback is not None else Decimal(0)
+        if clawback is not None and collected > Decimal(0):
+            clawback.balance -= collected
+            if clawback.balance <= Decimal(0):
+                clawback.balance = Decimal(0)
+                clawback.status = ClawbackStatus.CLOSED.value
+            clawback.save(update_fields=["balance", "status"])
+            source = Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).first()
+            if source is not None:
+                baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
+                source.settled_entitlement = baseline - collected
+                source.save(update_fields=["settled_entitlement"])
+        if collected != line.amount:
+            line.amount = collected
+            line.save(update_fields=["amount"])
+            changed = True
+    if changed:
+        deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.total_deductions = deductions
+        slip.net = slip.gross - deductions
+        slip.save(update_fields=["total_deductions", "net"])
+
+
 def defer_deductions(slip) -> None:
     """Record each deferred structure-deduction amount on a paid payslip into the carry-forward ledger."""
     for line in slip.lines.filter(kind=ComponentKind.DEDUCTION.value):
-        if line.component_code in ("loan", "arrears", "carryforward"):
+        if line.component_code in ("loan", "arrears", "carryforward", "clawback"):
             continue
         deferred = line.resolved_config.get("deferred")
         if not deferred or Decimal(deferred) <= Decimal(0):
@@ -518,6 +553,7 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             recover_loans(slip)
             settle_arrears(slip)
             recover_carryforward(slip)
+            recover_clawback(slip)
             defer_deductions(slip)
         # Re-aggregate run totals in case a loan line was reconciled down at pay time.
         run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))
