@@ -49,6 +49,8 @@ RESERVED_NAMES = {
     "salary_amount",
     "lop_days",
     "period_working_days",
+    "lop",   # seeded LOP component code — an admin component may not shadow it
+    "loan",  # seeded loan-recovery marker code
 }
 
 
@@ -165,6 +167,8 @@ def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
 
 
 def create_loan(params: CreateLoanParams) -> EmployeeLoan:
+    if params.principal <= Decimal(0) or params.installment <= Decimal(0):
+        raise PayrollError("loan principal and installment must be greater than 0", 422)
     loan = EmployeeLoan.objects.create(
         employee_id=params.employee_id, principal=params.principal, installment=params.installment,
         balance=params.principal, currency=params.currency, note=params.note,
@@ -301,21 +305,25 @@ def recover_loans(slip) -> None:
     overlapping unpaid runs — decrement the loan, close it at zero, and adjust the line + payslip
     totals if the collected amount came out lower."""
     changed = False
-    for line in slip.lines.filter(component_code="loan"):
+    for line in slip.lines.filter(component_code="loan").order_by("component_version_id", "id"):
         loan_id = line.resolved_config.get("loan_id")
-        loan = EmployeeLoan.objects.filter(id=loan_id).select_for_update().first() if loan_id else None
-        if loan is None:
-            continue
-        collected = min(line.amount, loan.balance)
+        loan = (
+            EmployeeLoan.objects.filter(id=loan_id, status=LoanStatus.ACTIVE.value).select_for_update().first()
+            if loan_id else None
+        )
+        # A loan closed (forgiven) between compute and pay → collect nothing and zero the line, so the
+        # employee isn't docked for a loan an admin cancelled (refunds to net); never mutate a closed loan.
+        collected = min(line.amount, loan.balance) if loan is not None else Decimal(0)
         if collected != line.amount:
             line.amount = collected
             line.save(update_fields=["amount"])
             changed = True
-        loan.balance -= collected
-        if loan.balance <= Decimal(0):
-            loan.balance = Decimal(0)
-            loan.status = LoanStatus.CLOSED.value
-        loan.save(update_fields=["balance", "status"])
+        if loan is not None:
+            loan.balance -= collected
+            if loan.balance <= Decimal(0):
+                loan.balance = Decimal(0)
+                loan.status = LoanStatus.CLOSED.value
+            loan.save(update_fields=["balance", "status"])
     if changed:
         deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
         slip.total_deductions = deductions
@@ -334,7 +342,7 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             return run
         if run.status != PayRunStatus.APPROVED:
             raise PayrollError("only an approved run can be marked paid", 409)
-        for slip in run.payslips.all():
+        for slip in run.payslips.all().order_by("employee_id"):  # deterministic loan-lock order across runs
             if not slip.number:
                 slip.number = numbering.next_number("payslip", key=f"{run.id}:{slip.employee_id}")
             slip.status = PayslipStatus.PAID.value

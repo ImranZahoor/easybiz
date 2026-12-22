@@ -24,6 +24,15 @@ def test_create_loan_sets_balance_active_number(synced, provision):
         assert loan.balance == Decimal("50000.0000") and loan.status == LoanStatus.ACTIVE and loan.number.startswith("LN-")
 
 
+def test_create_loan_rejects_nonpositive(synced, provision):
+    tenant = provision(slug="lc4", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        with pytest.raises(PayrollError):
+            commands.create_loan(_loan(installment=Decimal("0")))
+        with pytest.raises(PayrollError):
+            commands.create_loan(_loan(principal=Decimal("0")))
+
+
 def test_close_loan(synced, provision):
     tenant = provision(slug="lc2", modules=("hr", "payroll"))
     with tenant_context(tenant):

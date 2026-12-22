@@ -92,6 +92,22 @@ def test_carry_forward_when_capped(synced, provision):
         assert loan.balance == Decimal("10000.0000")  # 40,000 − 30,000 collected carries forward
 
 
+def test_loan_closed_between_compute_and_pay_is_refunded(synced, provision):
+    tenant = provision(slug="ll4", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        g, emp = _setup("ll4")
+        loan = _loan(emp, "10000", "50000")
+        submitter = users.create_user("sub@ll4.test", tenant, password="change-me-now")
+        approver = _approver(tenant, "app@ll4.test")
+        run = _run(g, submitter.id, NOV)  # schedules a 10,000 loan line
+        commands.close_loan(loan.id, submitter.id)  # admin forgives it before payment
+        _sap(run, submitter.id, approver)
+        loan.refresh_from_db()
+        assert loan.balance == Decimal("50000.0000") and loan.status == LoanStatus.CLOSED  # untouched
+        slip = run.payslips.get(employee_id=emp.id)
+        assert _loan_line(run, emp).amount == Decimal("0.00") and slip.net == slip.gross  # refunded
+
+
 def test_overlapping_runs_reconcile_no_over_collect(synced, provision):
     tenant = provision(slug="ll3", modules=("hr", "payroll"))
     with tenant_context(tenant):
