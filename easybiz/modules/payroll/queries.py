@@ -3,9 +3,10 @@ from uuid import UUID
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll.engine import effective
-from easybiz.modules.payroll.enums import LoanStatus, PayRunStatus
+from easybiz.modules.payroll.enums import CarryForwardStatus, LoanStatus, PayRunStatus
 from easybiz.modules.payroll.reconcile import sync_run_from_request
 from easybiz.modules.payroll.models import (
+    DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
     PayComponent,
@@ -111,6 +112,15 @@ def active_loans(employee_id: UUID) -> list[EmployeeLoan]:
     """Active loans for an employee, in a stable recovery order (oldest first)."""
     return list(
         EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
+    )
+
+
+def open_carry_forward(employee_id: UUID) -> list[DeductionCarryForward]:
+    """Open carry-forward rows for an employee, oldest first (FIFO recovery order)."""
+    return list(
+        DeductionCarryForward.objects.filter(
+            employee_id=employee_id, status=CarryForwardStatus.OPEN.value, balance__gt=0
+        ).order_by("created_at")
     )
 
 

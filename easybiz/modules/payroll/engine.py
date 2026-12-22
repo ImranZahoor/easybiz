@@ -10,9 +10,17 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, LoanStatus, PayslipStatus, ProrationMethod
+from easybiz.modules.payroll.enums import (
+    CarryForwardStatus,
+    ComponentKind,
+    ComponentMethod,
+    LoanStatus,
+    PayslipStatus,
+    ProrationMethod,
+)
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
     PayComponent,
@@ -303,6 +311,24 @@ def loan_marker(as_of: date):
     return marker
 
 
+def carry_forward_recovery(employee_id: UUID, as_of: date) -> list[dict]:
+    """A single carry-forward recovery spec (desired = Σ open balances) for build_result, or empty.
+    The ledger balances are read only — recovery is committed at mark_paid, never here."""
+    rows = list(
+        DeductionCarryForward.objects.filter(
+            employee_id=employee_id, status=CarryForwardStatus.OPEN.value, balance__gt=0
+        ).order_by("created_at")
+    )
+    if not rows:
+        return []
+    marker = effective(PayComponent.objects.filter(code="carryforward"), as_of)
+    if marker is None:
+        raise PayrollError("carry-forward recovery component not seeded")
+    desired = sum((r.balance for r in rows), Decimal(0))
+    sources = [{"id": str(r.id), "component_code": r.component_code, "balance": str(r.balance)} for r in rows]
+    return [{"version_id": marker.id, "method": marker.method, "desired": desired, "sources": sources}]
+
+
 def shadow_entitlement(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Decimal:
     """A period's entitlement (earnings − non-deferrable deductions, NO loans/arrears/carry-forward
     and NO deferrable deductions) recomputed under the current effective config/data. Never persists —
@@ -358,6 +384,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
     active_loans = list(
         EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
     )
+    carry_lines = carry_forward_recovery(employee_id, as_of)
     with transaction.atomic():
         # Serialize recompute of the same payslip key (there's no row to lock before the first
         # compute, so a transaction-scoped advisory lock is the stable serialization point).
@@ -371,7 +398,8 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             employee_id=employee_id, pay_group=pay_group, period_start=period_start,
             period_end=period_end, currency=salary.currency,
         )
-        lines, gross, deductions, net = build_result(computed, order, factor, pay_group, active_loans, as_of)
+        lines, gross, deductions, net = build_result(
+            computed, order, factor, pay_group, active_loans, as_of, carry_lines=carry_lines)
         # Arrears: top up for earlier paid periods whose entitlement has risen (back-dated change).
         arrears_records, arrears_total = arrears_for(employee_id, period_start, as_of)
         if arrears_total > Decimal(0):
