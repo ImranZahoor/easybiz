@@ -1625,6 +1625,7 @@ export interface PayGroupIn {
   proration?: string;
   hours_per_day?: number | string;
   rounding?: number | string;
+  max_deduction_pct?: number | string;
 }
 
 export interface SalaryOut {
@@ -1690,6 +1691,26 @@ export interface PayslipOut {
   net: string;
   currency: string;
   pay_run_id: string | null;
+}
+
+export interface LoanOut {
+  id: string;
+  number: string;
+  employee_id: string;
+  principal: string;
+  installment: string;
+  balance: string;
+  currency: string;
+  status: string;
+  note: string;
+}
+
+export interface LoanIn {
+  employee_id: string;
+  principal: number | string;
+  installment: number | string;
+  currency?: string;
+  note?: string;
 }
 
 export type PayslipLineOutInputs = { [key: string]: unknown };
@@ -1831,6 +1852,10 @@ export type EasybizModulesPayrollApiListSalariesParams = {
 };
 
 export type EasybizModulesPayrollApiListPayslipsParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesPayrollApiListLoansParams = {
   employee_id?: string | null;
 };
 

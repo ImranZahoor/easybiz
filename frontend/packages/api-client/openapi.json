@@ -6545,6 +6545,40 @@
         ]
       }
     },
+    "/api/payroll/components/validate": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_validate_component",
+        "summary": "Validate Component",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateComponentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/components/{component_id}": {
       "put": {
         "operationId": "easybiz_modules_payroll_api_update_component",
@@ -6578,40 +6612,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ComponentIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/payroll/components/validate": {
-      "post": {
-        "operationId": "easybiz_modules_payroll_api_validate_component",
-        "summary": "Validate Component",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkOut"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ValidateComponentIn"
               }
             }
           },
@@ -7354,6 +7354,119 @@
         ]
       }
     },
+    "/api/payroll/loans": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_loans",
+        "summary": "List Loans",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoanOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_loan",
+        "summary": "Create Loan",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/loans/{loan_id}/close": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_close_loan",
+        "summary": "Close Loan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loan_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Loan Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/payslips/{payslip_id}": {
       "get": {
         "operationId": "easybiz_modules_payroll_api_get_payslip",
@@ -7382,6 +7495,7 @@
             }
           }
         },
+        "description": "A payslip's full breakdown. `payslip.read` sees any; `payslip.read_own` sees only the\ncaller's own (so an employee can open the payslip their 'My payslips' list links to).",
         "security": [
           {
             "TenantJWTAuth": []
@@ -14781,6 +14895,18 @@
             ],
             "default": "0.01",
             "title": "Rounding"
+          },
+          "max_deduction_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1.00",
+            "title": "Max Deduction Pct"
           }
         },
         "required": [
@@ -15144,6 +15270,107 @@
           "pay_run_id"
         ],
         "title": "PayslipOut",
+        "type": "object"
+      },
+      "LoanOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "principal": {
+            "title": "Principal",
+            "type": "string"
+          },
+          "installment": {
+            "title": "Installment",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "employee_id",
+          "principal",
+          "installment",
+          "balance",
+          "currency",
+          "status",
+          "note"
+        ],
+        "title": "LoanOut",
+        "type": "object"
+      },
+      "LoanIn": {
+        "properties": {
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "principal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Principal"
+          },
+          "installment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Installment"
+          },
+          "currency": {
+            "default": "PKR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "principal",
+          "installment"
+        ],
+        "title": "LoanIn",
         "type": "object"
       },
       "PayslipDetailOut": {
