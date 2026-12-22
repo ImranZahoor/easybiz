@@ -7478,6 +7478,148 @@
         ]
       }
     },
+    "/api/payroll/clawbacks": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_clawbacks",
+        "summary": "List Clawbacks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClawbackOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/clawbacks/{clawback_id}/approve": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_approve_clawback",
+        "summary": "Approve Clawback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clawback_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Clawback Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClawbackOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClawbackApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/clawbacks/{clawback_id}/cancel": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_cancel_clawback",
+        "summary": "Cancel Clawback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clawback_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Clawback Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClawbackOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/loans/{loan_id}/close": {
       "post": {
         "operationId": "easybiz_modules_payroll_api_close_loan",
@@ -15552,6 +15694,84 @@
           "created_at"
         ],
         "title": "CarryForwardOut",
+        "type": "object"
+      },
+      "ClawbackOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "source_payslip_id": {
+            "title": "Source Payslip Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "instalment": {
+            "title": "Instalment",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "employee_id",
+          "source_payslip_id",
+          "amount",
+          "instalment",
+          "balance",
+          "currency",
+          "status",
+          "note"
+        ],
+        "title": "ClawbackOut",
+        "type": "object"
+      },
+      "ClawbackApproveIn": {
+        "properties": {
+          "instalment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Instalment"
+          }
+        },
+        "required": [
+          "instalment"
+        ],
+        "title": "ClawbackApproveIn",
         "type": "object"
       },
       "PaymentMethodIn": {
