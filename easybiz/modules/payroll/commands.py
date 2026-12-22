@@ -13,6 +13,7 @@ from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
+    ClawbackStatus,
     ComponentKind,
     LoanStatus,
     PaymentMethod,
@@ -21,6 +22,7 @@ from easybiz.modules.payroll.enums import (
 )
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    ClawbackObligation,
     DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
@@ -230,6 +232,44 @@ def close_loan(loan_id, actor_id) -> EmployeeLoan:
     loan.save(update_fields=["status"])
     audit.record(actor_id, "payroll.loan.closed", entity="loan", entity_id=str(loan.id))
     return loan
+
+
+def approve_clawback(clawback_id, instalment: Decimal, actor_id) -> ClawbackObligation:
+    """Activate a pending clawback and set its per-period instalment (0 < instalment ≤ amount)."""
+    with transaction.atomic():
+        clawback = ClawbackObligation.objects.select_for_update().filter(id=clawback_id).first()
+        if clawback is None:
+            raise PayrollError("clawback not found", 404)
+        if clawback.status != ClawbackStatus.PENDING_APPROVAL.value:
+            raise PayrollError("only a pending clawback can be approved", 409)
+        if not (Decimal(0) < instalment <= clawback.amount):
+            raise PayrollError("instalment must be greater than 0 and at most the clawback amount", 422)
+        clawback.instalment = instalment
+        clawback.status = ClawbackStatus.ACTIVE.value
+        clawback.approved_by = actor_id
+        clawback.save(update_fields=["instalment", "status", "approved_by"])
+    audit.record(actor_id, "payroll.clawback.approved", entity="clawback", entity_id=str(clawback.id))
+    return clawback
+
+
+def cancel_clawback(clawback_id, actor_id) -> ClawbackObligation:
+    """Forgive a pending/active clawback: correct the source payslip's settled baseline to the
+    recomputed entitlement (so it is not re-detected) and recover nothing further."""
+    with transaction.atomic():
+        clawback = ClawbackObligation.objects.select_for_update().filter(id=clawback_id).first()
+        if clawback is None:
+            raise PayrollError("clawback not found", 404)
+        if clawback.status not in (ClawbackStatus.PENDING_APPROVAL.value, ClawbackStatus.ACTIVE.value):
+            raise PayrollError("only a pending or active clawback can be cancelled", 409)
+        source = Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).select_related("pay_group").first()
+        if source is not None:
+            source.settled_entitlement = engine.shadow_entitlement(
+                source.employee_id, source.pay_group, source.period_start, source.period_end)
+            source.save(update_fields=["settled_entitlement"])
+        clawback.status = ClawbackStatus.CANCELLED.value
+        clawback.save(update_fields=["status"])
+    audit.record(actor_id, "payroll.clawback.cancelled", entity="clawback", entity_id=str(clawback.id))
+    return clawback
 
 
 def salary_fields(params) -> dict:
