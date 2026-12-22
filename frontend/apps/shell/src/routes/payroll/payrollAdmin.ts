@@ -21,6 +21,7 @@ import {
   useEasybizModulesPayrollApiMarkPaid,
   useEasybizModulesPayrollApiMyPayslips,
   useEasybizModulesPayrollApiRunPayslips,
+  useEasybizModulesPayrollApiSetPaymentMethod,
   useEasybizModulesPayrollApiSubmitRun,
   useEasybizModulesPayrollApiUpdateComponent,
   useEasybizModulesPayrollApiUpdatePayGroup,
@@ -54,6 +55,7 @@ export const useUpdateSalary = useEasybizModulesPayrollApiUpdateSalary
 export const useRuns = useEasybizModulesPayrollApiListRuns
 export const useRun = useEasybizModulesPayrollApiGetRun
 export const useRunPayslips = useEasybizModulesPayrollApiRunPayslips
+export const useSetPaymentMethod = useEasybizModulesPayrollApiSetPaymentMethod
 export const useCreateRun = useEasybizModulesPayrollApiCreateRun
 export const useComputeRun = useEasybizModulesPayrollApiComputeRun
 export const useSubmitRun = useEasybizModulesPayrollApiSubmitRun

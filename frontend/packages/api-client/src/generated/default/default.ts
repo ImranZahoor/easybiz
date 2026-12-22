@@ -142,6 +142,7 @@ import type {
   PayDetailsOut,
   PayGroupIn,
   PayGroupOut,
+  PaymentMethodIn,
   PayslipDetailOut,
   PayslipOut,
   PermissionGroupOut,
@@ -17004,6 +17005,72 @@ export const useEasybizModulesPayrollApiCloseLoan = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesPayrollApiCloseLoanMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Set Payment Method
+ */
+export const easybizModulesPayrollApiSetPaymentMethod = (
+    payslipId: string,
+    paymentMethodIn: PaymentMethodIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PayslipOut>(
+      {url: `/api/payroll/payslips/${payslipId}/payment-method`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: paymentMethodIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiSetPaymentMethodMutationKey = () => ['easybizModulesPayrollApiSetPaymentMethod'] as const;
+
+export const getEasybizModulesPayrollApiSetPaymentMethodMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>, TError,EasybizModulesPayrollApiSetPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>, TError,EasybizModulesPayrollApiSetPaymentMethodMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiSetPaymentMethodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>, EasybizModulesPayrollApiSetPaymentMethodMutationVariables> = (props) => {
+          const {payslipId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiSetPaymentMethod(payslipId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiSetPaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>>
+    export type EasybizModulesPayrollApiSetPaymentMethodMutationBody = PaymentMethodIn
+    export type EasybizModulesPayrollApiSetPaymentMethodMutationError = unknown
+    export type EasybizModulesPayrollApiSetPaymentMethodMutationVariables = {payslipId: string;data: PaymentMethodIn}
+
+    /** @summary Set Payment Method */
+export const useEasybizModulesPayrollApiSetPaymentMethod = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>, TError,EasybizModulesPayrollApiSetPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiSetPaymentMethod>>,
+        TError,
+        EasybizModulesPayrollApiSetPaymentMethodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiSetPaymentMethodMutationOptions(options), queryClient);
     }
     /**
  * A payslip's full breakdown. `payslip.read` sees any; `payslip.read_own` sees only the
