@@ -27,6 +27,7 @@ from easybiz.modules.payroll.types import (
     OkOut,
     PayGroupIn,
     PayGroupOut,
+    PaymentMethodIn,
     PayslipDetailOut,
     PayslipOut,
     RunIn,
@@ -252,6 +253,11 @@ def create_loan(request, data: LoanIn):
 @router.post("/loans/{loan_id}/close", auth=perm("payroll.loan.manage"), response=LoanOut)
 def close_loan(request, loan_id: UUID):
     return LoanOut.of(commands.close_loan(loan_id, request.auth.id))
+
+
+@router.post("/payslips/{payslip_id}/payment-method", auth=perm("payroll.run.manage"), response=PayslipOut)
+def set_payment_method(request, payslip_id: UUID, data: PaymentMethodIn):
+    return PayslipOut.of(commands.set_payslip_payment_method(payslip_id, data.payment_method, request.auth.id))
 
 
 @router.get("/payslips/{payslip_id}", auth=authenticated, response=PayslipDetailOut)

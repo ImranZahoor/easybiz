@@ -1731,6 +1731,10 @@ export interface CarryForwardOut {
   created_at: string;
 }
 
+export interface PaymentMethodIn {
+  payment_method: string;
+}
+
 export type PayslipLineOutInputs = { [key: string]: unknown };
 
 export type PayslipLineOutResolvedConfig = { [key: string]: unknown };

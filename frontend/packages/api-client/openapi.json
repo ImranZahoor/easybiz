@@ -7513,6 +7513,51 @@
         ]
       }
     },
+    "/api/payroll/payslips/{payslip_id}/payment-method": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_set_payment_method",
+        "summary": "Set Payment Method",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payslip_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Payslip Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentMethodIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/payslips/{payslip_id}": {
       "get": {
         "operationId": "easybiz_modules_payroll_api_get_payslip",
@@ -15507,6 +15552,19 @@
           "created_at"
         ],
         "title": "CarryForwardOut",
+        "type": "object"
+      },
+      "PaymentMethodIn": {
+        "properties": {
+          "payment_method": {
+            "title": "Payment Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_method"
+        ],
+        "title": "PaymentMethodIn",
         "type": "object"
       },
       "PayslipDetailOut": {

@@ -193,6 +193,22 @@ def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
     return group
 
 
+def set_payslip_payment_method(payslip_id, method, actor_id) -> "Payslip":
+    """Override a payslip's payment method while its run is draft (e.g. pay a joiner with no bank
+    account in cash this period). Fixed once the run is submitted/paid."""
+    payslip = Payslip.objects.filter(id=payslip_id).select_related("pay_run").first()
+    if payslip is None:
+        raise PayrollError("payslip not found", 404)
+    if payslip.pay_run is None or payslip.pay_run.status != PayRunStatus.DRAFT:
+        raise PayrollError("payment method can only change while the run is draft", 409)
+    if method not in {m.value for m in PaymentMethod}:
+        raise PayrollError("invalid payment method", 422)
+    payslip.payment_method = method
+    payslip.save(update_fields=["payment_method"])
+    audit.record(actor_id, "payroll.payslip.payment_method", entity="payslip", entity_id=str(payslip.id))
+    return payslip
+
+
 def create_loan(params: CreateLoanParams) -> EmployeeLoan:
     if params.principal <= Decimal(0) or params.installment <= Decimal(0):
         raise PayrollError("loan principal and installment must be greater than 0", 422)

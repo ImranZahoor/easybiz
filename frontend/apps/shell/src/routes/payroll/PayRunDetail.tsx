@@ -5,6 +5,7 @@ import {
   Button,
   DataGrid,
   PageLayout,
+  Select,
   Spinner,
   Stepper,
   useToast,
@@ -15,7 +16,9 @@ import { useEasybizModulesHrApiListEmployees } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { canCompute, canExport, canMarkPaid, canSubmit, formatPeriod, runSteps } from './payRunForm'
-import { useComputeRun, useMarkPaid, useRun, useRunPayslips, useSubmitRun } from './payrollAdmin'
+import { useComputeRun, useMarkPaid, useRun, useRunPayslips, useSetPaymentMethod, useSubmitRun } from './payrollAdmin'
+
+const PAYMENT_METHODS = ['bank_transfer', 'cash', 'cheque']
 
 async function downloadCsv(path: string, filename: string) {
   const res = await fetch(path, { headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } })
@@ -43,6 +46,8 @@ export function PayRunDetail() {
   const computeRun = useComputeRun()
   const submitRun = useSubmitRun()
   const markPaid = useMarkPaid()
+  const setPaymentMethod = useSetPaymentMethod()
+  const isDraft = run?.status === 'draft'
 
   const payslips = payslipsData ?? []
   const employeeName = useMemo(
@@ -61,16 +66,31 @@ export function PayRunDetail() {
     toast.success(success)
   }
 
+  async function changeMethod(payslipId: string, method: string) {
+    try {
+      await setPaymentMethod.mutateAsync({ payslipId, data: { payment_method: method } })
+    } catch (error) {
+      handleMutationError(error, "Couldn't change payment method")
+      return
+    }
+    await refetchPayslips()
+  }
+
   const columns = useMemo<DataGridColumn<PayslipOut>[]>(
     () => [
       { id: 'employee', header: 'Employee', cell: (p) => <span className="font-semibold text-ink">{employeeName.get(p.employee_id) ?? p.employee_id}</span> },
-      { id: 'method', header: 'Method', cell: (p) => p.payment_method },
+      {
+        id: 'method', header: 'Method',
+        cell: (p) => (isDraft
+          ? <Select options={PAYMENT_METHODS.map((m) => ({ value: m, label: m }))} value={p.payment_method} onValueChange={(v) => void changeMethod(p.id, v)} aria-label="Payment method" />
+          : p.payment_method),
+      },
       { id: 'gross', header: 'Gross', align: 'right', mono: true, cell: (p) => p.gross },
       { id: 'deductions', header: 'Deductions', align: 'right', mono: true, cell: (p) => p.total_deductions },
       { id: 'net', header: 'Net', align: 'right', mono: true, cell: (p) => p.net },
       { id: 'status', header: 'Status', cell: (p) => <Badge>{p.status}</Badge> },
     ],
-    [employeeName],
+    [employeeName, isDraft],
   )
 
   if (isLoading || !run) {
