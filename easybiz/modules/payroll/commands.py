@@ -49,8 +49,9 @@ RESERVED_NAMES = {
     "salary_amount",
     "lop_days",
     "period_working_days",
-    "lop",   # seeded LOP component code — an admin component may not shadow it
-    "loan",  # seeded loan-recovery marker code
+    "lop",      # seeded LOP component code — an admin component may not shadow it
+    "loan",     # seeded loan-recovery marker code
+    "arrears",  # seeded arrears marker code
 }
 
 

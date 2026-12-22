@@ -39,6 +39,16 @@ def test_loan_marker_and_numbering_seeded(synced, provision):
         assert PayComponent.objects.filter(code="loan").count() == 1
 
 
+def test_arrears_marker_seeded(synced, provision):
+    from easybiz.modules.payroll.models import PayComponent
+
+    tenant = provision(slug="ps5", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        assert PayComponent.objects.filter(code="arrears", kind="earning").count() == 1
+        seed_defaults()
+        assert PayComponent.objects.filter(code="arrears").count() == 1
+
+
 def test_seed_defaults_idempotent(synced, provision):
     tenant = provision(slug="ps2", modules=("hr", "payroll"))
     with tenant_context(tenant):
