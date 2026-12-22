@@ -39,12 +39,15 @@ interface ComponentForm {
   prorated: boolean
   taxable: boolean
   shown_on_payslip: boolean
+  deferrable: boolean
+  deferral_priority: string
   effective_from: string
 }
 
 const EMPTY: ComponentForm = {
   code: '', name: '', kind: 'earning', method: 'fixed', amount: '', percent: '', of: '', formula: '',
   rate: '', quantity_input: '', input: '', prorated: false, taxable: false, shown_on_payslip: true,
+  deferrable: false, deferral_priority: '100',
   effective_from: new Date().toISOString().slice(0, 10),
 }
 
@@ -74,6 +77,7 @@ function formFromComponent(c: ComponentOut): ComponentForm {
     formula: String(config.formula ?? ''), rate: String(config.rate ?? ''),
     quantity_input: String(config.quantity_input ?? ''), input: String(config.input ?? ''),
     prorated: c.prorated, taxable: c.taxable, shown_on_payslip: c.shown_on_payslip,
+    deferrable: c.deferrable, deferral_priority: String(c.deferral_priority),
     effective_from: c.effective_from,
   }
 }
@@ -108,6 +112,8 @@ export function Components() {
       code: form.code.trim(), name: form.name.trim(), kind: form.kind, method: form.method,
       config: buildConfig(form), prorated: form.prorated, taxable: form.taxable,
       shown_on_payslip: form.shown_on_payslip, effective_from: form.effective_from,
+      deferrable: form.kind === 'deduction' && form.deferrable,
+      deferral_priority: Number(form.deferral_priority) || 100,
     }
     try {
       if (panel.mode === 'edit') {
@@ -212,7 +218,15 @@ export function Components() {
             <Checkbox label="Prorated for partial periods" checked={form.prorated} onCheckedChange={(c) => setField('prorated', c === true)} />
             <Checkbox label="Taxable" checked={form.taxable} onCheckedChange={(c) => setField('taxable', c === true)} />
             <Checkbox label="Shown on payslip" checked={form.shown_on_payslip} onCheckedChange={(c) => setField('shown_on_payslip', c === true)} />
+            {form.kind === 'deduction' && (
+              <Checkbox label="Deferrable under the minimum-net floor" checked={form.deferrable} onCheckedChange={(c) => setField('deferrable', c === true)} />
+            )}
           </div>
+          {form.kind === 'deduction' && form.deferrable && (
+            <Field label="Defer priority" help="higher defers first when pay is tight (loan ≈ 9000)">
+              <Input value={form.deferral_priority} onChange={(e) => setField('deferral_priority', e.target.value)} />
+            </Field>
+          )}
         </div>
       </SidePanel>
     </PageLayout>

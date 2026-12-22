@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db import models
 
 from easybiz.modules.payroll.enums import (
+    CarryForwardStatus,
     ComponentKind,
     ComponentMethod,
     LoanStatus,
@@ -34,6 +35,8 @@ class PayComponent(models.Model):
     shown_on_payslip = models.BooleanField(default=True)
     frequency = models.CharField(max_length=16, choices=PayFrequency.choices(), default=PayFrequency.MONTHLY.value)
     limits = models.JSONField(default=dict, blank=True)
+    deferrable = models.BooleanField(default=False)  # may this deduction be deferred to meet the net floor
+    deferral_priority = models.PositiveSmallIntegerField(default=100)  # higher defers first when the floor bites
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
 
@@ -83,6 +86,7 @@ class PayGroup(models.Model):
     hours_per_day = models.DecimalField(max_digits=6, decimal_places=2, default=8)
     rounding = models.DecimalField(max_digits=19, decimal_places=4, default=Decimal("0.01"))  # currency step for line amounts
     max_deduction_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("1.00"))  # cap: deductions <= pct*gross
+    min_net = models.DecimalField(**MONEY, default=0)  # net floor deferrable deductions may not breach (0 = off)
 
 
 class EmployeeSalary(models.Model):
@@ -209,6 +213,20 @@ class PayslipLine(models.Model):
     formula_result = models.DecimalField(**MONEY, null=True, blank=True)
     resolved_config = models.JSONField(default=dict, blank=True)
     shown_on_payslip = models.BooleanField(default=True)
+    deferrable = models.BooleanField(default=False)  # excluded from entitlement; may defer under the net floor
 
     class Meta:
         ordering = ["sequence"]
+
+
+class DeductionCarryForward(models.Model):
+    """A deduction amount deferred to keep net above the floor, recovered FIFO in later periods."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    component_code = models.CharField(max_length=40)
+    source_payslip_id = models.UUIDField()
+    original_amount = models.DecimalField(**MONEY)
+    balance = models.DecimalField(**MONEY)
+    status = models.CharField(max_length=10, choices=CarryForwardStatus.choices(), default=CarryForwardStatus.OPEN.value)
+    created_at = models.DateTimeField(auto_now_add=True)

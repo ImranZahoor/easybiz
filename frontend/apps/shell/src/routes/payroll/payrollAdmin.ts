@@ -12,6 +12,7 @@ import {
   useEasybizModulesPayrollApiCreateStructure,
   useEasybizModulesPayrollApiGetPayslip,
   useEasybizModulesPayrollApiGetRun,
+  useEasybizModulesPayrollApiListCarryForward,
   useEasybizModulesPayrollApiListComponents,
   useEasybizModulesPayrollApiListPayGroups,
   useEasybizModulesPayrollApiListPayslips,
@@ -65,6 +66,9 @@ export const useMarkPaid = useEasybizModulesPayrollApiMarkPaid
 export const useLoans = useEasybizModulesPayrollApiListLoans
 export const useCreateLoan = useEasybizModulesPayrollApiCreateLoan
 export const useCloseLoan = useEasybizModulesPayrollApiCloseLoan
+
+// Carry-forward (read-only deferred-deduction ledger)
+export const useCarryForward = useEasybizModulesPayrollApiListCarryForward
 
 // Payslips
 export const usePayslips = useEasybizModulesPayrollApiListPayslips

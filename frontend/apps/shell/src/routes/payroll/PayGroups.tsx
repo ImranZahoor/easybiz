@@ -28,9 +28,11 @@ interface GroupForm {
   proration: string
   hours_per_day: string
   rounding: string
+  max_deduction_pct: string
+  min_net: string
 }
 
-const EMPTY: GroupForm = { code: '', name: '', frequency: 'monthly', proration: 'calendar_days', hours_per_day: '8', rounding: '0.01' }
+const EMPTY: GroupForm = { code: '', name: '', frequency: 'monthly', proration: 'calendar_days', hours_per_day: '8', rounding: '0.01', max_deduction_pct: '1.00', min_net: '0' }
 
 export function PayGroups() {
   const toast = useToast()
@@ -61,6 +63,7 @@ export function PayGroups() {
     const body = {
       code: form.code.trim(), name: form.name.trim(), frequency: form.frequency,
       proration: form.proration, hours_per_day: form.hours_per_day, rounding: form.rounding,
+      max_deduction_pct: form.max_deduction_pct, min_net: form.min_net,
     }
     try {
       if (panel.mode === 'edit') await updateGroup.mutateAsync({ payGroupId: panel.group.id, data: body })
@@ -95,7 +98,7 @@ export function PayGroups() {
         rows={groups}
         rowKey={(g) => g.id}
         loading={isLoading}
-        onRowClick={(g) => { setForm({ code: g.code, name: g.name, frequency: g.frequency, proration: g.proration, hours_per_day: g.hours_per_day, rounding: g.rounding }); setCodeError(null); setPanel({ mode: 'edit', group: g }) }}
+        onRowClick={(g) => { setForm({ code: g.code, name: g.name, frequency: g.frequency, proration: g.proration, hours_per_day: g.hours_per_day, rounding: g.rounding, max_deduction_pct: g.max_deduction_pct, min_net: g.min_net }); setCodeError(null); setPanel({ mode: 'edit', group: g }) }}
         searchPlaceholder="Filter by code or name"
         actions={canManage ? <Button onClick={() => { setForm(EMPTY); setCodeError(null); setPanel({ mode: 'add' }) }}>New pay group</Button> : undefined}
         pageSize={12}
@@ -129,6 +132,14 @@ export function PayGroups() {
             <Field label="Hours per day"><Input value={form.hours_per_day} onChange={(e) => setField('hours_per_day', e.target.value)} /></Field>
             <Field label="Rounding step" help="e.g. 0.01 (2dp), 1 (whole units)">
               <Input value={form.rounding} onChange={(e) => setField('rounding', e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Max deduction %" help="cap on total deductions as a fraction of gross (0–1)">
+              <Input value={form.max_deduction_pct} onChange={(e) => setField('max_deduction_pct', e.target.value)} />
+            </Field>
+            <Field label="Minimum net" help="floor deferrable deductions may not breach; 0 = off">
+              <Input value={form.min_net} onChange={(e) => setField('min_net', e.target.value)} />
             </Field>
           </div>
         </div>

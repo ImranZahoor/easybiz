@@ -1541,6 +1541,8 @@ export interface ComponentOut {
   taxable: boolean;
   shown_on_payslip: boolean;
   limits: ComponentOutLimits;
+  deferrable: boolean;
+  deferral_priority: number;
   effective_from: string;
   effective_to: string | null;
 }
@@ -1559,6 +1561,8 @@ export interface ComponentIn {
   taxable?: boolean;
   shown_on_payslip?: boolean;
   limits?: ComponentInLimits;
+  deferrable?: boolean;
+  deferral_priority?: number;
   effective_from: string;
   effective_to?: string | null;
 }
@@ -1616,6 +1620,8 @@ export interface PayGroupOut {
   proration: string;
   hours_per_day: string;
   rounding: string;
+  max_deduction_pct: string;
+  min_net: string;
 }
 
 export interface PayGroupIn {
@@ -1626,6 +1632,7 @@ export interface PayGroupIn {
   hours_per_day?: number | string;
   rounding?: number | string;
   max_deduction_pct?: number | string;
+  min_net?: number | string;
 }
 
 export interface SalaryOut {
@@ -1713,6 +1720,17 @@ export interface LoanIn {
   note?: string;
 }
 
+export interface CarryForwardOut {
+  id: string;
+  employee_id: string;
+  component_code: string;
+  source_payslip_id: string;
+  original_amount: string;
+  balance: string;
+  status: string;
+  created_at: string;
+}
+
 export interface PaymentMethodIn {
   payment_method: string;
 }
@@ -1733,6 +1751,7 @@ export interface PayslipLineOut {
   formula_result: string | null;
   resolved_config: PayslipLineOutResolvedConfig;
   shown_on_payslip: boolean;
+  deferrable: boolean;
 }
 
 export interface PayslipDetailOut {
@@ -1860,6 +1879,10 @@ export type EasybizModulesPayrollApiListPayslipsParams = {
 };
 
 export type EasybizModulesPayrollApiListLoansParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesPayrollApiListCarryForwardParams = {
   employee_id?: string | null;
 };
 

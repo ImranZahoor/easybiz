@@ -24,9 +24,9 @@ const detail: PayslipDetailOut = {
   payment_method: 'bank_transfer', status: 'paid', gross: '55000.00', total_deductions: '3000.00', net: '52000.00',
   currency: 'PKR', pay_run_id: 'r1',
   lines: [
-    { sequence: 0, component_code: 'basic', kind: 'earning', method: 'fixed', amount: '50000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true },
-    { sequence: 1, component_code: 'house_rent', kind: 'earning', method: 'percent', amount: '5000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true },
-    { sequence: 2, component_code: 'loan', kind: 'deduction', method: 'fixed', amount: '3000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true },
+    { sequence: 0, component_code: 'basic', kind: 'earning', method: 'fixed', amount: '50000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true, deferrable: false },
+    { sequence: 1, component_code: 'house_rent', kind: 'earning', method: 'percent', amount: '5000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true, deferrable: false },
+    { sequence: 2, component_code: 'loan', kind: 'deduction', method: 'fixed', amount: '3000.00', prorated: false, inputs: {}, formula: '', formula_result: null, resolved_config: {}, shown_on_payslip: true, deferrable: true },
   ],
 }
 

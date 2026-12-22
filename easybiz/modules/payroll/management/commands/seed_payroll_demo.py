@@ -35,6 +35,8 @@ COMPONENTS = [
     dict(code="house_rent", name="House rent", kind="earning", method="percent", config={"percent": "50", "of": ["basic"]}, prorated=True),
     dict(code="transport", name="Transport", kind="earning", method="fixed", config={"amount": "5000"}, prorated=True),
     dict(code="overtime", name="Overtime", kind="earning", method="formula", config={"formula": "basic / divisor_days / hours_per_day * ot_hours * 2"}),
+    dict(code="garnishment", name="Court garnishment", kind="deduction", method="fixed", config={"amount": "3000"},
+         deferrable=True, deferral_priority=100),
 ]
 # (employee_no, basic, payment_method, hire_date, has_bank_account)
 EMPLOYEES = [
@@ -58,7 +60,7 @@ def make_structures(admin_id):
     staff = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="staff", name="Staff", effective_from=FROM,
         components=[StructureComponentIn(component_code=c, order=i)
-                    for i, c in enumerate(["basic", "house_rent", "transport", "lop"])],
+                    for i, c in enumerate(["basic", "house_rent", "transport", "garnishment", "lop"])],
     ))
     management = commands.create_structure(CreateStructureParams(
         actor_id=admin_id, code="management", name="Management", effective_from=FROM,
@@ -149,7 +151,8 @@ def seed_demo(tenant, stdout=None) -> bool:
         make_user(tenant, f"papprover2@{tenant.slug}.test", ["payroll_approver"])
         make_components(admin.id)
         staff, management = make_structures(admin.id)
-        group = commands.create_pay_group(CreatePayGroupParams(actor_id=admin.id, code="monthly", name="Monthly", proration="fixed_26"))
+        group = commands.create_pay_group(CreatePayGroupParams(
+            actor_id=admin.id, code="monthly", name="Monthly", proration="fixed_26", min_net=Decimal("60000")))
         make_employees(group, staff, management, admin.id)
         make_unpaid_leave()  # before the Nov draft run so compute picks up the LOP
         make_loan(admin.id)  # before the Nov draft run so compute picks up the recovery

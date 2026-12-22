@@ -36,6 +36,18 @@ _ARREARS_MARKER = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# A label-holder for engine-generated carry-forward recovery lines; never placed in a structure.
+# Its deferrability + defer-priority are set by the engine (CARRYFORWARD_DEFER_PRIORITY), not here,
+# so this spec stays a plain label that pre-0010 data migrations can also seed.
+_CARRYFORWARD_MARKER = {
+    "code": "carryforward",
+    "name": "Carry-forward recovery",
+    "kind": ComponentKind.DEDUCTION.value,
+    "method": ComponentMethod.FIXED.value,
+    "config": {"amount": "0"},
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 _NUMBER_SEQUENCES = [
     {"doc_type": "payroll_run", "format": "PR-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
@@ -61,9 +73,12 @@ _RUN_WORKFLOW = {
 }
 
 
-def seed_defaults():
+def seed_defaults(component_model=None):
+    """Idempotent default seeding. `component_model` lets a data migration pass its historical
+    PayComponent so an INSERT never references a column added by a later migration."""
+    component = component_model or PayComponent
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER):
-        if not PayComponent.objects.filter(code=spec["code"]).exists():
-            PayComponent.objects.create(effective_from=_MARKER_FROM, **spec)
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER):
+        if not component.objects.filter(code=spec["code"]).exists():
+            component.objects.create(effective_from=_MARKER_FROM, **spec)

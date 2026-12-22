@@ -11,15 +11,24 @@ from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
-from easybiz.modules.payroll.enums import ComponentKind, LoanStatus, PaymentMethod, PayRunStatus, PayslipStatus
+from easybiz.modules.payroll.enums import (
+    CarryForwardStatus,
+    ComponentKind,
+    LoanStatus,
+    PaymentMethod,
+    PayRunStatus,
+    PayslipStatus,
+)
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
     PayComponent,
     PayGroup,
     PayRun,
     Payslip,
+    PayslipLine,
     SalaryStructure,
     StructureComponent,
 )
@@ -53,6 +62,7 @@ RESERVED_NAMES = {
     "lop",      # seeded LOP component code — an admin component may not shadow it
     "loan",     # seeded loan-recovery marker code
     "arrears",  # seeded arrears marker code
+    "carryforward",  # seeded carry-forward recovery marker code
 }
 
 
@@ -71,6 +81,7 @@ def component_fields(params) -> dict:
         code=params.code, name=params.name, kind=params.kind, method=params.method,
         config=params.config, prorated=params.prorated, taxable=params.taxable,
         shown_on_payslip=params.shown_on_payslip, limits=params.limits,
+        deferrable=params.deferrable, deferral_priority=params.deferral_priority,
         effective_from=params.effective_from, effective_to=params.effective_to,
     )
 
@@ -89,6 +100,18 @@ def update_component(params: UpdateComponentParams) -> PayComponent:
     if component is None:
         raise PayrollError("component not found", 404)
     validate_component(params.code, params.method, params.config)
+    # Freeze deferrable once the component has been computed into ANY payslip: a stored line.deferrable
+    # that later diverges from the component would make entitlement_of (stored flag) disagree with
+    # shadow_entitlement (current config) and fabricate arrears. A line is written at compute and never
+    # refreshed through submit/pay, so "paid only" is too narrow — reclassify via a new effective-dated
+    # version instead. (deferral_priority is not part of entitlement, so it is not frozen.)
+    if params.deferrable != component.deferrable and PayslipLine.objects.filter(
+        component_version_id=component.id
+    ).exists():
+        raise PayrollError(
+            "cannot change deferrable on a component already computed into a payslip; "
+            "add a new effective-dated version instead", 422
+        )
     for field, value in component_fields(params).items():
         setattr(component, field, value)
     component.save()
@@ -138,13 +161,15 @@ def pay_group_fields(params) -> dict:
     return dict(
         code=params.code, name=params.name, frequency=params.frequency, proration=params.proration,
         hours_per_day=params.hours_per_day, rounding=params.rounding,
-        max_deduction_pct=params.max_deduction_pct,
+        max_deduction_pct=params.max_deduction_pct, min_net=params.min_net,
     )
 
 
 def validate_pay_group(params) -> None:
     if not (Decimal(0) < params.max_deduction_pct <= Decimal(1)):
         raise PayrollError("max_deduction_pct must be greater than 0 and at most 1", 422)
+    if params.min_net < Decimal(0):
+        raise PayrollError("min_net must not be negative", 422)
 
 
 def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
@@ -383,6 +408,56 @@ def settle_arrears(slip) -> None:
         slip.save(update_fields=["gross", "total_deductions", "net"])
 
 
+def recover_carryforward(slip) -> None:
+    """Finalize each carry-forward recovery line on a paid payslip: reduce open ledger rows FIFO by
+    what is collectable against the live balances (reconciled, since compute may have read a stale
+    total across overlapping unpaid runs), close rows at zero, and shrink the line + payslip totals
+    if less than the computed amount was still owed."""
+    changed = False
+    for line in slip.lines.filter(component_code="carryforward"):
+        rows = list(
+            DeductionCarryForward.objects.filter(
+                employee_id=slip.employee_id, status=CarryForwardStatus.OPEN.value, balance__gt=0
+            ).select_for_update().order_by("created_at")
+        )
+        collected = min(line.amount, sum((row.balance for row in rows), Decimal(0)))
+        remaining = collected
+        for row in rows:
+            if remaining <= Decimal(0):
+                break
+            take = min(row.balance, remaining)
+            row.balance -= take
+            if row.balance <= Decimal(0):
+                row.balance = Decimal(0)
+                row.status = CarryForwardStatus.CLOSED.value
+            row.save(update_fields=["balance", "status"])
+            remaining -= take
+        if collected != line.amount:
+            line.amount = collected
+            line.save(update_fields=["amount"])
+            changed = True
+    if changed:
+        deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.total_deductions = deductions
+        slip.net = slip.gross - deductions
+        slip.save(update_fields=["total_deductions", "net"])
+
+
+def defer_deductions(slip) -> None:
+    """Record each deferred structure-deduction amount on a paid payslip into the carry-forward ledger."""
+    for line in slip.lines.filter(kind=ComponentKind.DEDUCTION.value):
+        if line.component_code in ("loan", "arrears", "carryforward"):
+            continue
+        deferred = line.resolved_config.get("deferred")
+        if not deferred or Decimal(deferred) <= Decimal(0):
+            continue
+        amount = Decimal(deferred)
+        DeductionCarryForward.objects.create(
+            employee_id=slip.employee_id, component_code=line.component_code, source_payslip_id=slip.id,
+            original_amount=amount, balance=amount, status=CarryForwardStatus.OPEN.value,
+        )
+
+
 def mark_paid(run: PayRun, actor_id) -> PayRun:
     """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
     Locks the run row so two concurrent calls can't both transition and double-emit the event."""
@@ -401,6 +476,8 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             slip.save(update_fields=["number", "status"])
             recover_loans(slip)
             settle_arrears(slip)
+            recover_carryforward(slip)
+            defer_deductions(slip)
         # Re-aggregate run totals in case a loan line was reconciled down at pay time.
         run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))
         run.total_deductions = sum((p.total_deductions for p in run.payslips.all()), Decimal(0))
