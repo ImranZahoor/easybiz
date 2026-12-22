@@ -76,3 +76,10 @@ class PaymentMethod(_Choices):
     BANK_TRANSFER = "bank_transfer"
     CASH = "cash"
     CHEQUE = "cheque"
+
+
+class LoanStatus(_Choices):
+    """Lifecycle of an employee loan/advance."""
+
+    ACTIVE = "active"
+    CLOSED = "closed"

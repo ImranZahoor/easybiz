@@ -6,6 +6,7 @@ from django.db import models
 from easybiz.modules.payroll.enums import (
     ComponentKind,
     ComponentMethod,
+    LoanStatus,
     PaymentMethod,
     PayFrequency,
     PayRunStatus,
@@ -81,6 +82,7 @@ class PayGroup(models.Model):
     work_calendar_id = models.UUIDField(null=True, blank=True)
     hours_per_day = models.DecimalField(max_digits=6, decimal_places=2, default=8)
     rounding = models.DecimalField(max_digits=19, decimal_places=4, default=Decimal("0.01"))  # currency step for line amounts
+    max_deduction_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("1.00"))  # cap: deductions <= pct*gross
 
 
 class EmployeeSalary(models.Model):
@@ -106,6 +108,22 @@ class EmployeeSalary(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["employee_id", "effective_from"], name="uniq_salary_emp_from")
         ]
+
+
+class EmployeeLoan(models.Model):
+    """A loan/advance recovered by a fixed installment each pay run until the balance clears."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    number = models.CharField(max_length=40, blank=True, default="")
+    employee_id = models.UUIDField(db_index=True)
+    principal = models.DecimalField(**MONEY)
+    installment = models.DecimalField(**MONEY)
+    balance = models.DecimalField(**MONEY)
+    currency = models.CharField(max_length=3, default="PKR")
+    status = models.CharField(max_length=10, choices=LoanStatus.choices(), default=LoanStatus.ACTIVE.value)
+    note = models.CharField(max_length=200, blank=True, default="")
+    created_by = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class PayRun(models.Model):
