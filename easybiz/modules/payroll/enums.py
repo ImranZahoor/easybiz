@@ -90,3 +90,12 @@ class CarryForwardStatus(_Choices):
 
     OPEN = "open"
     CLOSED = "closed"
+
+
+class ClawbackStatus(_Choices):
+    """Lifecycle of an overpayment clawback obligation."""
+
+    PENDING_APPROVAL = "pending_approval"
+    ACTIVE = "active"
+    CLOSED = "closed"
+    CANCELLED = "cancelled"

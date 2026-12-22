@@ -37,6 +37,7 @@ CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_resu
 # Defer-priority of engine-generated marker lines (higher defers first under the net floor): the
 # carry-forward recovery is most dispensable, then loan recovery; structure deductions default to 100.
 CARRYFORWARD_DEFER_PRIORITY = 9999
+CLAWBACK_DEFER_PRIORITY = 9500
 LOAN_DEFER_PRIORITY = 9000
 
 
