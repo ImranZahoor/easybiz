@@ -1,5 +1,5 @@
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import UUID
 from zlib import crc32
@@ -10,7 +10,7 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, LoanStatus, ProrationMethod
+from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, LoanStatus, PayslipStatus, ProrationMethod
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
     EmployeeLoan,
@@ -271,9 +271,33 @@ def entitlement_of(payslip) -> Decimal:
     return total
 
 
+def arrears_for(employee_id: UUID, period_start: date, as_of: date):
+    """Back-dated arrears owed from the employee's earlier PAID periods (12-month lookback): the
+    positive diff between each period's entitlement recomputed now and its settled baseline.
+    Returns (records, total). Reads only — settlement happens at mark_paid."""
+    cutoff = period_start - timedelta(days=366)
+    records: list[dict] = []
+    total = Decimal(0)
+    sources = Payslip.objects.filter(
+        employee_id=employee_id, status=PayslipStatus.PAID.value,
+        period_start__lt=period_start, period_start__gte=cutoff,
+    ).select_related("pay_group")
+    for src in sources:
+        shadow = shadow_entitlement(employee_id, src.pay_group, src.period_start, src.period_end)
+        baseline = src.settled_entitlement if src.settled_entitlement is not None else entitlement_of(src)
+        delta = shadow - baseline
+        if delta > Decimal(0):
+            records.append({
+                "source_payslip_id": str(src.id), "period_start": src.period_start.isoformat(),
+                "baseline": str(baseline), "shadow": str(shadow), "delta": str(delta),
+            })
+            total += delta
+    return records, total
+
+
 def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Payslip:
-    """Resolve effective config for the period, evaluate + prorate via build_result, and persist an
-    immutable, self-explaining payslip (replacing any existing one for the key)."""
+    """Resolve effective config for the period, evaluate + prorate via build_result, add any
+    back-dated arrears, and persist an immutable, self-explaining payslip (replacing the key)."""
     computed, order, factor, as_of, salary = prepare_calc(employee_id, pay_group, period_start, period_end)
     active_loans = list(
         EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
@@ -292,6 +316,20 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             period_end=period_end, currency=salary.currency,
         )
         lines, gross, deductions, net = build_result(computed, order, factor, pay_group, active_loans, as_of)
+        # Arrears: top up for earlier paid periods whose entitlement has risen (back-dated change).
+        arrears_records, arrears_total = arrears_for(employee_id, period_start, as_of)
+        if arrears_total > Decimal(0):
+            marker = effective(PayComponent.objects.filter(code="arrears"), as_of)
+            if marker is None:
+                raise PayrollError("arrears component not seeded")
+            amount = money(arrears_total, pay_group.rounding)
+            lines.append({
+                "seq": len(lines), "code": "arrears", "version_id": marker.id, "kind": ComponentKind.EARNING.value,
+                "method": marker.method, "amount": amount, "prorated": False, "inputs": {}, "formula": "",
+                "formula_result": None, "resolved_config": {"arrears": arrears_records}, "shown": True,
+            })
+            gross += amount
+            net += amount
         for line in lines:
             PayslipLine.objects.create(
                 payslip=payslip, sequence=line["seq"], component_code=line["code"],
