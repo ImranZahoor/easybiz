@@ -335,24 +335,30 @@ def recover_loans(slip) -> None:
 
 def settle_arrears(slip) -> None:
     """Finalize a paid payslip's arrears line: re-diff each source against its live settled baseline
-    (so overlapping unpaid runs don't double-pay), shrink the line to what's still owed, fix the
-    payslip totals, and settle each source to its recomputed entitlement."""
+    (so overlapping unpaid runs don't double-pay), pay at most the approved per-source delta (a
+    further back-date between approval and payment is picked up by a later run, not paid beyond what
+    was approved), shrink the line to the total paid + fix the payslip totals, and settle each source
+    by exactly what it paid (remainder stays owed)."""
     line = slip.lines.filter(component_code="arrears").first()
     if line is None:
         return
     new_total = Decimal(0)
+    records = []
     for record in line.resolved_config.get("arrears", []):
         source = Payslip.objects.filter(id=record["source_payslip_id"]).select_for_update().first()
         if source is None:
             continue
         shadow = engine.shadow_entitlement(source.employee_id, source.pay_group, source.period_start, source.period_end)
         baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
-        new_total += max(shadow - baseline, Decimal(0))
-        source.settled_entitlement = shadow
+        paid = min(max(shadow - baseline, Decimal(0)), Decimal(record["delta"]))  # never exceed the approved delta
+        new_total += paid
+        source.settled_entitlement = baseline + paid  # settle only what was paid; remainder carries forward
         source.save(update_fields=["settled_entitlement"])
+        records.append({**record, "paid": str(paid)})
     if new_total != line.amount:
         line.amount = new_total
-        line.save(update_fields=["amount"])
+        line.resolved_config = {"arrears": records}
+        line.save(update_fields=["amount", "resolved_config"])
         earnings = sum((ln.amount for ln in slip.lines.all() if ln.kind == ComponentKind.EARNING), Decimal(0))
         deductions = sum((ln.amount for ln in slip.lines.all() if ln.kind == ComponentKind.DEDUCTION), Decimal(0))
         slip.gross = earnings

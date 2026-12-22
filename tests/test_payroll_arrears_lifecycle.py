@@ -110,6 +110,32 @@ def test_rejected_run_does_not_settle(synced, provision):
         assert oct_slip.settled_entitlement is None  # never settled (only at mark-paid)
 
 
+def test_further_raise_before_pay_does_not_overpay_approved_arrears(synced, provision):
+    tenant = provision(slug="al4", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        g, emp, s = _setup()
+        oct_slip = _paid_october(emp, g)
+        _raise(emp, g, s, "60000")  # +10,000 for October
+        submitter = users.create_user("sub@al4.test", tenant, password="change-me-now")
+        approver = _approver(tenant, "app@al4.test")
+        nov = _run(g, submitter.id, NOV)
+        assert _arrears(nov, emp).amount == Decimal("10000.00")  # approved at 10,000
+        commands.submit_run(nov, submitter.id)
+        workflow.act(_decision_task(nov).id, approver.id, "approve")
+        nov.refresh_from_db()
+        # A FURTHER raise to 70,000 lands on October between approval and payment.
+        EmployeeSalary.objects.filter(employee_id=emp.id, effective_from=OCT[0]).update(
+            amount=Decimal("70000"), overrides={"basic": {"amount": "70000"}})
+        commands.mark_paid(nov, submitter.id)
+        assert _arrears(nov, emp).amount == Decimal("10000.00")  # paid only the approved 10,000, not 20,000
+        oct_slip.refresh_from_db()
+        assert oct_slip.settled_entitlement == Decimal("60000.0000")  # settled by what was paid
+        dec = _run(g, submitter.id, DEC)
+        # Dec picks up the October remainder (10,000) + November's own new arrears (the 70k raise is
+        # effective Oct, so it raised Nov retroactively too) = 20,000.
+        assert _arrears(dec, emp).amount == Decimal("20000.00")
+
+
 def test_overlapping_runs_do_not_double_pay_arrears(synced, provision):
     tenant = provision(slug="al3", modules=("hr", "payroll"))
     with tenant_context(tenant):
