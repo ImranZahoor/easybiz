@@ -63,6 +63,7 @@ RESERVED_NAMES = {
     "loan",     # seeded loan-recovery marker code
     "arrears",  # seeded arrears marker code
     "carryforward",  # seeded carry-forward recovery marker code
+    "clawback",  # seeded overpayment-clawback marker code
 }
 
 
