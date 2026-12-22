@@ -70,6 +70,7 @@ class PayGroupFields(Schema):
     proration: str = "calendar_days"
     hours_per_day: Decimal = Decimal("8")
     rounding: Decimal = Decimal("0.01")
+    max_deduction_pct: Decimal = Decimal("1.00")
 
 
 class CreatePayGroupParams(PayGroupFields):
@@ -150,6 +151,45 @@ class ValidateComponentIn(Schema):
 
 class OkOut(Schema):
     ok: bool = True
+
+
+# --- Loans -------------------------------------------------------------------
+
+
+class LoanFields(Schema):
+    employee_id: UUID
+    principal: Decimal
+    installment: Decimal
+    currency: str = "PKR"
+    note: str = ""
+
+
+class LoanIn(LoanFields):
+    pass
+
+
+class CreateLoanParams(LoanFields):
+    actor_id: UUID
+
+
+class LoanOut(Schema):
+    id: str
+    number: str
+    employee_id: str
+    principal: str
+    installment: str
+    balance: str
+    currency: str
+    status: str
+    note: str
+
+    @classmethod
+    def of(cls, loan) -> LoanOut:
+        return cls(
+            id=str(loan.id), number=loan.number, employee_id=str(loan.employee_id),
+            principal=str(loan.principal), installment=str(loan.installment), balance=str(loan.balance),
+            currency=loan.currency, status=loan.status, note=loan.note,
+        )
 
 
 # --- responses (Out) ---------------------------------------------------------

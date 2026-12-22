@@ -11,9 +11,10 @@ from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
-from easybiz.modules.payroll.enums import PaymentMethod, PayRunStatus, PayslipStatus
+from easybiz.modules.payroll.enums import LoanStatus, PaymentMethod, PayRunStatus, PayslipStatus
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    EmployeeLoan,
     EmployeeSalary,
     PayComponent,
     PayGroup,
@@ -23,6 +24,7 @@ from easybiz.modules.payroll.models import (
 )
 from easybiz.modules.payroll.types import (
     CreateComponentParams,
+    CreateLoanParams,
     CreatePayGroupParams,
     CreateRunParams,
     CreateSalaryParams,
@@ -132,10 +134,17 @@ def pay_group_fields(params) -> dict:
     return dict(
         code=params.code, name=params.name, frequency=params.frequency, proration=params.proration,
         hours_per_day=params.hours_per_day, rounding=params.rounding,
+        max_deduction_pct=params.max_deduction_pct,
     )
 
 
+def validate_pay_group(params) -> None:
+    if not (Decimal(0) < params.max_deduction_pct <= Decimal(1)):
+        raise PayrollError("max_deduction_pct must be greater than 0 and at most 1", 422)
+
+
 def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
+    validate_pay_group(params)
     if PayGroup.objects.filter(code=params.code).exists():
         raise PayrollError(f"pay group {params.code!r} already exists", 409)
     group = PayGroup.objects.create(**pay_group_fields(params))
@@ -144,6 +153,7 @@ def create_pay_group(params: CreatePayGroupParams) -> PayGroup:
 
 
 def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
+    validate_pay_group(params)
     group = queries.pay_group(params.pay_group_id)
     if group is None:
         raise PayrollError("pay group not found", 404)
@@ -152,6 +162,26 @@ def update_pay_group(params: UpdatePayGroupParams) -> PayGroup:
     group.save()
     audit.record(params.actor_id, "payroll.paygroup.updated", entity="paygroup", entity_id=str(group.id))
     return group
+
+
+def create_loan(params: CreateLoanParams) -> EmployeeLoan:
+    loan = EmployeeLoan.objects.create(
+        employee_id=params.employee_id, principal=params.principal, installment=params.installment,
+        balance=params.principal, currency=params.currency, note=params.note,
+        created_by=params.actor_id, number=numbering.next_number("payroll_loan"),
+    )
+    audit.record(params.actor_id, "payroll.loan.created", entity="loan", entity_id=str(loan.id))
+    return loan
+
+
+def close_loan(loan_id, actor_id) -> EmployeeLoan:
+    loan = queries.loan(loan_id)
+    if loan is None:
+        raise PayrollError("loan not found", 404)
+    loan.status = LoanStatus.CLOSED.value
+    loan.save(update_fields=["status"])
+    audit.record(actor_id, "payroll.loan.closed", entity="loan", entity_id=str(loan.id))
+    return loan
 
 
 def salary_fields(params) -> dict:
