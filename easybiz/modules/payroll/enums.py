@@ -83,3 +83,10 @@ class LoanStatus(_Choices):
 
     ACTIVE = "active"
     CLOSED = "closed"
+
+
+class CarryForwardStatus(_Choices):
+    """Lifecycle of a deferred-deduction carry-forward row."""
+
+    OPEN = "open"
+    CLOSED = "closed"

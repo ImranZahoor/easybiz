@@ -61,9 +61,12 @@ _RUN_WORKFLOW = {
 }
 
 
-def seed_defaults():
+def seed_defaults(component_model=None):
+    """Idempotent default seeding. `component_model` lets a data migration pass its historical
+    PayComponent so an INSERT never references a column added by a later migration."""
+    component = component_model or PayComponent
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
     for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER):
-        if not PayComponent.objects.filter(code=spec["code"]).exists():
-            PayComponent.objects.create(effective_from=_MARKER_FROM, **spec)
+        if not component.objects.filter(code=spec["code"]).exists():
+            component.objects.create(effective_from=_MARKER_FROM, **spec)
