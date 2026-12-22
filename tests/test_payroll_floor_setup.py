@@ -51,12 +51,16 @@ def test_component_deferrable_persists(synced, provision):
         assert c.deferrable is True and c.deferral_priority == 50
 
 
-def _paid_line(component):
-    g = PayGroup.objects.create(code="pg", name="PG")
+def _line_on(component, status, code="pg"):
+    g = PayGroup.objects.create(code=code, name="PG")
     slip = Payslip.objects.create(employee_id=uuid.uuid4(), pay_group=g, period_start=FROM,
-                                  period_end=FROM, status=PayslipStatus.PAID.value)
+                                  period_end=FROM, status=status)
     PayslipLine.objects.create(payslip=slip, component_code=component.code, component_version_id=component.id,
                                kind=component.kind, method=component.method, amount=Decimal("1000"))
+
+
+def _paid_line(component):
+    _line_on(component, PayslipStatus.PAID.value)
 
 
 def test_reclassify_frozen_once_paid(synced, provision):
@@ -64,6 +68,17 @@ def test_reclassify_frozen_once_paid(synced, provision):
     with tenant_context(tenant):
         c = commands.create_component(_comp_params(deferrable=False))
         _paid_line(c)
+        with pytest.raises(PayrollError):
+            commands.update_component(_comp_params(UpdateComponentParams, deferrable=True, component_id=c.id))
+
+
+def test_reclassify_frozen_once_computed_into_any_run(synced, provision):
+    # A line stored at compute (payslip still 'computed') is never recomputed through submit/pay, so
+    # flipping deferrable after it is computed would leave a stale classification -> must be frozen too.
+    tenant = provision(slug="su4b", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        c = commands.create_component(_comp_params(deferrable=False))
+        _line_on(c, PayslipStatus.COMPUTED.value)
         with pytest.raises(PayrollError):
             commands.update_component(_comp_params(UpdateComponentParams, deferrable=True, component_id=c.id))
 

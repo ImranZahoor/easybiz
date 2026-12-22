@@ -100,12 +100,16 @@ def update_component(params: UpdateComponentParams) -> PayComponent:
     if component is None:
         raise PayrollError("component not found", 404)
     validate_component(params.code, params.method, params.config)
-    reclassified = params.deferrable != component.deferrable or params.deferral_priority != component.deferral_priority
-    if reclassified and PayslipLine.objects.filter(
-        component_version_id=component.id, payslip__status=PayslipStatus.PAID.value
+    # Freeze deferrable once the component has been computed into ANY payslip: a stored line.deferrable
+    # that later diverges from the component would make entitlement_of (stored flag) disagree with
+    # shadow_entitlement (current config) and fabricate arrears. A line is written at compute and never
+    # refreshed through submit/pay, so "paid only" is too narrow — reclassify via a new effective-dated
+    # version instead. (deferral_priority is not part of entitlement, so it is not frozen.)
+    if params.deferrable != component.deferrable and PayslipLine.objects.filter(
+        component_version_id=component.id
     ).exists():
         raise PayrollError(
-            "cannot change deferrable/priority on a component with paid history; "
+            "cannot change deferrable on a component already computed into a payslip; "
             "add a new effective-dated version instead", 422
         )
     for field, value in component_fields(params).items():
