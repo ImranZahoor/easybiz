@@ -5,10 +5,11 @@ from django_tenants.utils import tenant_context
 
 from easybiz.core.iam.models import Role, UserRole
 from easybiz.modules.payroll.enums import PayRunStatus
-from easybiz.modules.payroll.models import PayComponent, PayGroup, PayRun
+from easybiz.modules.payroll.models import DeductionCarryForward, PayComponent, PayGroup, PayRun
 
-# 4 demo components (make_components) + the seeded `lop`, `loan`, `arrears` marker components.
-EXPECTED_COMPONENTS = 7
+# 5 demo components (make_components, incl. the deferrable garnishment) + the seeded
+# `lop`, `loan`, `arrears`, `carryforward` marker components.
+EXPECTED_COMPONENTS = 9
 
 
 def test_seed_creates_demo_and_is_idempotent(synced, provision):
@@ -47,3 +48,11 @@ def test_demo_draft_run_shows_lop_line(synced, provision):
         e2 = HrEmployee.objects.get(employee_no="E2")
         arrears_line = draft.payslips.get(employee_id=e2.id).lines.get(component_code="arrears")
         assert arrears_line.amount > Decimal("0")
+
+
+def test_demo_seed_creates_a_carry_forward_row(synced, provision):
+    tenant = provision(slug="demo3", modules=("hr", "payroll"))
+    call_command("seed_payroll_demo", "demo3")
+    with tenant_context(tenant):
+        # the paid October run deferred part of a low-paid joiner's garnishment under the net floor
+        assert DeductionCarryForward.objects.filter(balance__gt=Decimal("0")).exists()
