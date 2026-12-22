@@ -10,9 +10,10 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
 from easybiz.modules.payroll import formula
-from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, ProrationMethod
+from easybiz.modules.payroll.enums import ComponentKind, ComponentMethod, LoanStatus, ProrationMethod
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    EmployeeLoan,
     EmployeeSalary,
     PayComponent,
     PayGroup,
@@ -222,44 +223,76 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             period_end=period_end,
             currency=salary.currency,
         )
-        # Final per-line amounts (prorated + rounded), in sequence order.
+        # Final per-line amounts (prorated + rounded), normalized to flat dicts.
         lines = []
         for sequence, code in enumerate(order):
             c = computed[code]
             spec = c["spec"]
             amount = (c["amount"] * factor) if spec["prorated"] else c["amount"]
-            lines.append({"seq": sequence, "code": code, "spec": spec, "c": c, "amount": money(amount, pay_group.rounding)})
+            lines.append({
+                "seq": sequence, "code": code, "version_id": spec["version_id"], "kind": spec["kind"],
+                "method": spec["method"], "amount": money(amount, pay_group.rounding), "prorated": spec["prorated"],
+                "inputs": c["used"], "formula": c["formula"],
+                "formula_result": money(c["result"]) if c["result"] is not None else None,
+                "resolved_config": spec["config"], "shown": spec["shown"],
+            })
 
-        gross = sum((l["amount"] for l in lines if l["spec"]["kind"] == ComponentKind.EARNING), Decimal(0))
-        # Net floor: cap each deduction (in sequence) at the earnings still available, so net is
-        # never negative — you never pay, or claw back, below zero (e.g. LOP exceeding a short-tenure
-        # joiner/leaver's prorated earnings). A min-wage floor + carry-forward of an unaffordable
-        # deduction is a later slice.
+        gross = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.EARNING), Decimal(0))
+        # Net floor: cap each structure deduction (in sequence) at the earnings still available, so
+        # net is never negative — you never pay, or claw back, below zero (e.g. LOP exceeding a
+        # short-tenure joiner/leaver's prorated earnings).
         available = gross
         for line in lines:
-            if line["spec"]["kind"] == ComponentKind.DEDUCTION:
+            if line["kind"] == ComponentKind.DEDUCTION:
                 line["amount"] = min(line["amount"], max(available, Decimal(0)))
                 available -= line["amount"]
 
+        # Loan recovery: one deduction line per active loan = min(installment, balance, cap room),
+        # the cap keeping total deductions <= max_deduction_pct * gross (remainder carries forward).
+        # Appended after the net floor; the loan balance is decremented only at mark_paid.
+        active_loans = list(
+            EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
+        )
+        if active_loans:
+            marker = effective(PayComponent.objects.filter(code="loan"), as_of)
+            if marker is None:
+                raise PayrollError("loan recovery component not seeded")
+            mandatory = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.DEDUCTION), Decimal(0))
+            cap = money(pay_group.max_deduction_pct * gross, pay_group.rounding)
+            cap_room = min(max(cap - mandatory, Decimal(0)), gross - mandatory)
+            seq = len(order)
+            for loan in active_loans:
+                collect = money(min(loan.installment, loan.balance, cap_room), pay_group.rounding)
+                if collect <= Decimal(0):
+                    continue
+                lines.append({
+                    "seq": seq, "code": "loan", "version_id": marker.id, "kind": ComponentKind.DEDUCTION.value,
+                    "method": marker.method, "amount": collect, "prorated": False, "inputs": {}, "formula": "",
+                    "formula_result": None,
+                    "resolved_config": {"loan_id": str(loan.id), "loan_number": loan.number, "balance_before": str(loan.balance)},
+                    "shown": True,
+                })
+                cap_room -= collect
+                seq += 1
+
         deductions = Decimal(0)
         for line in lines:
-            spec, c = line["spec"], line["c"]
             PayslipLine.objects.create(
                 payslip=payslip,
                 sequence=line["seq"],
                 component_code=line["code"],
-                component_version_id=spec["version_id"],
-                kind=spec["kind"],
-                method=spec["method"],
+                component_version_id=line["version_id"],
+                kind=line["kind"],
+                method=line["method"],
                 amount=line["amount"],
-                prorated=spec["prorated"],
-                inputs=c["used"],
-                formula=c["formula"],
-                formula_result=money(c["result"]) if c["result"] is not None else None,
-                resolved_config=spec["config"],
-                shown_on_payslip=spec["shown"],
+                prorated=line["prorated"],
+                inputs=line["inputs"],
+                formula=line["formula"],
+                formula_result=line["formula_result"],
+                resolved_config=line["resolved_config"],
+                shown_on_payslip=line["shown"],
             )
-            if spec["kind"] == ComponentKind.DEDUCTION:
+            if line["kind"] == ComponentKind.DEDUCTION:
                 deductions += line["amount"]
         payslip.gross = gross
         payslip.total_deductions = deductions
