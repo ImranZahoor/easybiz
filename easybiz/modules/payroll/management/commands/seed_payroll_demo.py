@@ -109,6 +109,16 @@ def make_arrears_raise(group, management, admin_id):
     ))
 
 
+def make_overpayment_cut(group, staff, admin_id):
+    """A salary cut for E5 back-dated into the already-paid October period, so the Nov draft run
+    auto-detects a pending overpayment clawback."""
+    commands.create_salary(CreateSalaryParams(
+        actor_id=admin_id, employee_id=Employee.objects.get(employee_no="E5").id, effective_from=OCT[0],
+        amount=Decimal("38000"), structure_id=staff.id, pay_group_id=group.id,
+        payment_method=PaymentMethod.CHEQUE.value, overrides={"basic": {"amount": "38000"}},
+    ))
+
+
 def make_loan(admin_id):
     """An active loan for E4 so the Nov draft run shows a recovery line."""
     commands.create_loan(CreateLoanParams(
@@ -158,6 +168,7 @@ def seed_demo(tenant, stdout=None) -> bool:
         make_loan(admin.id)  # before the Nov draft run so compute picks up the recovery
         make_paid_run(group, admin.id, approver.id)
         make_arrears_raise(group, management, admin.id)  # after Oct is paid → Nov shows arrears
+        make_overpayment_cut(group, staff, admin.id)  # after Oct is paid → Nov detects a clawback
         make_draft_run(group, admin.id)
         make_user(tenant, f"employee1@{tenant.slug}.test", ["hr_employee"])
         make_user(tenant, f"employee2@{tenant.slug}.test", ["hr_employee"])
