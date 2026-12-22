@@ -11,7 +11,7 @@ from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
-from easybiz.modules.payroll.enums import LoanStatus, PaymentMethod, PayRunStatus, PayslipStatus
+from easybiz.modules.payroll.enums import ComponentKind, LoanStatus, PaymentMethod, PayRunStatus, PayslipStatus
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
     EmployeeLoan,
@@ -295,6 +295,34 @@ def submit_run(run: PayRun, actor_id) -> PayRun:
     return run
 
 
+def recover_loans(slip) -> None:
+    """Finalize each loan-recovery line on a paid payslip: collect min(scheduled, live balance) —
+    reconciling against the current balance, since compute may have read a stale one across
+    overlapping unpaid runs — decrement the loan, close it at zero, and adjust the line + payslip
+    totals if the collected amount came out lower."""
+    changed = False
+    for line in slip.lines.filter(component_code="loan"):
+        loan_id = line.resolved_config.get("loan_id")
+        loan = EmployeeLoan.objects.filter(id=loan_id).select_for_update().first() if loan_id else None
+        if loan is None:
+            continue
+        collected = min(line.amount, loan.balance)
+        if collected != line.amount:
+            line.amount = collected
+            line.save(update_fields=["amount"])
+            changed = True
+        loan.balance -= collected
+        if loan.balance <= Decimal(0):
+            loan.balance = Decimal(0)
+            loan.status = LoanStatus.CLOSED.value
+        loan.save(update_fields=["balance", "status"])
+    if changed:
+        deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.total_deductions = deductions
+        slip.net = slip.gross - deductions
+        slip.save(update_fields=["total_deductions", "net"])
+
+
 def mark_paid(run: PayRun, actor_id) -> PayRun:
     """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
     Locks the run row so two concurrent calls can't both transition and double-emit the event."""
@@ -311,9 +339,14 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
                 slip.number = numbering.next_number("payslip", key=f"{run.id}:{slip.employee_id}")
             slip.status = PayslipStatus.PAID.value
             slip.save(update_fields=["number", "status"])
+            recover_loans(slip)
+        # Re-aggregate run totals in case a loan line was reconciled down at pay time.
+        run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))
+        run.total_deductions = sum((p.total_deductions for p in run.payslips.all()), Decimal(0))
+        run.net = run.gross - run.total_deductions
         run.status = PayRunStatus.PAID.value
         run.paid_at = timezone.now()
-        run.save(update_fields=["status", "paid_at"])
+        run.save(update_fields=["status", "paid_at", "gross", "total_deductions", "net"])
     events.publish(
         "payroll.run.completed",
         {
