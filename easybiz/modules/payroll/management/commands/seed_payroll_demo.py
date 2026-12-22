@@ -97,6 +97,16 @@ def make_employees(group, staff, management, admin_id):
                                                account_number=f"ACC-{no}", is_primary=True, is_approved=True)
 
 
+def make_arrears_raise(group, management, admin_id):
+    """A raise for E2 back-dated into the already-paid October period, so the Nov draft run shows
+    an arrears line for the under-paid October."""
+    commands.create_salary(CreateSalaryParams(
+        actor_id=admin_id, employee_id=Employee.objects.get(employee_no="E2").id, effective_from=OCT[0],
+        amount=Decimal("80000"), structure_id=management.id, pay_group_id=group.id,
+        payment_method=PaymentMethod.BANK_TRANSFER.value, overrides={"basic": {"amount": "80000"}},
+    ))
+
+
 def make_loan(admin_id):
     """An active loan for E4 so the Nov draft run shows a recovery line."""
     commands.create_loan(CreateLoanParams(
@@ -144,6 +154,7 @@ def seed_demo(tenant, stdout=None) -> bool:
         make_unpaid_leave()  # before the Nov draft run so compute picks up the LOP
         make_loan(admin.id)  # before the Nov draft run so compute picks up the recovery
         make_paid_run(group, admin.id, approver.id)
+        make_arrears_raise(group, management, admin.id)  # after Oct is paid → Nov shows arrears
         make_draft_run(group, admin.id)
         make_user(tenant, f"employee1@{tenant.slug}.test", ["hr_employee"])
         make_user(tenant, f"employee2@{tenant.slug}.test", ["hr_employee"])
