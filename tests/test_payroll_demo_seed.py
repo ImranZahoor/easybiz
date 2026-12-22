@@ -7,7 +7,7 @@ from easybiz.core.iam.models import Role, UserRole
 from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.models import PayComponent, PayGroup, PayRun
 
-# 5 demo components (make_components) + the seeded `lop` deduction component.
+# 4 demo components (make_components) + the seeded `lop` and `loan` marker components.
 EXPECTED_COMPONENTS = 6
 
 
@@ -39,3 +39,7 @@ def test_demo_draft_run_shows_lop_line(synced, provision):
         slip = draft.payslips.get(employee_id=e3.id)
         lop = slip.lines.get(component_code="lop")
         assert lop.amount > Decimal("0") and slip.net < slip.gross
+        # E4 has an active loan → its draft-run payslip shows a recovery line.
+        e4 = HrEmployee.objects.get(employee_no="E4")
+        loan_line = draft.payslips.get(employee_id=e4.id).lines.get(component_code="loan")
+        assert loan_line.amount == Decimal("5000.00")
