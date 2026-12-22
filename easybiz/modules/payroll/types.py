@@ -153,6 +153,10 @@ class OkOut(Schema):
     ok: bool = True
 
 
+class PaymentMethodIn(Schema):
+    payment_method: str
+
+
 # --- Loans -------------------------------------------------------------------
 
 
