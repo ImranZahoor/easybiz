@@ -485,29 +485,38 @@ def recover_carryforward(slip) -> None:
 
 
 def recover_clawback(slip) -> None:
-    """Finalize each clawback-recovery line on a paid payslip: collect min(scheduled, live balance)
-    against the obligation (reconciled across overlapping unpaid runs), close it at zero, lower the
-    SOURCE payslip's settled baseline by what was recovered (so it is not re-detected), and shrink
-    the line + payslip totals if the collectable came out lower."""
+    """Finalize each clawback-recovery line on a paid payslip: collect at most the LIVE overpayment
+    (baseline − recomputed shadow), reconciled against the obligation balance across overlapping
+    unpaid runs — the mirror of settle_arrears' cap, so a clawback never docks wages beyond what is
+    still owed. Lower the source's settled baseline by what was recovered (so it is not re-detected),
+    close the obligation when fully recovered OR the overpayment is exhausted (e.g. a reversed cut),
+    and shrink the line + payslip totals if less was collectable. Deterministic lock order (by line
+    id) across concurrent runs, like recover_loans."""
     changed = False
-    for line in slip.lines.filter(component_code="clawback"):
+    for line in slip.lines.filter(component_code="clawback").order_by("id"):
         clawback_id = line.resolved_config.get("clawback_id")
         clawback = (
             ClawbackObligation.objects.filter(id=clawback_id, status=ClawbackStatus.ACTIVE.value).select_for_update().first()
             if clawback_id else None
         )
-        collected = min(line.amount, clawback.balance) if clawback is not None else Decimal(0)
-        if clawback is not None and collected > Decimal(0):
-            clawback.balance -= collected
-            if clawback.balance <= Decimal(0):
-                clawback.balance = Decimal(0)
-                clawback.status = ClawbackStatus.CLOSED.value
-            clawback.save(update_fields=["balance", "status"])
-            source = Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).first()
-            if source is not None:
-                baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
+        collected = Decimal(0)
+        source = (
+            Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).select_related("pay_group").first()
+            if clawback is not None else None
+        )
+        if clawback is not None and source is not None:
+            baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
+            shadow = engine.shadow_entitlement(source.employee_id, source.pay_group, source.period_start, source.period_end)
+            room = max(baseline - shadow, Decimal(0))  # the overpayment still owed, recomputed now
+            collected = min(line.amount, clawback.balance, room)
+            if collected > Decimal(0):
+                clawback.balance -= collected
                 source.settled_entitlement = baseline - collected
                 source.save(update_fields=["settled_entitlement"])
+            if clawback.balance <= Decimal(0) or room - collected <= Decimal(0):
+                clawback.balance = max(clawback.balance, Decimal(0))
+                clawback.status = ClawbackStatus.CLOSED.value
+            clawback.save(update_fields=["balance", "status"])
         if collected != line.amount:
             line.amount = collected
             line.save(update_fields=["amount"])

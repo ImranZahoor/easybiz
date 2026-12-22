@@ -7,7 +7,7 @@ from django_tenants.utils import tenant_context
 
 from easybiz.modules.payroll import commands
 from easybiz.modules.payroll.engine import compute_payslip, detect_overpayments, entitlement_of
-from easybiz.modules.payroll.enums import ClawbackStatus, PayslipStatus
+from easybiz.modules.payroll.enums import ClawbackStatus, PaymentMethod, PayslipStatus
 from easybiz.modules.payroll.models import ClawbackObligation, EmployeeSalary, Payslip, PayslipLine
 
 from tests.test_payroll_carryforward_lifecycle import _setup, _actors, _pay, NOV
@@ -25,6 +25,14 @@ def _paid_source(emp, g, entitlement):
     return slip
 
 
+def _cut(emp, g, amount):
+    """Back-dated salary cut into October so the source has a live overpayment to recover."""
+    s = EmployeeSalary.objects.filter(employee_id=emp.id).first().structure
+    EmployeeSalary.objects.create(employee_id=emp.id, effective_from=OCT[0], structure=s, pay_group=g,
+                                  amount=Decimal(amount), overrides={"basic": {"amount": amount}},
+                                  payment_method=PaymentMethod.CASH.value)
+
+
 def _active_cb(emp, source_id, amount, instalment):
     return ClawbackObligation.objects.create(
         employee_id=emp.id, source_payslip_id=source_id, amount=Decimal(amount), instalment=Decimal(instalment),
@@ -35,7 +43,8 @@ def test_recover_via_markpaid_closes(synced, provision):
     tenant = provision(slug="cbl1", modules=("hr", "payroll"))
     with tenant_context(tenant):
         g, emp = _setup(min_net="0")
-        src = _paid_source(emp, g, "60000")  # matches current entitlement -> no arrears interference
+        src = _paid_source(emp, g, "60000")  # paid 60000
+        _cut(emp, g, "50000")  # back-dated cut -> live overpayment 10000
         cb = _active_cb(emp, src.id, "10000", "10000")  # recover in full
         submitter, approver = _actors(tenant, "cbl1")
         _pay(g, submitter, approver, NOV)
@@ -49,6 +58,7 @@ def test_partial_recovery_carries_forward(synced, provision):
     with tenant_context(tenant):
         g, emp = _setup(min_net="0")
         src = _paid_source(emp, g, "60000")
+        _cut(emp, g, "45000")  # live overpayment 15000, instalment caps collection at 3000
         cb = _active_cb(emp, src.id, "10000", "3000")  # instalment 3000
         submitter, approver = _actors(tenant, "cbl2")
         _pay(g, submitter, approver, NOV)
@@ -82,11 +92,33 @@ def test_detect_approve_recover_converges(synced, provision):
         assert ClawbackObligation.objects.filter(employee_id=emp.id).count() == 1
 
 
+def test_no_over_recovery_when_overpayment_reversed(synced, provision):
+    # An approved clawback whose underlying overpayment is reversed (live entitlement back to the
+    # baseline) must recover NOTHING — never dock real wages — and be forgiven (closed).
+    tenant = provision(slug="cbl5", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        g, emp = _setup(min_net="0")
+        src = _paid_source(emp, g, "60000")  # shadow == baseline == 60000: no live overpayment
+        cb = _active_cb(emp, src.id, "10000", "10000")  # stale obligation from a since-reversed cut
+        nov = compute_payslip(emp.id, g, NOV[0], NOV[1])
+        nov.status = PayslipStatus.PAID.value
+        nov.save(update_fields=["status"])
+        with transaction.atomic():
+            commands.recover_clawback(nov)
+        cb.refresh_from_db(); src.refresh_from_db()
+        assert cb.status == ClawbackStatus.CLOSED  # forgiven — overpayment no longer exists
+        assert src.settled_entitlement is None or src.settled_entitlement == Decimal("60000.00")
+        nov.refresh_from_db()
+        nov_line = next((l for l in nov.lines.all() if l.component_code == "clawback"), None)
+        assert nov_line.amount == Decimal("0.00")  # nothing docked
+
+
 def test_overlapping_runs_do_not_double_recover(synced, provision):
     tenant = provision(slug="cbl4", modules=("hr", "payroll"))
     with tenant_context(tenant):
         g, emp = _setup(min_net="0")
         src = _paid_source(emp, g, "60000")
+        _cut(emp, g, "50000")  # live overpayment 10000
         cb = _active_cb(emp, src.id, "10000", "10000")
         nov = compute_payslip(emp.id, g, NOV[0], NOV[1])
         dec = compute_payslip(emp.id, g, DEC[0], DEC[1])  # both computed a 10000 clawback line
