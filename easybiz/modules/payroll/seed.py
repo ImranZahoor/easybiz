@@ -26,6 +26,16 @@ _LOAN_MARKER = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# A label-holder for engine-generated back-dated arrears lines; never placed in a structure.
+_ARREARS_MARKER = {
+    "code": "arrears",
+    "name": "Arrears",
+    "kind": ComponentKind.EARNING.value,
+    "method": ComponentMethod.FIXED.value,
+    "config": {"amount": "0"},
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 _NUMBER_SEQUENCES = [
     {"doc_type": "payroll_run", "format": "PR-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
@@ -54,6 +64,6 @@ _RUN_WORKFLOW = {
 def seed_defaults():
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    for spec in (_LOP_COMPONENT, _LOAN_MARKER):
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER):
         if not PayComponent.objects.filter(code=spec["code"]).exists():
             PayComponent.objects.create(effective_from=_MARKER_FROM, **spec)

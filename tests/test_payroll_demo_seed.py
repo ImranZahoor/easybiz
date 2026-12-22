@@ -7,8 +7,8 @@ from easybiz.core.iam.models import Role, UserRole
 from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.models import PayComponent, PayGroup, PayRun
 
-# 4 demo components (make_components) + the seeded `lop` and `loan` marker components.
-EXPECTED_COMPONENTS = 6
+# 4 demo components (make_components) + the seeded `lop`, `loan`, `arrears` marker components.
+EXPECTED_COMPONENTS = 7
 
 
 def test_seed_creates_demo_and_is_idempotent(synced, provision):
@@ -43,3 +43,7 @@ def test_demo_draft_run_shows_lop_line(synced, provision):
         e4 = HrEmployee.objects.get(employee_no="E4")
         loan_line = draft.payslips.get(employee_id=e4.id).lines.get(component_code="loan")
         assert loan_line.amount == Decimal("5000.00")
+        # E2 had a raise back-dated into the paid October → its Nov draft payslip shows arrears.
+        e2 = HrEmployee.objects.get(employee_no="E2")
+        arrears_line = draft.payslips.get(employee_id=e2.id).lines.get(component_code="arrears")
+        assert arrears_line.amount > Decimal("0")

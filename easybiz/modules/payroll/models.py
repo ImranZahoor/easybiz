@@ -181,6 +181,7 @@ class Payslip(models.Model):
     gross = models.DecimalField(**MONEY, default=0)
     total_deductions = models.DecimalField(**MONEY, default=0)
     net = models.DecimalField(**MONEY, default=0)
+    settled_entitlement = models.DecimalField(**MONEY, null=True, blank=True)  # arrears baseline; None => entitlement_of
     computed_at = models.DateTimeField(auto_now=True)
 
     class Meta:

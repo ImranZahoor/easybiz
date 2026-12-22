@@ -19,6 +19,7 @@ from easybiz.modules.payroll.models import (
     PayComponent,
     PayGroup,
     PayRun,
+    Payslip,
     SalaryStructure,
     StructureComponent,
 )
@@ -49,8 +50,9 @@ RESERVED_NAMES = {
     "salary_amount",
     "lop_days",
     "period_working_days",
-    "lop",   # seeded LOP component code — an admin component may not shadow it
-    "loan",  # seeded loan-recovery marker code
+    "lop",      # seeded LOP component code — an admin component may not shadow it
+    "loan",     # seeded loan-recovery marker code
+    "arrears",  # seeded arrears marker code
 }
 
 
@@ -331,6 +333,40 @@ def recover_loans(slip) -> None:
         slip.save(update_fields=["total_deductions", "net"])
 
 
+def settle_arrears(slip) -> None:
+    """Finalize a paid payslip's arrears line: re-diff each source against its live settled baseline
+    (so overlapping unpaid runs don't double-pay), pay at most the approved per-source delta (a
+    further back-date between approval and payment is picked up by a later run, not paid beyond what
+    was approved), shrink the line to the total paid + fix the payslip totals, and settle each source
+    by exactly what it paid (remainder stays owed)."""
+    line = slip.lines.filter(component_code="arrears").first()
+    if line is None:
+        return
+    new_total = Decimal(0)
+    records = []
+    for record in line.resolved_config.get("arrears", []):
+        source = Payslip.objects.filter(id=record["source_payslip_id"]).select_for_update().first()
+        if source is None:
+            continue
+        shadow = engine.shadow_entitlement(source.employee_id, source.pay_group, source.period_start, source.period_end)
+        baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
+        paid = min(max(shadow - baseline, Decimal(0)), Decimal(record["delta"]))  # never exceed the approved delta
+        new_total += paid
+        source.settled_entitlement = baseline + paid  # settle only what was paid; remainder carries forward
+        source.save(update_fields=["settled_entitlement"])
+        records.append({**record, "paid": str(paid)})
+    if new_total != line.amount:
+        line.amount = new_total
+        line.resolved_config = {"arrears": records}
+        line.save(update_fields=["amount", "resolved_config"])
+        earnings = sum((ln.amount for ln in slip.lines.all() if ln.kind == ComponentKind.EARNING), Decimal(0))
+        deductions = sum((ln.amount for ln in slip.lines.all() if ln.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.gross = earnings
+        slip.total_deductions = deductions
+        slip.net = earnings - deductions
+        slip.save(update_fields=["gross", "total_deductions", "net"])
+
+
 def mark_paid(run: PayRun, actor_id) -> PayRun:
     """Mark an approved run paid: number payslips (gapless, idempotent), lock them, emit completed.
     Locks the run row so two concurrent calls can't both transition and double-emit the event."""
@@ -348,6 +384,7 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             slip.status = PayslipStatus.PAID.value
             slip.save(update_fields=["number", "status"])
             recover_loans(slip)
+            settle_arrears(slip)
         # Re-aggregate run totals in case a loan line was reconciled down at pay time.
         run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))
         run.total_deductions = sum((p.total_deductions for p in run.payslips.all()), Decimal(0))
