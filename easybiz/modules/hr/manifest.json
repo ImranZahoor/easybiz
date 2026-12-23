@@ -13,6 +13,10 @@
     {
       "contract": "EmployeePayDetails",
       "version": "1.0.0"
+    },
+    {
+      "contract": "CalendarProvider",
+      "version": "1.0.0"
     }
   ],
   "extension_points": [

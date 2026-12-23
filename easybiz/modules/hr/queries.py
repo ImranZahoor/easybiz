@@ -221,6 +221,26 @@ def unpaid_leave_days(employee_id: UUID, start: date, end: date) -> Decimal:
     return total
 
 
+def is_weekend(d: date) -> bool:
+    cal = default_calendar()
+    return bool(cal and d.weekday() in cal.weekend_days)
+
+
+def is_holiday(d: date) -> bool:
+    cal = default_calendar()
+    return bool(cal and Holiday.objects.filter(calendar_id=cal.id, date=d).exists())
+
+
+def approved_leave_on(employee_id: UUID, d: date) -> str | None:
+    """The leave_type code if the employee has an approved leave covering `d`, else None."""
+    request = (
+        LeaveRequest.objects.filter(
+            employee_id=employee_id, status=LeaveStatus.APPROVED.value, start_date__lte=d, end_date__gte=d
+        ).select_related("leave_type").first()
+    )
+    return request.leave_type.code if request else None
+
+
 def working_days_in(start: date, end: date) -> Decimal:
     """Net working days in [start, end] per the default calendar (LOP daily-rate denominator)."""
     if end < start:
