@@ -20,7 +20,9 @@ export function Overtime() {
   const toast = useToast()
   const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
-  const canApprove = hasPermission('attendance.overtime.approve')
+  // The approval endpoints are gated on `overtime.read`; per-row authority (manager-or-role) is
+  // enforced server-side, so a manager who lacks `overtime.approve` can still act on their reports.
+  const canAct = hasPermission('attendance.overtime.read')
 
   const { data, isLoading, refetch } = useOvertime()
   const approve = useApproveOvertime()
@@ -33,15 +35,20 @@ export function Overtime() {
   async function decide(dayIds: string[], action: 'approve' | 'reject') {
     if (dayIds.length === 0) return
     const mutation = action === 'approve' ? approve : reject
+    let acted: OvertimeDayOut[]
     try {
-      await mutation.mutateAsync({ data: { day_ids: dayIds } })
+      acted = await mutation.mutateAsync({ data: { day_ids: dayIds } })
     } catch (error) {
       handleMutationError(error, "Couldn't record the decision")
       return
     }
     setSelected([])
     await refetch()
-    toast.success(action === 'approve' ? 'Overtime approved' : 'Overtime rejected')
+    if (acted.length === 0) {
+      toast.info('Nothing changed', "You're not authorised to decide those days, or they weren't pending.")
+      return
+    }
+    toast.success(action === 'approve' ? `Approved ${acted.length}` : `Rejected ${acted.length}`)
   }
 
   const columns = useMemo<DataGridColumn<OvertimeDayOut>[]>(
@@ -63,11 +70,11 @@ export function Overtime() {
         rowKey={(r) => r.id}
         loading={isLoading}
         searchPlaceholder="Filter by employee"
-        selectable={canApprove}
+        selectable={canAct}
         isRowSelectable={(r) => r.overtime_status === 'pending'}
         selectedKeys={new Set(selected.map((r) => r.id))}
         onSelectionChange={setSelected}
-        bulkActions={canApprove ? (
+        bulkActions={canAct ? (
           <div className="flex gap-2">
             <Button size="sm" onClick={() => void decide(selected.map((r) => r.id), 'approve')}>Approve</Button>
             <Button size="sm" variant="danger-outline" onClick={() => void decide(selected.map((r) => r.id), 'reject')}>Reject</Button>

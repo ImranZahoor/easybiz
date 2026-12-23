@@ -119,6 +119,9 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     shift = queries.shift_for(day.employee_id, day.work_date)
     late, early, short, overtime = resolver.derive_metrics(
         shift, day.work_date, data.first_in, data.last_out, data.worked_minutes)
+    # Keep the overtime-approval state consistent with the (manually finalized) overtime, snapshot-keyed
+    # the same way resolve_day does — so a correction never leaves a stale approval payroll would pay.
+    ot_fields = resolver.overtime_decision(day, overtime, day.employee_id)
     day.first_in = data.first_in
     day.last_out = data.last_out
     day.worked_minutes = data.worked_minutes
@@ -126,8 +129,11 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     day.late_minutes, day.early_leave_minutes, day.short_minutes, day.overtime_minutes = late, early, short, overtime
     day.source = DaySource.MANUAL.value
     day.finalized = True
+    for field, value in ot_fields.items():
+        setattr(day, field, value)
     day.save(update_fields=["first_in", "last_out", "worked_minutes", "status", "late_minutes",
-                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source", "finalized"])
+                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source",
+                            "finalized", *ot_fields.keys()])
     return day
 
 
