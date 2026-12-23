@@ -7770,6 +7770,67 @@
           },
           "required": true
         }
+      },
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_list_punches",
+        "summary": "List Punches",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "device_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PunchOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
       }
     },
     "/api/attendance/devices": {
@@ -16636,6 +16697,51 @@
         "title": "PunchIn",
         "type": "object"
       },
+      "PunchOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "employee_ref": {
+            "title": "Employee Ref",
+            "type": "string"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "punched_at": {
+            "title": "Punched At",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device_id",
+          "employee_ref",
+          "employee_id",
+          "punched_at",
+          "direction"
+        ],
+        "title": "PunchOut",
+        "type": "object"
+      },
       "DeviceOut": {
         "properties": {
           "id": {
@@ -16789,51 +16895,6 @@
           "badge"
         ],
         "title": "BadgeIn",
-        "type": "object"
-      },
-      "PunchOut": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "device_id": {
-            "title": "Device Id",
-            "type": "string"
-          },
-          "employee_ref": {
-            "title": "Employee Ref",
-            "type": "string"
-          },
-          "employee_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Employee Id"
-          },
-          "punched_at": {
-            "title": "Punched At",
-            "type": "string"
-          },
-          "direction": {
-            "title": "Direction",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "device_id",
-          "employee_ref",
-          "employee_id",
-          "punched_at",
-          "direction"
-        ],
-        "title": "PunchOut",
         "type": "object"
       },
       "ShiftOut": {

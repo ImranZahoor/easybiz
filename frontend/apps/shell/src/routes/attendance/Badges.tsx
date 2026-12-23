@@ -16,6 +16,7 @@ import { type BadgeOut, type PunchOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { useBadges, useCreateBadge, useUnmatchedPunches } from './attendanceAdmin'
+import { useEmployeeNames } from './useEmployeeNames'
 
 export function Badges() {
   const toast = useToast()
@@ -26,6 +27,7 @@ export function Badges() {
   const { data: badgesData, isLoading, refetch } = useBadges()
   const { data: unmatchedData } = useUnmatchedPunches()
   const createBadge = useCreateBadge()
+  const name = useEmployeeNames()
 
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ employee_id: '', badge: '' })
@@ -49,11 +51,11 @@ export function Badges() {
   const columns = useMemo<DataGridColumn<BadgeOut>[]>(
     () => [
       { id: 'badge', header: 'Badge', mono: true, cell: (b) => b.badge },
-      { id: 'employee', header: 'Employee', cell: (b) => <span className="font-mono text-xs">{b.employee_id.slice(0, 8)}</span> },
+      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (b) => name(b.employee_id), cell: (b) => <span className="font-semibold text-ink">{name(b.employee_id)}</span> },
       { id: 'scope', header: 'Scope', cell: (b) => (b.device_id ? 'device' : 'all devices') },
       { id: 'active', header: 'Active', cell: (b) => <Badge>{b.active ? 'yes' : 'no'}</Badge> },
     ],
-    [],
+    [name],
   )
 
   const unmatchedColumns = useMemo<DataGridColumn<PunchOut>[]>(

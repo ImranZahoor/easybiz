@@ -99,6 +99,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },
   '/attendance/badges': { icon: TagIcon, order: 310 },
+  '/attendance/punches': { icon: ListIcon, order: 312 },
   '/attendance/shifts': { icon: CalendarIcon, order: 315 },
   '/attendance/roster': { icon: UsersIcon, order: 320 },
   '/attendance/regularizations': { icon: InboxIcon, order: 325 },

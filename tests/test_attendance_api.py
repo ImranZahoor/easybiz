@@ -61,6 +61,18 @@ def test_unmatched_punches_listed(synced, provision):
     assert len(rows) == 1 and rows[0]["employee_id"] is None
 
 
+def test_punches_list(synced, provision):
+    token = _owner(provision, "aa5")
+    tenant = Tenant.objects.get(slug="aa5")
+    emp = uuid.uuid4()
+    with tenant_context(tenant):
+        from datetime import datetime, timezone
+        Punch.objects.create(device_id=uuid.uuid4(), employee_ref="B-1", employee_id=emp,
+                             punched_at=datetime(2026, 11, 2, 9, tzinfo=timezone.utc), direction="in", source_key="p1")
+    rows = _req("get", f"/api/attendance/punches?employee_id={emp}", token, "aa5").json()
+    assert len(rows) == 1 and rows[0]["employee_id"] == str(emp)
+
+
 def test_days_list_requires_permission(synced, provision):
     _owner(provision, "aa4")
     tenant = Tenant.objects.get(slug="aa4")

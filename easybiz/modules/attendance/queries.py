@@ -34,6 +34,16 @@ def unmatched_punches():
     return list(Punch.objects.filter(employee_id__isnull=True).order_by("-punched_at")[:200])
 
 
+def all_punches(employee_id=None, device_id=None):
+    from easybiz.modules.attendance.models import Punch
+    qs = Punch.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if device_id is not None:
+        qs = qs.filter(device_id=device_id)
+    return list(qs.order_by("-punched_at")[:300])
+
+
 def all_shifts() -> list[Shift]:
     return list(Shift.objects.order_by("code"))
 

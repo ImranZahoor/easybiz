@@ -93,6 +93,11 @@ def unmatched_punches(request):
     return [PunchOut.of(p) for p in queries.unmatched_punches()]
 
 
+@router.get("/punches", auth=perm("attendance.punch.read"), response=list[PunchOut])
+def list_punches(request, employee_id: UUID | None = Query(None), device_id: UUID | None = Query(None)):
+    return [PunchOut.of(p) for p in queries.all_punches(employee_id, device_id)]
+
+
 # --- shifts + roster ---------------------------------------------------------
 
 

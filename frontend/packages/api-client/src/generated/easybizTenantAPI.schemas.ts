@@ -1797,6 +1797,15 @@ export interface PunchIn {
   raw?: PunchInRaw;
 }
 
+export interface PunchOut {
+  id: string;
+  device_id: string;
+  employee_ref: string;
+  employee_id: string | null;
+  punched_at: string;
+  direction: string;
+}
+
 export interface DeviceOut {
   id: string;
   code: string;
@@ -1830,15 +1839,6 @@ export interface BadgeIn {
   employee_id: string;
   badge: string;
   device_id?: string | null;
-}
-
-export interface PunchOut {
-  id: string;
-  device_id: string;
-  employee_ref: string;
-  employee_id: string | null;
-  punched_at: string;
-  direction: string;
 }
 
 export interface ShiftOut {
@@ -2044,6 +2044,11 @@ export type EasybizModulesPayrollApiListClawbacksParams = {
 };
 
 export type EasybizModulesAttendanceApiIngestPunches200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiListPunchesParams = {
+  employee_id?: string | null;
+  device_id?: string | null;
+};
 
 export type EasybizModulesAttendanceApiSetRoster200 = { [key: string]: unknown };
 

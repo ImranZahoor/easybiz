@@ -88,6 +88,7 @@ import type {
   EasybizModulesAttendanceApiDecideRegularizationParams,
   EasybizModulesAttendanceApiIngestPunches200,
   EasybizModulesAttendanceApiListDaysParams,
+  EasybizModulesAttendanceApiListPunchesParams,
   EasybizModulesAttendanceApiListRegularizationsParams,
   EasybizModulesAttendanceApiSetEmployeeShift200,
   EasybizModulesAttendanceApiSetRoster200,
@@ -17595,6 +17596,99 @@ export const useEasybizModulesAttendanceApiIngestPunches = <TError = unknown,
       return useMutation(getEasybizModulesAttendanceApiIngestPunchesMutationOptions(options), queryClient);
     }
     /**
+ * @summary List Punches
+ */
+export const easybizModulesAttendanceApiListPunches = (
+    params?: EasybizModulesAttendanceApiListPunchesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PunchOut[]>(
+      {url: `/api/attendance/punches`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListPunchesQueryKey = (params?: EasybizModulesAttendanceApiListPunchesParams,) => {
+    return [
+    `/api/attendance/punches`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListPunchesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError = unknown>(params?: EasybizModulesAttendanceApiListPunchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListPunchesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>> = ({ signal }) => easybizModulesAttendanceApiListPunches(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListPunchesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>>
+export type EasybizModulesAttendanceApiListPunchesQueryError = unknown
+
+
+/** @summary List Punches */
+export function useEasybizModulesAttendanceApiListPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError = unknown>(
+ params: undefined |  EasybizModulesAttendanceApiListPunchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Punches */
+export function useEasybizModulesAttendanceApiListPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListPunchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Punches */
+export function useEasybizModulesAttendanceApiListPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListPunchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Punches */
+export function useEasybizModulesAttendanceApiListPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListPunchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListPunchesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary List Devices
  */
 export const easybizModulesAttendanceApiListDevices = (
