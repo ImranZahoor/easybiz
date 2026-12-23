@@ -1,6 +1,30 @@
+from django.db import IntegrityError, transaction
+
 from easybiz.core.iam import service as iam
+from easybiz.modules.attendance import queries
+from easybiz.modules.attendance.models import Punch
 
 INGEST_PERMISSION = "attendance.punch.ingest"
+
+
+def ingest_punches(device, items) -> int:
+    """Create a Punch per item (resolving badge→employee), skipping any whose source_key already
+    exists (idempotent re-sends). Returns the number newly created. Affected (employee, date)
+    resolution is triggered by the caller once the resolver exists (plan task 8)."""
+    created = 0
+    for item in items:
+        employee_id = queries.resolve_badge(device.id, item.employee_ref)
+        try:
+            with transaction.atomic():
+                Punch.objects.create(
+                    device_id=device.id, employee_ref=item.employee_ref, employee_id=employee_id,
+                    punched_at=item.punched_at, direction=item.direction, source_key=item.source_key,
+                    raw=item.raw or {},
+                )
+            created += 1
+        except IntegrityError:
+            continue  # duplicate source_key — already ingested
+    return created
 
 
 def issue_device_key(device, *, tenant, actor_id, actor_perms):
