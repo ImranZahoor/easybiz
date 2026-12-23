@@ -16,7 +16,7 @@ from easybiz.modules.attendance.models import (
     RosterEntry,
     Shift,
 )
-from easybiz.modules.attendance.enums import DaySource, DayStatus
+from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind
 from easybiz.modules.attendance.resolver import attendance_date, resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
@@ -70,6 +70,27 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     day.finalized = True
     day.save(update_fields=["first_in", "last_out", "worked_minutes", "status", "late_minutes",
                             "early_leave_minutes", "short_minutes", "overtime_minutes", "source", "finalized"])
+    return day
+
+
+def record_attendance(*, employee_id, work_date, first_in, last_out, actor_id):
+    """Record a day's attendance by hand (no device): create the in/out punches via a 'manual'
+    device and resolve the day through the normal pipeline, so manual entries carry the same
+    late/short/overtime derivation as device ones. Re-recording a day replaces its manual punches."""
+    device, _ = Device.objects.get_or_create(
+        code="manual", defaults={"name": "Manual entry", "kind": DeviceKind.OTHER.value})
+    prefix = f"manual:{employee_id}:{work_date.isoformat()}:"
+    Punch.objects.filter(source_key__startswith=prefix).delete()
+    for direction, punched_at in (("in", first_in), ("out", last_out)):
+        if punched_at is None:
+            continue
+        Punch.objects.create(
+            device_id=device.id, employee_ref="manual", employee_id=employee_id, punched_at=punched_at,
+            direction=direction, source_key=f"{prefix}{direction}", raw={"manual_by": str(actor_id)})
+    day = resolver.resolve_day(employee_id, work_date)
+    if day.source != DaySource.MANUAL.value:
+        day.source = DaySource.MANUAL.value
+        day.save(update_fields=["source"])
     return day
 
 

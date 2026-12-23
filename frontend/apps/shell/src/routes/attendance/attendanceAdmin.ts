@@ -8,8 +8,10 @@ import {
   useEasybizModulesAttendanceApiListBadges,
   useEasybizModulesAttendanceApiListDays,
   useEasybizModulesAttendanceApiListDevices,
+  useEasybizModulesAttendanceApiListPunches,
   useEasybizModulesAttendanceApiListRegularizations,
   useEasybizModulesAttendanceApiListShifts,
+  useEasybizModulesAttendanceApiRecordAttendance,
   useEasybizModulesAttendanceApiRevokeKey,
   useEasybizModulesAttendanceApiSetRoster,
   useEasybizModulesAttendanceApiUnmatchedPunches,
@@ -21,10 +23,11 @@ export const useCreateDevice = useEasybizModulesAttendanceApiCreateDevice
 export const useIssueKey = useEasybizModulesAttendanceApiIssueKey
 export const useRevokeKey = useEasybizModulesAttendanceApiRevokeKey
 
-// Badges + unmatched punches
+// Badges + punches
 export const useBadges = useEasybizModulesAttendanceApiListBadges
 export const useCreateBadge = useEasybizModulesAttendanceApiCreateBadge
 export const useUnmatchedPunches = useEasybizModulesAttendanceApiUnmatchedPunches
+export const usePunches = useEasybizModulesAttendanceApiListPunches
 
 // Shifts + roster
 export const useShifts = useEasybizModulesAttendanceApiListShifts
@@ -33,6 +36,7 @@ export const useSetRoster = useEasybizModulesAttendanceApiSetRoster
 
 // Days
 export const useDays = useEasybizModulesAttendanceApiListDays
+export const useRecordAttendance = useEasybizModulesAttendanceApiRecordAttendance
 
 // Regularizations
 export const useRegularizations = useEasybizModulesAttendanceApiListRegularizations

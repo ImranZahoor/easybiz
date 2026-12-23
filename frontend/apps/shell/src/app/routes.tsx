@@ -51,6 +51,7 @@ import { Badges as AttendanceBadges } from '../routes/attendance/Badges'
 import { Shifts as AttendanceShifts } from '../routes/attendance/Shifts'
 import { Roster as AttendanceRoster } from '../routes/attendance/Roster'
 import { Days as AttendanceDays } from '../routes/attendance/Days'
+import { Punches as AttendancePunches } from '../routes/attendance/Punches'
 import { Regularizations as AttendanceRegularizations } from '../routes/attendance/Regularizations'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
@@ -131,6 +132,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'attendance/days', element: <AttendanceDays />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/devices', element: <AttendanceDevices />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/badges', element: <AttendanceBadges />, errorElement: <ErrorBoundary /> },
+  { path: 'attendance/punches', element: <AttendancePunches />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/shifts', element: <AttendanceShifts />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/roster', element: <AttendanceRoster />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/regularizations', element: <AttendanceRegularizations />, errorElement: <ErrorBoundary /> },

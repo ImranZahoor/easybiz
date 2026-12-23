@@ -149,6 +149,13 @@ class DayEditIn(Schema):
     worked_minutes: int
 
 
+class ManualAttendanceIn(Schema):
+    employee_id: UUID
+    work_date: date
+    first_in: datetime | None = None
+    last_out: datetime | None = None
+
+
 class RegularizationIn(Schema):
     employee_id: UUID
     work_date: date

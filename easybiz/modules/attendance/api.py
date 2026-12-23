@@ -19,6 +19,7 @@ from easybiz.modules.attendance.types import (
     DeviceIn,
     DeviceOut,
     EmployeeShiftIn,
+    ManualAttendanceIn,
     IssuedKeyOut,
     PunchIn,
     PunchOut,
@@ -92,6 +93,11 @@ def unmatched_punches(request):
     return [PunchOut.of(p) for p in queries.unmatched_punches()]
 
 
+@router.get("/punches", auth=perm("attendance.punch.read"), response=list[PunchOut])
+def list_punches(request, employee_id: UUID | None = Query(None), device_id: UUID | None = Query(None)):
+    return [PunchOut.of(p) for p in queries.all_punches(employee_id, device_id)]
+
+
 # --- shifts + roster ---------------------------------------------------------
 
 
@@ -129,6 +135,14 @@ def list_days(request, employee_id: UUID | None = Query(None),
 @router.post("/days/{day_id}/edit", auth=perm("attendance.day.manage"), response=DayOut)
 def edit_day(request, day_id: UUID, data: DayEditIn):
     return DayOut.of(commands.edit_day(day_id, data, request.auth.id))
+
+
+@router.post("/record", auth=perm("attendance.day.manage"), response=DayOut)
+def record_attendance(request, data: ManualAttendanceIn):
+    day = commands.record_attendance(
+        employee_id=data.employee_id, work_date=data.work_date, first_in=data.first_in,
+        last_out=data.last_out, actor_id=request.auth.id)
+    return DayOut.of(day)
 
 
 # --- regularizations ---------------------------------------------------------

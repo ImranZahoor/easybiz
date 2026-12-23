@@ -4,6 +4,7 @@ import { type RegularizationOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { useDecideRegularization, useRegularizations } from './attendanceAdmin'
+import { useEmployeeNames } from './useEmployeeNames'
 
 export function Regularizations() {
   const toast = useToast()
@@ -13,6 +14,7 @@ export function Regularizations() {
 
   const { data, isLoading, refetch } = useRegularizations()
   const decide = useDecideRegularization()
+  const name = useEmployeeNames()
   const rows = data ?? []
 
   async function act(reg: RegularizationOut, decision: 'approve' | 'reject') {
@@ -29,7 +31,7 @@ export function Regularizations() {
   const columns = useMemo<DataGridColumn<RegularizationOut>[]>(
     () => [
       { id: 'date', header: 'Date', mono: true, cell: (r) => r.work_date },
-      { id: 'employee', header: 'Employee', cell: (r) => <span className="font-mono text-xs">{r.employee_id.slice(0, 8)}</span> },
+      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (r) => name(r.employee_id), cell: (r) => <span className="font-semibold text-ink">{name(r.employee_id)}</span> },
       { id: 'reason', header: 'Reason', cell: (r) => r.reason || '—' },
       { id: 'status', header: 'Status', filter: 'select', filterValue: (r) => r.status, cell: (r) => <Badge>{r.status}</Badge> },
       {
@@ -44,7 +46,7 @@ export function Regularizations() {
           : null),
       },
     ],
-    [canApprove],
+    [canApprove, name],
   )
 
   return (
