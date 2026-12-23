@@ -21,6 +21,19 @@ def minutes_between(later: datetime, earlier: datetime) -> int:
     return max(int((later - earlier).total_seconds() // 60), 0)
 
 
+def attendance_date(employee_id: UUID, punched_at: datetime) -> date:
+    """The shift-date a punch belongs to: the prior day when a crosses-midnight shift's window
+    (prior start → this-day end) contains it, else the punch's own calendar date. Ensures the
+    completed night shift's day is the one (re)resolved on ingest, not the wall-clock date."""
+    d = punched_at.date()
+    prior = d - timedelta(days=1)
+    shift = queries.shift_for(employee_id, prior)
+    if shift is not None and shift.crosses_midnight:
+        if combine(prior, shift.start_time) <= punched_at <= combine(d, shift.end_time):
+            return prior
+    return d
+
+
 def day_window(work_date: date, shift) -> tuple[datetime, datetime]:
     if shift is not None and shift.crosses_midnight:
         return combine(work_date, shift.start_time), combine(work_date + timedelta(days=1), shift.end_time)
@@ -73,6 +86,21 @@ def classify(employee_id: UUID, work_date: date, worked_minutes: int, has_punche
     return DayStatus.ABSENT.value
 
 
+def derive_metrics(shift, work_date: date, first_in, last_out, worked_minutes: int) -> tuple[int, int, int, int]:
+    """(late, early_leave, short, overtime) minutes for a worked day against its shift; zeros without
+    a shift or worked time. Shared by the resolver and manual day edits."""
+    if shift is None or worked_minutes <= 0:
+        return 0, 0, 0, 0
+    start_dt = combine(work_date, shift.start_time)
+    end_date = work_date + timedelta(days=1) if shift.crosses_midnight else work_date
+    end_dt = combine(end_date, shift.end_time)
+    late = minutes_between(first_in, start_dt + timedelta(minutes=shift.grace_in_minutes)) if first_in else 0
+    early = minutes_between(end_dt - timedelta(minutes=shift.grace_out_minutes), last_out) if last_out else 0
+    short = max(shift.expected_minutes - worked_minutes, 0)
+    overtime = max(worked_minutes - shift.expected_minutes - shift.min_overtime_minutes, 0)
+    return late, early, short, overtime
+
+
 def resolve_day(employee_id: UUID, work_date: date) -> AttendanceDay:
     """Derive one AttendanceDay from the employee's punches, shift, and calendar. Idempotent; never
     overwrites a finalized (manually-corrected / regularized) day."""
@@ -90,17 +118,7 @@ def resolve_day(employee_id: UUID, work_date: date) -> AttendanceDay:
     worked_minutes = max(worked - (shift.break_minutes if shift else 0), 0) if worked else 0
     status = classify(employee_id, work_date, worked_minutes, bool(punches), unpaired)
 
-    late = early = short = overtime = 0
-    if shift is not None and worked_minutes > 0:
-        start_dt = combine(work_date, shift.start_time)
-        end_date = work_date + timedelta(days=1) if shift.crosses_midnight else work_date
-        end_dt = combine(end_date, shift.end_time)
-        if first_in is not None:
-            late = minutes_between(first_in, start_dt + timedelta(minutes=shift.grace_in_minutes))
-        if last_out is not None:
-            early = minutes_between(end_dt - timedelta(minutes=shift.grace_out_minutes), last_out)
-        short = max(shift.expected_minutes - worked_minutes, 0)
-        overtime = max(worked_minutes - shift.expected_minutes - shift.min_overtime_minutes, 0)
+    late, early, short, overtime = derive_metrics(shift, work_date, first_in, last_out, worked_minutes)
 
     day, _ = AttendanceDay.objects.update_or_create(
         employee_id=employee_id, work_date=work_date,

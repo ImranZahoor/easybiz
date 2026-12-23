@@ -54,3 +54,14 @@ def test_key_without_ingest_perm_rejected(synced, provision):
 
 def test_auth_exposes_permission_attribute():
     assert DeviceApiKeyAuth().permission == "attendance.punch.ingest"
+
+
+def test_reissue_revokes_previous_key(synced, provision):
+    tenant = provision(slug="da4", modules=("attendance",))
+    with tenant_context(tenant):
+        actor = users.create_user("admin@da4.test", tenant, password="change-me-now")
+        device, key1, secret1 = _device_and_key(tenant, actor.id)
+        commands.issue_device_key(device, tenant=tenant, actor_id=actor.id, actor_perms=ADMIN_PERMS)  # rotate
+        key1.refresh_from_db()
+        assert key1.revoked_at is not None                       # old key revoked
+        assert DeviceApiKeyAuth()(_request(secret1)) is None     # and no longer usable

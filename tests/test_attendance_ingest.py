@@ -61,6 +61,33 @@ def test_unknown_ref_stored_unmatched(synced, provision):
         assert Punch.objects.get(source_key="k9").employee_id is None
 
 
+def test_night_shift_resolves_shift_date_across_separate_pushes(synced, provision):
+    # IN (day D, 22:00) and OUT (day D+1, 06:00) arrive in SEPARATE ingests; the completed night
+    # shift must land on D (present, 480), not leave D partial + a spurious absent on D+1.
+    from datetime import date, datetime, time, timezone
+
+    from easybiz.modules.attendance import commands
+    from easybiz.modules.attendance.enums import DayStatus, PunchDirection
+    from easybiz.modules.attendance.models import Device, EmployeeBadge, EmployeeShift, Shift
+    from easybiz.modules.attendance.types import PunchIn
+
+    provision(slug="ig5", modules=("attendance",))
+    tenant = Tenant.objects.get(slug="ig5")
+    with tenant_context(tenant):
+        device = Device.objects.create(code="d", name="D", kind="biometric")
+        emp = uuid.uuid4()
+        EmployeeBadge.objects.create(employee_id=emp, badge="B-1", device_id=None)
+        s = Shift.objects.create(code="night", name="Night", start_time=time(22, 0), end_time=time(6, 0),
+                                 crosses_midnight=True, expected_minutes=480)
+        EmployeeShift.objects.create(employee_id=emp, shift_id=s.id, effective_from=date(2026, 1, 1))
+        commands.ingest_punches(device, [PunchIn(employee_ref="B-1", punched_at=datetime(2026, 11, 2, 22, 0, tzinfo=timezone.utc), direction=PunchDirection.IN.value, source_key="in")])
+        commands.ingest_punches(device, [PunchIn(employee_ref="B-1", punched_at=datetime(2026, 11, 3, 6, 0, tzinfo=timezone.utc), direction=PunchDirection.OUT.value, source_key="out")])
+        from easybiz.modules.attendance.models import AttendanceDay
+        d2 = AttendanceDay.objects.get(employee_id=emp, work_date=date(2026, 11, 2))
+        assert d2.status == DayStatus.PRESENT and d2.worked_minutes == 480
+        assert not AttendanceDay.objects.filter(employee_id=emp, work_date=date(2026, 11, 3), status=DayStatus.PRESENT.value).exists()
+
+
 def test_ingest_requires_device_key(synced, provision):
     provision(slug="ig4", modules=("attendance",))
     _setup("ig4")

@@ -5,7 +5,7 @@ from easybiz.core.errors import DomainError
 from easybiz.core.iam import service as iam
 from easybiz.core.kernel import capabilities
 from easybiz.core.workflow import service as workflow
-from easybiz.modules.attendance import queries
+from easybiz.modules.attendance import queries, resolver
 from easybiz.modules.attendance.models import (
     AttendanceDay,
     Device,
@@ -16,8 +16,8 @@ from easybiz.modules.attendance.models import (
     RosterEntry,
     Shift,
 )
-from easybiz.modules.attendance.enums import DaySource
-from easybiz.modules.attendance.resolver import resolve_day
+from easybiz.modules.attendance.enums import DaySource, DayStatus
+from easybiz.modules.attendance.resolver import attendance_date, resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
 
@@ -58,12 +58,18 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     day = AttendanceDay.objects.filter(id=day_id).first()
     if day is None:
         raise AttendanceError("attendance day not found", 404)
+    shift = queries.shift_for(day.employee_id, day.work_date)
+    late, early, short, overtime = resolver.derive_metrics(
+        shift, day.work_date, data.first_in, data.last_out, data.worked_minutes)
     day.first_in = data.first_in
     day.last_out = data.last_out
     day.worked_minutes = data.worked_minutes
+    day.status = DayStatus.PRESENT.value if data.worked_minutes > 0 else DayStatus.ABSENT.value
+    day.late_minutes, day.early_leave_minutes, day.short_minutes, day.overtime_minutes = late, early, short, overtime
     day.source = DaySource.MANUAL.value
     day.finalized = True
-    day.save(update_fields=["first_in", "last_out", "worked_minutes", "source", "finalized"])
+    day.save(update_fields=["first_in", "last_out", "worked_minutes", "status", "late_minutes",
+                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source", "finalized"])
     return day
 
 
@@ -106,7 +112,7 @@ def ingest_punches(device, items) -> int:
                 )
             created += 1
             if employee_id is not None:
-                affected.add((employee_id, item.punched_at.date()))
+                affected.add((employee_id, attendance_date(employee_id, item.punched_at)))
         except IntegrityError:
             continue  # duplicate source_key — already ingested
     for employee_id, work_date in affected:
@@ -117,6 +123,8 @@ def ingest_punches(device, items) -> int:
 def issue_device_key(device, *, tenant, actor_id, actor_perms):
     """Mint a per-device API key carrying only the punch-ingest permission; stores it on the device.
     Returns (key, one-time secret) — the secret is shown once and never stored in clear."""
+    if device.api_key_id is not None:
+        iam.revoke_api_key(device.api_key_id, actor_id=actor_id)  # rotation revokes the prior key
     key, secret = iam.create_api_key(
         tenant, name=f"device:{device.code}", permissions=[INGEST_PERMISSION],
         creator_id=actor_id, creator_perms=actor_perms, scope="write",

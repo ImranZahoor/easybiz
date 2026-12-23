@@ -5,7 +5,7 @@ from django_tenants.utils import schema_context
 
 from easybiz.core.tenancy.models import Tenant
 from easybiz.modules.attendance.models import Punch
-from easybiz.modules.attendance.resolver import resolve_day
+from easybiz.modules.attendance.resolver import attendance_date, resolve_day
 
 
 class Command(BaseCommand):
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             for employee_id, punched_at in Punch.objects.filter(
                 employee_id__isnull=False, punched_at__date__gte=start, punched_at__date__lte=end
             ).values_list("employee_id", "punched_at"):
-                pairs.add((employee_id, punched_at.date()))
+                pairs.add((employee_id, attendance_date(employee_id, punched_at)))
             for employee_id, work_date in pairs:
                 resolve_day(employee_id, work_date)
         self.stdout.write(f"resolved {len(pairs)} attendance day(s)")
