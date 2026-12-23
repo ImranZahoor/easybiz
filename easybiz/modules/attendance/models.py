@@ -45,3 +45,44 @@ class Punch(models.Model):
     source_key = models.CharField(max_length=200, unique=True)
     raw = models.JSONField(default=dict, blank=True)
     ingested_at = models.DateTimeField(auto_now_add=True)
+
+
+class Shift(models.Model):
+    """A work schedule: expected window + grace + break, for late/short/overtime derivation."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=200)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    crosses_midnight = models.BooleanField(default=False)
+    break_minutes = models.PositiveIntegerField(default=0)
+    grace_in_minutes = models.PositiveIntegerField(default=0)
+    grace_out_minutes = models.PositiveIntegerField(default=0)
+    expected_minutes = models.PositiveIntegerField(default=0)
+    min_overtime_minutes = models.PositiveIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+
+class EmployeeShift(models.Model):
+    """An employee's effective-dated default shift (fallback when no roster override exists)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    shift_id = models.UUIDField()
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+
+class RosterEntry(models.Model):
+    """A per-date shift assignment that overrides the employee's default shift."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    work_date = models.DateField()
+    shift_id = models.UUIDField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_id", "work_date"], name="uniq_roster_emp_date")
+        ]
