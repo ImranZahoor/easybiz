@@ -1906,6 +1906,30 @@ export interface ManualAttendanceIn {
   last_out?: string | null;
 }
 
+export interface OvertimeDayOut {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  overtime_minutes: number;
+  overtime_status: string;
+  approved_overtime_minutes: number;
+  approved_by: string | null;
+}
+
+export interface OvertimeDecisionIn {
+  day_ids: string[];
+}
+
+export interface DepartmentOvertimeIn {
+  eligible: boolean;
+  org_unit_id: string;
+}
+
+export interface EmployeeOvertimeIn {
+  eligible: boolean;
+  employee_id: string;
+}
+
 export interface RegularizationOut {
   id: string;
   employee_id: string;
@@ -2059,6 +2083,29 @@ export type EasybizModulesAttendanceApiListDaysParams = {
   start: string;
   end: string;
 };
+
+export type EasybizModulesAttendanceApiListOvertimeParams = {
+  status?: string | null;
+  employee_id?: string | null;
+  start?: string | null;
+  end?: string | null;
+};
+
+export type EasybizModulesAttendanceApiGetDepartmentOvertimeParams = {
+  org_unit_id: string;
+};
+
+export type EasybizModulesAttendanceApiGetDepartmentOvertime200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiSetDepartmentOvertime200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiGetEmployeeOvertimeParams = {
+  employee_id: string;
+};
+
+export type EasybizModulesAttendanceApiGetEmployeeOvertime200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiSetEmployeeOvertime200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListRegularizationsParams = {
   status?: string | null;

@@ -103,6 +103,8 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/attendance/shifts': { icon: CalendarIcon, order: 315 },
   '/attendance/roster': { icon: UsersIcon, order: 320 },
   '/attendance/regularizations': { icon: InboxIcon, order: 325 },
+  '/attendance/overtime': { icon: DocCheckIcon, order: 330 },
+  '/attendance/overtime-eligibility': { icon: ShieldIcon, order: 335 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */

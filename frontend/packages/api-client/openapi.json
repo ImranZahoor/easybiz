@@ -8328,6 +8328,320 @@
         ]
       }
     },
+    "/api/attendance/overtime": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_list_overtime",
+        "summary": "List Overtime",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OvertimeDayOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/overtime/approve": {
+      "post": {
+        "operationId": "easybiz_modules_attendance_api_approve_overtime",
+        "summary": "Approve Overtime",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OvertimeDayOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvertimeDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/overtime/reject": {
+      "post": {
+        "operationId": "easybiz_modules_attendance_api_reject_overtime",
+        "summary": "Reject Overtime",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OvertimeDayOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvertimeDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/overtime/eligibility/department": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_get_department_overtime",
+        "summary": "Get Department Overtime",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "org_unit_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Org Unit Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_modules_attendance_api_set_department_overtime",
+        "summary": "Set Department Overtime",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentOvertimeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/overtime/eligibility/employee": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_get_employee_overtime",
+        "summary": "Get Employee Overtime",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_modules_attendance_api_set_employee_overtime",
+        "summary": "Set Employee Overtime",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeOvertimeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/attendance/regularizations": {
       "get": {
         "operationId": "easybiz_modules_attendance_api_list_regularizations",
@@ -17230,6 +17544,111 @@
           "work_date"
         ],
         "title": "ManualAttendanceIn",
+        "type": "object"
+      },
+      "OvertimeDayOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "work_date": {
+            "title": "Work Date",
+            "type": "string"
+          },
+          "overtime_minutes": {
+            "title": "Overtime Minutes",
+            "type": "integer"
+          },
+          "overtime_status": {
+            "title": "Overtime Status",
+            "type": "string"
+          },
+          "approved_overtime_minutes": {
+            "title": "Approved Overtime Minutes",
+            "type": "integer"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "work_date",
+          "overtime_minutes",
+          "overtime_status",
+          "approved_overtime_minutes",
+          "approved_by"
+        ],
+        "title": "OvertimeDayOut",
+        "type": "object"
+      },
+      "OvertimeDecisionIn": {
+        "properties": {
+          "day_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Day Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day_ids"
+        ],
+        "title": "OvertimeDecisionIn",
+        "type": "object"
+      },
+      "DepartmentOvertimeIn": {
+        "properties": {
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "org_unit_id": {
+            "format": "uuid",
+            "title": "Org Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eligible",
+          "org_unit_id"
+        ],
+        "title": "DepartmentOvertimeIn",
+        "type": "object"
+      },
+      "EmployeeOvertimeIn": {
+        "properties": {
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eligible",
+          "employee_id"
+        ],
+        "title": "EmployeeOvertimeIn",
         "type": "object"
       },
       "RegularizationOut": {
