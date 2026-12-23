@@ -6,7 +6,17 @@ from easybiz.core.iam import service as iam
 from easybiz.core.kernel import capabilities
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.attendance import queries
-from easybiz.modules.attendance.models import Punch, RegularizationRequest
+from easybiz.modules.attendance.models import (
+    AttendanceDay,
+    Device,
+    EmployeeBadge,
+    EmployeeShift,
+    Punch,
+    RegularizationRequest,
+    RosterEntry,
+    Shift,
+)
+from easybiz.modules.attendance.enums import DaySource
 from easybiz.modules.attendance.resolver import resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
@@ -14,6 +24,47 @@ INGEST_PERMISSION = "attendance.punch.ingest"
 
 class AttendanceError(DomainError):
     pass
+
+
+def create_device(data) -> Device:
+    if Device.objects.filter(code=data.code).exists():
+        raise AttendanceError(f"device {data.code!r} already exists", 409)
+    return Device.objects.create(code=data.code, name=data.name, kind=data.kind, location=data.location)
+
+
+def create_badge(data) -> EmployeeBadge:
+    return EmployeeBadge.objects.create(employee_id=data.employee_id, badge=data.badge, device_id=data.device_id)
+
+
+def create_shift(data) -> Shift:
+    if Shift.objects.filter(code=data.code).exists():
+        raise AttendanceError(f"shift {data.code!r} already exists", 409)
+    return Shift.objects.create(**data.dict())
+
+
+def set_roster(data) -> RosterEntry:
+    entry, _ = RosterEntry.objects.update_or_create(
+        employee_id=data.employee_id, work_date=data.work_date, defaults={"shift_id": data.shift_id})
+    resolve_day(data.employee_id, data.work_date)
+    return entry
+
+
+def set_employee_shift(data) -> EmployeeShift:
+    return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
+                                        effective_from=data.effective_from, effective_to=data.effective_to)
+
+
+def edit_day(day_id, data, actor_id) -> AttendanceDay:
+    day = AttendanceDay.objects.filter(id=day_id).first()
+    if day is None:
+        raise AttendanceError("attendance day not found", 404)
+    day.first_in = data.first_in
+    day.last_out = data.last_out
+    day.worked_minutes = data.worked_minutes
+    day.source = DaySource.MANUAL.value
+    day.finalized = True
+    day.save(update_fields=["first_in", "last_out", "worked_minutes", "source", "finalized"])
+    return day
 
 
 def request_regularization(*, employee_id, work_date, requested_in, requested_out, reason, actor_id):

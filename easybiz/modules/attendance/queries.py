@@ -21,6 +21,38 @@ def device(device_id: UUID) -> Device | None:
     return Device.objects.filter(id=device_id).first()
 
 
+def all_devices() -> list[Device]:
+    return list(Device.objects.order_by("code"))
+
+
+def all_badges() -> list[EmployeeBadge]:
+    return list(EmployeeBadge.objects.order_by("badge"))
+
+
+def unmatched_punches():
+    from easybiz.modules.attendance.models import Punch
+    return list(Punch.objects.filter(employee_id__isnull=True).order_by("-punched_at")[:200])
+
+
+def all_shifts() -> list[Shift]:
+    return list(Shift.objects.order_by("code"))
+
+
+def days_for(employee_id, start: date, end: date):
+    qs = AttendanceDay.objects.filter(work_date__gte=start, work_date__lte=end)
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    return list(qs.order_by("-work_date"))
+
+
+def all_regularizations(status: str | None = None):
+    from easybiz.modules.attendance.models import RegularizationRequest
+    qs = RegularizationRequest.objects.all()
+    if status is not None:
+        qs = qs.filter(status=status)
+    return list(qs.order_by("-created_at"))
+
+
 def resolve_badge(device_id: UUID, employee_ref: str) -> UUID | None:
     """The employee a device's local badge maps to — a device-specific mapping wins over a global one."""
     badge = (
