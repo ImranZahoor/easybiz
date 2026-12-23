@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from easybiz.core.iam import service as iam
 from easybiz.modules.attendance import queries
 from easybiz.modules.attendance.models import Punch
+from easybiz.modules.attendance.resolver import resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
 
@@ -12,6 +13,7 @@ def ingest_punches(device, items) -> int:
     exists (idempotent re-sends). Returns the number newly created. Affected (employee, date)
     resolution is triggered by the caller once the resolver exists (plan task 8)."""
     created = 0
+    affected: set[tuple] = set()
     for item in items:
         employee_id = queries.resolve_badge(device.id, item.employee_ref)
         try:
@@ -22,8 +24,12 @@ def ingest_punches(device, items) -> int:
                     raw=item.raw or {},
                 )
             created += 1
+            if employee_id is not None:
+                affected.add((employee_id, item.punched_at.date()))
         except IntegrityError:
             continue  # duplicate source_key — already ingested
+    for employee_id, work_date in affected:
+        resolve_day(employee_id, work_date)
     return created
 
 

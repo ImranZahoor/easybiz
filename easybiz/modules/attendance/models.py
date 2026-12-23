@@ -2,7 +2,7 @@ import uuid
 
 from django.db import models
 
-from easybiz.modules.attendance.enums import DeviceKind, PunchDirection
+from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind, PunchDirection
 
 
 class Device(models.Model):
@@ -85,4 +85,29 @@ class RosterEntry(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["employee_id", "work_date"], name="uniq_roster_emp_date")
+        ]
+
+
+class AttendanceDay(models.Model):
+    """The resolved daily attendance for an employee: derived from punches + shift + calendar."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    work_date = models.DateField()
+    first_in = models.DateTimeField(null=True, blank=True)
+    last_out = models.DateTimeField(null=True, blank=True)
+    worked_minutes = models.PositiveIntegerField(default=0)
+    shift_id = models.UUIDField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=DayStatus.choices(), default=DayStatus.ABSENT.value)
+    late_minutes = models.PositiveIntegerField(default=0)
+    early_leave_minutes = models.PositiveIntegerField(default=0)
+    short_minutes = models.PositiveIntegerField(default=0)
+    overtime_minutes = models.PositiveIntegerField(default=0)
+    source = models.CharField(max_length=12, choices=DaySource.choices(), default=DaySource.DEVICE.value)
+    finalized = models.BooleanField(default=False)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_id", "work_date"], name="uniq_attendanceday_emp_date")
         ]
