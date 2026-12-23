@@ -29,7 +29,10 @@
     {"code": "attendance.day.read", "description": "View daily attendance"},
     {"code": "attendance.day.manage", "description": "Manually edit daily attendance"},
     {"code": "attendance.regularization.request", "description": "Request an attendance correction"},
-    {"code": "attendance.regularization.approve", "description": "Approve attendance corrections"}
+    {"code": "attendance.regularization.approve", "description": "Approve attendance corrections"},
+    {"code": "attendance.overtime.read", "description": "View overtime and its approval state"},
+    {"code": "attendance.overtime.approve", "description": "Approve or reject overtime"},
+    {"code": "attendance.overtime.manage", "description": "Set overtime eligibility policy"}
   ],
   "roles": [
     {
@@ -40,7 +43,8 @@
         "attendance.punch.read", "attendance.punch.ingest",
         "attendance.badge.manage", "attendance.shift.manage", "attendance.roster.manage",
         "attendance.day.read", "attendance.day.manage",
-        "attendance.regularization.request", "attendance.regularization.approve"
+        "attendance.regularization.request", "attendance.regularization.approve",
+        "attendance.overtime.read", "attendance.overtime.approve", "attendance.overtime.manage"
       ]
     }
   ],
