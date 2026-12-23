@@ -1,15 +1,23 @@
-from django.db import migrations, models
+from decimal import Decimal
 
-from easybiz.modules.payroll.engine import entitlement_of
-from easybiz.modules.payroll.enums import PayslipStatus
-from easybiz.modules.payroll.models import Payslip
+from django.db import migrations, models
 
 
 def backfill(apps, schema_editor):
     # Mark every already-PAID payslip as settled at its current entitlement, so changes back-dated
     # before this feature shipped (already handled manually) don't surface as surprise arrears.
-    for payslip in Payslip.objects.filter(status=PayslipStatus.PAID.value):
-        payslip.settled_entitlement = entitlement_of(payslip)
+    # Computed inline against the HISTORICAL models — never the live `engine.entitlement_of`, which
+    # later slices evolved to read columns/markers that don't exist at this migration (deferrable,
+    # carryforward, clawback). At 0008 the entitlement is earnings − deductions, excluding the
+    # loan/arrears markers.
+    Payslip = apps.get_model("payroll", "Payslip")
+    for payslip in Payslip.objects.filter(status="paid"):
+        total = Decimal(0)
+        for line in payslip.lines.all():
+            if line.component_code in ("loan", "arrears"):
+                continue
+            total += line.amount if line.kind == "earning" else -line.amount
+        payslip.settled_entitlement = total
         payslip.save(update_fields=["settled_entitlement"])
 
 
