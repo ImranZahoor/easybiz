@@ -119,6 +119,12 @@ def resolve_day(employee_id: UUID, work_date: date) -> AttendanceDay:
     status = classify(employee_id, work_date, worked_minutes, bool(punches), unpaired)
 
     late, early, short, overtime = derive_metrics(shift, work_date, first_in, last_out, worked_minutes)
+    if worked_minutes > 0 and is_rest_day(work_date):
+        # Hours worked on a holiday / weekly rest day are all overtime, not measured against a shift.
+        overtime = worked_minutes
+        late = early = short = 0
+
+    ot_fields = overtime_decision(existing, overtime, employee_id)
 
     day, _ = AttendanceDay.objects.update_or_create(
         employee_id=employee_id, work_date=work_date,
@@ -126,7 +132,30 @@ def resolve_day(employee_id: UUID, work_date: date) -> AttendanceDay:
             first_in=first_in, last_out=last_out, worked_minutes=worked_minutes,
             shift_id=shift.id if shift else None, status=status, late_minutes=late,
             early_leave_minutes=early, short_minutes=short, overtime_minutes=overtime,
-            resolved_at=dj_timezone.now(),
+            resolved_at=dj_timezone.now(), **ot_fields,
         ),
     )
     return day
+
+
+def is_rest_day(work_date: date) -> bool:
+    calendar = capabilities.get(CalendarProvider, optional=True)
+    return bool(calendar is not None and (calendar.is_holiday(work_date) or calendar.is_weekend(work_date)))
+
+
+def overtime_decision(existing, overtime: int, employee_id: UUID) -> dict:
+    """The overtime approval fields to persist. A prior approve/reject is PRESERVED when the computed
+    overtime is unchanged (so a leave/roster re-resolve never silently un-approves); a changed
+    overtime re-opens approval. Eligible OT with no decision → pending; ineligible / no OT → none."""
+    from easybiz.modules.attendance import queries
+    from easybiz.modules.attendance.enums import OvertimeStatus
+
+    decided = {OvertimeStatus.APPROVED.value, OvertimeStatus.REJECTED.value}
+    if existing is not None and existing.overtime_status in decided and existing.decided_overtime_minutes == overtime:
+        return {}  # keep the existing decision untouched
+    if overtime > 0 and queries.overtime_eligible(employee_id):
+        status = OvertimeStatus.PENDING.value
+    else:
+        status = OvertimeStatus.NONE.value
+    return {"overtime_status": status, "approved_overtime_minutes": 0,
+            "decided_overtime_minutes": 0, "approved_by": None}
