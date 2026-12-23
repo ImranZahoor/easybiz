@@ -8,8 +8,10 @@ from easybiz.core.workflow import service as workflow
 from easybiz.modules.attendance import queries, resolver
 from easybiz.modules.attendance.models import (
     AttendanceDay,
+    DepartmentOvertimePolicy,
     Device,
     EmployeeBadge,
+    EmployeeOvertimePolicy,
     EmployeeShift,
     Punch,
     RegularizationRequest,
@@ -24,6 +26,18 @@ INGEST_PERMISSION = "attendance.punch.ingest"
 
 class AttendanceError(DomainError):
     pass
+
+
+def set_department_overtime(org_unit_id, eligible: bool) -> DepartmentOvertimePolicy:
+    policy, _ = DepartmentOvertimePolicy.objects.update_or_create(
+        org_unit_id=org_unit_id, defaults={"eligible": eligible})
+    return policy
+
+
+def set_employee_overtime(employee_id, eligible: bool) -> EmployeeOvertimePolicy:
+    policy, _ = EmployeeOvertimePolicy.objects.update_or_create(
+        employee_id=employee_id, defaults={"eligible": eligible})
+    return policy
 
 
 def create_device(data) -> Device:

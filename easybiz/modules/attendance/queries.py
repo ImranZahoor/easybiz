@@ -111,3 +111,29 @@ def unpaid_absence_days(employee_id: UUID, start: date, end: date) -> Decimal:
     """Scheduled days the employee was absent (status 'absent' — not leave/holiday/weekend)."""
     from easybiz.modules.attendance.enums import DayStatus
     return Decimal(_days(employee_id, start, end).filter(status=DayStatus.ABSENT.value).count())
+
+
+def approved_overtime_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    from easybiz.modules.attendance.enums import OvertimeStatus
+    minutes = _days(employee_id, start, end).filter(
+        overtime_status=OvertimeStatus.APPROVED.value
+    ).aggregate(s=Sum("approved_overtime_minutes"))["s"] or 0
+    return Decimal(minutes) / Decimal(60)
+
+
+def overtime_eligible(employee_id: UUID) -> bool:
+    """Employee override wins; else the department (org-unit) flag; else not eligible (opt-in)."""
+    from easybiz.core.contracts import EmployeeProvider
+    from easybiz.core.kernel import capabilities
+    from easybiz.modules.attendance.models import DepartmentOvertimePolicy, EmployeeOvertimePolicy
+
+    override = EmployeeOvertimePolicy.objects.filter(employee_id=employee_id).first()
+    if override is not None:
+        return override.eligible
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.get(employee_id) if provider else None
+    if employee is not None and employee.org_unit_id is not None:
+        dept = DepartmentOvertimePolicy.objects.filter(org_unit_id=employee.org_unit_id).first()
+        if dept is not None:
+            return dept.eligible
+    return False
