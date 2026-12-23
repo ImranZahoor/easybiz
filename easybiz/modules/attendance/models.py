@@ -2,7 +2,13 @@ import uuid
 
 from django.db import models
 
-from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind, PunchDirection
+from easybiz.modules.attendance.enums import (
+    DaySource,
+    DayStatus,
+    DeviceKind,
+    PunchDirection,
+    RegularizationStatus,
+)
 
 
 class Device(models.Model):
@@ -111,3 +117,18 @@ class AttendanceDay(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["employee_id", "work_date"], name="uniq_attendanceday_emp_date")
         ]
+
+
+class RegularizationRequest(models.Model):
+    """An employee's request to correct a day's attendance; approval overwrites the AttendanceDay."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    work_date = models.DateField()
+    requested_in = models.DateTimeField(null=True, blank=True)
+    requested_out = models.DateTimeField(null=True, blank=True)
+    reason = models.CharField(max_length=300, blank=True, default="")
+    status = models.CharField(max_length=10, choices=RegularizationStatus.choices(), default=RegularizationStatus.PENDING.value)
+    workflow_request_id = models.UUIDField(null=True, blank=True)
+    created_by = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
