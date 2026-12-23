@@ -4,22 +4,23 @@ from uuid import UUID
 
 from easybiz.core.contracts import WorkedTimeProvider
 from easybiz.core.kernel import capabilities
+from easybiz.modules.attendance import queries
 
 
 class AttendanceWorkedTime:
-    """Worked time from resolved attendance days. Stub until the resolver lands (plan task 9)."""
+    """Worked time derived from resolved AttendanceDay rows."""
 
     def worked_days(self, employee_id: UUID, start: date, end: date) -> Decimal:
-        return Decimal(0)
+        return queries.worked_days(employee_id, start, end)
 
     def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
-        return Decimal(0)
+        return queries.worked_hours(employee_id, start, end)
 
     def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
-        return Decimal(0)
+        return queries.overtime_hours(employee_id, start, end)
 
     def late_count(self, employee_id: UUID, start: date, end: date) -> int:
-        return 0
+        return queries.late_count(employee_id, start, end)
 
 
 capabilities.register(WorkedTimeProvider, AttendanceWorkedTime(), "attendance", version="1.0.0")

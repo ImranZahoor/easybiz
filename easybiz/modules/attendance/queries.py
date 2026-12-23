@@ -3,7 +3,18 @@ from uuid import UUID
 
 from django.db.models import Q
 
-from easybiz.modules.attendance.models import Device, EmployeeBadge, EmployeeShift, RosterEntry, Shift
+from decimal import Decimal
+
+from django.db.models import Count, Sum
+
+from easybiz.modules.attendance.models import (
+    AttendanceDay,
+    Device,
+    EmployeeBadge,
+    EmployeeShift,
+    RosterEntry,
+    Shift,
+)
 
 
 def device(device_id: UUID) -> Device | None:
@@ -30,3 +41,25 @@ def shift_for(employee_id: UUID, work_date: date) -> Shift | None:
         .order_by("-effective_from").first()
     )
     return Shift.objects.filter(id=default.shift_id).first() if default is not None else None
+
+
+def _days(employee_id: UUID, start: date, end: date):
+    return AttendanceDay.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end)
+
+
+def worked_days(employee_id: UUID, start: date, end: date) -> Decimal:
+    return Decimal(_days(employee_id, start, end).filter(worked_minutes__gt=0).count())
+
+
+def worked_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    minutes = _days(employee_id, start, end).aggregate(s=Sum("worked_minutes"))["s"] or 0
+    return Decimal(minutes) / Decimal(60)
+
+
+def overtime_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    minutes = _days(employee_id, start, end).aggregate(s=Sum("overtime_minutes"))["s"] or 0
+    return Decimal(minutes) / Decimal(60)
+
+
+def late_count(employee_id: UUID, start: date, end: date) -> int:
+    return _days(employee_id, start, end).filter(late_minutes__gt=0).aggregate(c=Count("id"))["c"]
