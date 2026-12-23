@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Field, Input, PageLayout, SectionHeading, Select, useToast } from '@easybiz/ui'
+import { useEasybizModulesHrApiListEmployees } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { useSetRoster, useShifts } from './attendanceAdmin'
@@ -11,8 +12,10 @@ export function Roster() {
   const canManage = hasPermission('attendance.roster.manage')
 
   const { data: shiftsData } = useShifts()
+  const { data: employeesData } = useEasybizModulesHrApiListEmployees()
   const setRoster = useSetRoster()
   const shifts = shiftsData ?? []
+  const employees = employeesData ?? []
 
   const [form, setForm] = useState({ employee_id: '', work_date: '', shift_id: '' })
   const canSubmit = form.employee_id.trim() !== '' && form.work_date !== '' && form.shift_id !== ''
@@ -33,7 +36,9 @@ export function Roster() {
       <Card>
         <SectionHeading>Assign a shift for a date</SectionHeading>
         <div className="flex flex-col gap-4">
-          <Field label="Employee ID"><Input value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })} /></Field>
+          <Field label="Employee">
+            <Select options={employees.map((e) => ({ value: e.id, label: `${e.employee_no} — ${e.first_name} ${e.last_name}` }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date"><Input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} /></Field>
             <Field label="Shift">

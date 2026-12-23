@@ -8,11 +8,12 @@ import {
   Input,
   PageLayout,
   SectionHeading,
+  Select,
   SidePanel,
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
-import { type BadgeOut, type PunchOut } from '@easybiz/api-client'
+import { useEasybizModulesHrApiListEmployees, type BadgeOut, type PunchOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { useBadges, useCreateBadge, useUnmatchedPunches } from './attendanceAdmin'
@@ -26,8 +27,10 @@ export function Badges() {
 
   const { data: badgesData, isLoading, refetch } = useBadges()
   const { data: unmatchedData } = useUnmatchedPunches()
+  const { data: employeesData } = useEasybizModulesHrApiListEmployees()
   const createBadge = useCreateBadge()
   const name = useEmployeeNames()
+  const employees = employeesData ?? []
 
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ employee_id: '', badge: '' })
@@ -85,7 +88,9 @@ export function Badges() {
       <SidePanel open={open} onOpenChange={setOpen} title="Map badge to employee" onConfirm={() => void handleCreate()}
         footer={<DialogFooter primaryLabel="Map" onCancel={() => setOpen(false)} onPrimary={() => void handleCreate()} primaryLoading={createBadge.isPending} primaryDisabled={!canSubmit} />}>
         <div className="flex flex-col gap-4">
-          <Field label="Employee ID"><Input value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })} /></Field>
+          <Field label="Employee">
+            <Select options={employees.map((e) => ({ value: e.id, label: `${e.employee_no} — ${e.first_name} ${e.last_name}` }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
+          </Field>
           <Field label="Badge (device-local id)"><Input value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} /></Field>
         </div>
       </SidePanel>
