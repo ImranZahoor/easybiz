@@ -28,6 +28,12 @@ def _apply(request, status, decided_event):
             defaults=dict(first_in=reg.requested_in, last_out=reg.requested_out, worked_minutes=worked,
                           status=DayStatus.PRESENT.value, source=DaySource.REGULARIZED.value, finalized=True),
         )
+        events.publish(
+            "attendance.day.finalized",
+            {"employee_id": str(reg.employee_id), "work_date": reg.work_date.isoformat(),
+             "status": DayStatus.PRESENT.value, "worked_minutes": worked},
+            producer="attendance",
+        )
     reg.status = status
     reg.save(update_fields=["status"])
     events.publish(decided_event, {"regularization_id": str(reg.id), "status": status}, producer="attendance")
