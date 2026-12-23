@@ -143,6 +143,39 @@ class DayOut(Schema):
                    overtime_minutes=d.overtime_minutes, source=d.source, finalized=d.finalized)
 
 
+class OvertimeDayOut(Schema):
+    id: str
+    employee_id: str
+    work_date: str
+    overtime_minutes: int
+    overtime_status: str
+    approved_overtime_minutes: int
+    approved_by: str | None
+
+    @classmethod
+    def of(cls, d) -> OvertimeDayOut:
+        return cls(id=str(d.id), employee_id=str(d.employee_id), work_date=d.work_date.isoformat(),
+                   overtime_minutes=d.overtime_minutes, overtime_status=d.overtime_status,
+                   approved_overtime_minutes=d.approved_overtime_minutes,
+                   approved_by=str(d.approved_by) if d.approved_by else None)
+
+
+class OvertimeDecisionIn(Schema):
+    day_ids: list[UUID]
+
+
+class OvertimePolicyIn(Schema):
+    eligible: bool
+
+
+class DepartmentOvertimeIn(OvertimePolicyIn):
+    org_unit_id: UUID
+
+
+class EmployeeOvertimeIn(OvertimePolicyIn):
+    employee_id: UUID
+
+
 class DayEditIn(Schema):
     first_in: datetime | None = None
     last_out: datetime | None = None

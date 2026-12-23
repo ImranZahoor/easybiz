@@ -16,11 +16,15 @@ from easybiz.modules.attendance.types import (
     BadgeOut,
     DayEditIn,
     DayOut,
+    DepartmentOvertimeIn,
     DeviceIn,
     DeviceOut,
+    EmployeeOvertimeIn,
     EmployeeShiftIn,
     ManualAttendanceIn,
     IssuedKeyOut,
+    OvertimeDayOut,
+    OvertimeDecisionIn,
     PunchIn,
     PunchOut,
     RegularizationIn,
@@ -143,6 +147,53 @@ def record_attendance(request, data: ManualAttendanceIn):
         employee_id=data.employee_id, work_date=data.work_date, first_in=data.first_in,
         last_out=data.last_out, actor_id=request.auth.id)
     return DayOut.of(day)
+
+
+# --- overtime ----------------------------------------------------------------
+
+
+@router.get("/overtime", auth=perm("attendance.overtime.read"), response=list[OvertimeDayOut])
+def list_overtime(request, status: str | None = Query(None), employee_id: UUID | None = Query(None),
+                  start: date | None = Query(None), end: date | None = Query(None)):
+    return [OvertimeDayOut.of(d) for d in queries.overtime_days(status, employee_id, start, end)]
+
+
+@router.post("/overtime/approve", auth=perm("attendance.overtime.read"), response=list[OvertimeDayOut])
+def approve_overtime(request, data: OvertimeDecisionIn):
+    perms = iam_cache.cached_permissions_for(request.auth.id)
+    acted = commands.approve_overtime(data.day_ids, actor_id=request.auth.id, actor_perms=perms)
+    return [OvertimeDayOut.of(d) for d in acted]
+
+
+@router.post("/overtime/reject", auth=perm("attendance.overtime.read"), response=list[OvertimeDayOut])
+def reject_overtime(request, data: OvertimeDecisionIn):
+    perms = iam_cache.cached_permissions_for(request.auth.id)
+    acted = commands.reject_overtime(data.day_ids, actor_id=request.auth.id, actor_perms=perms)
+    return [OvertimeDayOut.of(d) for d in acted]
+
+
+@router.get("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
+def get_department_overtime(request, org_unit_id: UUID = Query(...)):
+    policy = queries.department_overtime(org_unit_id)
+    return {"eligible": policy.eligible if policy is not None else None}
+
+
+@router.put("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
+def set_department_overtime(request, data: DepartmentOvertimeIn):
+    policy = commands.set_department_overtime(data.org_unit_id, data.eligible)
+    return {"eligible": policy.eligible}
+
+
+@router.get("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
+def get_employee_overtime(request, employee_id: UUID = Query(...)):
+    policy = queries.employee_overtime(employee_id)
+    return {"eligible": policy.eligible if policy is not None else None}
+
+
+@router.put("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
+def set_employee_overtime(request, data: EmployeeOvertimeIn):
+    policy = commands.set_employee_overtime(data.employee_id, data.eligible)
+    return {"eligible": policy.eligible}
 
 
 # --- regularizations ---------------------------------------------------------

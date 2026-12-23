@@ -63,6 +63,31 @@ def all_regularizations(status: str | None = None):
     return list(qs.order_by("-created_at"))
 
 
+def overtime_days(status=None, employee_id=None, start: date | None = None, end: date | None = None):
+    """Days carrying overtime or an overtime decision, newest first — the approval queue."""
+    from easybiz.modules.attendance.enums import OvertimeStatus
+    qs = AttendanceDay.objects.filter(Q(overtime_minutes__gt=0) | ~Q(overtime_status=OvertimeStatus.NONE.value))
+    if status is not None:
+        qs = qs.filter(overtime_status=status)
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if start is not None:
+        qs = qs.filter(work_date__gte=start)
+    if end is not None:
+        qs = qs.filter(work_date__lte=end)
+    return list(qs.order_by("-work_date"))
+
+
+def department_overtime(org_unit_id):
+    from easybiz.modules.attendance.models import DepartmentOvertimePolicy
+    return DepartmentOvertimePolicy.objects.filter(org_unit_id=org_unit_id).first()
+
+
+def employee_overtime(employee_id):
+    from easybiz.modules.attendance.models import EmployeeOvertimePolicy
+    return EmployeeOvertimePolicy.objects.filter(employee_id=employee_id).first()
+
+
 def resolve_badge(device_id: UUID, employee_ref: str) -> UUID | None:
     """The employee a device's local badge maps to — a device-specific mapping wins over a global one."""
     badge = (
