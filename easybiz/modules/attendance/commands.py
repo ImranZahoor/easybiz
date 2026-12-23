@@ -1,5 +1,6 @@
 from django.db import IntegrityError, transaction
 
+from easybiz.core.audit import service as audit
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.errors import DomainError
 from easybiz.core.iam import service as iam
@@ -18,7 +19,7 @@ from easybiz.modules.attendance.models import (
     RosterEntry,
     Shift,
 )
-from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind
+from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind, OvertimeStatus
 from easybiz.modules.attendance.resolver import attendance_date, resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
@@ -38,6 +39,49 @@ def set_employee_overtime(employee_id, eligible: bool) -> EmployeeOvertimePolicy
     policy, _ = EmployeeOvertimePolicy.objects.update_or_create(
         employee_id=employee_id, defaults={"eligible": eligible})
     return policy
+
+
+def can_decide_overtime(day, actor_id, actor_perms) -> bool:
+    """An actor may decide a day's overtime if they hold the approve permission or manage the employee."""
+    if iam.has_permission(actor_perms, "attendance.overtime.approve"):
+        return True
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.get(day.employee_id) if provider else None
+    if employee is None or employee.user_id is None:
+        return False
+    return actor_id in provider.manager_chain(employee.user_id, 1)
+
+
+def approve_overtime(day_ids, actor_id, *, actor_perms=frozenset()) -> list[AttendanceDay]:
+    """Approve each pending-overtime day the actor is authorised for; unauthorised/non-pending skipped."""
+    acted = []
+    for day in AttendanceDay.objects.filter(id__in=day_ids, overtime_status=OvertimeStatus.PENDING.value):
+        if not can_decide_overtime(day, actor_id, actor_perms):
+            continue
+        day.overtime_status = OvertimeStatus.APPROVED.value
+        day.approved_overtime_minutes = day.overtime_minutes
+        day.decided_overtime_minutes = day.overtime_minutes
+        day.approved_by = actor_id
+        day.save(update_fields=["overtime_status", "approved_overtime_minutes", "decided_overtime_minutes", "approved_by"])
+        audit.record(actor_id, "attendance.overtime.approved", entity="attendanceday", entity_id=str(day.id))
+        acted.append(day)
+    return acted
+
+
+def reject_overtime(day_ids, actor_id, *, actor_perms=frozenset()) -> list[AttendanceDay]:
+    """Reject each pending-overtime day the actor is authorised for; unauthorised/non-pending skipped."""
+    acted = []
+    for day in AttendanceDay.objects.filter(id__in=day_ids, overtime_status=OvertimeStatus.PENDING.value):
+        if not can_decide_overtime(day, actor_id, actor_perms):
+            continue
+        day.overtime_status = OvertimeStatus.REJECTED.value
+        day.approved_overtime_minutes = 0
+        day.decided_overtime_minutes = day.overtime_minutes
+        day.approved_by = actor_id
+        day.save(update_fields=["overtime_status", "approved_overtime_minutes", "decided_overtime_minutes", "approved_by"])
+        audit.record(actor_id, "attendance.overtime.rejected", entity="attendanceday", entity_id=str(day.id))
+        acted.append(day)
+    return acted
 
 
 def create_device(data) -> Device:
