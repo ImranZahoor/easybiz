@@ -1,9 +1,35 @@
+from datetime import date, timedelta
+
 from easybiz.core.events import service as events
 from easybiz.core.kernel.registry import subscribe
 from easybiz.core.workflow import service as workflow
 from easybiz.modules.attendance.enums import DaySource, DayStatus, RegularizationStatus
 from easybiz.modules.attendance.models import AttendanceDay, EmployeeBadge, RegularizationRequest
-from easybiz.modules.attendance.resolver import minutes_between
+from easybiz.modules.attendance.resolver import minutes_between, resolve_day
+
+
+@subscribe("hr.leave.approved")
+def reresolve_on_leave_approved(event):
+    """Re-resolve the covered days so an approved-after-the-fact leave flips ABSENT → LEAVE (and is
+    no longer counted as an unpaid absence, which would otherwise double-dock against payroll LOP)."""
+    _reresolve_leave_range(event["payload"])
+
+
+@subscribe("hr.leave.cancelled")
+def reresolve_on_leave_cancelled(event):
+    """Re-resolve the covered days so a cancelled leave flips LEAVE back to its real status."""
+    _reresolve_leave_range(event["payload"])
+
+
+def _reresolve_leave_range(payload):
+    employee_id = payload.get("employee_id")
+    if not employee_id:
+        return
+    day = date.fromisoformat(payload["start_date"])
+    end = date.fromisoformat(payload["end_date"])
+    while day <= end:
+        resolve_day(employee_id, day)
+        day += timedelta(days=1)
 
 
 @subscribe("hr.employee.terminated")

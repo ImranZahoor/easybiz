@@ -70,6 +70,17 @@ def test_attendance_drives_overtime_and_absence_lop(synced, provision):
         assert _line(slip, "lop").amount == Decimal("4000.00")        # 60000/30 × 2 absent days
 
 
+def test_stale_provider_version_is_ignored(synced, provision):
+    # a provider missing unpaid_absence_days (contract 1.0.0) must not be used — payroll falls back
+    # to the no-attendance path rather than crashing every payslip with AttributeError.
+    tenant = provision(slug="paw3", modules=("hr", "payroll", "attendance"))
+    with tenant_context(tenant):
+        g, emp = _setup()
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(ot=10, absent=2), "attendance", version="1.0.0")
+        slip = compute_payslip(emp.id, g, PS, PE)
+        assert _line(slip, "overtime").amount == Decimal("0.00") and _line(slip, "lop").amount == Decimal("0.00")
+
+
 def test_no_attendance_leaves_pay_unchanged(synced, provision):
     tenant = provision(slug="paw2", modules=("hr", "payroll", "attendance"))
     with tenant_context(tenant):

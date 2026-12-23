@@ -46,7 +46,7 @@
   ],
   "events": {
     "publishes": ["attendance.day.finalized", "attendance.regularization.decided"],
-    "subscribes": ["hr.employee.terminated", "core.membership.removed"]
+    "subscribes": ["hr.employee.terminated", "core.membership.removed", "hr.leave.approved", "hr.leave.cancelled"]
   },
   "menu": [
     {"label": "Attendance", "route": "/attendance/days", "permission": "attendance.day.read"},
