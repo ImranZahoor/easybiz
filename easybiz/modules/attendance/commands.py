@@ -1,5 +1,6 @@
 from django.db import IntegrityError, transaction
 
+from easybiz.core.audit import service as audit
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.errors import DomainError
 from easybiz.core.iam import service as iam
@@ -8,15 +9,17 @@ from easybiz.core.workflow import service as workflow
 from easybiz.modules.attendance import queries, resolver
 from easybiz.modules.attendance.models import (
     AttendanceDay,
+    DepartmentOvertimePolicy,
     Device,
     EmployeeBadge,
+    EmployeeOvertimePolicy,
     EmployeeShift,
     Punch,
     RegularizationRequest,
     RosterEntry,
     Shift,
 )
-from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind
+from easybiz.modules.attendance.enums import DaySource, DayStatus, DeviceKind, OvertimeStatus
 from easybiz.modules.attendance.resolver import attendance_date, resolve_day
 
 INGEST_PERMISSION = "attendance.punch.ingest"
@@ -24,6 +27,61 @@ INGEST_PERMISSION = "attendance.punch.ingest"
 
 class AttendanceError(DomainError):
     pass
+
+
+def set_department_overtime(org_unit_id, eligible: bool) -> DepartmentOvertimePolicy:
+    policy, _ = DepartmentOvertimePolicy.objects.update_or_create(
+        org_unit_id=org_unit_id, defaults={"eligible": eligible})
+    return policy
+
+
+def set_employee_overtime(employee_id, eligible: bool) -> EmployeeOvertimePolicy:
+    policy, _ = EmployeeOvertimePolicy.objects.update_or_create(
+        employee_id=employee_id, defaults={"eligible": eligible})
+    return policy
+
+
+def can_decide_overtime(day, actor_id, actor_perms) -> bool:
+    """An actor may decide a day's overtime if they hold the approve permission or manage the employee."""
+    if iam.has_permission(actor_perms, "attendance.overtime.approve"):
+        return True
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.get(day.employee_id) if provider else None
+    if employee is None or employee.user_id is None:
+        return False
+    return actor_id in provider.manager_chain(employee.user_id, 1)
+
+
+def approve_overtime(day_ids, actor_id, *, actor_perms=frozenset()) -> list[AttendanceDay]:
+    """Approve each pending-overtime day the actor is authorised for; unauthorised/non-pending skipped."""
+    acted = []
+    for day in AttendanceDay.objects.filter(id__in=day_ids, overtime_status=OvertimeStatus.PENDING.value):
+        if not can_decide_overtime(day, actor_id, actor_perms):
+            continue
+        day.overtime_status = OvertimeStatus.APPROVED.value
+        day.approved_overtime_minutes = day.overtime_minutes
+        day.decided_overtime_minutes = day.overtime_minutes
+        day.approved_by = actor_id
+        day.save(update_fields=["overtime_status", "approved_overtime_minutes", "decided_overtime_minutes", "approved_by"])
+        audit.record(actor_id, "attendance.overtime.approved", entity="attendanceday", entity_id=str(day.id))
+        acted.append(day)
+    return acted
+
+
+def reject_overtime(day_ids, actor_id, *, actor_perms=frozenset()) -> list[AttendanceDay]:
+    """Reject each pending-overtime day the actor is authorised for; unauthorised/non-pending skipped."""
+    acted = []
+    for day in AttendanceDay.objects.filter(id__in=day_ids, overtime_status=OvertimeStatus.PENDING.value):
+        if not can_decide_overtime(day, actor_id, actor_perms):
+            continue
+        day.overtime_status = OvertimeStatus.REJECTED.value
+        day.approved_overtime_minutes = 0
+        day.decided_overtime_minutes = day.overtime_minutes
+        day.approved_by = actor_id
+        day.save(update_fields=["overtime_status", "approved_overtime_minutes", "decided_overtime_minutes", "approved_by"])
+        audit.record(actor_id, "attendance.overtime.rejected", entity="attendanceday", entity_id=str(day.id))
+        acted.append(day)
+    return acted
 
 
 def create_device(data) -> Device:
@@ -61,6 +119,9 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     shift = queries.shift_for(day.employee_id, day.work_date)
     late, early, short, overtime = resolver.derive_metrics(
         shift, day.work_date, data.first_in, data.last_out, data.worked_minutes)
+    # Keep the overtime-approval state consistent with the (manually finalized) overtime, snapshot-keyed
+    # the same way resolve_day does — so a correction never leaves a stale approval payroll would pay.
+    ot_fields = resolver.overtime_decision(day, overtime, day.employee_id)
     day.first_in = data.first_in
     day.last_out = data.last_out
     day.worked_minutes = data.worked_minutes
@@ -68,8 +129,11 @@ def edit_day(day_id, data, actor_id) -> AttendanceDay:
     day.late_minutes, day.early_leave_minutes, day.short_minutes, day.overtime_minutes = late, early, short, overtime
     day.source = DaySource.MANUAL.value
     day.finalized = True
+    for field, value in ot_fields.items():
+        setattr(day, field, value)
     day.save(update_fields=["first_in", "last_out", "worked_minutes", "status", "late_minutes",
-                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source", "finalized"])
+                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source",
+                            "finalized", *ot_fields.keys()])
     return day
 
 

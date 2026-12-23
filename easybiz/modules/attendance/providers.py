@@ -19,6 +19,9 @@ class AttendanceWorkedTime:
     def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
         return queries.overtime_hours(employee_id, start, end)
 
+    def approved_overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.approved_overtime_hours(employee_id, start, end)
+
     def late_count(self, employee_id: UUID, start: date, end: date) -> int:
         return queries.late_count(employee_id, start, end)
 
@@ -26,4 +29,4 @@ class AttendanceWorkedTime:
         return queries.unpaid_absence_days(employee_id, start, end)
 
 
-capabilities.register(WorkedTimeProvider, AttendanceWorkedTime(), "attendance", version="1.1.0")
+capabilities.register(WorkedTimeProvider, AttendanceWorkedTime(), "attendance", version="1.2.0")

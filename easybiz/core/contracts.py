@@ -20,13 +20,15 @@ class AttendanceProvider(Protocol):
 class WorkedTimeProvider(Protocol):
     """Worked time derived from attendance punches, for a date range (provided by Attendance)."""
 
-    __contract_version__: str = "1.1.0"
+    __contract_version__: str = "1.2.0"
 
     def worked_days(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
 
     def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
 
     def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+    def approved_overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
 
     def late_count(self, employee_id: UUID, start: date, end: date) -> int: ...
 

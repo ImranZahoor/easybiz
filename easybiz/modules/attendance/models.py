@@ -6,6 +6,7 @@ from easybiz.modules.attendance.enums import (
     DaySource,
     DayStatus,
     DeviceKind,
+    OvertimeStatus,
     PunchDirection,
     RegularizationStatus,
 )
@@ -112,11 +113,31 @@ class AttendanceDay(models.Model):
     source = models.CharField(max_length=12, choices=DaySource.choices(), default=DaySource.DEVICE.value)
     finalized = models.BooleanField(default=False)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    overtime_status = models.CharField(max_length=10, choices=OvertimeStatus.choices(), default=OvertimeStatus.NONE.value)
+    approved_overtime_minutes = models.PositiveIntegerField(default=0)
+    decided_overtime_minutes = models.PositiveIntegerField(default=0)  # overtime_minutes snapshot at decision
+    approved_by = models.UUIDField(null=True, blank=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["employee_id", "work_date"], name="uniq_attendanceday_emp_date")
         ]
+
+
+class DepartmentOvertimePolicy(models.Model):
+    """Overtime eligibility for everyone in a department (org unit)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    org_unit_id = models.UUIDField(unique=True)
+    eligible = models.BooleanField(default=False)
+
+
+class EmployeeOvertimePolicy(models.Model):
+    """Per-employee overtime-eligibility override (wins over the department flag)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(unique=True)
+    eligible = models.BooleanField(default=False)
 
 
 class RegularizationRequest(models.Model):

@@ -71,6 +71,7 @@ import type {
   DayOut,
   DefinitionIn,
   DefinitionOut,
+  DepartmentOvertimeIn,
   DeviceIn,
   DeviceOut,
   DocumentIn,
@@ -86,10 +87,17 @@ import type {
   EasybizCoreWorkflowApiMyTasksParams,
   EasybizModulesAttendanceApiDecideRegularization200,
   EasybizModulesAttendanceApiDecideRegularizationParams,
+  EasybizModulesAttendanceApiGetDepartmentOvertime200,
+  EasybizModulesAttendanceApiGetDepartmentOvertimeParams,
+  EasybizModulesAttendanceApiGetEmployeeOvertime200,
+  EasybizModulesAttendanceApiGetEmployeeOvertimeParams,
   EasybizModulesAttendanceApiIngestPunches200,
   EasybizModulesAttendanceApiListDaysParams,
+  EasybizModulesAttendanceApiListOvertimeParams,
   EasybizModulesAttendanceApiListPunchesParams,
   EasybizModulesAttendanceApiListRegularizationsParams,
+  EasybizModulesAttendanceApiSetDepartmentOvertime200,
+  EasybizModulesAttendanceApiSetEmployeeOvertime200,
   EasybizModulesAttendanceApiSetEmployeeShift200,
   EasybizModulesAttendanceApiSetRoster200,
   EasybizModulesHrApiDocumentsExpiringParams,
@@ -118,6 +126,7 @@ import type {
   EmailVerifyIn,
   EmployeeIn,
   EmployeeOut,
+  EmployeeOvertimeIn,
   EmployeePatch,
   EmployeeShiftIn,
   EmploymentEventOut,
@@ -159,6 +168,8 @@ import type {
   OrgUnitIn,
   OrgUnitOut,
   OrgUnitPatch,
+  OvertimeDayOut,
+  OvertimeDecisionIn,
   PasswordForgotIn,
   PasswordResetIn,
   PayDetailsOut,
@@ -18730,6 +18741,545 @@ export const useEasybizModulesAttendanceApiRecordAttendance = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesAttendanceApiRecordAttendanceMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Overtime
+ */
+export const easybizModulesAttendanceApiListOvertime = (
+    params?: EasybizModulesAttendanceApiListOvertimeParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OvertimeDayOut[]>(
+      {url: `/api/attendance/overtime`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListOvertimeQueryKey = (params?: EasybizModulesAttendanceApiListOvertimeParams,) => {
+    return [
+    `/api/attendance/overtime`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListOvertimeQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError = unknown>(params?: EasybizModulesAttendanceApiListOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListOvertimeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>> = ({ signal }) => easybizModulesAttendanceApiListOvertime(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListOvertimeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>>
+export type EasybizModulesAttendanceApiListOvertimeQueryError = unknown
+
+
+/** @summary List Overtime */
+export function useEasybizModulesAttendanceApiListOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError = unknown>(
+ params: undefined |  EasybizModulesAttendanceApiListOvertimeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Overtime */
+export function useEasybizModulesAttendanceApiListOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Overtime */
+export function useEasybizModulesAttendanceApiListOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Overtime */
+export function useEasybizModulesAttendanceApiListOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListOvertimeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Approve Overtime
+ */
+export const easybizModulesAttendanceApiApproveOvertime = (
+    overtimeDecisionIn: OvertimeDecisionIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OvertimeDayOut[]>(
+      {url: `/api/attendance/overtime/approve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: overtimeDecisionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiApproveOvertimeMutationKey = () => ['easybizModulesAttendanceApiApproveOvertime'] as const;
+
+export const getEasybizModulesAttendanceApiApproveOvertimeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>, TError,EasybizModulesAttendanceApiApproveOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>, TError,EasybizModulesAttendanceApiApproveOvertimeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiApproveOvertimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>, EasybizModulesAttendanceApiApproveOvertimeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiApproveOvertime(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiApproveOvertimeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>>
+    export type EasybizModulesAttendanceApiApproveOvertimeMutationBody = OvertimeDecisionIn
+    export type EasybizModulesAttendanceApiApproveOvertimeMutationError = unknown
+    export type EasybizModulesAttendanceApiApproveOvertimeMutationVariables = {data: OvertimeDecisionIn}
+
+    /** @summary Approve Overtime */
+export const useEasybizModulesAttendanceApiApproveOvertime = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>, TError,EasybizModulesAttendanceApiApproveOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiApproveOvertime>>,
+        TError,
+        EasybizModulesAttendanceApiApproveOvertimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiApproveOvertimeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Reject Overtime
+ */
+export const easybizModulesAttendanceApiRejectOvertime = (
+    overtimeDecisionIn: OvertimeDecisionIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OvertimeDayOut[]>(
+      {url: `/api/attendance/overtime/reject`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: overtimeDecisionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiRejectOvertimeMutationKey = () => ['easybizModulesAttendanceApiRejectOvertime'] as const;
+
+export const getEasybizModulesAttendanceApiRejectOvertimeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>, TError,EasybizModulesAttendanceApiRejectOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>, TError,EasybizModulesAttendanceApiRejectOvertimeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiRejectOvertimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>, EasybizModulesAttendanceApiRejectOvertimeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiRejectOvertime(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiRejectOvertimeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>>
+    export type EasybizModulesAttendanceApiRejectOvertimeMutationBody = OvertimeDecisionIn
+    export type EasybizModulesAttendanceApiRejectOvertimeMutationError = unknown
+    export type EasybizModulesAttendanceApiRejectOvertimeMutationVariables = {data: OvertimeDecisionIn}
+
+    /** @summary Reject Overtime */
+export const useEasybizModulesAttendanceApiRejectOvertime = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>, TError,EasybizModulesAttendanceApiRejectOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiRejectOvertime>>,
+        TError,
+        EasybizModulesAttendanceApiRejectOvertimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiRejectOvertimeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Department Overtime
+ */
+export const easybizModulesAttendanceApiGetDepartmentOvertime = (
+    params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiGetDepartmentOvertime200>(
+      {url: `/api/attendance/overtime/eligibility/department`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiGetDepartmentOvertimeQueryKey = (params?: EasybizModulesAttendanceApiGetDepartmentOvertimeParams,) => {
+    return [
+    `/api/attendance/overtime/eligibility/department`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiGetDepartmentOvertimeQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError = unknown>(params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiGetDepartmentOvertimeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>> = ({ signal }) => easybizModulesAttendanceApiGetDepartmentOvertime(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiGetDepartmentOvertimeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>>
+export type EasybizModulesAttendanceApiGetDepartmentOvertimeQueryError = unknown
+
+
+/** @summary Get Department Overtime */
+export function useEasybizModulesAttendanceApiGetDepartmentOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Department Overtime */
+export function useEasybizModulesAttendanceApiGetDepartmentOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Department Overtime */
+export function useEasybizModulesAttendanceApiGetDepartmentOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Department Overtime */
+export function useEasybizModulesAttendanceApiGetDepartmentOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetDepartmentOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetDepartmentOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiGetDepartmentOvertimeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Set Department Overtime
+ */
+export const easybizModulesAttendanceApiSetDepartmentOvertime = (
+    departmentOvertimeIn: DepartmentOvertimeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiSetDepartmentOvertime200>(
+      {url: `/api/attendance/overtime/eligibility/department`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: departmentOvertimeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiSetDepartmentOvertimeMutationKey = () => ['easybizModulesAttendanceApiSetDepartmentOvertime'] as const;
+
+export const getEasybizModulesAttendanceApiSetDepartmentOvertimeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>, TError,EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>, TError,EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiSetDepartmentOvertimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>, EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiSetDepartmentOvertime(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiSetDepartmentOvertimeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>>
+    export type EasybizModulesAttendanceApiSetDepartmentOvertimeMutationBody = DepartmentOvertimeIn
+    export type EasybizModulesAttendanceApiSetDepartmentOvertimeMutationError = unknown
+    export type EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables = {data: DepartmentOvertimeIn}
+
+    /** @summary Set Department Overtime */
+export const useEasybizModulesAttendanceApiSetDepartmentOvertime = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>, TError,EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiSetDepartmentOvertime>>,
+        TError,
+        EasybizModulesAttendanceApiSetDepartmentOvertimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiSetDepartmentOvertimeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Employee Overtime
+ */
+export const easybizModulesAttendanceApiGetEmployeeOvertime = (
+    params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiGetEmployeeOvertime200>(
+      {url: `/api/attendance/overtime/eligibility/employee`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiGetEmployeeOvertimeQueryKey = (params?: EasybizModulesAttendanceApiGetEmployeeOvertimeParams,) => {
+    return [
+    `/api/attendance/overtime/eligibility/employee`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiGetEmployeeOvertimeQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError = unknown>(params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiGetEmployeeOvertimeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>> = ({ signal }) => easybizModulesAttendanceApiGetEmployeeOvertime(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiGetEmployeeOvertimeQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>>
+export type EasybizModulesAttendanceApiGetEmployeeOvertimeQueryError = unknown
+
+
+/** @summary Get Employee Overtime */
+export function useEasybizModulesAttendanceApiGetEmployeeOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Employee Overtime */
+export function useEasybizModulesAttendanceApiGetEmployeeOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Employee Overtime */
+export function useEasybizModulesAttendanceApiGetEmployeeOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Employee Overtime */
+export function useEasybizModulesAttendanceApiGetEmployeeOvertime<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiGetEmployeeOvertimeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiGetEmployeeOvertime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiGetEmployeeOvertimeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Set Employee Overtime
+ */
+export const easybizModulesAttendanceApiSetEmployeeOvertime = (
+    employeeOvertimeIn: EmployeeOvertimeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiSetEmployeeOvertime200>(
+      {url: `/api/attendance/overtime/eligibility/employee`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: employeeOvertimeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiSetEmployeeOvertimeMutationKey = () => ['easybizModulesAttendanceApiSetEmployeeOvertime'] as const;
+
+export const getEasybizModulesAttendanceApiSetEmployeeOvertimeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>, TError,EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>, TError,EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiSetEmployeeOvertimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>, EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiSetEmployeeOvertime(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiSetEmployeeOvertimeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>>
+    export type EasybizModulesAttendanceApiSetEmployeeOvertimeMutationBody = EmployeeOvertimeIn
+    export type EasybizModulesAttendanceApiSetEmployeeOvertimeMutationError = unknown
+    export type EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables = {data: EmployeeOvertimeIn}
+
+    /** @summary Set Employee Overtime */
+export const useEasybizModulesAttendanceApiSetEmployeeOvertime = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>, TError,EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeOvertime>>,
+        TError,
+        EasybizModulesAttendanceApiSetEmployeeOvertimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiSetEmployeeOvertimeMutationOptions(options), queryClient);
     }
     /**
  * @summary List Regularizations

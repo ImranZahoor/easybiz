@@ -21,8 +21,10 @@ PS, PE = date(2026, 11, 1), date(2026, 11, 30)
 
 
 class _StubWorkedTime:
-    def __init__(self, ot, absent):
-        self._ot, self._absent = Decimal(ot), Decimal(absent)
+    def __init__(self, approved_ot=0, absent=0, overtime=None):
+        self._approved = Decimal(approved_ot)
+        self._ot = Decimal(approved_ot if overtime is None else overtime)
+        self._absent = Decimal(absent)
 
     def worked_days(self, *a):
         return Decimal(0)
@@ -32,6 +34,9 @@ class _StubWorkedTime:
 
     def overtime_hours(self, *a):
         return self._ot
+
+    def approved_overtime_hours(self, *a):
+        return self._approved
 
     def late_count(self, *a):
         return 0
@@ -64,19 +69,19 @@ def test_attendance_drives_overtime_and_absence_lop(synced, provision):
     tenant = provision(slug="paw1", modules=("hr", "payroll", "attendance"))
     with tenant_context(tenant):
         g, emp = _setup()
-        capabilities.register(WorkedTimeProvider, _StubWorkedTime(ot=10, absent=2), "attendance", version="1.1.0")
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(approved_ot=10, absent=2), "attendance", version="1.2.0")
         slip = compute_payslip(emp.id, g, PS, PE)
-        assert _line(slip, "overtime").amount == Decimal("1000.00")   # rate 100 × 10 OT hours
+        assert _line(slip, "overtime").amount == Decimal("1000.00")   # rate 100 × 10 approved OT hours
         assert _line(slip, "lop").amount == Decimal("4000.00")        # 60000/30 × 2 absent days
 
 
 def test_stale_provider_version_is_ignored(synced, provision):
-    # a provider missing unpaid_absence_days (contract 1.0.0) must not be used — payroll falls back
-    # to the no-attendance path rather than crashing every payslip with AttributeError.
+    # a provider older than the payroll floor (1.1.0, no approved_overtime_hours) must not be used —
+    # payroll falls back to the no-attendance path rather than crashing every payslip.
     tenant = provision(slug="paw3", modules=("hr", "payroll", "attendance"))
     with tenant_context(tenant):
         g, emp = _setup()
-        capabilities.register(WorkedTimeProvider, _StubWorkedTime(ot=10, absent=2), "attendance", version="1.0.0")
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(approved_ot=10, absent=2), "attendance", version="1.1.0")
         slip = compute_payslip(emp.id, g, PS, PE)
         assert _line(slip, "overtime").amount == Decimal("0.00") and _line(slip, "lop").amount == Decimal("0.00")
 
@@ -85,7 +90,27 @@ def test_no_attendance_leaves_pay_unchanged(synced, provision):
     tenant = provision(slug="paw2", modules=("hr", "payroll", "attendance"))
     with tenant_context(tenant):
         g, emp = _setup()
-        capabilities.register(WorkedTimeProvider, _StubWorkedTime(ot=0, absent=0), "attendance", version="1.1.0")
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(approved_ot=0, absent=0), "attendance", version="1.2.0")
         slip = compute_payslip(emp.id, g, PS, PE)
         assert _line(slip, "overtime").amount == Decimal("0.00")
         assert _line(slip, "lop").amount == Decimal("0.00")
+
+
+def test_only_approved_ot_pays(synced, provision):
+    tenant = provision(slug="paw4", modules=("hr", "payroll", "attendance"))
+    with tenant_context(tenant):
+        g, emp = _setup()
+        # raw overtime 20h, but only 10h approved → pay the approved 10h, not the raw 20h
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(approved_ot=10, overtime=20), "attendance", version="1.2.0")
+        slip = compute_payslip(emp.id, g, PS, PE)
+        assert _line(slip, "overtime").amount == Decimal("1000.00")
+
+
+def test_unapproved_ot_does_not_pay(synced, provision):
+    tenant = provision(slug="paw5", modules=("hr", "payroll", "attendance"))
+    with tenant_context(tenant):
+        g, emp = _setup()
+        # 20h of overtime worked, none approved → no overtime pay
+        capabilities.register(WorkedTimeProvider, _StubWorkedTime(approved_ot=0, overtime=20), "attendance", version="1.2.0")
+        slip = compute_payslip(emp.id, g, PS, PE)
+        assert _line(slip, "overtime").amount == Decimal("0.00")

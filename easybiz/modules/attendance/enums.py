@@ -49,3 +49,12 @@ class RegularizationStatus(_Choices):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+
+
+class OvertimeStatus(_Choices):
+    """Approval state of a day's overtime."""
+
+    NONE = "none"        # no OT, or employee not eligible — never payable
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
