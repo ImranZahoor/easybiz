@@ -29,3 +29,4 @@ def test_worked_time_aggregates(synced, provision):
         assert p.worked_hours(emp, START, END) == Decimal("17")       # (480+540)/60
         assert p.overtime_hours(emp, START, END) == Decimal("1")      # 60/60
         assert p.late_count(emp, START, END) == 1
+        assert p.unpaid_absence_days(emp, START, END) == Decimal(1)  # the one ABSENT day

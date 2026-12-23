@@ -7,7 +7,7 @@ from zlib import crc32
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 
-from easybiz.core.contracts import EmployeeProvider, LeaveProvider
+from easybiz.core.contracts import EmployeeProvider, LeaveProvider, WorkedTimeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.modules.payroll import formula
@@ -187,11 +187,22 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
 
     leave = capabilities.get(LeaveProvider, optional=True)
     period_working_days = max(leave.working_days(period_start, period_end) if leave else divisor, Decimal(1))
+    window_start = max(period_start, emp.hire_date)
+    window_end = min(period_end, emp.termination_date or period_end)
     lop_days = Decimal(0)
     if leave:
-        lop_days = leave.unpaid_leave_days(
-            employee_id, max(period_start, emp.hire_date), min(period_end, emp.termination_date or period_end)
-        )
+        lop_days = leave.unpaid_leave_days(employee_id, window_start, window_end)
+
+    # Attendance (optional): overtime hours feed the OT component, and scheduled-but-absent days add
+    # to LOP. Absent days exclude approved leave (those resolve to status 'leave', not 'absent'), so
+    # they don't double-count with the LeaveProvider above. No provider / no data → pay is unchanged.
+    attendance = capabilities.get(WorkedTimeProvider, range=">=1.1.0", optional=True)
+    if attendance is not None:
+        # Attendance is authoritative for overtime when present — it replaces any manual ot_hours
+        # input (set unconditionally so the behaviour doesn't depend on the OT value).
+        inputs["ot_hours"] = attendance.overtime_hours(employee_id, window_start, window_end)
+        lop_days += attendance.unpaid_absence_days(employee_id, window_start, window_end)
+
     lop_days = min(lop_days, period_working_days)
 
     namespace: dict = {
