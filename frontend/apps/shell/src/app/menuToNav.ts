@@ -31,6 +31,7 @@ export const COMPLIANCE_GROUP_LABEL = 'LIFECYCLE & COMPLIANCE'
 export const REPORTS_GROUP_LABEL = 'REPORTS'
 export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
 export const PAYROLL_GROUP_LABEL = 'PAYROLL'
+export const ATTENDANCE_GROUP_LABEL = 'ATTENDANCE'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
 export const HOME_GROUP_LABEL = ''
@@ -94,6 +95,13 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/payroll/loans': { icon: FolderIcon, order: 240 },
   '/payroll/carry-forward': { icon: ClockIcon, order: 245 },
   '/payroll/clawbacks': { icon: FolderIcon, order: 250 },
+  // Attendance (module "attendance")
+  '/attendance/days': { icon: ClockIcon, order: 300 },
+  '/attendance/devices': { icon: MonitorIcon, order: 305 },
+  '/attendance/badges': { icon: TagIcon, order: 310 },
+  '/attendance/shifts': { icon: CalendarIcon, order: 315 },
+  '/attendance/roster': { icon: UsersIcon, order: 320 },
+  '/attendance/regularizations': { icon: InboxIcon, order: 325 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
@@ -135,6 +143,7 @@ function groupLabelFor(item: MenuItemOut): string {
   if (HR_REPORTS_ROUTES.has(item.route)) return REPORTS_GROUP_LABEL
   if (HR_SETTINGS_ROUTES.has(item.route)) return HR_SETTINGS_GROUP_LABEL
   if (item.module === 'payroll') return PAYROLL_GROUP_LABEL
+  if (item.module === 'attendance') return ATTENDANCE_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
 
