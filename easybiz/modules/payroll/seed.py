@@ -48,11 +48,22 @@ _CARRYFORWARD_MARKER = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# A label-holder for engine-generated overpayment-clawback lines; never placed in a structure.
+_CLAWBACK_MARKER = {
+    "code": "clawback",
+    "name": "Overpayment clawback",
+    "kind": ComponentKind.DEDUCTION.value,
+    "method": ComponentMethod.FIXED.value,
+    "config": {"amount": "0"},
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 _NUMBER_SEQUENCES = [
     {"doc_type": "payroll_run", "format": "PR-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
     {"doc_type": "payslip", "format": "PS-{YYYY}-{SEQ}", "padding": 5, "reset_period": "yearly", "gapless": True},
     {"doc_type": "payroll_loan", "format": "LN-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
+    {"doc_type": "payroll_clawback", "format": "CB-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
 ]
 
 _RUN_WORKFLOW = {
@@ -79,6 +90,6 @@ def seed_defaults(component_model=None):
     component = component_model or PayComponent
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER):
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER):
         if not component.objects.filter(code=spec["code"]).exists():
             component.objects.create(effective_from=_MARKER_FROM, **spec)

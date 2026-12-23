@@ -13,6 +13,7 @@ from easybiz.core.workflow import service as workflow
 from easybiz.modules.payroll import engine, formula, queries
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
+    ClawbackStatus,
     ComponentKind,
     LoanStatus,
     PaymentMethod,
@@ -21,6 +22,7 @@ from easybiz.modules.payroll.enums import (
 )
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    ClawbackObligation,
     DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
@@ -63,6 +65,7 @@ RESERVED_NAMES = {
     "loan",     # seeded loan-recovery marker code
     "arrears",  # seeded arrears marker code
     "carryforward",  # seeded carry-forward recovery marker code
+    "clawback",  # seeded overpayment-clawback marker code
 }
 
 
@@ -229,6 +232,44 @@ def close_loan(loan_id, actor_id) -> EmployeeLoan:
     loan.save(update_fields=["status"])
     audit.record(actor_id, "payroll.loan.closed", entity="loan", entity_id=str(loan.id))
     return loan
+
+
+def approve_clawback(clawback_id, instalment: Decimal, actor_id) -> ClawbackObligation:
+    """Activate a pending clawback and set its per-period instalment (0 < instalment ≤ amount)."""
+    with transaction.atomic():
+        clawback = ClawbackObligation.objects.select_for_update().filter(id=clawback_id).first()
+        if clawback is None:
+            raise PayrollError("clawback not found", 404)
+        if clawback.status != ClawbackStatus.PENDING_APPROVAL.value:
+            raise PayrollError("only a pending clawback can be approved", 409)
+        if not (Decimal(0) < instalment <= clawback.amount):
+            raise PayrollError("instalment must be greater than 0 and at most the clawback amount", 422)
+        clawback.instalment = instalment
+        clawback.status = ClawbackStatus.ACTIVE.value
+        clawback.approved_by = actor_id
+        clawback.save(update_fields=["instalment", "status", "approved_by"])
+    audit.record(actor_id, "payroll.clawback.approved", entity="clawback", entity_id=str(clawback.id))
+    return clawback
+
+
+def cancel_clawback(clawback_id, actor_id) -> ClawbackObligation:
+    """Forgive a pending/active clawback: correct the source payslip's settled baseline to the
+    recomputed entitlement (so it is not re-detected) and recover nothing further."""
+    with transaction.atomic():
+        clawback = ClawbackObligation.objects.select_for_update().filter(id=clawback_id).first()
+        if clawback is None:
+            raise PayrollError("clawback not found", 404)
+        if clawback.status not in (ClawbackStatus.PENDING_APPROVAL.value, ClawbackStatus.ACTIVE.value):
+            raise PayrollError("only a pending or active clawback can be cancelled", 409)
+        source = Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).select_related("pay_group").first()
+        if source is not None:
+            source.settled_entitlement = engine.shadow_entitlement(
+                source.employee_id, source.pay_group, source.period_start, source.period_end)
+            source.save(update_fields=["settled_entitlement"])
+        clawback.status = ClawbackStatus.CANCELLED.value
+        clawback.save(update_fields=["status"])
+    audit.record(actor_id, "payroll.clawback.cancelled", entity="clawback", entity_id=str(clawback.id))
+    return clawback
 
 
 def salary_fields(params) -> dict:
@@ -443,10 +484,54 @@ def recover_carryforward(slip) -> None:
         slip.save(update_fields=["total_deductions", "net"])
 
 
+def recover_clawback(slip) -> None:
+    """Finalize each clawback-recovery line on a paid payslip: collect at most the LIVE overpayment
+    (baseline − recomputed shadow), reconciled against the obligation balance across overlapping
+    unpaid runs — the mirror of settle_arrears' cap, so a clawback never docks wages beyond what is
+    still owed. Lower the source's settled baseline by what was recovered (so it is not re-detected),
+    close the obligation when fully recovered OR the overpayment is exhausted (e.g. a reversed cut),
+    and shrink the line + payslip totals if less was collectable. Deterministic lock order (by line
+    id) across concurrent runs, like recover_loans."""
+    changed = False
+    for line in slip.lines.filter(component_code="clawback").order_by("id"):
+        clawback_id = line.resolved_config.get("clawback_id")
+        clawback = (
+            ClawbackObligation.objects.filter(id=clawback_id, status=ClawbackStatus.ACTIVE.value).select_for_update().first()
+            if clawback_id else None
+        )
+        collected = Decimal(0)
+        source = (
+            Payslip.objects.select_for_update().filter(id=clawback.source_payslip_id).select_related("pay_group").first()
+            if clawback is not None else None
+        )
+        if clawback is not None and source is not None:
+            baseline = source.settled_entitlement if source.settled_entitlement is not None else engine.entitlement_of(source)
+            shadow = engine.shadow_entitlement(source.employee_id, source.pay_group, source.period_start, source.period_end)
+            room = max(baseline - shadow, Decimal(0))  # the overpayment still owed, recomputed now
+            collected = min(line.amount, clawback.balance, room)
+            if collected > Decimal(0):
+                clawback.balance -= collected
+                source.settled_entitlement = baseline - collected
+                source.save(update_fields=["settled_entitlement"])
+            if clawback.balance <= Decimal(0) or room - collected <= Decimal(0):
+                clawback.balance = max(clawback.balance, Decimal(0))
+                clawback.status = ClawbackStatus.CLOSED.value
+            clawback.save(update_fields=["balance", "status"])
+        if collected != line.amount:
+            line.amount = collected
+            line.save(update_fields=["amount"])
+            changed = True
+    if changed:
+        deductions = sum((line.amount for line in slip.lines.all() if line.kind == ComponentKind.DEDUCTION), Decimal(0))
+        slip.total_deductions = deductions
+        slip.net = slip.gross - deductions
+        slip.save(update_fields=["total_deductions", "net"])
+
+
 def defer_deductions(slip) -> None:
     """Record each deferred structure-deduction amount on a paid payslip into the carry-forward ledger."""
     for line in slip.lines.filter(kind=ComponentKind.DEDUCTION.value):
-        if line.component_code in ("loan", "arrears", "carryforward"):
+        if line.component_code in ("loan", "arrears", "carryforward", "clawback"):
             continue
         deferred = line.resolved_config.get("deferred")
         if not deferred or Decimal(deferred) <= Decimal(0):
@@ -477,6 +562,7 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
             recover_loans(slip)
             settle_arrears(slip)
             recover_carryforward(slip)
+            recover_clawback(slip)
             defer_deductions(slip)
         # Re-aggregate run totals in case a loan line was reconciled down at pay time.
         run.gross = sum((p.gross for p in run.payslips.all()), Decimal(0))

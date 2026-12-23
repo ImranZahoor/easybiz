@@ -55,6 +55,8 @@ import type {
   ChecklistTemplateItemOut,
   ChecklistTemplateOut,
   ChecklistTemplatePatch,
+  ClawbackApproveIn,
+  ClawbackOut,
   ComponentIn,
   ComponentOut,
   ContextOut,
@@ -91,6 +93,7 @@ import type {
   EasybizModulesHrApiUploadEmployeePhotoBody,
   EasybizModulesHrApiUploadMyPhotoBody,
   EasybizModulesPayrollApiListCarryForwardParams,
+  EasybizModulesPayrollApiListClawbacksParams,
   EasybizModulesPayrollApiListLoansParams,
   EasybizModulesPayrollApiListPayslipsParams,
   EasybizModulesPayrollApiListSalariesParams,
@@ -17039,6 +17042,228 @@ export function useEasybizModulesPayrollApiListCarryForward<TData = Awaited<Retu
 
 
 /**
+ * @summary List Clawbacks
+ */
+export const easybizModulesPayrollApiListClawbacks = (
+    params?: EasybizModulesPayrollApiListClawbacksParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ClawbackOut[]>(
+      {url: `/api/payroll/clawbacks`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListClawbacksQueryKey = (params?: EasybizModulesPayrollApiListClawbacksParams,) => {
+    return [
+    `/api/payroll/clawbacks`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListClawbacksQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError = unknown>(params?: EasybizModulesPayrollApiListClawbacksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListClawbacksQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>> = ({ signal }) => easybizModulesPayrollApiListClawbacks(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListClawbacksQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>>
+export type EasybizModulesPayrollApiListClawbacksQueryError = unknown
+
+
+/** @summary List Clawbacks */
+export function useEasybizModulesPayrollApiListClawbacks<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError = unknown>(
+ params: undefined |  EasybizModulesPayrollApiListClawbacksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Clawbacks */
+export function useEasybizModulesPayrollApiListClawbacks<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListClawbacksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Clawbacks */
+export function useEasybizModulesPayrollApiListClawbacks<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListClawbacksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Clawbacks */
+export function useEasybizModulesPayrollApiListClawbacks<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError = unknown>(
+ params?: EasybizModulesPayrollApiListClawbacksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListClawbacks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListClawbacksQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Approve Clawback
+ */
+export const easybizModulesPayrollApiApproveClawback = (
+    clawbackId: string,
+    clawbackApproveIn: ClawbackApproveIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ClawbackOut>(
+      {url: `/api/payroll/clawbacks/${clawbackId}/approve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: clawbackApproveIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiApproveClawbackMutationKey = () => ['easybizModulesPayrollApiApproveClawback'] as const;
+
+export const getEasybizModulesPayrollApiApproveClawbackMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>, TError,EasybizModulesPayrollApiApproveClawbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>, TError,EasybizModulesPayrollApiApproveClawbackMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiApproveClawbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>, EasybizModulesPayrollApiApproveClawbackMutationVariables> = (props) => {
+          const {clawbackId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiApproveClawback(clawbackId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiApproveClawbackMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>>
+    export type EasybizModulesPayrollApiApproveClawbackMutationBody = ClawbackApproveIn
+    export type EasybizModulesPayrollApiApproveClawbackMutationError = unknown
+    export type EasybizModulesPayrollApiApproveClawbackMutationVariables = {clawbackId: string;data: ClawbackApproveIn}
+
+    /** @summary Approve Clawback */
+export const useEasybizModulesPayrollApiApproveClawback = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>, TError,EasybizModulesPayrollApiApproveClawbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiApproveClawback>>,
+        TError,
+        EasybizModulesPayrollApiApproveClawbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiApproveClawbackMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Cancel Clawback
+ */
+export const easybizModulesPayrollApiCancelClawback = (
+    clawbackId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ClawbackOut>(
+      {url: `/api/payroll/clawbacks/${clawbackId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCancelClawbackMutationKey = () => ['easybizModulesPayrollApiCancelClawback'] as const;
+
+export const getEasybizModulesPayrollApiCancelClawbackMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>, TError,EasybizModulesPayrollApiCancelClawbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>, TError,EasybizModulesPayrollApiCancelClawbackMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCancelClawbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>, EasybizModulesPayrollApiCancelClawbackMutationVariables> = (props) => {
+          const {clawbackId} = props ?? {};
+
+          return  easybizModulesPayrollApiCancelClawback(clawbackId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCancelClawbackMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>>
+
+    export type EasybizModulesPayrollApiCancelClawbackMutationError = unknown
+    export type EasybizModulesPayrollApiCancelClawbackMutationVariables = {clawbackId: string}
+
+    /** @summary Cancel Clawback */
+export const useEasybizModulesPayrollApiCancelClawback = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>, TError,EasybizModulesPayrollApiCancelClawbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCancelClawback>>,
+        TError,
+        EasybizModulesPayrollApiCancelClawbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCancelClawbackMutationOptions(options), queryClient);
+    }
+    /**
  * @summary Close Loan
  */
 export const easybizModulesPayrollApiCloseLoan = (

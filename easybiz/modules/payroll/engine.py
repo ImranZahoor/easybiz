@@ -4,14 +4,16 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import UUID
 from zlib import crc32
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider
 from easybiz.core.kernel import capabilities
+from easybiz.core.numbering import service as numbering
 from easybiz.modules.payroll import formula
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
+    ClawbackStatus,
     ComponentKind,
     ComponentMethod,
     LoanStatus,
@@ -20,6 +22,7 @@ from easybiz.modules.payroll.enums import (
 )
 from easybiz.modules.payroll.errors import PayrollError
 from easybiz.modules.payroll.models import (
+    ClawbackObligation,
     DeductionCarryForward,
     EmployeeLoan,
     EmployeeSalary,
@@ -37,6 +40,7 @@ CENTS = Decimal("0.0001")  # full storage precision; the diagnostic formula_resu
 # Defer-priority of engine-generated marker lines (higher defers first under the net floor): the
 # carry-forward recovery is most dispensable, then loan recovery; structure deductions default to 100.
 CARRYFORWARD_DEFER_PRIORITY = 9999
+CLAWBACK_DEFER_PRIORITY = 9500
 LOAN_DEFER_PRIORITY = 9000
 
 
@@ -217,11 +221,12 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
 
 
 def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGroup, active_loans: list,
-                 as_of: date, carry_lines=(), for_entitlement: bool = False):
+                 as_of: date, carry_lines=(), clawbacks=(), for_entitlement: bool = False):
     """The base payslip's lines + gross/deductions/net from a prepared calc. Pure (no writes; it does
-    read the loan marker). `active_loans`/`carry_lines` empty skips those blocks. `for_entitlement`
-    returns the timing-invariant entitlement (earnings − non-deferrable deductions): no floor deferral,
-    no loans, no carry-forward, deferrable deductions excluded — the arrears shadow's 'what it should be'."""
+    read the loan marker). `active_loans`/`carry_lines`/`clawbacks` empty skips those blocks.
+    `for_entitlement` returns the timing-invariant entitlement (earnings − non-deferrable deductions):
+    no floor deferral, no loans/carry-forward/clawbacks, deferrable deductions excluded — the arrears
+    shadow's 'what it should be'."""
     lines = []
     for sequence, code in enumerate(order):
         c = computed[code]
@@ -259,6 +264,9 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
     for carry in carry_lines:
         chain.append({"kind": "carry", "carry": carry, "desired": carry["desired"],
                       "priority": CARRYFORWARD_DEFER_PRIORITY})
+    for clawback in clawbacks:
+        chain.append({"kind": "clawback", "clawback": clawback, "desired": min(clawback.instalment, clawback.balance),
+                      "priority": CLAWBACK_DEFER_PRIORITY})
     for loan in active_loans:
         chain.append({"kind": "loan", "loan": loan, "desired": min(loan.installment, loan.balance),
                       "priority": LOAN_DEFER_PRIORITY})
@@ -288,6 +296,16 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
                 "resolved_config": {"sources": carry["sources"]}, "shown": True, "deferrable": True,
                 "priority": CARRYFORWARD_DEFER_PRIORITY,
             }
+        elif item["kind"] == "clawback":
+            cb = item["clawback"]
+            appended_line = {
+                "seq": seq, "code": "clawback", "version_id": marker_id("clawback", as_of),
+                "kind": ComponentKind.DEDUCTION.value, "method": ComponentMethod.FIXED.value, "amount": collected,
+                "prorated": False, "inputs": {}, "formula": "", "formula_result": None,
+                "resolved_config": {"clawback_id": str(cb.id), "clawback_number": cb.number,
+                                    "balance_before": str(cb.balance), "source_payslip_id": str(cb.source_payslip_id)},
+                "shown": True, "deferrable": True, "priority": CLAWBACK_DEFER_PRIORITY,
+            }
         else:
             loan = item["loan"]
             appended_line = {
@@ -309,6 +327,13 @@ def loan_marker(as_of: date):
     if marker is None:
         raise PayrollError("loan recovery component not seeded")
     return marker
+
+
+def marker_id(code: str, as_of: date):
+    marker = effective(PayComponent.objects.filter(code=code), as_of)
+    if marker is None:
+        raise PayrollError(f"{code} marker component not seeded")
+    return marker.id
 
 
 def carry_forward_recovery(employee_id: UUID, as_of: date) -> list[dict]:
@@ -344,7 +369,7 @@ def entitlement_of(payslip) -> Decimal:
     the arrears diff's 'what was paid', invariant to deferral timing."""
     total = Decimal(0)
     for line in payslip.lines.all():
-        if line.component_code in ("loan", "arrears", "carryforward"):
+        if line.component_code in ("loan", "arrears", "carryforward", "clawback"):
             continue
         if line.kind == ComponentKind.EARNING:
             total += line.amount
@@ -377,6 +402,32 @@ def arrears_for(employee_id: UUID, period_start: date, as_of: date):
     return records, total
 
 
+def detect_overpayments(employee_id: UUID, period_start: date) -> None:
+    """Mirror of arrears_for's negative side: for each earlier PAID period whose entitlement now
+    recomputes BELOW its settled baseline, record a pending ClawbackObligation for the overpaid
+    amount. Idempotent — the open-per-source unique index makes concurrent detection race-safe."""
+    cutoff = period_start - timedelta(days=366)
+    sources = Payslip.objects.filter(
+        employee_id=employee_id, status=PayslipStatus.PAID.value,
+        period_start__lt=period_start, period_start__gte=cutoff,
+    ).select_related("pay_group")
+    for src in sources:
+        shadow = shadow_entitlement(employee_id, src.pay_group, src.period_start, src.period_end)
+        baseline = src.settled_entitlement if src.settled_entitlement is not None else entitlement_of(src)
+        overpaid = baseline - shadow
+        if overpaid <= Decimal(0):
+            continue
+        amount = money(overpaid, src.pay_group.rounding)
+        try:
+            with transaction.atomic():
+                ClawbackObligation.objects.create(
+                    employee_id=employee_id, source_payslip_id=src.id, amount=amount, balance=amount,
+                    currency=src.currency, number=numbering.next_number("payroll_clawback"),
+                )
+        except IntegrityError:
+            pass  # an open obligation already covers this source (idempotent / concurrent-safe)
+
+
 def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Payslip:
     """Resolve effective config for the period, evaluate + prorate via build_result, add any
     back-dated arrears, and persist an immutable, self-explaining payslip (replacing the key)."""
@@ -385,6 +436,10 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
         EmployeeLoan.objects.filter(employee_id=employee_id, status=LoanStatus.ACTIVE.value).order_by("created_at", "number")
     )
     carry_lines = carry_forward_recovery(employee_id, as_of)
+    detect_overpayments(employee_id, period_start)
+    active_clawbacks = list(
+        ClawbackObligation.objects.filter(employee_id=employee_id, status=ClawbackStatus.ACTIVE.value).order_by("created_at", "number")
+    )
     with transaction.atomic():
         # Serialize recompute of the same payslip key (there's no row to lock before the first
         # compute, so a transaction-scoped advisory lock is the stable serialization point).
@@ -399,7 +454,8 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             period_end=period_end, currency=salary.currency,
         )
         lines, gross, deductions, net = build_result(
-            computed, order, factor, pay_group, active_loans, as_of, carry_lines=carry_lines)
+            computed, order, factor, pay_group, active_loans, as_of,
+            carry_lines=carry_lines, clawbacks=active_clawbacks)
         # Arrears: top up for earlier paid periods whose entitlement has risen (back-dated change).
         arrears_records, arrears_total = arrears_for(employee_id, period_start, as_of)
         if arrears_total > Decimal(0):

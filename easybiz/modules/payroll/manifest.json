@@ -22,7 +22,9 @@
     {"code": "payroll.payslip.read", "description": "View all payslips"},
     {"code": "payroll.payslip.read_own", "description": "View own payslips"},
     {"code": "payroll.loan.read", "description": "View employee loans"},
-    {"code": "payroll.loan.manage", "description": "Create and close employee loans"}
+    {"code": "payroll.loan.manage", "description": "Create and close employee loans"},
+    {"code": "payroll.clawback.read", "description": "View overpayment clawbacks"},
+    {"code": "payroll.clawback.manage", "description": "Approve and cancel overpayment clawbacks"}
   ],
   "roles": [
     {
@@ -35,7 +37,8 @@
         "payroll.salary.read", "payroll.salary.manage",
         "payroll.run.read", "payroll.run.manage", "payroll.run.pay",
         "payroll.payslip.read",
-        "payroll.loan.read", "payroll.loan.manage"
+        "payroll.loan.read", "payroll.loan.manage",
+        "payroll.clawback.read", "payroll.clawback.manage"
       ]
     },
     {
@@ -55,6 +58,7 @@
     {"label": "Pay groups", "route": "/payroll/pay-groups", "permission": "payroll.paygroup.manage"},
     {"label": "Employee salaries", "route": "/payroll/salaries", "permission": "payroll.salary.manage"},
     {"label": "Loans", "route": "/payroll/loans", "permission": "payroll.loan.read"},
-    {"label": "Carry-forward", "route": "/payroll/carry-forward", "permission": "payroll.loan.read"}
+    {"label": "Carry-forward", "route": "/payroll/carry-forward", "permission": "payroll.loan.read"},
+    {"label": "Clawbacks", "route": "/payroll/clawbacks", "permission": "payroll.clawback.read"}
   ]
 }

@@ -1731,6 +1731,23 @@ export interface CarryForwardOut {
   created_at: string;
 }
 
+export interface ClawbackOut {
+  id: string;
+  number: string;
+  employee_id: string;
+  source_payslip_id: string;
+  amount: string;
+  instalment: string;
+  balance: string;
+  currency: string;
+  status: string;
+  note: string;
+}
+
+export interface ClawbackApproveIn {
+  instalment: number | string;
+}
+
 export interface PaymentMethodIn {
   payment_method: string;
 }
@@ -1884,5 +1901,10 @@ export type EasybizModulesPayrollApiListLoansParams = {
 
 export type EasybizModulesPayrollApiListCarryForwardParams = {
   employee_id?: string | null;
+};
+
+export type EasybizModulesPayrollApiListClawbacksParams = {
+  employee_id?: string | null;
+  status?: string | null;
 };
 

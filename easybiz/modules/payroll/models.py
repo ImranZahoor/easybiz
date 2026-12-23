@@ -2,9 +2,11 @@ import uuid
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Q
 
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
+    ClawbackStatus,
     ComponentKind,
     ComponentMethod,
     LoanStatus,
@@ -217,6 +219,33 @@ class PayslipLine(models.Model):
 
     class Meta:
         ordering = ["sequence"]
+
+
+class ClawbackObligation(models.Model):
+    """A detected overpayment of a prior paid period, recovered by instalment once approved."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    number = models.CharField(max_length=40, blank=True, default="")
+    employee_id = models.UUIDField(db_index=True)
+    source_payslip_id = models.UUIDField()
+    amount = models.DecimalField(**MONEY)
+    instalment = models.DecimalField(**MONEY, default=0)
+    balance = models.DecimalField(**MONEY)
+    currency = models.CharField(max_length=3, default="PKR")
+    status = models.CharField(max_length=20, choices=ClawbackStatus.choices(), default=ClawbackStatus.PENDING_APPROVAL.value)
+    note = models.CharField(max_length=200, blank=True, default="")
+    approved_by = models.UUIDField(null=True, blank=True)
+    detected_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_payslip_id"],
+                condition=Q(status__in=[ClawbackStatus.PENDING_APPROVAL.value, ClawbackStatus.ACTIVE.value]),
+                name="uniq_open_clawback_per_source",
+            )
+        ]
 
 
 class DeductionCarryForward(models.Model):
