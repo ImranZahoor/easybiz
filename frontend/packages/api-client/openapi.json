@@ -8233,6 +8233,40 @@
         ]
       }
     },
+    "/api/attendance/record": {
+      "post": {
+        "operationId": "easybiz_modules_attendance_api_record_attendance",
+        "summary": "Record Attendance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualAttendanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/attendance/regularizations": {
       "get": {
         "operationId": "easybiz_modules_attendance_api_list_regularizations",
@@ -17091,6 +17125,50 @@
           "worked_minutes"
         ],
         "title": "DayEditIn",
+        "type": "object"
+      },
+      "ManualAttendanceIn": {
+        "properties": {
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "work_date": {
+            "format": "date",
+            "title": "Work Date",
+            "type": "string"
+          },
+          "first_in": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First In"
+          },
+          "last_out": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Out"
+          }
+        },
+        "required": [
+          "employee_id",
+          "work_date"
+        ],
+        "title": "ManualAttendanceIn",
         "type": "object"
       },
       "RegularizationOut": {

@@ -1,27 +1,81 @@
 import { useMemo, useState } from 'react'
-import { Badge, DataGrid, Field, Input, PageLayout, type DataGridColumn } from '@easybiz/ui'
-import { type DayOut } from '@easybiz/api-client'
-import { useDays } from './attendanceAdmin'
+import {
+  Badge,
+  Button,
+  DataGrid,
+  DialogFooter,
+  Field,
+  Input,
+  PageLayout,
+  Select,
+  SidePanel,
+  useToast,
+  type DataGridColumn,
+} from '@easybiz/ui'
+import { useEasybizModulesHrApiListEmployees, type DayOut } from '@easybiz/api-client'
+import { useAuth } from '../../auth/AuthContext'
+import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
+import { useDays, useRecordAttendance } from './attendanceAdmin'
 
 function monthStart(): string {
   const now = new Date()
   return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
 }
 
+function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
 function hm(minutes: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
+const EMPTY_FORM = { employee_id: '', work_date: today(), in_time: '09:00', out_time: '17:00' }
+
 export function Days() {
+  const toast = useToast()
+  const handleMutationError = useMutationErrorHandler()
+  const { hasPermission } = useAuth()
+  const canManage = hasPermission('attendance.day.manage')
+
   const [start, setStart] = useState(monthStart)
-  const [end, setEnd] = useState(() => new Date().toISOString().slice(0, 10))
-  const { data, isLoading } = useDays({ start, end })
+  const [end, setEnd] = useState(today)
+  const { data, isLoading, refetch } = useDays({ start, end })
+  const { data: employeesData } = useEasybizModulesHrApiListEmployees()
+  const record = useRecordAttendance()
+
   const rows = data ?? []
+  const employees = employeesData ?? []
+  const employeeName = useMemo(
+    () => new Map(employees.map((e) => [e.id, `${e.employee_no} — ${e.first_name} ${e.last_name}`])),
+    [employees],
+  )
+
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(EMPTY_FORM)
+  const canSubmit = form.employee_id !== '' && form.work_date !== ''
+
+  async function handleRecord() {
+    if (!canSubmit) return
+    const iso = (t: string) => (t ? `${form.work_date}T${t}:00+00:00` : null)
+    try {
+      await record.mutateAsync({ data: {
+        employee_id: form.employee_id, work_date: form.work_date,
+        first_in: iso(form.in_time), last_out: iso(form.out_time),
+      } })
+    } catch (error) {
+      handleMutationError(error, "Couldn't record attendance")
+      return
+    }
+    await refetch()
+    toast.success('Attendance recorded')
+    setOpen(false)
+  }
 
   const columns = useMemo<DataGridColumn<DayOut>[]>(
     () => [
       { id: 'date', header: 'Date', mono: true, cell: (d) => d.work_date },
-      { id: 'employee', header: 'Employee', cell: (d) => <span className="font-mono text-xs">{d.employee_id.slice(0, 8)}</span> },
+      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (d) => employeeName.get(d.employee_id) ?? d.employee_id, cell: (d) => <span className="font-semibold text-ink">{employeeName.get(d.employee_id) ?? `${d.employee_id.slice(0, 8)}…`}</span> },
       { id: 'in', header: 'In', cell: (d) => (d.first_in ? d.first_in.slice(11, 16) : '—') },
       { id: 'out', header: 'Out', cell: (d) => (d.last_out ? d.last_out.slice(11, 16) : '—') },
       { id: 'worked', header: 'Worked', align: 'right', cell: (d) => hm(d.worked_minutes) },
@@ -30,17 +84,46 @@ export function Days() {
       { id: 'ot', header: 'OT', align: 'right', cell: (d) => (d.overtime_minutes ? hm(d.overtime_minutes) : '—') },
       { id: 'status', header: 'Status', filter: 'select', filterValue: (d) => d.status, cell: (d) => <Badge>{d.status}</Badge> },
     ],
-    [],
+    [employeeName],
   )
 
   return (
     <PageLayout breadcrumb={['Attendance', 'Attendance']} title="Attendance" count={rows.length}>
-      <div className="mb-4 flex gap-3">
-        <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-        <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
-      </div>
-      <DataGrid columns={columns} rows={rows} rowKey={(d) => d.id} loading={isLoading}
-        searchPlaceholder="Filter by employee" pageSize={20} emptyLabel="No attendance in range" />
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(d) => d.id}
+        loading={isLoading}
+        searchPlaceholder="Filter by employee"
+        filters={(
+          <div className="flex items-end gap-2">
+            <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+            <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+          </div>
+        )}
+        actions={canManage ? <Button onClick={() => { setForm(EMPTY_FORM); setOpen(true) }}>Record attendance</Button> : undefined}
+        pageSize={20}
+        emptyLabel="No attendance in range"
+      />
+
+      <SidePanel
+        open={open}
+        onOpenChange={setOpen}
+        title="Record attendance"
+        onConfirm={() => void handleRecord()}
+        footer={<DialogFooter primaryLabel="Record" onCancel={() => setOpen(false)} onPrimary={() => void handleRecord()} primaryLoading={record.isPending} primaryDisabled={!canSubmit} />}
+      >
+        <div className="flex flex-col gap-4">
+          <Field label="Employee">
+            <Select options={employees.map((e) => ({ value: e.id, label: `${e.employee_no} — ${e.first_name} ${e.last_name}` }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
+          </Field>
+          <Field label="Date"><Input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="In"><Input type="time" value={form.in_time} onChange={(e) => setForm({ ...form, in_time: e.target.value })} /></Field>
+            <Field label="Out"><Input type="time" value={form.out_time} onChange={(e) => setForm({ ...form, out_time: e.target.value })} /></Field>
+          </div>
+        </div>
+      </SidePanel>
     </PageLayout>
   )
 }

@@ -147,6 +147,7 @@ import type {
   LoanIn,
   LoanOut,
   LoginIn,
+  ManualAttendanceIn,
   MeOut,
   MePatch,
   ModuleOut,
@@ -18570,6 +18571,71 @@ export const useEasybizModulesAttendanceApiEditDay = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesAttendanceApiEditDayMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Record Attendance
+ */
+export const easybizModulesAttendanceApiRecordAttendance = (
+    manualAttendanceIn: ManualAttendanceIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DayOut>(
+      {url: `/api/attendance/record`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: manualAttendanceIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiRecordAttendanceMutationKey = () => ['easybizModulesAttendanceApiRecordAttendance'] as const;
+
+export const getEasybizModulesAttendanceApiRecordAttendanceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>, TError,EasybizModulesAttendanceApiRecordAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>, TError,EasybizModulesAttendanceApiRecordAttendanceMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiRecordAttendanceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>, EasybizModulesAttendanceApiRecordAttendanceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiRecordAttendance(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiRecordAttendanceMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>>
+    export type EasybizModulesAttendanceApiRecordAttendanceMutationBody = ManualAttendanceIn
+    export type EasybizModulesAttendanceApiRecordAttendanceMutationError = unknown
+    export type EasybizModulesAttendanceApiRecordAttendanceMutationVariables = {data: ManualAttendanceIn}
+
+    /** @summary Record Attendance */
+export const useEasybizModulesAttendanceApiRecordAttendance = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>, TError,EasybizModulesAttendanceApiRecordAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiRecordAttendance>>,
+        TError,
+        EasybizModulesAttendanceApiRecordAttendanceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiRecordAttendanceMutationOptions(options), queryClient);
     }
     /**
  * @summary List Regularizations

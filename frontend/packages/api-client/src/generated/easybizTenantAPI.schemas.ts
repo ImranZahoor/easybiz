@@ -1899,6 +1899,13 @@ export interface DayEditIn {
   worked_minutes: number;
 }
 
+export interface ManualAttendanceIn {
+  employee_id: string;
+  work_date: string;
+  first_in?: string | null;
+  last_out?: string | null;
+}
+
 export interface RegularizationOut {
   id: string;
   employee_id: string;

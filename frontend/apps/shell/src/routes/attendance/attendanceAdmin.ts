@@ -10,6 +10,7 @@ import {
   useEasybizModulesAttendanceApiListDevices,
   useEasybizModulesAttendanceApiListRegularizations,
   useEasybizModulesAttendanceApiListShifts,
+  useEasybizModulesAttendanceApiRecordAttendance,
   useEasybizModulesAttendanceApiRevokeKey,
   useEasybizModulesAttendanceApiSetRoster,
   useEasybizModulesAttendanceApiUnmatchedPunches,
@@ -33,6 +34,7 @@ export const useSetRoster = useEasybizModulesAttendanceApiSetRoster
 
 // Days
 export const useDays = useEasybizModulesAttendanceApiListDays
+export const useRecordAttendance = useEasybizModulesAttendanceApiRecordAttendance
 
 // Regularizations
 export const useRegularizations = useEasybizModulesAttendanceApiListRegularizations
