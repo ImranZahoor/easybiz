@@ -7,7 +7,7 @@
   "optional": [],
   "consumes": [
     {"contract": "EmployeeProvider", "range": "*"},
-    {"contract": "WorkedTimeProvider", "range": "*", "optional": true}
+    {"contract": "WorkedTimeProvider", "range": ">=1.2.0", "optional": true}
   ],
   "permissions": [
     {"code": "payroll.component.read", "description": "View pay components"},

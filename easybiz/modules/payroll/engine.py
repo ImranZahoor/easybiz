@@ -196,11 +196,12 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
     # Attendance (optional): overtime hours feed the OT component, and scheduled-but-absent days add
     # to LOP. Absent days exclude approved leave (those resolve to status 'leave', not 'absent'), so
     # they don't double-count with the LeaveProvider above. No provider / no data → pay is unchanged.
-    attendance = capabilities.get(WorkedTimeProvider, range=">=1.1.0", optional=True)
+    attendance = capabilities.get(WorkedTimeProvider, range=">=1.2.0", optional=True)
     if attendance is not None:
         # Attendance is authoritative for overtime when present — it replaces any manual ot_hours
-        # input (set unconditionally so the behaviour doesn't depend on the OT value).
-        inputs["ot_hours"] = attendance.overtime_hours(employee_id, window_start, window_end)
+        # input (set unconditionally so the behaviour doesn't depend on the OT value). Only approved
+        # overtime is paid; worked-but-unapproved hours earn nothing.
+        inputs["ot_hours"] = attendance.approved_overtime_hours(employee_id, window_start, window_end)
         lop_days += attendance.unpaid_absence_days(employee_id, window_start, window_end)
 
     lop_days = min(lop_days, period_working_days)
