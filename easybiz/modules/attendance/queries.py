@@ -105,3 +105,9 @@ def overtime_hours(employee_id: UUID, start: date, end: date) -> Decimal:
 
 def late_count(employee_id: UUID, start: date, end: date) -> int:
     return _days(employee_id, start, end).filter(late_minutes__gt=0).aggregate(c=Count("id"))["c"]
+
+
+def unpaid_absence_days(employee_id: UUID, start: date, end: date) -> Decimal:
+    """Scheduled days the employee was absent (status 'absent' — not leave/holiday/weekend)."""
+    from easybiz.modules.attendance.enums import DayStatus
+    return Decimal(_days(employee_id, start, end).filter(status=DayStatus.ABSENT.value).count())

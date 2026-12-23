@@ -5,7 +5,10 @@
   "manifest_version": 2,
   "requires": [{"module": "hr", "range": "^0.1"}],
   "optional": [],
-  "consumes": [{"contract": "EmployeeProvider", "range": "*"}],
+  "consumes": [
+    {"contract": "EmployeeProvider", "range": "*"},
+    {"contract": "WorkedTimeProvider", "range": "*", "optional": true}
+  ],
   "permissions": [
     {"code": "payroll.component.read", "description": "View pay components"},
     {"code": "payroll.component.manage", "description": "Create and edit pay components"},

@@ -22,5 +22,8 @@ class AttendanceWorkedTime:
     def late_count(self, employee_id: UUID, start: date, end: date) -> int:
         return queries.late_count(employee_id, start, end)
 
+    def unpaid_absence_days(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.unpaid_absence_days(employee_id, start, end)
 
-capabilities.register(WorkedTimeProvider, AttendanceWorkedTime(), "attendance", version="1.0.0")
+
+capabilities.register(WorkedTimeProvider, AttendanceWorkedTime(), "attendance", version="1.1.0")
