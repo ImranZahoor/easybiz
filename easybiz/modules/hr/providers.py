@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from easybiz.core.contracts import (
     BankAccountInfo,
+    CalendarProvider,
     EmployeeInfo,
     EmployeePayDetails,
     EmployeeProvider,
@@ -98,7 +99,21 @@ class HrLeaveProvider:
         return queries.working_days_in(start, end)
 
 
+class HrCalendarProvider:
+    """Per-date weekend/holiday/approved-leave classification for the default work calendar."""
+
+    def is_weekend(self, d: date) -> bool:
+        return queries.is_weekend(d)
+
+    def is_holiday(self, d: date) -> bool:
+        return queries.is_holiday(d)
+
+    def approved_leave_on(self, employee_id: UUID, d: date) -> str | None:
+        return queries.approved_leave_on(employee_id, d)
+
+
 capabilities.register(EmployeeProvider, HrEmployeeProvider(), "hr", version="1.2.0")
 capabilities.register(EmployeePayDetails, HrEmployeePayDetails(), "hr", version="1.0.0")
 capabilities.register(LeaveProvider, HrLeaveProvider(), "hr", version="1.0.0")
+capabilities.register(CalendarProvider, HrCalendarProvider(), "hr", version="1.0.0")
 extensions.register("hr.leave_validators", HrBuiltinLeaveValidator(), "hr")

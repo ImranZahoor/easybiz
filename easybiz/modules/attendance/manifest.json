@@ -1,0 +1,59 @@
+{
+  "id": "attendance",
+  "name": "Attendance",
+  "version": "0.1.0",
+  "manifest_version": 2,
+  "requires": [],
+  "optional": [
+    {"module": "hr"}
+  ],
+  "consumes": [
+    {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true},
+    {"contract": "LeaveProvider", "version": "1.0.0", "optional": true},
+    {"contract": "CalendarProvider", "version": "1.0.0", "optional": true}
+  ],
+  "provides": [
+    {"contract": "WorkedTimeProvider", "version": "1.0.0"}
+  ],
+  "extension_points": [
+    {"name": "attendance.ingest_adaptors", "contract": "IngestAdaptor", "version": "1.0.0"}
+  ],
+  "permissions": [
+    {"code": "attendance.device.read", "description": "View capture devices"},
+    {"code": "attendance.device.manage", "description": "Register devices and issue/revoke their keys"},
+    {"code": "attendance.punch.read", "description": "View raw punches"},
+    {"code": "attendance.punch.ingest", "description": "Push punches (machine-only, carried by device API keys)"},
+    {"code": "attendance.badge.manage", "description": "Map employee badges and resolve unmatched punches"},
+    {"code": "attendance.shift.manage", "description": "Define shifts and assign rosters"},
+    {"code": "attendance.roster.manage", "description": "Assign rosters and default shifts"},
+    {"code": "attendance.day.read", "description": "View daily attendance"},
+    {"code": "attendance.day.manage", "description": "Manually edit daily attendance"},
+    {"code": "attendance.regularization.request", "description": "Request an attendance correction"},
+    {"code": "attendance.regularization.approve", "description": "Approve attendance corrections"}
+  ],
+  "roles": [
+    {
+      "name": "attendance_admin",
+      "description": "Attendance setup, devices, and review",
+      "permissions": [
+        "attendance.device.read", "attendance.device.manage",
+        "attendance.punch.read", "attendance.punch.ingest",
+        "attendance.badge.manage", "attendance.shift.manage", "attendance.roster.manage",
+        "attendance.day.read", "attendance.day.manage",
+        "attendance.regularization.request", "attendance.regularization.approve"
+      ]
+    }
+  ],
+  "events": {
+    "publishes": ["attendance.day.finalized", "attendance.regularization.decided"],
+    "subscribes": ["hr.employee.terminated", "core.membership.removed"]
+  },
+  "menu": [
+    {"label": "Attendance", "route": "/attendance/days", "permission": "attendance.day.read"},
+    {"label": "Devices", "route": "/attendance/devices", "permission": "attendance.device.read"},
+    {"label": "Badges", "route": "/attendance/badges", "permission": "attendance.badge.manage"},
+    {"label": "Shifts", "route": "/attendance/shifts", "permission": "attendance.shift.manage"},
+    {"label": "Roster", "route": "/attendance/roster", "permission": "attendance.roster.manage"},
+    {"label": "Regularizations", "route": "/attendance/regularizations", "permission": "attendance.regularization.approve"}
+  ]
+}

@@ -1,0 +1,142 @@
+from django.db import IntegrityError, transaction
+
+from easybiz.core.contracts import EmployeeProvider
+from easybiz.core.errors import DomainError
+from easybiz.core.iam import service as iam
+from easybiz.core.kernel import capabilities
+from easybiz.core.workflow import service as workflow
+from easybiz.modules.attendance import queries, resolver
+from easybiz.modules.attendance.models import (
+    AttendanceDay,
+    Device,
+    EmployeeBadge,
+    EmployeeShift,
+    Punch,
+    RegularizationRequest,
+    RosterEntry,
+    Shift,
+)
+from easybiz.modules.attendance.enums import DaySource, DayStatus
+from easybiz.modules.attendance.resolver import attendance_date, resolve_day
+
+INGEST_PERMISSION = "attendance.punch.ingest"
+
+
+class AttendanceError(DomainError):
+    pass
+
+
+def create_device(data) -> Device:
+    if Device.objects.filter(code=data.code).exists():
+        raise AttendanceError(f"device {data.code!r} already exists", 409)
+    return Device.objects.create(code=data.code, name=data.name, kind=data.kind, location=data.location)
+
+
+def create_badge(data) -> EmployeeBadge:
+    return EmployeeBadge.objects.create(employee_id=data.employee_id, badge=data.badge, device_id=data.device_id)
+
+
+def create_shift(data) -> Shift:
+    if Shift.objects.filter(code=data.code).exists():
+        raise AttendanceError(f"shift {data.code!r} already exists", 409)
+    return Shift.objects.create(**data.dict())
+
+
+def set_roster(data) -> RosterEntry:
+    entry, _ = RosterEntry.objects.update_or_create(
+        employee_id=data.employee_id, work_date=data.work_date, defaults={"shift_id": data.shift_id})
+    resolve_day(data.employee_id, data.work_date)
+    return entry
+
+
+def set_employee_shift(data) -> EmployeeShift:
+    return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
+                                        effective_from=data.effective_from, effective_to=data.effective_to)
+
+
+def edit_day(day_id, data, actor_id) -> AttendanceDay:
+    day = AttendanceDay.objects.filter(id=day_id).first()
+    if day is None:
+        raise AttendanceError("attendance day not found", 404)
+    shift = queries.shift_for(day.employee_id, day.work_date)
+    late, early, short, overtime = resolver.derive_metrics(
+        shift, day.work_date, data.first_in, data.last_out, data.worked_minutes)
+    day.first_in = data.first_in
+    day.last_out = data.last_out
+    day.worked_minutes = data.worked_minutes
+    day.status = DayStatus.PRESENT.value if data.worked_minutes > 0 else DayStatus.ABSENT.value
+    day.late_minutes, day.early_leave_minutes, day.short_minutes, day.overtime_minutes = late, early, short, overtime
+    day.source = DaySource.MANUAL.value
+    day.finalized = True
+    day.save(update_fields=["first_in", "last_out", "worked_minutes", "status", "late_minutes",
+                            "early_leave_minutes", "short_minutes", "overtime_minutes", "source", "finalized"])
+    return day
+
+
+def request_regularization(*, employee_id, work_date, requested_in, requested_out, reason, actor_id):
+    """File a regularization request for an attendance day and open its approval workflow."""
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.get(employee_id) if provider else None
+    if employee is None or employee.user_id is None:
+        raise AttendanceError("employee has no linked user to route the request", 422)
+    with transaction.atomic():
+        request = RegularizationRequest.objects.create(
+            employee_id=employee_id, work_date=work_date, requested_in=requested_in,
+            requested_out=requested_out, reason=reason, created_by=actor_id,
+        )
+        approval = workflow.submit(
+            "attendance.regularization", entity_type="attendance.regularization", entity_id=request.id,
+            submitted_by=employee.user_id,
+            context={"work_date": work_date.isoformat(), "employee_id": str(employee_id)},
+            notify=False,
+        )
+        request.workflow_request_id = approval.id
+        request.save(update_fields=["workflow_request_id"])
+    return request
+
+
+def ingest_punches(device, items) -> int:
+    """Create a Punch per item (resolving badge→employee), skipping any whose source_key already
+    exists (idempotent re-sends). Returns the number newly created. Affected (employee, date)
+    resolution is triggered by the caller once the resolver exists (plan task 8)."""
+    created = 0
+    affected: set[tuple] = set()
+    for item in items:
+        employee_id = queries.resolve_badge(device.id, item.employee_ref)
+        try:
+            with transaction.atomic():
+                Punch.objects.create(
+                    device_id=device.id, employee_ref=item.employee_ref, employee_id=employee_id,
+                    punched_at=item.punched_at, direction=item.direction, source_key=item.source_key,
+                    raw=item.raw or {},
+                )
+            created += 1
+            if employee_id is not None:
+                affected.add((employee_id, attendance_date(employee_id, item.punched_at)))
+        except IntegrityError:
+            continue  # duplicate source_key — already ingested
+    for employee_id, work_date in affected:
+        resolve_day(employee_id, work_date)
+    return created
+
+
+def issue_device_key(device, *, tenant, actor_id, actor_perms):
+    """Mint a per-device API key carrying only the punch-ingest permission; stores it on the device.
+    Returns (key, one-time secret) — the secret is shown once and never stored in clear."""
+    if device.api_key_id is not None:
+        iam.revoke_api_key(device.api_key_id, actor_id=actor_id)  # rotation revokes the prior key
+    key, secret = iam.create_api_key(
+        tenant, name=f"device:{device.code}", permissions=[INGEST_PERMISSION],
+        creator_id=actor_id, creator_perms=actor_perms, scope="write",
+    )
+    device.api_key_id = key.id
+    device.save(update_fields=["api_key_id"])
+    return key, secret
+
+
+def revoke_device_key(device, *, actor_id):
+    """Revoke the device's current key (if any) and detach it."""
+    if device.api_key_id is not None:
+        iam.revoke_api_key(device.api_key_id, actor_id=actor_id)
+        device.api_key_id = None
+        device.save(update_fields=["api_key_id"])

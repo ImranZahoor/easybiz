@@ -17,6 +17,43 @@ class AttendanceProvider(Protocol):
 
 
 @runtime_checkable
+class WorkedTimeProvider(Protocol):
+    """Worked time derived from attendance punches, for a date range (provided by Attendance)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def worked_days(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+    def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+    def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+    def late_count(self, employee_id: UUID, start: date, end: date) -> int: ...
+
+
+@runtime_checkable
+class IngestAdaptor(Protocol):
+    """Translates a device/vendor raw payload into normalized punch dicts (attendance adaptors)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def normalize(self, raw_payload: dict) -> list[dict]: ...
+
+
+@runtime_checkable
+class CalendarProvider(Protocol):
+    """Per-date work-calendar classification for a single date (provided by HR)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def is_weekend(self, d: date) -> bool: ...
+
+    def is_holiday(self, d: date) -> bool: ...
+
+    def approved_leave_on(self, employee_id: UUID, d: date) -> str | None: ...
+
+
+@runtime_checkable
 class LeaveProvider(Protocol):
     """Approved unpaid-leave days and calendar working-days for payroll LOP (provided by HR)."""
 

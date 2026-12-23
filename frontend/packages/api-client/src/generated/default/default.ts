@@ -35,6 +35,8 @@ import type {
   AttributesIn,
   AttributesOut,
   AuditOut,
+  BadgeIn,
+  BadgeOut,
   BankAccountIn,
   BankAccountOut,
   BankAccountPatch,
@@ -65,8 +67,12 @@ import type {
   ContractPatch,
   CustomFieldIn,
   CustomFieldOut,
+  DayEditIn,
+  DayOut,
   DefinitionIn,
   DefinitionOut,
+  DeviceIn,
+  DeviceOut,
   DocumentIn,
   DocumentOut,
   DocumentPatch,
@@ -78,6 +84,13 @@ import type {
   EasybizCoreApiToolsRoutesListToolsParams,
   EasybizCoreNotificationsApiListNotificationsParams,
   EasybizCoreWorkflowApiMyTasksParams,
+  EasybizModulesAttendanceApiDecideRegularization200,
+  EasybizModulesAttendanceApiDecideRegularizationParams,
+  EasybizModulesAttendanceApiIngestPunches200,
+  EasybizModulesAttendanceApiListDaysParams,
+  EasybizModulesAttendanceApiListRegularizationsParams,
+  EasybizModulesAttendanceApiSetEmployeeShift200,
+  EasybizModulesAttendanceApiSetRoster200,
   EasybizModulesHrApiDocumentsExpiringParams,
   EasybizModulesHrApiHeadcountReportParams,
   EasybizModulesHrApiLeaveUtilizationReportParams,
@@ -105,6 +118,7 @@ import type {
   EmployeeIn,
   EmployeeOut,
   EmployeePatch,
+  EmployeeShiftIn,
   EmploymentEventOut,
   EntryIn,
   EntryOut,
@@ -121,6 +135,7 @@ import type {
   HrPolicyIn,
   HrPolicyOut,
   HrPolicyPatch,
+  IssuedKeyOut,
   KindsCatalogOut,
   LeaveBalanceOut,
   LeaveRequestIn,
@@ -163,7 +178,11 @@ import type {
   ProbationRowOut,
   ProjectIn,
   ProjectOut,
+  PunchIn,
+  PunchOut,
   ReadAllOut,
+  RegularizationIn,
+  RegularizationOut,
   RequestOut,
   RequestTypeOut,
   RoleCloneIn,
@@ -171,6 +190,7 @@ import type {
   RoleIn,
   RoleOut,
   RoleUpdateIn,
+  RosterIn,
   RunIn,
   RunOut,
   SalaryIn,
@@ -181,6 +201,8 @@ import type {
   SettingsIn,
   SettingsNamespaceOut,
   SettingsOut,
+  ShiftIn,
+  ShiftOut,
   StructureIn,
   StructureOut,
   TaskOut,
@@ -17502,3 +17524,1273 @@ export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType
 
 
 
+/**
+ * Device-authenticated normalized punch ingest (idempotent on source_key).
+ * @summary Ingest Punches
+ */
+export const easybizModulesAttendanceApiIngestPunches = (
+    punchIn: PunchIn[],
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiIngestPunches200>(
+      {url: `/api/attendance/punches`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: punchIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiIngestPunchesMutationKey = () => ['easybizModulesAttendanceApiIngestPunches'] as const;
+
+export const getEasybizModulesAttendanceApiIngestPunchesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>, TError,EasybizModulesAttendanceApiIngestPunchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>, TError,EasybizModulesAttendanceApiIngestPunchesMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiIngestPunchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>, EasybizModulesAttendanceApiIngestPunchesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiIngestPunches(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiIngestPunchesMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>>
+    export type EasybizModulesAttendanceApiIngestPunchesMutationBody = PunchIn[]
+    export type EasybizModulesAttendanceApiIngestPunchesMutationError = unknown
+    export type EasybizModulesAttendanceApiIngestPunchesMutationVariables = {data: PunchIn[]}
+
+    /**
+ * Device-authenticated normalized punch ingest (idempotent on source_key).
+ * @summary Ingest Punches
+ */
+export const useEasybizModulesAttendanceApiIngestPunches = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>, TError,EasybizModulesAttendanceApiIngestPunchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiIngestPunches>>,
+        TError,
+        EasybizModulesAttendanceApiIngestPunchesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiIngestPunchesMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Devices
+ */
+export const easybizModulesAttendanceApiListDevices = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DeviceOut[]>(
+      {url: `/api/attendance/devices`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListDevicesQueryKey = () => {
+    return [
+    `/api/attendance/devices`
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListDevicesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListDevicesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>> = ({ signal }) => easybizModulesAttendanceApiListDevices(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListDevicesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>>
+export type EasybizModulesAttendanceApiListDevicesQueryError = unknown
+
+
+/** @summary List Devices */
+export function useEasybizModulesAttendanceApiListDevices<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Devices */
+export function useEasybizModulesAttendanceApiListDevices<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Devices */
+export function useEasybizModulesAttendanceApiListDevices<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Devices */
+export function useEasybizModulesAttendanceApiListDevices<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDevices>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListDevicesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Device
+ */
+export const easybizModulesAttendanceApiCreateDevice = (
+    deviceIn: DeviceIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DeviceOut>(
+      {url: `/api/attendance/devices`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: deviceIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiCreateDeviceMutationKey = () => ['easybizModulesAttendanceApiCreateDevice'] as const;
+
+export const getEasybizModulesAttendanceApiCreateDeviceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>, TError,EasybizModulesAttendanceApiCreateDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>, TError,EasybizModulesAttendanceApiCreateDeviceMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiCreateDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>, EasybizModulesAttendanceApiCreateDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiCreateDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiCreateDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>>
+    export type EasybizModulesAttendanceApiCreateDeviceMutationBody = DeviceIn
+    export type EasybizModulesAttendanceApiCreateDeviceMutationError = unknown
+    export type EasybizModulesAttendanceApiCreateDeviceMutationVariables = {data: DeviceIn}
+
+    /** @summary Create Device */
+export const useEasybizModulesAttendanceApiCreateDevice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>, TError,EasybizModulesAttendanceApiCreateDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateDevice>>,
+        TError,
+        EasybizModulesAttendanceApiCreateDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiCreateDeviceMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Issue Key
+ */
+export const easybizModulesAttendanceApiIssueKey = (
+    deviceId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<IssuedKeyOut>(
+      {url: `/api/attendance/devices/${deviceId}/issue-key`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiIssueKeyMutationKey = () => ['easybizModulesAttendanceApiIssueKey'] as const;
+
+export const getEasybizModulesAttendanceApiIssueKeyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>, TError,EasybizModulesAttendanceApiIssueKeyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>, TError,EasybizModulesAttendanceApiIssueKeyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiIssueKeyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>, EasybizModulesAttendanceApiIssueKeyMutationVariables> = (props) => {
+          const {deviceId} = props ?? {};
+
+          return  easybizModulesAttendanceApiIssueKey(deviceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiIssueKeyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>>
+
+    export type EasybizModulesAttendanceApiIssueKeyMutationError = unknown
+    export type EasybizModulesAttendanceApiIssueKeyMutationVariables = {deviceId: string}
+
+    /** @summary Issue Key */
+export const useEasybizModulesAttendanceApiIssueKey = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>, TError,EasybizModulesAttendanceApiIssueKeyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiIssueKey>>,
+        TError,
+        EasybizModulesAttendanceApiIssueKeyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiIssueKeyMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Revoke Key
+ */
+export const easybizModulesAttendanceApiRevokeKey = (
+    deviceId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DeviceOut>(
+      {url: `/api/attendance/devices/${deviceId}/revoke-key`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiRevokeKeyMutationKey = () => ['easybizModulesAttendanceApiRevokeKey'] as const;
+
+export const getEasybizModulesAttendanceApiRevokeKeyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>, TError,EasybizModulesAttendanceApiRevokeKeyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>, TError,EasybizModulesAttendanceApiRevokeKeyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiRevokeKeyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>, EasybizModulesAttendanceApiRevokeKeyMutationVariables> = (props) => {
+          const {deviceId} = props ?? {};
+
+          return  easybizModulesAttendanceApiRevokeKey(deviceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiRevokeKeyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>>
+
+    export type EasybizModulesAttendanceApiRevokeKeyMutationError = unknown
+    export type EasybizModulesAttendanceApiRevokeKeyMutationVariables = {deviceId: string}
+
+    /** @summary Revoke Key */
+export const useEasybizModulesAttendanceApiRevokeKey = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>, TError,EasybizModulesAttendanceApiRevokeKeyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiRevokeKey>>,
+        TError,
+        EasybizModulesAttendanceApiRevokeKeyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiRevokeKeyMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Badges
+ */
+export const easybizModulesAttendanceApiListBadges = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<BadgeOut[]>(
+      {url: `/api/attendance/badges`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListBadgesQueryKey = () => {
+    return [
+    `/api/attendance/badges`
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListBadgesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListBadgesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>> = ({ signal }) => easybizModulesAttendanceApiListBadges(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListBadgesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>>
+export type EasybizModulesAttendanceApiListBadgesQueryError = unknown
+
+
+/** @summary List Badges */
+export function useEasybizModulesAttendanceApiListBadges<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Badges */
+export function useEasybizModulesAttendanceApiListBadges<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Badges */
+export function useEasybizModulesAttendanceApiListBadges<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Badges */
+export function useEasybizModulesAttendanceApiListBadges<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListBadgesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Badge
+ */
+export const easybizModulesAttendanceApiCreateBadge = (
+    badgeIn: BadgeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<BadgeOut>(
+      {url: `/api/attendance/badges`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: badgeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiCreateBadgeMutationKey = () => ['easybizModulesAttendanceApiCreateBadge'] as const;
+
+export const getEasybizModulesAttendanceApiCreateBadgeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>, TError,EasybizModulesAttendanceApiCreateBadgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>, TError,EasybizModulesAttendanceApiCreateBadgeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiCreateBadgeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>, EasybizModulesAttendanceApiCreateBadgeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiCreateBadge(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiCreateBadgeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>>
+    export type EasybizModulesAttendanceApiCreateBadgeMutationBody = BadgeIn
+    export type EasybizModulesAttendanceApiCreateBadgeMutationError = unknown
+    export type EasybizModulesAttendanceApiCreateBadgeMutationVariables = {data: BadgeIn}
+
+    /** @summary Create Badge */
+export const useEasybizModulesAttendanceApiCreateBadge = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>, TError,EasybizModulesAttendanceApiCreateBadgeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateBadge>>,
+        TError,
+        EasybizModulesAttendanceApiCreateBadgeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiCreateBadgeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Unmatched Punches
+ */
+export const easybizModulesAttendanceApiUnmatchedPunches = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PunchOut[]>(
+      {url: `/api/attendance/punches/unmatched`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiUnmatchedPunchesQueryKey = () => {
+    return [
+    `/api/attendance/punches/unmatched`
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiUnmatchedPunchesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiUnmatchedPunchesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>> = ({ signal }) => easybizModulesAttendanceApiUnmatchedPunches(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiUnmatchedPunchesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>>
+export type EasybizModulesAttendanceApiUnmatchedPunchesQueryError = unknown
+
+
+/** @summary Unmatched Punches */
+export function useEasybizModulesAttendanceApiUnmatchedPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unmatched Punches */
+export function useEasybizModulesAttendanceApiUnmatchedPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unmatched Punches */
+export function useEasybizModulesAttendanceApiUnmatchedPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Unmatched Punches */
+export function useEasybizModulesAttendanceApiUnmatchedPunches<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiUnmatchedPunches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiUnmatchedPunchesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List Shifts
+ */
+export const easybizModulesAttendanceApiListShifts = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ShiftOut[]>(
+      {url: `/api/attendance/shifts`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListShiftsQueryKey = () => {
+    return [
+    `/api/attendance/shifts`
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListShiftsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListShiftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>> = ({ signal }) => easybizModulesAttendanceApiListShifts(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListShiftsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>>
+export type EasybizModulesAttendanceApiListShiftsQueryError = unknown
+
+
+/** @summary List Shifts */
+export function useEasybizModulesAttendanceApiListShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Shifts */
+export function useEasybizModulesAttendanceApiListShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Shifts */
+export function useEasybizModulesAttendanceApiListShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Shifts */
+export function useEasybizModulesAttendanceApiListShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListShiftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Shift
+ */
+export const easybizModulesAttendanceApiCreateShift = (
+    shiftIn: ShiftIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ShiftOut>(
+      {url: `/api/attendance/shifts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: shiftIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiCreateShiftMutationKey = () => ['easybizModulesAttendanceApiCreateShift'] as const;
+
+export const getEasybizModulesAttendanceApiCreateShiftMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>, TError,EasybizModulesAttendanceApiCreateShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>, TError,EasybizModulesAttendanceApiCreateShiftMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiCreateShiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>, EasybizModulesAttendanceApiCreateShiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiCreateShift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiCreateShiftMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>>
+    export type EasybizModulesAttendanceApiCreateShiftMutationBody = ShiftIn
+    export type EasybizModulesAttendanceApiCreateShiftMutationError = unknown
+    export type EasybizModulesAttendanceApiCreateShiftMutationVariables = {data: ShiftIn}
+
+    /** @summary Create Shift */
+export const useEasybizModulesAttendanceApiCreateShift = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>, TError,EasybizModulesAttendanceApiCreateShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiCreateShift>>,
+        TError,
+        EasybizModulesAttendanceApiCreateShiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiCreateShiftMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Set Roster
+ */
+export const easybizModulesAttendanceApiSetRoster = (
+    rosterIn: RosterIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiSetRoster200>(
+      {url: `/api/attendance/roster`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: rosterIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiSetRosterMutationKey = () => ['easybizModulesAttendanceApiSetRoster'] as const;
+
+export const getEasybizModulesAttendanceApiSetRosterMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>, TError,EasybizModulesAttendanceApiSetRosterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>, TError,EasybizModulesAttendanceApiSetRosterMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiSetRosterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>, EasybizModulesAttendanceApiSetRosterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiSetRoster(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiSetRosterMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>>
+    export type EasybizModulesAttendanceApiSetRosterMutationBody = RosterIn
+    export type EasybizModulesAttendanceApiSetRosterMutationError = unknown
+    export type EasybizModulesAttendanceApiSetRosterMutationVariables = {data: RosterIn}
+
+    /** @summary Set Roster */
+export const useEasybizModulesAttendanceApiSetRoster = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>, TError,EasybizModulesAttendanceApiSetRosterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiSetRoster>>,
+        TError,
+        EasybizModulesAttendanceApiSetRosterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiSetRosterMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Set Employee Shift
+ */
+export const easybizModulesAttendanceApiSetEmployeeShift = (
+    employeeShiftIn: EmployeeShiftIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiSetEmployeeShift200>(
+      {url: `/api/attendance/employee-shifts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: employeeShiftIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiSetEmployeeShiftMutationKey = () => ['easybizModulesAttendanceApiSetEmployeeShift'] as const;
+
+export const getEasybizModulesAttendanceApiSetEmployeeShiftMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>, TError,EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>, TError,EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiSetEmployeeShiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>, EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiSetEmployeeShift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiSetEmployeeShiftMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>>
+    export type EasybizModulesAttendanceApiSetEmployeeShiftMutationBody = EmployeeShiftIn
+    export type EasybizModulesAttendanceApiSetEmployeeShiftMutationError = unknown
+    export type EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables = {data: EmployeeShiftIn}
+
+    /** @summary Set Employee Shift */
+export const useEasybizModulesAttendanceApiSetEmployeeShift = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>, TError,EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiSetEmployeeShift>>,
+        TError,
+        EasybizModulesAttendanceApiSetEmployeeShiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiSetEmployeeShiftMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Days
+ */
+export const easybizModulesAttendanceApiListDays = (
+    params: EasybizModulesAttendanceApiListDaysParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DayOut[]>(
+      {url: `/api/attendance/days`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListDaysQueryKey = (params?: EasybizModulesAttendanceApiListDaysParams,) => {
+    return [
+    `/api/attendance/days`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListDaysQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError = unknown>(params: EasybizModulesAttendanceApiListDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListDaysQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>> = ({ signal }) => easybizModulesAttendanceApiListDays(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListDaysQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>>
+export type EasybizModulesAttendanceApiListDaysQueryError = unknown
+
+
+/** @summary List Days */
+export function useEasybizModulesAttendanceApiListDays<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiListDaysParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Days */
+export function useEasybizModulesAttendanceApiListDays<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiListDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Days */
+export function useEasybizModulesAttendanceApiListDays<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiListDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Days */
+export function useEasybizModulesAttendanceApiListDays<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError = unknown>(
+ params: EasybizModulesAttendanceApiListDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListDays>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListDaysQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Edit Day
+ */
+export const easybizModulesAttendanceApiEditDay = (
+    dayId: string,
+    dayEditIn: DayEditIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DayOut>(
+      {url: `/api/attendance/days/${dayId}/edit`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: dayEditIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiEditDayMutationKey = () => ['easybizModulesAttendanceApiEditDay'] as const;
+
+export const getEasybizModulesAttendanceApiEditDayMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>, TError,EasybizModulesAttendanceApiEditDayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>, TError,EasybizModulesAttendanceApiEditDayMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiEditDayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>, EasybizModulesAttendanceApiEditDayMutationVariables> = (props) => {
+          const {dayId,data} = props ?? {};
+
+          return  easybizModulesAttendanceApiEditDay(dayId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiEditDayMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>>
+    export type EasybizModulesAttendanceApiEditDayMutationBody = DayEditIn
+    export type EasybizModulesAttendanceApiEditDayMutationError = unknown
+    export type EasybizModulesAttendanceApiEditDayMutationVariables = {dayId: string;data: DayEditIn}
+
+    /** @summary Edit Day */
+export const useEasybizModulesAttendanceApiEditDay = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>, TError,EasybizModulesAttendanceApiEditDayMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiEditDay>>,
+        TError,
+        EasybizModulesAttendanceApiEditDayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiEditDayMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Regularizations
+ */
+export const easybizModulesAttendanceApiListRegularizations = (
+    params?: EasybizModulesAttendanceApiListRegularizationsParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RegularizationOut[]>(
+      {url: `/api/attendance/regularizations`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiListRegularizationsQueryKey = (params?: EasybizModulesAttendanceApiListRegularizationsParams,) => {
+    return [
+    `/api/attendance/regularizations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesAttendanceApiListRegularizationsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError = unknown>(params?: EasybizModulesAttendanceApiListRegularizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesAttendanceApiListRegularizationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>> = ({ signal }) => easybizModulesAttendanceApiListRegularizations(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesAttendanceApiListRegularizationsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>>
+export type EasybizModulesAttendanceApiListRegularizationsQueryError = unknown
+
+
+/** @summary List Regularizations */
+export function useEasybizModulesAttendanceApiListRegularizations<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError = unknown>(
+ params: undefined |  EasybizModulesAttendanceApiListRegularizationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Regularizations */
+export function useEasybizModulesAttendanceApiListRegularizations<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListRegularizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Regularizations */
+export function useEasybizModulesAttendanceApiListRegularizations<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListRegularizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Regularizations */
+export function useEasybizModulesAttendanceApiListRegularizations<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError = unknown>(
+ params?: EasybizModulesAttendanceApiListRegularizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListRegularizations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesAttendanceApiListRegularizationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Request Regularization
+ */
+export const easybizModulesAttendanceApiRequestRegularization = (
+    regularizationIn: RegularizationIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RegularizationOut>(
+      {url: `/api/attendance/regularizations`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: regularizationIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiRequestRegularizationMutationKey = () => ['easybizModulesAttendanceApiRequestRegularization'] as const;
+
+export const getEasybizModulesAttendanceApiRequestRegularizationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>, TError,EasybizModulesAttendanceApiRequestRegularizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>, TError,EasybizModulesAttendanceApiRequestRegularizationMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiRequestRegularizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>, EasybizModulesAttendanceApiRequestRegularizationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesAttendanceApiRequestRegularization(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiRequestRegularizationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>>
+    export type EasybizModulesAttendanceApiRequestRegularizationMutationBody = RegularizationIn
+    export type EasybizModulesAttendanceApiRequestRegularizationMutationError = unknown
+    export type EasybizModulesAttendanceApiRequestRegularizationMutationVariables = {data: RegularizationIn}
+
+    /** @summary Request Regularization */
+export const useEasybizModulesAttendanceApiRequestRegularization = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>, TError,EasybizModulesAttendanceApiRequestRegularizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiRequestRegularization>>,
+        TError,
+        EasybizModulesAttendanceApiRequestRegularizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiRequestRegularizationMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Decide Regularization
+ */
+export const easybizModulesAttendanceApiDecideRegularization = (
+    regId: string,
+    params: EasybizModulesAttendanceApiDecideRegularizationParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesAttendanceApiDecideRegularization200>(
+      {url: `/api/attendance/regularizations/${regId}/decide`, method: 'POST',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesAttendanceApiDecideRegularizationMutationKey = () => ['easybizModulesAttendanceApiDecideRegularization'] as const;
+
+export const getEasybizModulesAttendanceApiDecideRegularizationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>, TError,EasybizModulesAttendanceApiDecideRegularizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>, TError,EasybizModulesAttendanceApiDecideRegularizationMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesAttendanceApiDecideRegularizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>, EasybizModulesAttendanceApiDecideRegularizationMutationVariables> = (props) => {
+          const {regId,params} = props ?? {};
+
+          return  easybizModulesAttendanceApiDecideRegularization(regId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesAttendanceApiDecideRegularizationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>>
+
+    export type EasybizModulesAttendanceApiDecideRegularizationMutationError = unknown
+    export type EasybizModulesAttendanceApiDecideRegularizationMutationVariables = {regId: string;params: EasybizModulesAttendanceApiDecideRegularizationParams}
+
+    /** @summary Decide Regularization */
+export const useEasybizModulesAttendanceApiDecideRegularization = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>, TError,EasybizModulesAttendanceApiDecideRegularizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesAttendanceApiDecideRegularization>>,
+        TError,
+        EasybizModulesAttendanceApiDecideRegularizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesAttendanceApiDecideRegularizationMutationOptions(options), queryClient);
+    }

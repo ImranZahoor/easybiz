@@ -1787,6 +1787,134 @@ export interface PayslipDetailOut {
   lines: PayslipLineOut[];
 }
 
+export type PunchInRaw = { [key: string]: unknown };
+
+export interface PunchIn {
+  employee_ref: string;
+  punched_at: string;
+  direction?: string;
+  source_key: string;
+  raw?: PunchInRaw;
+}
+
+export interface DeviceOut {
+  id: string;
+  code: string;
+  name: string;
+  kind: string;
+  location: string;
+  active: boolean;
+  has_key: boolean;
+}
+
+export interface DeviceIn {
+  code: string;
+  name: string;
+  kind?: string;
+  location?: string;
+}
+
+export interface IssuedKeyOut {
+  secret: string;
+}
+
+export interface BadgeOut {
+  id: string;
+  employee_id: string;
+  badge: string;
+  device_id: string | null;
+  active: boolean;
+}
+
+export interface BadgeIn {
+  employee_id: string;
+  badge: string;
+  device_id?: string | null;
+}
+
+export interface PunchOut {
+  id: string;
+  device_id: string;
+  employee_ref: string;
+  employee_id: string | null;
+  punched_at: string;
+  direction: string;
+}
+
+export interface ShiftOut {
+  id: string;
+  code: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  crosses_midnight: boolean;
+  expected_minutes: number;
+}
+
+export interface ShiftIn {
+  code: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  crosses_midnight?: boolean;
+  break_minutes?: number;
+  grace_in_minutes?: number;
+  grace_out_minutes?: number;
+  expected_minutes?: number;
+  min_overtime_minutes?: number;
+}
+
+export interface RosterIn {
+  employee_id: string;
+  work_date: string;
+  shift_id: string;
+}
+
+export interface EmployeeShiftIn {
+  employee_id: string;
+  shift_id: string;
+  effective_from: string;
+  effective_to?: string | null;
+}
+
+export interface DayOut {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  first_in: string | null;
+  last_out: string | null;
+  worked_minutes: number;
+  status: string;
+  late_minutes: number;
+  early_leave_minutes: number;
+  short_minutes: number;
+  overtime_minutes: number;
+  source: string;
+  finalized: boolean;
+}
+
+export interface DayEditIn {
+  first_in?: string | null;
+  last_out?: string | null;
+  worked_minutes: number;
+}
+
+export interface RegularizationOut {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  reason: string;
+  status: string;
+}
+
+export interface RegularizationIn {
+  employee_id: string;
+  work_date: string;
+  requested_in?: string | null;
+  requested_out?: string | null;
+  reason?: string;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -1907,4 +2035,26 @@ export type EasybizModulesPayrollApiListClawbacksParams = {
   employee_id?: string | null;
   status?: string | null;
 };
+
+export type EasybizModulesAttendanceApiIngestPunches200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiSetRoster200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiSetEmployeeShift200 = { [key: string]: unknown };
+
+export type EasybizModulesAttendanceApiListDaysParams = {
+  employee_id?: string | null;
+  start: string;
+  end: string;
+};
+
+export type EasybizModulesAttendanceApiListRegularizationsParams = {
+  status?: string | null;
+};
+
+export type EasybizModulesAttendanceApiDecideRegularizationParams = {
+  decision: string;
+};
+
+export type EasybizModulesAttendanceApiDecideRegularization200 = { [key: string]: unknown };
 
