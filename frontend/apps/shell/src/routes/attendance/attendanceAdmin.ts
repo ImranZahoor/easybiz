@@ -10,6 +10,8 @@ import {
   useEasybizModulesAttendanceApiIssueKey,
   useEasybizModulesAttendanceApiListOvertime,
   useEasybizModulesAttendanceApiListBadges,
+  useEasybizModulesAttendanceApiEmployeeSchedule,
+  useEasybizModulesAttendanceApiMySchedule,
   useEasybizModulesAttendanceApiListDays,
   useEasybizModulesAttendanceApiListDevices,
   useEasybizModulesAttendanceApiListPunches,
@@ -40,6 +42,10 @@ export const usePunches = useEasybizModulesAttendanceApiListPunches
 export const useShifts = useEasybizModulesAttendanceApiListShifts
 export const useCreateShift = useEasybizModulesAttendanceApiCreateShift
 export const useSetRoster = useEasybizModulesAttendanceApiSetRoster
+
+// Schedule (resolved shift per date)
+export const useEmployeeSchedule = useEasybizModulesAttendanceApiEmployeeSchedule
+export const useMySchedule = useEasybizModulesAttendanceApiMySchedule
 
 // Days
 export const useDays = useEasybizModulesAttendanceApiListDays

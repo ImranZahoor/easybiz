@@ -1,0 +1,58 @@
+import '@testing-library/jest-dom/vitest'
+import { afterEach, expect, it, vi, type Mock } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import { type ScheduleDayOut } from '@easybiz/api-client'
+import { ToastProvider } from '@easybiz/ui'
+import { setupVirtualizerStub } from '@easybiz/ui/testing'
+import { Roster } from './Roster'
+import { useAuth } from '../../auth/AuthContext'
+import { useEmployeeSchedule, useSetRoster, useShifts } from './attendanceAdmin'
+import { useEasybizModulesHrApiListEmployees } from '@easybiz/api-client'
+
+vi.mock('../../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/AuthContext')>('../../auth/AuthContext')
+  return { ...actual, useAuth: vi.fn() }
+})
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...actual, useNavigate: () => vi.fn() }
+})
+vi.mock('./attendanceAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./attendanceAdmin')>('./attendanceAdmin')
+  return { ...actual, useShifts: vi.fn(), useSetRoster: vi.fn(), useEmployeeSchedule: vi.fn() }
+})
+vi.mock('@easybiz/api-client', async () => {
+  const actual = await vi.importActual<typeof import('@easybiz/api-client')>('@easybiz/api-client')
+  return { ...actual, useEasybizModulesHrApiListEmployees: vi.fn() }
+})
+
+afterEach(cleanup)
+
+const rows: ScheduleDayOut[] = [
+  { work_date: '2026-11-02', shift_id: 's1', shift_code: 'day', shift_name: 'Day 9-5', source: 'default' },
+  { work_date: '2026-11-03', shift_id: 's2', shift_code: 'night', shift_name: 'Night 9-5', source: 'roster' },
+]
+
+function setup(canManage = true) {
+  setupVirtualizerStub()
+  ;(useAuth as Mock).mockReturnValue({ hasPermission: () => canManage })
+  ;(useShifts as Mock).mockReturnValue({ data: [] })
+  ;(useEasybizModulesHrApiListEmployees as Mock).mockReturnValue({ data: [{ id: 'e1', employee_no: 'E1', first_name: 'A', last_name: 'B' }] })
+  ;(useSetRoster as Mock).mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
+  ;(useEmployeeSchedule as Mock).mockReturnValue({ data: rows, isFetching: false, refetch: vi.fn() })
+}
+
+it('shows the resolved schedule with its source', () => {
+  setup(true)
+  render(<ToastProvider><Roster /></ToastProvider>)
+  expect(screen.getByText('Day 9-5')).toBeInTheDocument()
+  expect(screen.getByText('date override')).toBeInTheDocument()  // the roster row's source badge
+  expect(screen.getByText('default shift')).toBeInTheDocument()
+})
+
+it('hides the assign card without manage permission', () => {
+  setup(false)
+  render(<ToastProvider><Roster /></ToastProvider>)
+  expect(screen.queryByText('Assign a shift for a date')).not.toBeInTheDocument()
+  expect(screen.getByText('Day 9-5')).toBeInTheDocument()  // but the schedule view still shows
+})

@@ -8380,6 +8380,115 @@
         ]
       }
     },
+    "/api/attendance/schedule": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_employee_schedule",
+        "summary": "Employee Schedule",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleDayOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/my-schedule": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_my_schedule",
+        "summary": "My Schedule",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleDayOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The caller's own resolved shift schedule \u2014 resolves the employee from the auth user, so a\nstaff member can only ever see their own (no employee_id parameter is accepted).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/attendance/employee-shifts": {
       "post": {
         "operationId": "easybiz_modules_attendance_api_set_employee_shift",
@@ -18016,6 +18125,60 @@
           "shift_id"
         ],
         "title": "RosterIn",
+        "type": "object"
+      },
+      "ScheduleDayOut": {
+        "properties": {
+          "work_date": {
+            "title": "Work Date",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "shift_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Code"
+          },
+          "shift_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Name"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "work_date",
+          "shift_id",
+          "shift_code",
+          "shift_name",
+          "source"
+        ],
+        "title": "ScheduleDayOut",
         "type": "object"
       },
       "EmployeeShiftIn": {

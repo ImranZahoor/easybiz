@@ -26,6 +26,7 @@
     {"code": "attendance.badge.manage", "description": "Map employee badges and resolve unmatched punches"},
     {"code": "attendance.shift.manage", "description": "Define shifts and assign rosters"},
     {"code": "attendance.roster.manage", "description": "Assign rosters and default shifts"},
+    {"code": "attendance.roster.read_own", "description": "View one's own shift schedule"},
     {"code": "attendance.day.read", "description": "View daily attendance"},
     {"code": "attendance.day.manage", "description": "Manually edit daily attendance"},
     {"code": "attendance.regularization.request", "description": "Request an attendance correction"},
@@ -59,6 +60,7 @@
     {"label": "Punches", "route": "/attendance/punches", "permission": "attendance.punch.read"},
     {"label": "Shifts", "route": "/attendance/shifts", "permission": "attendance.shift.manage"},
     {"label": "Roster", "route": "/attendance/roster", "permission": "attendance.roster.manage"},
+    {"label": "My schedule", "route": "/attendance/my-schedule", "permission": "attendance.roster.read_own"},
     {"label": "Regularizations", "route": "/attendance/regularizations", "permission": "attendance.regularization.approve"},
     {"label": "Overtime", "route": "/attendance/overtime", "permission": "attendance.overtime.read"},
     {"label": "Overtime eligibility", "route": "/attendance/overtime-eligibility", "permission": "attendance.overtime.manage"}

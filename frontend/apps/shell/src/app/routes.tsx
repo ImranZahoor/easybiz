@@ -55,6 +55,7 @@ import { Roster as AttendanceRoster } from '../routes/attendance/Roster'
 import { Days as AttendanceDays } from '../routes/attendance/Days'
 import { Punches as AttendancePunches } from '../routes/attendance/Punches'
 import { Regularizations as AttendanceRegularizations } from '../routes/attendance/Regularizations'
+import { MySchedule as AttendanceMySchedule } from '../routes/attendance/MySchedule'
 import { Overtime as AttendanceOvertime } from '../routes/attendance/Overtime'
 import { OvertimeEligibility as AttendanceOvertimeEligibility } from '../routes/attendance/OvertimeEligibility'
 import { Settings } from '../routes/settings/Settings'
@@ -141,6 +142,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'attendance/punches', element: <AttendancePunches />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/shifts', element: <AttendanceShifts />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/roster', element: <AttendanceRoster />, errorElement: <ErrorBoundary /> },
+  { path: 'attendance/my-schedule', element: <AttendanceMySchedule />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/regularizations', element: <AttendanceRegularizations />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/overtime', element: <AttendanceOvertime />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/overtime-eligibility', element: <AttendanceOvertimeEligibility />, errorElement: <ErrorBoundary /> },

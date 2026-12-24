@@ -6,7 +6,9 @@ from ninja.errors import HttpError
 from ninja.responses import Status
 
 from easybiz.core.api.security import perm
+from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.iam import cache as iam_cache
+from easybiz.core.kernel import capabilities
 from easybiz.core.workflow import service as workflow
 from easybiz.core.workflow.models import ApprovalRequest
 from easybiz.modules.attendance import commands, queries
@@ -30,6 +32,7 @@ from easybiz.modules.attendance.types import (
     RegularizationIn,
     RegularizationOut,
     RosterIn,
+    ScheduleDayOut,
     ShiftIn,
     ShiftOut,
 )
@@ -119,6 +122,22 @@ def create_shift(request, data: ShiftIn):
 def set_roster(request, data: RosterIn):
     commands.set_roster(data)
     return {"ok": True}
+
+
+@router.get("/schedule", auth=perm("attendance.roster.manage"), response=list[ScheduleDayOut])
+def employee_schedule(request, employee_id: UUID = Query(...), start: date = Query(...), end: date = Query(...)):
+    return [ScheduleDayOut.of(r) for r in queries.schedule_for(employee_id, start, end)]
+
+
+@router.get("/my-schedule", auth=perm("attendance.roster.read_own"), response=list[ScheduleDayOut])
+def my_schedule(request, start: date = Query(...), end: date = Query(...)):
+    """The caller's own resolved shift schedule — resolves the employee from the auth user, so a
+    staff member can only ever see their own (no employee_id parameter is accepted)."""
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.find_by_user(request.auth.id) if provider else None
+    if employee is None:
+        raise HttpError(404, "no employee is linked to your account")
+    return [ScheduleDayOut.of(r) for r in queries.schedule_for(employee.id, start, end)]
 
 
 @router.post("/employee-shifts", auth=perm("attendance.roster.manage"), response=dict)

@@ -143,6 +143,21 @@ class DayOut(Schema):
                    overtime_minutes=d.overtime_minutes, source=d.source, finalized=d.finalized)
 
 
+class ScheduleDayOut(Schema):
+    work_date: str
+    shift_id: str | None
+    shift_code: str | None
+    shift_name: str | None
+    source: str  # roster (date override) | default (effective shift) | off (no shift)
+
+    @classmethod
+    def of(cls, row) -> ScheduleDayOut:
+        shift = row["shift"]
+        return cls(work_date=row["work_date"].isoformat(),
+                   shift_id=str(shift.id) if shift else None, shift_code=shift.code if shift else None,
+                   shift_name=shift.name if shift else None, source=row["source"])
+
+
 class OvertimeDayOut(Schema):
     id: str
     employee_id: str
