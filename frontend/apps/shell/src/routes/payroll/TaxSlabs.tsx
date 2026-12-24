@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  Alert,
   Badge,
   Button,
   DataGrid,
@@ -21,23 +20,23 @@ type YearForm = {
   country: string; tax_year_start: string; tax_year_end: string
   surcharge_rate: string; surcharge_threshold: string; rounding: string; note: string
 }
-type SlabRow = { lower: string; base_tax: string; rate: string }
+type SlabForm = { lower: string; base_tax: string; rate: string }
 
 const EMPTY_YEAR: YearForm = {
   country: 'PK', tax_year_start: '', tax_year_end: '', surcharge_rate: '0',
   surcharge_threshold: '0', rounding: '1', note: '',
 }
+const EMPTY_SLAB: SlabForm = { lower: '0', base_tax: '0', rate: '0' }
 
 function pct(v: string | undefined): string {
   return `${(Number(v ?? 0) * 100).toFixed(2)}%`
 }
 
-// Both forms send the whole rule set; each form edits its own fields and preserves the rest.
 function yearFields(y: YearForm) {
   return { ...y, method: 'cumulative_averaging', periods_per_year: 12 }
 }
-function slabsOf(rs: TaxRuleSetOut) {
-  return rs.slabs.map((s, order) => ({ lower: s.lower, base_tax: s.base_tax ?? '0', rate: s.rate ?? '0', order }))
+function slabsOf(rs: TaxRuleSetOut): SlabForm[] {
+  return rs.slabs.map((s) => ({ lower: s.lower, base_tax: s.base_tax ?? '0', rate: s.rate ?? '0' }))
 }
 function yearOf(rs: TaxRuleSetOut): YearForm {
   return {
@@ -45,6 +44,9 @@ function yearOf(rs: TaxRuleSetOut): YearForm {
     surcharge_rate: rs.surcharge_rate, surcharge_threshold: rs.surcharge_threshold,
     rounding: rs.rounding, note: rs.note,
   }
+}
+function numbered(slabs: SlabForm[]) {
+  return slabs.map((s, order) => ({ ...s, order }))
 }
 
 export function TaxSlabs() {
@@ -65,8 +67,10 @@ export function TaxSlabs() {
   const [yearOpen, setYearOpen] = useState(false)
   const [yearEditingId, setYearEditingId] = useState<string | null>(null)
   const [yearForm, setYearForm] = useState<YearForm>(EMPTY_YEAR)
+
   const [slabOpen, setSlabOpen] = useState(false)
-  const [slabRows, setSlabRows] = useState<SlabRow[]>([])
+  const [slabEditId, setSlabEditId] = useState<string | null>(null)  // slab id being edited; null = adding
+  const [slabForm, setSlabForm] = useState<SlabForm>(EMPTY_SLAB)
 
   function openNewYear() {
     setYearEditingId(null)
@@ -78,8 +82,14 @@ export function TaxSlabs() {
     setYearForm(yearOf(rs))
     setYearOpen(true)
   }
-  function openSlabs(rs: TaxRuleSetOut) {
-    setSlabRows(rs.slabs.map((s) => ({ lower: s.lower, base_tax: s.base_tax ?? '0', rate: s.rate ?? '0' })))
+  function openAddSlab() {
+    setSlabEditId(null)
+    setSlabForm(EMPTY_SLAB)
+    setSlabOpen(true)
+  }
+  function openEditSlab(s: TaxSlabOut) {
+    setSlabEditId(s.id)
+    setSlabForm({ lower: s.lower, base_tax: s.base_tax ?? '0', rate: s.rate ?? '0' })
     setSlabOpen(true)
   }
 
@@ -87,7 +97,7 @@ export function TaxSlabs() {
     try {
       if (yearEditingId) {
         const rs = ruleSets.find((r) => r.id === yearEditingId)
-        await update.mutateAsync({ ruleSetId: yearEditingId, data: { ...yearFields(yearForm), slabs: rs ? slabsOf(rs) : [] } })
+        await update.mutateAsync({ ruleSetId: yearEditingId, data: { ...yearFields(yearForm), slabs: rs ? numbered(slabsOf(rs)) : [] } })
       } else {
         await create.mutateAsync({ data: { ...yearFields(yearForm), slabs: [] } })
       }
@@ -100,21 +110,42 @@ export function TaxSlabs() {
     setYearOpen(false)
   }
 
-  async function saveSlabs() {
+  async function persistSlabs(next: SlabForm[]) {
     if (!selected) return
-    const body = {
-      ...yearFields(yearOf(selected)),
-      slabs: slabRows.map((s, order) => ({ lower: s.lower, base_tax: s.base_tax, rate: s.rate, order })),
-    }
+    await update.mutateAsync({ ruleSetId: selected.id, data: { ...yearFields(yearOf(selected)), slabs: numbered(next) } })
+    await refetch()
+  }
+
+  async function saveSlab(addAnother: boolean) {
+    if (!selected) return
+    const next: SlabForm[] = slabEditId
+      ? selected.slabs.map((s) => (s.id === slabEditId ? slabForm : { lower: s.lower, base_tax: s.base_tax ?? '0', rate: s.rate ?? '0' }))
+      : [...slabsOf(selected), slabForm]
     try {
-      await update.mutateAsync({ ruleSetId: selected.id, data: body })
+      await persistSlabs(next)
     } catch (error) {
-      handleMutationError(error, "Couldn't save the slabs")
+      handleMutationError(error, "Couldn't save the slab")
       return
     }
-    await refetch()
-    toast.success('Slabs saved')
-    setSlabOpen(false)
+    toast.success('Slab saved')
+    if (addAnother) {
+      setSlabForm(EMPTY_SLAB)
+      setSlabEditId(null)
+    } else {
+      setSlabOpen(false)
+    }
+  }
+
+  async function removeSlab(s: TaxSlabOut) {
+    if (!selected) return
+    const next = selected.slabs.filter((x) => x.id !== s.id).map((x) => ({ lower: x.lower, base_tax: x.base_tax ?? '0', rate: x.rate ?? '0' }))
+    try {
+      await persistSlabs(next)
+    } catch (error) {
+      handleMutationError(error, "Couldn't remove the slab")
+      return
+    }
+    toast.success('Slab removed')
   }
 
   async function doActivate(rs: TaxRuleSetOut) {
@@ -152,8 +183,27 @@ export function TaxSlabs() {
       { id: 'lower', header: 'Annual income over', align: 'right', mono: true, cell: (s) => s.lower },
       { id: 'base', header: 'Base tax at this bound', align: 'right', mono: true, cell: (s) => s.base_tax ?? '0' },
       { id: 'rate', header: 'Rate on income above', align: 'right', mono: true, cell: (s) => pct(s.rate) },
+      {
+        id: 'actions', header: '', align: 'right',
+        cell: (s) => (canManage ? (
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => openEditSlab(s)}>Edit</Button>
+            <Button size="sm" variant="danger-outline" onClick={() => void removeSlab(s)}>Remove</Button>
+          </div>
+        ) : null),
+      },
     ],
-    [],
+    [canManage, selected],
+  )
+
+  const slabFooter = (
+    <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+      <Button variant="secondary" onClick={() => setSlabOpen(false)}>Cancel</Button>
+      {slabEditId === null && (
+        <Button variant="secondary" loading={update.isPending} onClick={() => void saveSlab(true)}>Save and add new</Button>
+      )}
+      <Button variant="primary" loading={update.isPending} onClick={() => void saveSlab(false)}>Save</Button>
+    </div>
   )
 
   return (
@@ -173,27 +223,17 @@ export function TaxSlabs() {
         {selected && (
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <div className="flex flex-col">
-                <h2 className="text-body font-semibold text-ink">
-                  {selected.country} {selected.tax_year_start} → {selected.tax_year_end} — slabs
-                </h2>
-                <span className="text-small text-ink-soft">
-                  Tax = base + rate × (annual taxable income − the band's lower bound). Surcharge {pct(selected.surcharge_rate)} over {selected.surcharge_threshold}.
-                </span>
-              </div>
-              {canManage && <Button variant="secondary" onClick={() => openSlabs(selected)}>Edit slabs</Button>}
+              <h2 className="text-body font-semibold text-ink">
+                {selected.country} {selected.tax_year_start} → {selected.tax_year_end} — slabs
+              </h2>
+              {canManage && <Button variant="secondary" onClick={openAddSlab}>Add slab</Button>}
             </div>
-            {selected.note.toLowerCase().includes('provisional') && (
-              <Alert variant="warn" title="Provisional rates">
-                These figures are unverified. Confirm them against your accountant's signed payslips before running real payroll.
-              </Alert>
-            )}
             <DataGrid
               columns={slabColumns}
               rows={selected.slabs}
               rowKey={(s) => s.id}
               pageSize={20}
-              emptyLabel="No slabs yet — use Edit slabs to add them"
+              emptyLabel="No slabs yet — use Add slab"
             />
           </section>
         )}
@@ -218,28 +258,13 @@ export function TaxSlabs() {
       <SidePanel
         open={slabOpen}
         onOpenChange={setSlabOpen}
-        title={selected ? `Slabs — ${selected.country} ${selected.tax_year_start} → ${selected.tax_year_end}` : 'Slabs'}
-        footer={<DialogFooter primaryLabel="Save" onCancel={() => setSlabOpen(false)} onPrimary={() => void saveSlabs()} primaryLoading={update.isPending} />}
+        title={slabEditId ? 'Edit slab' : 'Add slab'}
+        footer={slabFooter}
       >
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-small font-semibold text-ink">Slabs (lowest band first)</span>
-            <Button size="sm" variant="secondary" onClick={() => setSlabRows([...slabRows, { lower: '0', base_tax: '0', rate: '0' }])}>Add slab</Button>
-          </div>
-          <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-small text-ink-soft">
-            <span>Annual income over</span>
-            <span>Base tax at bound</span>
-            <span>Rate on excess</span>
-            <span />
-          </div>
-          {slabRows.map((s, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
-              <Input value={s.lower} onChange={(e) => setSlabRows(slabRows.map((r, j) => (j === i ? { ...r, lower: e.target.value } : r)))} />
-              <Input value={s.base_tax} onChange={(e) => setSlabRows(slabRows.map((r, j) => (j === i ? { ...r, base_tax: e.target.value } : r)))} />
-              <Input value={s.rate} onChange={(e) => setSlabRows(slabRows.map((r, j) => (j === i ? { ...r, rate: e.target.value } : r)))} />
-              <Button size="sm" variant="danger-outline" onClick={() => setSlabRows(slabRows.filter((_, j) => j !== i))}>Remove</Button>
-            </div>
-          ))}
+        <div className="flex flex-col gap-4">
+          <Field label="Annual income over" help="the band's lower bound"><Input value={slabForm.lower} onChange={(e) => setSlabForm({ ...slabForm, lower: e.target.value })} /></Field>
+          <Field label="Base tax at this bound"><Input value={slabForm.base_tax} onChange={(e) => setSlabForm({ ...slabForm, base_tax: e.target.value })} /></Field>
+          <Field label="Rate on income above" help="e.g. 0.11 for 11%"><Input value={slabForm.rate} onChange={(e) => setSlabForm({ ...slabForm, rate: e.target.value })} /></Field>
         </div>
       </SidePanel>
     </PageLayout>
