@@ -15,9 +15,18 @@ from easybiz.modules.payroll.models import (
     PayRun,
     Payslip,
     SalaryStructure,
+    TaxRuleSet,
 )
 
 # --- public reads ------------------------------------------------------------
+
+
+def active_tax_rule_set(period_end) -> TaxRuleSet | None:
+    """The single active tax rule set whose tax-year window contains `period_end`; None when no
+    set matches or more than one does (ambiguous — the caller surfaces it rather than guessing)."""
+    matches = list(TaxRuleSet.objects.filter(
+        active=True, tax_year_start__lte=period_end, tax_year_end__gte=period_end)[:2])
+    return matches[0] if len(matches) == 1 else None
 
 
 def all_components() -> list[PayComponent]:
