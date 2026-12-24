@@ -426,3 +426,84 @@ class PayslipDetailOut(PayslipOut):
     def of(cls, p) -> PayslipDetailOut:
         base = PayslipOut.of(p).dict()
         return cls(**base, lines=[PayslipLineOut.of(line) for line in p.lines.all()])
+
+
+# --- Tax + statutory ---------------------------------------------------------
+
+
+class TaxSlabIn(Schema):
+    lower: Decimal
+    base_tax: Decimal = Decimal("0")
+    rate: Decimal = Decimal("0")
+    order: int = 0
+
+
+class TaxSlabOut(TaxSlabIn):
+    id: str
+
+    @classmethod
+    def of(cls, s) -> TaxSlabOut:
+        return cls(id=str(s.id), lower=s.lower, base_tax=s.base_tax, rate=s.rate, order=s.order)
+
+
+class TaxRuleSetIn(Schema):
+    country: str = "PK"
+    tax_year_start: date
+    tax_year_end: date
+    method: str = "cumulative_averaging"
+    periods_per_year: int = 12
+    surcharge_rate: Decimal = Decimal("0")
+    surcharge_threshold: Decimal = Decimal("0")
+    rounding: Decimal = Decimal("1")
+    note: str = ""
+    slabs: list[TaxSlabIn] = []
+
+
+class TaxRuleSetOut(Schema):
+    id: str
+    country: str
+    tax_year_start: str
+    tax_year_end: str
+    method: str
+    periods_per_year: int
+    surcharge_rate: Decimal
+    surcharge_threshold: Decimal
+    rounding: Decimal
+    active: bool
+    note: str
+    slabs: list[TaxSlabOut]
+
+    @classmethod
+    def of(cls, rs) -> TaxRuleSetOut:
+        return cls(
+            id=str(rs.id), country=rs.country, tax_year_start=rs.tax_year_start.isoformat(),
+            tax_year_end=rs.tax_year_end.isoformat(), method=rs.method, periods_per_year=rs.periods_per_year,
+            surcharge_rate=rs.surcharge_rate, surcharge_threshold=rs.surcharge_threshold, rounding=rs.rounding,
+            active=rs.active, note=rs.note, slabs=[TaxSlabOut.of(s) for s in rs.slabs.order_by("order")])
+
+
+class StatutorySchemeIn(Schema):
+    code: str
+    name: str
+    enabled: bool = False
+    base: str = "basic"
+    base_amount: Decimal = Decimal("0")
+    employee_rate: Decimal = Decimal("0")
+    employer_rate: Decimal = Decimal("0")
+    employee_ceiling: Decimal | None = None
+    employer_ceiling: Decimal | None = None
+    effective_from: date
+    effective_to: date | None = None
+    note: str = ""
+
+
+class StatutorySchemeOut(StatutorySchemeIn):
+    id: str
+
+    @classmethod
+    def of(cls, s) -> StatutorySchemeOut:
+        return cls(
+            id=str(s.id), code=s.code, name=s.name, enabled=s.enabled, base=s.base, base_amount=s.base_amount,
+            employee_rate=s.employee_rate, employer_rate=s.employer_rate, employee_ceiling=s.employee_ceiling,
+            employer_ceiling=s.employer_ceiling, effective_from=s.effective_from,
+            effective_to=s.effective_to, note=s.note)

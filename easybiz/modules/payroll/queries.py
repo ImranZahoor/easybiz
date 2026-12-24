@@ -67,6 +67,18 @@ def active_schemes(period_end):
         Q(effective_to__isnull=True) | Q(effective_to__gte=period_end)).order_by("code"))
 
 
+def all_tax_rule_sets() -> list[TaxRuleSet]:
+    return list(TaxRuleSet.objects.order_by("-tax_year_start", "country"))
+
+
+def tax_rule_set(rule_set_id) -> TaxRuleSet | None:
+    return TaxRuleSet.objects.filter(id=rule_set_id).first()
+
+
+def all_statutory_schemes() -> list[StatutoryScheme]:
+    return list(StatutoryScheme.objects.order_by("code"))
+
+
 def all_components() -> list[PayComponent]:
     return list(PayComponent.objects.order_by("code", "-effective_from"))
 

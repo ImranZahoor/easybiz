@@ -32,7 +32,10 @@ from easybiz.modules.payroll.models import (
     Payslip,
     PayslipLine,
     SalaryStructure,
+    StatutoryScheme,
     StructureComponent,
+    TaxRuleSet,
+    TaxSlab,
 )
 from easybiz.modules.payroll.types import (
     CreateComponentParams,
@@ -66,6 +69,7 @@ RESERVED_NAMES = {
     "arrears",  # seeded arrears marker code
     "carryforward",  # seeded carry-forward recovery marker code
     "clawback",  # seeded overpayment-clawback marker code
+    "income_tax",  # seeded income-tax marker code
 }
 
 
@@ -585,3 +589,56 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
     )
     audit.record(actor_id, "payroll.run.paid", entity="payrun", entity_id=str(run.id))
     return run
+
+
+def _write_slabs(rule_set, slabs):
+    rule_set.slabs.all().delete()
+    for slab in slabs:
+        TaxSlab.objects.create(rule_set=rule_set, lower=slab.lower, base_tax=slab.base_tax,
+                               rate=slab.rate, order=slab.order)
+
+
+def create_tax_rule_set(actor_id, data) -> TaxRuleSet:
+    with transaction.atomic():
+        rs = TaxRuleSet.objects.create(
+            country=data.country, tax_year_start=data.tax_year_start, tax_year_end=data.tax_year_end,
+            method=data.method, periods_per_year=data.periods_per_year, surcharge_rate=data.surcharge_rate,
+            surcharge_threshold=data.surcharge_threshold, rounding=data.rounding, note=data.note)
+        _write_slabs(rs, data.slabs)
+    audit.record(actor_id, "payroll.tax.rule_set_created", entity="tax_rule_set", entity_id=str(rs.id))
+    return rs
+
+
+def update_tax_rule_set(actor_id, rule_set_id, data) -> TaxRuleSet:
+    rs = TaxRuleSet.objects.filter(id=rule_set_id).first()
+    if rs is None:
+        raise PayrollError("tax rule set not found", 404)
+    with transaction.atomic():
+        for field in ("country", "tax_year_start", "tax_year_end", "method", "periods_per_year",
+                      "surcharge_rate", "surcharge_threshold", "rounding", "note"):
+            setattr(rs, field, getattr(data, field))
+        rs.save()
+        _write_slabs(rs, data.slabs)
+    audit.record(actor_id, "payroll.tax.rule_set_updated", entity="tax_rule_set", entity_id=str(rs.id))
+    return rs
+
+
+def activate_tax_rule_set(actor_id, rule_set_id) -> TaxRuleSet:
+    rs = TaxRuleSet.objects.filter(id=rule_set_id).first()
+    if rs is None:
+        raise PayrollError("tax rule set not found", 404)
+    rs.active = True
+    rs.save(update_fields=["active"])
+    audit.record(actor_id, "payroll.tax.rule_set_activated", entity="tax_rule_set", entity_id=str(rs.id))
+    return rs
+
+
+def set_statutory_scheme(actor_id, data) -> StatutoryScheme:
+    scheme, _ = StatutoryScheme.objects.update_or_create(
+        code=data.code,
+        defaults=dict(name=data.name, enabled=data.enabled, base=data.base, base_amount=data.base_amount,
+                      employee_rate=data.employee_rate, employer_rate=data.employer_rate,
+                      employee_ceiling=data.employee_ceiling, employer_ceiling=data.employer_ceiling,
+                      effective_from=data.effective_from, effective_to=data.effective_to, note=data.note))
+    audit.record(actor_id, "payroll.tax.scheme_set", entity="statutory_scheme", entity_id=str(scheme.id))
+    return scheme

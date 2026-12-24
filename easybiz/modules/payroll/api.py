@@ -37,7 +37,11 @@ from easybiz.modules.payroll.types import (
     SalaryIn,
     SalaryOut,
     StructureIn,
+    StatutorySchemeIn,
+    StatutorySchemeOut,
     StructureOut,
+    TaxRuleSetIn,
+    TaxRuleSetOut,
     UpdateComponentParams,
     UpdatePayGroupParams,
     UpdateSalaryParams,
@@ -293,3 +297,44 @@ def get_payslip(request, payslip_id: UUID):
         if employee is not None and payslip.employee_id == employee.id:
             return PayslipDetailOut.of(payslip)
     raise HttpError(403, "not permitted to view this payslip")
+
+
+# --- tax + statutory ---------------------------------------------------------
+
+
+@router.get("/tax/rule-sets", auth=perm("payroll.tax.read"), response=list[TaxRuleSetOut])
+def list_tax_rule_sets(request):
+    return [TaxRuleSetOut.of(rs) for rs in queries.all_tax_rule_sets()]
+
+
+@router.post("/tax/rule-sets", auth=perm("payroll.tax.manage"), response={201: TaxRuleSetOut})
+def create_tax_rule_set(request, data: TaxRuleSetIn):
+    return Status(201, TaxRuleSetOut.of(commands.create_tax_rule_set(request.auth.id, data)))
+
+
+@router.get("/tax/rule-sets/{rule_set_id}", auth=perm("payroll.tax.read"), response=TaxRuleSetOut)
+def get_tax_rule_set(request, rule_set_id: UUID):
+    rs = queries.tax_rule_set(rule_set_id)
+    if rs is None:
+        raise HttpError(404, "tax rule set not found")
+    return TaxRuleSetOut.of(rs)
+
+
+@router.put("/tax/rule-sets/{rule_set_id}", auth=perm("payroll.tax.manage"), response=TaxRuleSetOut)
+def update_tax_rule_set(request, rule_set_id: UUID, data: TaxRuleSetIn):
+    return TaxRuleSetOut.of(commands.update_tax_rule_set(request.auth.id, rule_set_id, data))
+
+
+@router.post("/tax/rule-sets/{rule_set_id}/activate", auth=perm("payroll.tax.manage"), response=TaxRuleSetOut)
+def activate_tax_rule_set(request, rule_set_id: UUID):
+    return TaxRuleSetOut.of(commands.activate_tax_rule_set(request.auth.id, rule_set_id))
+
+
+@router.get("/statutory/schemes", auth=perm("payroll.tax.read"), response=list[StatutorySchemeOut])
+def list_statutory_schemes(request):
+    return [StatutorySchemeOut.of(s) for s in queries.all_statutory_schemes()]
+
+
+@router.put("/statutory/schemes", auth=perm("payroll.tax.manage"), response=StatutorySchemeOut)
+def set_statutory_scheme(request, data: StatutorySchemeIn):
+    return StatutorySchemeOut.of(commands.set_statutory_scheme(request.auth.id, data))
