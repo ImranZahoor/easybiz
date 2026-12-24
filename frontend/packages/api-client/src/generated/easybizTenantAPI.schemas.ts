@@ -2141,6 +2141,8 @@ export type EasybizModulesPayrollApiListClawbacksParams = {
   status?: string | null;
 };
 
+export type EasybizModulesPayrollApiDeleteStatutoryScheme200 = { [key: string]: unknown };
+
 export type EasybizModulesAttendanceApiIngestPunches200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListPunchesParams = {

@@ -312,3 +312,8 @@ class StatutoryScheme(models.Model):
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
     note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["code", "effective_from"], name="uniq_statutory_code_from")
+        ]

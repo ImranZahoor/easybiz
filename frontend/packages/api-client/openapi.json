@@ -7936,10 +7936,55 @@
           }
         ]
       },
-      "put": {
-        "operationId": "easybiz_modules_payroll_api_set_statutory_scheme",
-        "summary": "Set Statutory Scheme",
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_statutory_scheme",
+        "summary": "Create Statutory Scheme",
         "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatutorySchemeOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatutorySchemeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/statutory/schemes/{scheme_id}": {
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_statutory_scheme",
+        "summary": "Update Statutory Scheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheme_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Scheme Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -7961,6 +8006,41 @@
             }
           },
           "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_modules_payroll_api_delete_statutory_scheme",
+        "summary": "Delete Statutory Scheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheme_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Scheme Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
         },
         "security": [
           {
