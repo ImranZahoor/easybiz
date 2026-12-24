@@ -59,6 +59,30 @@ _CLAWBACK_MARKER = {
     "shown_on_payslip": True,
 }
 
+# Label-holders for engine-generated statutory lines; never placed in a structure. Income tax + the
+# employee ("_ee") contributions are deductions; the employer ("_er") contributions are cost lines.
+_STATUTORY_MARKERS = [
+    ("income_tax", "Income tax", ComponentKind.DEDUCTION.value),
+    ("eobi_ee", "EOBI (employee)", ComponentKind.DEDUCTION.value),
+    ("eobi_er", "EOBI (employer)", ComponentKind.EMPLOYER_CONTRIBUTION.value),
+    ("pf_ee", "Provident fund (employee)", ComponentKind.DEDUCTION.value),
+    ("pf_er", "Provident fund (employer)", ComponentKind.EMPLOYER_CONTRIBUTION.value),
+]
+
+_PROVISIONAL = "provisional — verify against accountant golden payslips"
+# PK tax year 2026 (Jul 2025–Jun 2026) salaried slabs: (annual lower, fixed tax, marginal rate).
+_PK_TAX_YEAR = (date(2025, 7, 1), date(2026, 6, 30))
+_PK_SLABS = [
+    ("0", "0", "0"), ("600000", "0", "0.01"), ("1200000", "6000", "0.11"),
+    ("2200000", "116000", "0.23"), ("3200000", "346000", "0.30"), ("4100000", "616000", "0.35"),
+]
+_STATUTORY_SCHEMES = [
+    {"code": "eobi", "name": "EOBI", "base": "minimum_wage", "base_amount": "37000",
+     "employee_rate": "0.01", "employer_rate": "0.05"},
+    {"code": "pf", "name": "Provident Fund", "base": "basic",
+     "employee_rate": "0.0833", "employer_rate": "0.0833"},
+]
+
 _NUMBER_SEQUENCES = [
     {"doc_type": "payroll_run", "format": "PR-{YYYY}-{SEQ}", "padding": 4, "reset_period": "yearly"},
     {"doc_type": "payslip", "format": "PS-{YYYY}-{SEQ}", "padding": 5, "reset_period": "yearly", "gapless": True},
@@ -93,3 +117,28 @@ def seed_defaults(component_model=None):
     for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER):
         if not component.objects.filter(code=spec["code"]).exists():
             component.objects.create(effective_from=_MARKER_FROM, **spec)
+    for code, name, kind in _STATUTORY_MARKERS:
+        if not component.objects.filter(code=code).exists():
+            component.objects.create(code=code, name=name, kind=kind, method=ComponentMethod.FIXED.value,
+                                     config={"amount": "0"}, effective_from=_MARKER_FROM, shown_on_payslip=True)
+
+
+def seed_statutory(rule_set_model, slab_model, scheme_model):
+    """Idempotent seeding of the provisional PK tax year + EOBI/PF schemes (disabled until a tenant
+    enables them). Models are passed in so a data migration never references a later-added column."""
+    from decimal import Decimal
+
+    if not rule_set_model.objects.filter(country="PK", tax_year_start=_PK_TAX_YEAR[0]).exists():
+        rs = rule_set_model.objects.create(
+            country="PK", tax_year_start=_PK_TAX_YEAR[0], tax_year_end=_PK_TAX_YEAR[1],
+            method="cumulative_averaging", periods_per_year=12, surcharge_rate=Decimal("0.09"),
+            surcharge_threshold=Decimal("10000000"), rounding=Decimal("1"), active=True, note=_PROVISIONAL)
+        for i, (lower, base, rate) in enumerate(_PK_SLABS):
+            slab_model.objects.create(rule_set=rs, lower=Decimal(lower), base_tax=Decimal(base),
+                                      rate=Decimal(rate), order=i)
+    for spec in _STATUTORY_SCHEMES:
+        if not scheme_model.objects.filter(code=spec["code"]).exists():
+            scheme_model.objects.create(
+                code=spec["code"], name=spec["name"], enabled=False, base=spec["base"],
+                base_amount=Decimal(spec.get("base_amount", "0")), employee_rate=Decimal(spec["employee_rate"]),
+                employer_rate=Decimal(spec["employer_rate"]), effective_from=_MARKER_FROM, note=_PROVISIONAL)
