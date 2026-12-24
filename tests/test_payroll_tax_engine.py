@@ -28,14 +28,12 @@ def _line(slip, code):
 
 
 def _setup(min_net="0", with_rule_set=True, with_schemes=True):
+    TaxRuleSet.objects.all().delete()  # drop the provisional seeded PK set (inactive) to control the scenario
     Calendar.objects.update(is_default=False)
     Calendar.objects.create(code="full", name="Full", is_default=True, weekend_days=[])
     PayComponent.objects.create(code="basic", name="Basic", kind="earning", method="fixed",
                                 config={"amount": "300000"}, taxable=True, effective_from=FROM)
-    # marker components the engine needs for statutory lines
-    for code, kind in [("income_tax", "deduction"), ("eobi_ee", "deduction"), ("eobi_er", "employer_contribution"),
-                       ("pf_ee", "deduction"), ("pf_er", "employer_contribution")]:
-        PayComponent.objects.create(code=code, name=code, kind=kind, method="fixed", config={}, effective_from=FROM)
+    # income_tax + eobi/pf marker components are seeded by migration 0017 on provision
     s = SalaryStructure.objects.create(code="staff", name="Staff", effective_from=FROM)
     StructureComponent.objects.create(structure=s, component_code="basic", order=0)
     g = PayGroup.objects.create(code="m", name="M", proration="calendar_days", min_net=Decimal(min_net))
@@ -90,10 +88,25 @@ def test_statutory_bypasses_min_net(synced, provision):
         assert slip.net < Decimal("290000")  # statutory may push net below the floor
 
 
-def test_no_rule_set_no_tax_line(synced, provision):
+def test_no_rule_set_surfaces_skip(synced, provision):
     tenant = provision(slug="te4", modules=("hr", "payroll"))
     with tenant_context(tenant):
         g, emp = _setup(with_rule_set=False)
         slip = engine.compute_payslip(emp.id, g, PS, PE)
-        assert _line(slip, "income_tax") is None       # no active rule set → no tax
+        line = _line(slip, "income_tax")
+        # taxable earnings but no rule set → a zero line that SURFACES the reason (not a silent zero)
+        assert line is not None and line.amount == Decimal("0.0000")
+        assert "skipped" in line.resolved_config
         assert _line(slip, "eobi_ee").amount == Decimal("370.0000")  # schemes still apply
+
+
+def test_below_threshold_has_no_skip(synced, provision):
+    # a rule set IS configured and tax computes to zero (below threshold) — not a misconfiguration,
+    # so no surfaced skip line, distinguishable from test_no_rule_set_surfaces_skip
+    tenant = provision(slug="te5", modules=("hr", "payroll"))
+    with tenant_context(tenant):
+        g, emp = _setup()
+        PayComponent.objects.filter(code="basic").update(config={"amount": "40000"})  # 480,000/yr → 0 tax
+        EmployeeSalary.objects.filter(employee_id=emp.id).update(amount=Decimal("40000"))
+        slip = engine.compute_payslip(emp.id, g, PS, PE)
+        assert _line(slip, "income_tax") is None  # computed zero, below threshold → no line

@@ -18,6 +18,7 @@ BANDS = [(0, 0, 0), (600000, 0, "0.01"), (1200000, 6000, "0.11"),
 
 
 def _rule_set():
+    TaxRuleSet.objects.all().delete()  # drop the provisional seeded PK set to avoid collision/ambiguity
     rs = TaxRuleSet.objects.create(
         country="PK", tax_year_start=date(2025, 7, 1), tax_year_end=date(2026, 6, 30),
         method=TaxMethod.CUMULATIVE_AVERAGING.value, periods_per_year=12,

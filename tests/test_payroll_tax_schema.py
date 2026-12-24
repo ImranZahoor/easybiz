@@ -14,6 +14,7 @@ PK = dict(country="PK", tax_year_start=date(2025, 7, 1), tax_year_end=date(2026,
 def test_rule_set_slabs_and_scheme_persist(synced, provision):
     tenant = provision(slug="tx1", modules=("hr", "payroll"))
     with tenant_context(tenant):
+        TaxRuleSet.objects.all().delete()  # drop the seeded provisional PK set
         rs = TaxRuleSet.objects.create(
             method=TaxMethod.CUMULATIVE_AVERAGING.value, periods_per_year=12,
             surcharge_rate=Decimal("0.09"), surcharge_threshold=Decimal("10000000"),
@@ -33,6 +34,7 @@ def test_rule_set_slabs_and_scheme_persist(synced, provision):
 def test_rule_set_unique_per_country_year(synced, provision):
     tenant = provision(slug="tx2", modules=("hr", "payroll"))
     with tenant_context(tenant):
+        TaxRuleSet.objects.all().delete()  # drop the seeded provisional PK set
         TaxRuleSet.objects.create(method=TaxMethod.CUMULATIVE_AVERAGING.value, **PK)
         with pytest.raises(IntegrityError), transaction.atomic():
             TaxRuleSet.objects.create(method=TaxMethod.FLAT.value, **PK)

@@ -375,12 +375,21 @@ def statutory_lines(lines: list, gross: Decimal, taken_nondef: Decimal, statutor
         lines.append(line)
 
     rule_set = statutory.get("rule_set")
-    if rule_set is not None and statutory.get("monthly"):
+    skip_reason = None
+    if not statutory.get("monthly"):
+        skip_reason = "not computed: pay group is not monthly (v1 computes tax monthly only)"
+    elif rule_set is None:
+        skip_reason = "not computed: no single active tax rule set covers this period"
+    else:
         prior, count, tax_paid = statutory["ytd"]
         amount = take(tax.income_tax(current_taxable, prior, count, tax_paid, rule_set))
         if amount > Decimal(0):
             append(statutory_deduction_line("income_tax", amount, as_of, {"taxable_ytd": str(prior + current_taxable)}))
             taken += amount
+    if skip_reason is not None and current_taxable > Decimal(0):
+        # Surface the misconfiguration on the payslip (a zero line with a reason) so operators can't
+        # mistake an uncomputed tax for a legitimate below-threshold zero.
+        append(statutory_deduction_line("income_tax", Decimal(0), as_of, {"skipped": skip_reason}))
     for scheme in statutory.get("schemes", ()):
         employee, employer = tax.scheme_amounts(scheme, basic=basic, gross=gross, taxable=current_taxable)
         employee = take(employee)

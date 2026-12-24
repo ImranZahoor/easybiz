@@ -61,6 +61,23 @@ def test_set_statutory_scheme(synced, provision):
     assert any(s["code"] == "eobi" and s["enabled"] for s in schemes)
 
 
+def test_zero_periods_rejected(synced, provision):
+    token = _owner(provision, "txa4")
+    bad = {**RULE_SET, "periods_per_year": 0}
+    assert _req("post", "/api/payroll/tax/rule-sets", token, "txa4", bad).status_code == 422
+
+
+def test_activate_deactivates_overlapping(synced, provision):
+    token = _owner(provision, "txa5")
+    a = _req("post", "/api/payroll/tax/rule-sets", token, "txa5", RULE_SET).json()
+    _req("post", f"/api/payroll/tax/rule-sets/{a['id']}/activate", token, "txa5")
+    b = _req("post", "/api/payroll/tax/rule-sets", token, "txa5",
+             {**RULE_SET, "tax_year_start": "2027-01-01", "tax_year_end": "2027-12-31"}).json()
+    _req("post", f"/api/payroll/tax/rule-sets/{b['id']}/activate", token, "txa5")
+    sets = {r["id"]: r["active"] for r in _req("get", "/api/payroll/tax/rule-sets", token, "txa5").json()}
+    assert sets[b["id"]] is True and sets[a["id"]] is False  # activating B deactivated A (same country)
+
+
 def test_tax_endpoints_gated(synced, provision):
     _owner(provision, "txa3")
     tenant = Tenant.objects.get(slug="txa3")

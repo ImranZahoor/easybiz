@@ -132,7 +132,7 @@ def seed_statutory(rule_set_model, slab_model, scheme_model):
         rs = rule_set_model.objects.create(
             country="PK", tax_year_start=_PK_TAX_YEAR[0], tax_year_end=_PK_TAX_YEAR[1],
             method="cumulative_averaging", periods_per_year=12, surcharge_rate=Decimal("0.09"),
-            surcharge_threshold=Decimal("10000000"), rounding=Decimal("1"), active=True, note=_PROVISIONAL)
+            surcharge_threshold=Decimal("10000000"), rounding=Decimal("1"), active=False, note=_PROVISIONAL)
         for i, (lower, base, rate) in enumerate(_PK_SLABS):
             slab_model.objects.create(rule_set=rs, lower=Decimal(lower), base_tax=Decimal(base),
                                       rate=Decimal(rate), order=i)

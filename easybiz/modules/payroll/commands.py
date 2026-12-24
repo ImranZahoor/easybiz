@@ -598,7 +598,16 @@ def _write_slabs(rule_set, slabs):
                                rate=slab.rate, order=slab.order)
 
 
+def _validate_rule_set(data) -> None:
+    from easybiz.modules.payroll.enums import TaxMethod
+    if data.periods_per_year < 1:
+        raise PayrollError("periods_per_year must be at least 1", 422)
+    if data.method not in {m.value for m in TaxMethod}:
+        raise PayrollError(f"unknown tax method {data.method!r}", 422)
+
+
 def create_tax_rule_set(actor_id, data) -> TaxRuleSet:
+    _validate_rule_set(data)
     with transaction.atomic():
         rs = TaxRuleSet.objects.create(
             country=data.country, tax_year_start=data.tax_year_start, tax_year_end=data.tax_year_end,
@@ -610,6 +619,7 @@ def create_tax_rule_set(actor_id, data) -> TaxRuleSet:
 
 
 def update_tax_rule_set(actor_id, rule_set_id, data) -> TaxRuleSet:
+    _validate_rule_set(data)
     rs = TaxRuleSet.objects.filter(id=rule_set_id).first()
     if rs is None:
         raise PayrollError("tax rule set not found", 404)
@@ -627,13 +637,19 @@ def activate_tax_rule_set(actor_id, rule_set_id) -> TaxRuleSet:
     rs = TaxRuleSet.objects.filter(id=rule_set_id).first()
     if rs is None:
         raise PayrollError("tax rule set not found", 404)
-    rs.active = True
-    rs.save(update_fields=["active"])
+    with transaction.atomic():
+        # Only one active rule set per country, else active_tax_rule_set sees ambiguity and skips tax.
+        TaxRuleSet.objects.filter(country=rs.country, active=True).exclude(id=rs.id).update(active=False)
+        rs.active = True
+        rs.save(update_fields=["active"])
     audit.record(actor_id, "payroll.tax.rule_set_activated", entity="tax_rule_set", entity_id=str(rs.id))
     return rs
 
 
 def set_statutory_scheme(actor_id, data) -> StatutoryScheme:
+    from easybiz.modules.payroll.enums import StatutoryBase
+    if data.base not in {b.value for b in StatutoryBase}:
+        raise PayrollError(f"unknown statutory base {data.base!r}", 422)
     scheme, _ = StatutoryScheme.objects.update_or_create(
         code=data.code,
         defaults=dict(name=data.name, enabled=data.enabled, base=data.base, base_amount=data.base_amount,

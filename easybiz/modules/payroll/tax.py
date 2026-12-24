@@ -30,6 +30,8 @@ def income_tax(this_period_taxable: Decimal, taxable_prior: Decimal, paid_count:
     """This period's income tax by cumulative averaging: project annual income from year-to-date,
     take the share owed through this period, net off tax already deducted this year."""
     n = paid_count + 1
+    if rule_set.periods_per_year <= 0 or n <= 0:
+        return Decimal(0)  # defensive: a validated rule set never has 0 periods (commands reject it)
     projected = (taxable_prior + this_period_taxable) / n * rule_set.periods_per_year
     annual = slab_tax(projected, rule_set)
     to_date = annual * n / rule_set.periods_per_year
