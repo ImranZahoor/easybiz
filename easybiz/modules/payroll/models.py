@@ -218,6 +218,7 @@ class PayslipLine(models.Model):
     resolved_config = models.JSONField(default=dict, blank=True)
     shown_on_payslip = models.BooleanField(default=True)
     deferrable = models.BooleanField(default=False)  # excluded from entitlement; may defer under the net floor
+    taxable = models.BooleanField(default=False)  # snapshot: did this earning count toward taxable income
 
     class Meta:
         ordering = ["sequence"]
