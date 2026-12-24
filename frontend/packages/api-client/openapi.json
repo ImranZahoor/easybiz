@@ -7736,6 +7736,239 @@
         ]
       }
     },
+    "/api/payroll/tax/rule-sets": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_tax_rule_sets",
+        "summary": "List Tax Rule Sets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaxRuleSetOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_create_tax_rule_set",
+        "summary": "Create Tax Rule Set",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleSetOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRuleSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/tax/rule-sets/{rule_set_id}": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_get_tax_rule_set",
+        "summary": "Get Tax Rule Set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleSetOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_update_tax_rule_set",
+        "summary": "Update Tax Rule Set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleSetOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRuleSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/tax/rule-sets/{rule_set_id}/activate": {
+      "post": {
+        "operationId": "easybiz_modules_payroll_api_activate_tax_rule_set",
+        "summary": "Activate Tax Rule Set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleSetOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/payroll/statutory/schemes": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_list_statutory_schemes",
+        "summary": "List Statutory Schemes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StatutorySchemeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "easybiz_modules_payroll_api_set_statutory_scheme",
+        "summary": "Set Statutory Scheme",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatutorySchemeOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatutorySchemeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/attendance/punches": {
       "post": {
         "operationId": "easybiz_modules_attendance_api_ingest_punches",
@@ -16974,6 +17207,451 @@
           "deferrable"
         ],
         "title": "PayslipLineOut",
+        "type": "object"
+      },
+      "TaxRuleSetOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "tax_year_start": {
+            "title": "Tax Year Start",
+            "type": "string"
+          },
+          "tax_year_end": {
+            "title": "Tax Year End",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "periods_per_year": {
+            "title": "Periods Per Year",
+            "type": "integer"
+          },
+          "surcharge_rate": {
+            "title": "Surcharge Rate",
+            "type": "string"
+          },
+          "surcharge_threshold": {
+            "title": "Surcharge Threshold",
+            "type": "string"
+          },
+          "rounding": {
+            "title": "Rounding",
+            "type": "string"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "slabs": {
+            "items": {
+              "$ref": "#/components/schemas/TaxSlabOut"
+            },
+            "title": "Slabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "country",
+          "tax_year_start",
+          "tax_year_end",
+          "method",
+          "periods_per_year",
+          "surcharge_rate",
+          "surcharge_threshold",
+          "rounding",
+          "active",
+          "note",
+          "slabs"
+        ],
+        "title": "TaxRuleSetOut",
+        "type": "object"
+      },
+      "TaxSlabOut": {
+        "properties": {
+          "lower": {
+            "title": "Lower",
+            "type": "string"
+          },
+          "base_tax": {
+            "default": "0",
+            "title": "Base Tax",
+            "type": "string"
+          },
+          "rate": {
+            "default": "0",
+            "title": "Rate",
+            "type": "string"
+          },
+          "order": {
+            "default": 0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lower",
+          "id"
+        ],
+        "title": "TaxSlabOut",
+        "type": "object"
+      },
+      "TaxRuleSetIn": {
+        "properties": {
+          "country": {
+            "default": "PK",
+            "title": "Country",
+            "type": "string"
+          },
+          "tax_year_start": {
+            "format": "date",
+            "title": "Tax Year Start",
+            "type": "string"
+          },
+          "tax_year_end": {
+            "format": "date",
+            "title": "Tax Year End",
+            "type": "string"
+          },
+          "method": {
+            "default": "cumulative_averaging",
+            "title": "Method",
+            "type": "string"
+          },
+          "periods_per_year": {
+            "default": 12,
+            "title": "Periods Per Year",
+            "type": "integer"
+          },
+          "surcharge_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Surcharge Rate"
+          },
+          "surcharge_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Surcharge Threshold"
+          },
+          "rounding": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Rounding"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "slabs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TaxSlabIn"
+            },
+            "title": "Slabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tax_year_start",
+          "tax_year_end"
+        ],
+        "title": "TaxRuleSetIn",
+        "type": "object"
+      },
+      "TaxSlabIn": {
+        "properties": {
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Lower"
+          },
+          "base_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Base Tax"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Rate"
+          },
+          "order": {
+            "default": 0,
+            "title": "Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lower"
+        ],
+        "title": "TaxSlabIn",
+        "type": "object"
+      },
+      "StatutorySchemeOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "base": {
+            "default": "basic",
+            "title": "Base",
+            "type": "string"
+          },
+          "base_amount": {
+            "default": "0",
+            "title": "Base Amount",
+            "type": "string"
+          },
+          "employee_rate": {
+            "default": "0",
+            "title": "Employee Rate",
+            "type": "string"
+          },
+          "employer_rate": {
+            "default": "0",
+            "title": "Employer Rate",
+            "type": "string"
+          },
+          "employee_ceiling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Ceiling"
+          },
+          "employer_ceiling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Ceiling"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "effective_from",
+          "id"
+        ],
+        "title": "StatutorySchemeOut",
+        "type": "object"
+      },
+      "StatutorySchemeIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "base": {
+            "default": "basic",
+            "title": "Base",
+            "type": "string"
+          },
+          "base_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Base Amount"
+          },
+          "employee_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Employee Rate"
+          },
+          "employer_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Employer Rate"
+          },
+          "employee_ceiling": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Ceiling"
+          },
+          "employer_ceiling": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Ceiling"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "effective_from"
+        ],
+        "title": "StatutorySchemeIn",
         "type": "object"
       },
       "PunchIn": {

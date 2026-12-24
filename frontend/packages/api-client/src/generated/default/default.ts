@@ -216,9 +216,13 @@ import type {
   SettingsOut,
   ShiftIn,
   ShiftOut,
+  StatutorySchemeIn,
+  StatutorySchemeOut,
   StructureIn,
   StructureOut,
   TaskOut,
+  TaxRuleSetIn,
+  TaxRuleSetOut,
   TeamMemberOut,
   TemplateIn,
   TemplateOut,
@@ -17538,6 +17542,541 @@ export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType
 
 
 /**
+ * @summary List Tax Rule Sets
+ */
+export const easybizModulesPayrollApiListTaxRuleSets = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TaxRuleSetOut[]>(
+      {url: `/api/payroll/tax/rule-sets`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListTaxRuleSetsQueryKey = () => {
+    return [
+    `/api/payroll/tax/rule-sets`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListTaxRuleSetsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListTaxRuleSetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>> = ({ signal }) => easybizModulesPayrollApiListTaxRuleSets(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListTaxRuleSetsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>>
+export type EasybizModulesPayrollApiListTaxRuleSetsQueryError = unknown
+
+
+/** @summary List Tax Rule Sets */
+export function useEasybizModulesPayrollApiListTaxRuleSets<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Tax Rule Sets */
+export function useEasybizModulesPayrollApiListTaxRuleSets<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Tax Rule Sets */
+export function useEasybizModulesPayrollApiListTaxRuleSets<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Tax Rule Sets */
+export function useEasybizModulesPayrollApiListTaxRuleSets<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListTaxRuleSets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListTaxRuleSetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Tax Rule Set
+ */
+export const easybizModulesPayrollApiCreateTaxRuleSet = (
+    taxRuleSetIn: TaxRuleSetIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TaxRuleSetOut>(
+      {url: `/api/payroll/tax/rule-sets`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: taxRuleSetIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiCreateTaxRuleSetMutationKey = () => ['easybizModulesPayrollApiCreateTaxRuleSet'] as const;
+
+export const getEasybizModulesPayrollApiCreateTaxRuleSetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>, TError,EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>, TError,EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiCreateTaxRuleSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>, EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiCreateTaxRuleSet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiCreateTaxRuleSetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>>
+    export type EasybizModulesPayrollApiCreateTaxRuleSetMutationBody = TaxRuleSetIn
+    export type EasybizModulesPayrollApiCreateTaxRuleSetMutationError = unknown
+    export type EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables = {data: TaxRuleSetIn}
+
+    /** @summary Create Tax Rule Set */
+export const useEasybizModulesPayrollApiCreateTaxRuleSet = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>, TError,EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateTaxRuleSet>>,
+        TError,
+        EasybizModulesPayrollApiCreateTaxRuleSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiCreateTaxRuleSetMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Tax Rule Set
+ */
+export const easybizModulesPayrollApiGetTaxRuleSet = (
+    ruleSetId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TaxRuleSetOut>(
+      {url: `/api/payroll/tax/rule-sets/${ruleSetId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiGetTaxRuleSetQueryKey = (ruleSetId: string,) => {
+    return [
+    `/api/payroll/tax/rule-sets/${ruleSetId}`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiGetTaxRuleSetQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError = unknown>(ruleSetId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiGetTaxRuleSetQueryKey(ruleSetId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>> = ({ signal }) => easybizModulesPayrollApiGetTaxRuleSet(ruleSetId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ruleSetId !== null && ruleSetId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiGetTaxRuleSetQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>>
+export type EasybizModulesPayrollApiGetTaxRuleSetQueryError = unknown
+
+
+/** @summary Get Tax Rule Set */
+export function useEasybizModulesPayrollApiGetTaxRuleSet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError = unknown>(
+ ruleSetId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Tax Rule Set */
+export function useEasybizModulesPayrollApiGetTaxRuleSet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError = unknown>(
+ ruleSetId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Tax Rule Set */
+export function useEasybizModulesPayrollApiGetTaxRuleSet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError = unknown>(
+ ruleSetId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Tax Rule Set */
+export function useEasybizModulesPayrollApiGetTaxRuleSet<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError = unknown>(
+ ruleSetId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiGetTaxRuleSet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiGetTaxRuleSetQueryOptions(ruleSetId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Update Tax Rule Set
+ */
+export const easybizModulesPayrollApiUpdateTaxRuleSet = (
+    ruleSetId: string,
+    taxRuleSetIn: TaxRuleSetIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TaxRuleSetOut>(
+      {url: `/api/payroll/tax/rule-sets/${ruleSetId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: taxRuleSetIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdateTaxRuleSetMutationKey = () => ['easybizModulesPayrollApiUpdateTaxRuleSet'] as const;
+
+export const getEasybizModulesPayrollApiUpdateTaxRuleSetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>, TError,EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>, TError,EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdateTaxRuleSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>, EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables> = (props) => {
+          const {ruleSetId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdateTaxRuleSet(ruleSetId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdateTaxRuleSetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>>
+    export type EasybizModulesPayrollApiUpdateTaxRuleSetMutationBody = TaxRuleSetIn
+    export type EasybizModulesPayrollApiUpdateTaxRuleSetMutationError = unknown
+    export type EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables = {ruleSetId: string;data: TaxRuleSetIn}
+
+    /** @summary Update Tax Rule Set */
+export const useEasybizModulesPayrollApiUpdateTaxRuleSet = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>, TError,EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateTaxRuleSet>>,
+        TError,
+        EasybizModulesPayrollApiUpdateTaxRuleSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdateTaxRuleSetMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Activate Tax Rule Set
+ */
+export const easybizModulesPayrollApiActivateTaxRuleSet = (
+    ruleSetId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TaxRuleSetOut>(
+      {url: `/api/payroll/tax/rule-sets/${ruleSetId}/activate`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiActivateTaxRuleSetMutationKey = () => ['easybizModulesPayrollApiActivateTaxRuleSet'] as const;
+
+export const getEasybizModulesPayrollApiActivateTaxRuleSetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>, TError,EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>, TError,EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiActivateTaxRuleSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>, EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables> = (props) => {
+          const {ruleSetId} = props ?? {};
+
+          return  easybizModulesPayrollApiActivateTaxRuleSet(ruleSetId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiActivateTaxRuleSetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>>
+
+    export type EasybizModulesPayrollApiActivateTaxRuleSetMutationError = unknown
+    export type EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables = {ruleSetId: string}
+
+    /** @summary Activate Tax Rule Set */
+export const useEasybizModulesPayrollApiActivateTaxRuleSet = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>, TError,EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiActivateTaxRuleSet>>,
+        TError,
+        EasybizModulesPayrollApiActivateTaxRuleSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiActivateTaxRuleSetMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Statutory Schemes
+ */
+export const easybizModulesPayrollApiListStatutorySchemes = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StatutorySchemeOut[]>(
+      {url: `/api/payroll/statutory/schemes`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiListStatutorySchemesQueryKey = () => {
+    return [
+    `/api/payroll/statutory/schemes`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiListStatutorySchemesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiListStatutorySchemesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>> = ({ signal }) => easybizModulesPayrollApiListStatutorySchemes(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiListStatutorySchemesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>>
+export type EasybizModulesPayrollApiListStatutorySchemesQueryError = unknown
+
+
+/** @summary List Statutory Schemes */
+export function useEasybizModulesPayrollApiListStatutorySchemes<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Statutory Schemes */
+export function useEasybizModulesPayrollApiListStatutorySchemes<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Statutory Schemes */
+export function useEasybizModulesPayrollApiListStatutorySchemes<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Statutory Schemes */
+export function useEasybizModulesPayrollApiListStatutorySchemes<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiListStatutorySchemes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiListStatutorySchemesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Set Statutory Scheme
+ */
+export const easybizModulesPayrollApiSetStatutoryScheme = (
+    statutorySchemeIn: StatutorySchemeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StatutorySchemeOut>(
+      {url: `/api/payroll/statutory/schemes`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: statutorySchemeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiSetStatutorySchemeMutationKey = () => ['easybizModulesPayrollApiSetStatutoryScheme'] as const;
+
+export const getEasybizModulesPayrollApiSetStatutorySchemeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiSetStatutorySchemeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, EasybizModulesPayrollApiSetStatutorySchemeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPayrollApiSetStatutoryScheme(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiSetStatutorySchemeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>>
+    export type EasybizModulesPayrollApiSetStatutorySchemeMutationBody = StatutorySchemeIn
+    export type EasybizModulesPayrollApiSetStatutorySchemeMutationError = unknown
+    export type EasybizModulesPayrollApiSetStatutorySchemeMutationVariables = {data: StatutorySchemeIn}
+
+    /** @summary Set Statutory Scheme */
+export const useEasybizModulesPayrollApiSetStatutoryScheme = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>,
+        TError,
+        EasybizModulesPayrollApiSetStatutorySchemeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiSetStatutorySchemeMutationOptions(options), queryClient);
+    }
+    /**
  * Device-authenticated normalized punch ingest (idempotent on source_key).
  * @summary Ingest Punches
  */

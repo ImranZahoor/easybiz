@@ -65,6 +65,8 @@
     {"label": "Employee salaries", "route": "/payroll/salaries", "permission": "payroll.salary.manage"},
     {"label": "Loans", "route": "/payroll/loans", "permission": "payroll.loan.read"},
     {"label": "Carry-forward", "route": "/payroll/carry-forward", "permission": "payroll.loan.read"},
-    {"label": "Clawbacks", "route": "/payroll/clawbacks", "permission": "payroll.clawback.read"}
+    {"label": "Clawbacks", "route": "/payroll/clawbacks", "permission": "payroll.clawback.read"},
+    {"label": "Tax slabs", "route": "/payroll/tax", "permission": "payroll.tax.read"},
+    {"label": "Statutory schemes", "route": "/payroll/statutory", "permission": "payroll.tax.read"}
   ]
 }

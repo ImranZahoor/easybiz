@@ -95,6 +95,8 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/payroll/loans': { icon: FolderIcon, order: 240 },
   '/payroll/carry-forward': { icon: ClockIcon, order: 245 },
   '/payroll/clawbacks': { icon: FolderIcon, order: 250 },
+  '/payroll/tax': { icon: ChartIcon, order: 255 },
+  '/payroll/statutory': { icon: ShieldIcon, order: 260 },
   // Attendance (module "attendance")
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },

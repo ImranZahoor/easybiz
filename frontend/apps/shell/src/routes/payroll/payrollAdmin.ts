@@ -32,6 +32,12 @@ import {
   useEasybizModulesPayrollApiUpdateSalary,
   useEasybizModulesPayrollApiUpdateStructure,
   useEasybizModulesPayrollApiValidateComponent,
+  useEasybizModulesPayrollApiListTaxRuleSets,
+  useEasybizModulesPayrollApiCreateTaxRuleSet,
+  useEasybizModulesPayrollApiUpdateTaxRuleSet,
+  useEasybizModulesPayrollApiActivateTaxRuleSet,
+  useEasybizModulesPayrollApiListStatutorySchemes,
+  useEasybizModulesPayrollApiSetStatutoryScheme,
 } from '@easybiz/api-client'
 
 // Components
@@ -77,6 +83,14 @@ export const useCarryForward = useEasybizModulesPayrollApiListCarryForward
 export const useClawbacks = useEasybizModulesPayrollApiListClawbacks
 export const useApproveClawback = useEasybizModulesPayrollApiApproveClawback
 export const useCancelClawback = useEasybizModulesPayrollApiCancelClawback
+
+// Tax + statutory
+export const useTaxRuleSets = useEasybizModulesPayrollApiListTaxRuleSets
+export const useCreateTaxRuleSet = useEasybizModulesPayrollApiCreateTaxRuleSet
+export const useUpdateTaxRuleSet = useEasybizModulesPayrollApiUpdateTaxRuleSet
+export const useActivateTaxRuleSet = useEasybizModulesPayrollApiActivateTaxRuleSet
+export const useStatutorySchemes = useEasybizModulesPayrollApiListStatutorySchemes
+export const useSetStatutoryScheme = useEasybizModulesPayrollApiSetStatutoryScheme
 
 // Payslips
 export const usePayslips = useEasybizModulesPayrollApiListPayslips
