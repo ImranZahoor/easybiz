@@ -27,7 +27,9 @@
     {"code": "payroll.loan.read", "description": "View employee loans"},
     {"code": "payroll.loan.manage", "description": "Create and close employee loans"},
     {"code": "payroll.clawback.read", "description": "View overpayment clawbacks"},
-    {"code": "payroll.clawback.manage", "description": "Approve and cancel overpayment clawbacks"}
+    {"code": "payroll.clawback.manage", "description": "Approve and cancel overpayment clawbacks"},
+    {"code": "payroll.tax.read", "description": "View tax slabs and statutory schemes"},
+    {"code": "payroll.tax.manage", "description": "Edit tax slabs and statutory schemes"}
   ],
   "roles": [
     {
@@ -41,7 +43,8 @@
         "payroll.run.read", "payroll.run.manage", "payroll.run.pay",
         "payroll.payslip.read",
         "payroll.loan.read", "payroll.loan.manage",
-        "payroll.clawback.read", "payroll.clawback.manage"
+        "payroll.clawback.read", "payroll.clawback.manage",
+        "payroll.tax.read", "payroll.tax.manage"
       ]
     },
     {
@@ -62,6 +65,8 @@
     {"label": "Employee salaries", "route": "/payroll/salaries", "permission": "payroll.salary.manage"},
     {"label": "Loans", "route": "/payroll/loans", "permission": "payroll.loan.read"},
     {"label": "Carry-forward", "route": "/payroll/carry-forward", "permission": "payroll.loan.read"},
-    {"label": "Clawbacks", "route": "/payroll/clawbacks", "permission": "payroll.clawback.read"}
+    {"label": "Clawbacks", "route": "/payroll/clawbacks", "permission": "payroll.clawback.read"},
+    {"label": "Tax slabs", "route": "/payroll/tax", "permission": "payroll.tax.read"},
+    {"label": "Statutory schemes", "route": "/payroll/statutory", "permission": "payroll.tax.read"}
   ]
 }

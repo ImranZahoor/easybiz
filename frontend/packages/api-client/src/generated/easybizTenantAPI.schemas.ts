@@ -1787,6 +1787,80 @@ export interface PayslipDetailOut {
   lines: PayslipLineOut[];
 }
 
+export interface TaxSlabOut {
+  lower: string;
+  base_tax?: string;
+  rate?: string;
+  order?: number;
+  id: string;
+}
+
+export interface TaxRuleSetOut {
+  id: string;
+  country: string;
+  tax_year_start: string;
+  tax_year_end: string;
+  method: string;
+  periods_per_year: number;
+  surcharge_rate: string;
+  surcharge_threshold: string;
+  rounding: string;
+  active: boolean;
+  note: string;
+  slabs: TaxSlabOut[];
+}
+
+export interface TaxSlabIn {
+  lower: number | string;
+  base_tax?: number | string;
+  rate?: number | string;
+  order?: number;
+}
+
+export interface TaxRuleSetIn {
+  country?: string;
+  tax_year_start: string;
+  tax_year_end: string;
+  method?: string;
+  periods_per_year?: number;
+  surcharge_rate?: number | string;
+  surcharge_threshold?: number | string;
+  rounding?: number | string;
+  note?: string;
+  slabs?: TaxSlabIn[];
+}
+
+export interface StatutorySchemeOut {
+  code: string;
+  name: string;
+  enabled?: boolean;
+  base?: string;
+  base_amount?: string;
+  employee_rate?: string;
+  employer_rate?: string;
+  employee_ceiling?: string | null;
+  employer_ceiling?: string | null;
+  effective_from: string;
+  effective_to?: string | null;
+  note?: string;
+  id: string;
+}
+
+export interface StatutorySchemeIn {
+  code: string;
+  name: string;
+  enabled?: boolean;
+  base?: string;
+  base_amount?: number | string;
+  employee_rate?: number | string;
+  employer_rate?: number | string;
+  employee_ceiling?: number | string | null;
+  employer_ceiling?: number | string | null;
+  effective_from: string;
+  effective_to?: string | null;
+  note?: string;
+}
+
 export type PunchInRaw = { [key: string]: unknown };
 
 export interface PunchIn {

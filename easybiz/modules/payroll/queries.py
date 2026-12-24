@@ -1,4 +1,7 @@
+from decimal import Decimal
 from uuid import UUID
+
+from django.db.models import Sum
 
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
@@ -15,9 +18,65 @@ from easybiz.modules.payroll.models import (
     PayRun,
     Payslip,
     SalaryStructure,
+    StatutoryScheme,
+    TaxRuleSet,
 )
 
 # --- public reads ------------------------------------------------------------
+
+
+def active_tax_rule_set(period_end) -> TaxRuleSet | None:
+    """The single active tax rule set whose tax-year window contains `period_end`; None when no
+    set matches or more than one does (ambiguous — the caller surfaces it rather than guessing)."""
+    matches = list(TaxRuleSet.objects.filter(
+        active=True, tax_year_start__lte=period_end, tax_year_end__gte=period_end)[:2])
+    return matches[0] if len(matches) == 1 else None
+
+
+def ytd_taxable(employee_id, pay_group_id, rule_set, before_period_end):
+    """(taxable earnings so far, paid-payslip count, income tax so far) for the employee on this pay
+    group within the rule set's tax year, over payslips paid before the current period."""
+    from easybiz.modules.payroll.enums import ComponentKind, PayslipStatus
+    from easybiz.modules.payroll.models import PayslipLine
+
+    slips = Payslip.objects.filter(
+        employee_id=employee_id, pay_group_id=pay_group_id, status=PayslipStatus.PAID.value,
+        period_start__gte=rule_set.tax_year_start, period_end__lte=rule_set.tax_year_end,
+        period_end__lt=before_period_end)
+    lines = PayslipLine.objects.filter(payslip__in=slips)
+    taxable = lines.filter(kind=ComponentKind.EARNING.value, taxable=True).aggregate(s=Sum("amount"))["s"] or Decimal(0)
+    tax_paid = lines.filter(component_code="income_tax").aggregate(s=Sum("amount"))["s"] or Decimal(0)
+    return taxable, slips.count(), tax_paid
+
+
+def income_tax_for(employee_id, pay_group, rule_set, period_end, this_period_taxable):
+    """This period's income tax, or None for a non-monthly pay group (tax is monthly-only in v1)."""
+    from easybiz.modules.payroll.enums import PayFrequency
+    from easybiz.modules.payroll import tax as tax_calc
+
+    if pay_group.frequency != PayFrequency.MONTHLY.value:
+        return None
+    taxable_prior, paid_count, tax_paid = ytd_taxable(employee_id, pay_group.id, rule_set, period_end)
+    return tax_calc.income_tax(this_period_taxable, taxable_prior, paid_count, tax_paid, rule_set)
+
+
+def active_schemes(period_end):
+    """Enabled statutory schemes effective on the period-end date."""
+    from django.db.models import Q
+    return list(StatutoryScheme.objects.filter(enabled=True, effective_from__lte=period_end).filter(
+        Q(effective_to__isnull=True) | Q(effective_to__gte=period_end)).order_by("code"))
+
+
+def all_tax_rule_sets() -> list[TaxRuleSet]:
+    return list(TaxRuleSet.objects.order_by("-tax_year_start", "country"))
+
+
+def tax_rule_set(rule_set_id) -> TaxRuleSet | None:
+    return TaxRuleSet.objects.filter(id=rule_set_id).first()
+
+
+def all_statutory_schemes() -> list[StatutoryScheme]:
+    return list(StatutoryScheme.objects.order_by("code"))
 
 
 def all_components() -> list[PayComponent]:

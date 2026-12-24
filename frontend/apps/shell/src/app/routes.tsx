@@ -46,6 +46,8 @@ import { Approvals as PayrollApprovals } from '../routes/payroll/Approvals'
 import { Loans as PayrollLoans } from '../routes/payroll/Loans'
 import { CarryForward as PayrollCarryForward } from '../routes/payroll/CarryForward'
 import { Clawbacks as PayrollClawbacks } from '../routes/payroll/Clawbacks'
+import { TaxSlabs as PayrollTaxSlabs } from '../routes/payroll/TaxSlabs'
+import { StatutorySchemes as PayrollStatutorySchemes } from '../routes/payroll/StatutorySchemes'
 import { Devices as AttendanceDevices } from '../routes/attendance/Devices'
 import { Badges as AttendanceBadges } from '../routes/attendance/Badges'
 import { Shifts as AttendanceShifts } from '../routes/attendance/Shifts'
@@ -131,6 +133,8 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'payroll/loans', element: <PayrollLoans />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/carry-forward', element: <PayrollCarryForward />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/clawbacks', element: <PayrollClawbacks />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/tax', element: <PayrollTaxSlabs />, errorElement: <ErrorBoundary /> },
+  { path: 'payroll/statutory', element: <PayrollStatutorySchemes />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/days', element: <AttendanceDays />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/devices', element: <AttendanceDevices />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/badges', element: <AttendanceBadges />, errorElement: <ErrorBoundary /> },

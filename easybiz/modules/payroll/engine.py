@@ -10,7 +10,7 @@ from django.db.models import Q
 from easybiz.core.contracts import EmployeeProvider, LeaveProvider, WorkedTimeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
-from easybiz.modules.payroll import formula
+from easybiz.modules.payroll import formula, tax
 from easybiz.modules.payroll.enums import (
     CarryForwardStatus,
     ClawbackStatus,
@@ -110,6 +110,7 @@ def resolve_components(salary, as_of: date) -> list[dict]:
                 "limits": component.limits,
                 "deferrable": component.deferrable,
                 "deferral_priority": component.deferral_priority,
+                "taxable": component.taxable,
                 "config": config,
             }
         )
@@ -233,12 +234,15 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
 
 
 def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGroup, active_loans: list,
-                 as_of: date, carry_lines=(), clawbacks=(), for_entitlement: bool = False):
+                 as_of: date, carry_lines=(), clawbacks=(), extra_earnings=(), statutory=None,
+                 for_entitlement: bool = False):
     """The base payslip's lines + gross/deductions/net from a prepared calc. Pure (no writes; it does
     read the loan marker). `active_loans`/`carry_lines`/`clawbacks` empty skips those blocks.
+    `extra_earnings` (e.g. arrears) are added as earnings before gross so they feed tax. `statutory`
+    (None in the entitlement path) adds income tax + EOBI/PF as mandatory, non-deferrable lines.
     `for_entitlement` returns the timing-invariant entitlement (earnings − non-deferrable deductions):
-    no floor deferral, no loans/carry-forward/clawbacks, deferrable deductions excluded — the arrears
-    shadow's 'what it should be'."""
+    no floor deferral, no loans/carry-forward/clawbacks, no statutory, deferrable deductions excluded —
+    the arrears shadow's 'what it should be'."""
     lines = []
     for sequence, code in enumerate(order):
         c = computed[code]
@@ -250,8 +254,10 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
             "inputs": c["used"], "formula": c["formula"],
             "formula_result": money(c["result"]) if c["result"] is not None else None,
             "resolved_config": spec["config"], "shown": spec["shown"],
-            "deferrable": spec["deferrable"], "priority": spec["deferral_priority"],
+            "deferrable": spec["deferrable"], "priority": spec["deferral_priority"], "taxable": spec["taxable"],
         })
+    for extra in extra_earnings:
+        lines.append({**extra, "seq": len(lines)})
 
     gross = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.EARNING), Decimal(0))
     # Non-deferrable deductions are taken first, each capped at the earnings still available (net never
@@ -265,10 +271,15 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
     if for_entitlement:
         return lines, gross, taken_nondef, gross - taken_nondef
 
+    # Statutory: income tax + EOBI/PF employee deductions are mandatory + non-deferrable (they reduce
+    # net directly, before the loan/floor chain and exempt from both the floor and the pct cap), with
+    # the employer contributions recorded as cost lines that never touch net. Excluded from entitlement.
+    taken_statutory = statutory_lines(lines, gross, taken_nondef, statutory, pay_group, as_of)
+
     # Deferrable chain: structure deferrables + carry-forward recovery + loan recoveries, collected in
     # ascending priority (reverse of defer order) out of two pools decremented per line.
     floor = money(pay_group.min_net * factor, pay_group.rounding)
-    floor_room = max(gross - taken_nondef - floor, Decimal(0))
+    floor_room = max(gross - taken_nondef - taken_statutory - floor, Decimal(0))
     pct_room = max(money(pay_group.max_deduction_pct * gross, pay_group.rounding) - taken_nondef, Decimal(0))
 
     chain = [{"kind": "structure", "line": line, "desired": line["amount"], "priority": line["priority"]}
@@ -334,6 +345,69 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
     return lines, gross, deductions, gross - deductions
 
 
+def statutory_deduction_line(code: str, amount: Decimal, as_of: date, resolved: dict) -> dict:
+    return {
+        "seq": 0, "code": code, "version_id": marker_id(code, as_of), "kind": ComponentKind.DEDUCTION.value,
+        "method": ComponentMethod.FIXED.value, "amount": amount, "prorated": False, "inputs": {},
+        "formula": "", "formula_result": None, "resolved_config": resolved, "shown": True,
+        "deferrable": False, "priority": 0, "taxable": False,
+    }
+
+
+def statutory_lines(lines: list, gross: Decimal, taken_nondef: Decimal, statutory, pay_group: PayGroup,
+                    as_of: date) -> Decimal:
+    """Append income-tax + EOBI/PF employee (deduction) and employer (contribution) lines to `lines`;
+    return the employee statutory total taken. No-op when `statutory` is None. Each employee deduction
+    is capped at the earnings still available so net never goes negative."""
+    if statutory is None:
+        return Decimal(0)
+    current_taxable = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.EARNING and l.get("taxable")),
+                          Decimal(0))
+    basic_line = next((l for l in lines if l["code"] == "basic" and l["kind"] == ComponentKind.EARNING), None)
+    basic = basic_line["amount"] if basic_line is not None else statutory.get("basic_fallback")
+    taken = Decimal(0)
+
+    def take(amount: Decimal) -> Decimal:
+        return money(min(amount, max(gross - taken_nondef - taken, Decimal(0))), pay_group.rounding)
+
+    def append(line: dict):
+        line["seq"] = len(lines)
+        lines.append(line)
+
+    rule_set = statutory.get("rule_set")
+    skip_reason = None
+    if not statutory.get("monthly"):
+        skip_reason = "not computed: pay group is not monthly (v1 computes tax monthly only)"
+    elif rule_set is None:
+        skip_reason = "not computed: no single active tax rule set covers this period"
+    else:
+        prior, count, tax_paid = statutory["ytd"]
+        amount = take(tax.income_tax(current_taxable, prior, count, tax_paid, rule_set))
+        if amount > Decimal(0):
+            append(statutory_deduction_line("income_tax", amount, as_of, {"taxable_ytd": str(prior + current_taxable)}))
+            taken += amount
+    if skip_reason is not None and current_taxable > Decimal(0):
+        # Surface the misconfiguration on the payslip (a zero line with a reason) so operators can't
+        # mistake an uncomputed tax for a legitimate below-threshold zero.
+        append(statutory_deduction_line("income_tax", Decimal(0), as_of, {"skipped": skip_reason}))
+    for scheme in statutory.get("schemes", ()):
+        employee, employer = tax.scheme_amounts(scheme, basic=basic, gross=gross, taxable=current_taxable)
+        employee = take(employee)
+        if employee > Decimal(0):
+            append(statutory_deduction_line(f"{scheme.code}_ee", employee, as_of, {"scheme": scheme.code}))
+            taken += employee
+        employer = money(employer, pay_group.rounding)
+        if employer > Decimal(0):
+            append({
+                "code": f"{scheme.code}_er", "version_id": marker_id(f"{scheme.code}_er", as_of),
+                "kind": ComponentKind.EMPLOYER_CONTRIBUTION.value, "method": ComponentMethod.FIXED.value,
+                "amount": employer, "prorated": False, "inputs": {}, "formula": "", "formula_result": None,
+                "resolved_config": {"scheme": scheme.code}, "shown": True, "deferrable": False,
+                "priority": 0, "taxable": False,
+            })
+    return taken
+
+
 def loan_marker(as_of: date):
     marker = effective(PayComponent.objects.filter(code="loan"), as_of)
     if marker is None:
@@ -381,11 +455,12 @@ def entitlement_of(payslip) -> Decimal:
     the arrears diff's 'what was paid', invariant to deferral timing."""
     total = Decimal(0)
     for line in payslip.lines.all():
-        if line.component_code in ("loan", "arrears", "carryforward", "clawback"):
-            continue
+        code = line.component_code
+        if code in ("loan", "arrears", "carryforward", "clawback") or code == "income_tax" or code.endswith("_ee"):
+            continue  # markers, arrears and statutory employee deductions ({code}_ee) are outside the baseline
         if line.kind == ComponentKind.EARNING:
             total += line.amount
-        elif not line.deferrable:
+        elif line.kind == ComponentKind.DEDUCTION and not line.deferrable:
             total -= line.amount
     return total
 
@@ -440,6 +515,24 @@ def detect_overpayments(employee_id: UUID, period_start: date) -> None:
             pass  # an open obligation already covers this source (idempotent / concurrent-safe)
 
 
+def statutory_context(employee_id: UUID, pay_group: PayGroup, period_end: date, salary) -> dict:
+    """The tax/statutory inputs for build_result's statutory step. Local import of queries avoids the
+    engine↔queries import cycle."""
+    from easybiz.modules.payroll import queries
+    from easybiz.modules.payroll.enums import PayFrequency, SalaryBasis
+
+    rule_set = queries.active_tax_rule_set(period_end)
+    ytd = queries.ytd_taxable(employee_id, pay_group.id, rule_set, period_end) if rule_set is not None \
+        else (Decimal(0), 0, Decimal(0))
+    return {
+        "rule_set": rule_set,
+        "monthly": pay_group.frequency == PayFrequency.MONTHLY.value,
+        "ytd": ytd,
+        "schemes": queries.active_schemes(period_end),
+        "basic_fallback": salary.amount if salary.basis == SalaryBasis.BASIC.value else None,
+    }
+
+
 def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, period_end: date) -> Payslip:
     """Resolve effective config for the period, evaluate + prorate via build_result, add any
     back-dated arrears, and persist an immutable, self-explaining payslip (replacing the key)."""
@@ -452,6 +545,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
     active_clawbacks = list(
         ClawbackObligation.objects.filter(employee_id=employee_id, status=ClawbackStatus.ACTIVE.value).order_by("created_at", "number")
     )
+    statutory = statutory_context(employee_id, pay_group, period_end, salary)
     with transaction.atomic():
         # Serialize recompute of the same payslip key (there's no row to lock before the first
         # compute, so a transaction-scoped advisory lock is the stable serialization point).
@@ -465,24 +559,23 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
             employee_id=employee_id, pay_group=pay_group, period_start=period_start,
             period_end=period_end, currency=salary.currency,
         )
-        lines, gross, deductions, net = build_result(
-            computed, order, factor, pay_group, active_loans, as_of,
-            carry_lines=carry_lines, clawbacks=active_clawbacks)
-        # Arrears: top up for earlier paid periods whose entitlement has risen (back-dated change).
+        # Arrears for earlier paid periods whose entitlement rose (back-dated change) are an earning
+        # assembled before the statutory step, so they fall into this period's taxable base.
+        extra_earnings = []
         arrears_records, arrears_total = arrears_for(employee_id, period_start, as_of)
         if arrears_total > Decimal(0):
             marker = effective(PayComponent.objects.filter(code="arrears"), as_of)
             if marker is None:
                 raise PayrollError("arrears component not seeded")
-            amount = money(arrears_total, pay_group.rounding)
-            lines.append({
-                "seq": len(lines), "code": "arrears", "version_id": marker.id, "kind": ComponentKind.EARNING.value,
-                "method": marker.method, "amount": amount, "prorated": False, "inputs": {}, "formula": "",
-                "formula_result": None, "resolved_config": {"arrears": arrears_records}, "shown": True,
-                "deferrable": False,
+            extra_earnings.append({
+                "code": "arrears", "version_id": marker.id, "kind": ComponentKind.EARNING.value,
+                "method": marker.method, "amount": money(arrears_total, pay_group.rounding), "prorated": False,
+                "inputs": {}, "formula": "", "formula_result": None,
+                "resolved_config": {"arrears": arrears_records}, "shown": True, "deferrable": False, "taxable": True,
             })
-            gross += amount
-            net += amount
+        lines, gross, deductions, net = build_result(
+            computed, order, factor, pay_group, active_loans, as_of,
+            carry_lines=carry_lines, clawbacks=active_clawbacks, extra_earnings=extra_earnings, statutory=statutory)
         for line in lines:
             PayslipLine.objects.create(
                 payslip=payslip, sequence=line["seq"], component_code=line["code"],
@@ -490,7 +583,7 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 amount=line["amount"], prorated=line["prorated"], inputs=line["inputs"],
                 formula=line["formula"], formula_result=line["formula_result"],
                 resolved_config=line["resolved_config"], shown_on_payslip=line["shown"],
-                deferrable=line.get("deferrable", False),
+                deferrable=line.get("deferrable", False), taxable=line.get("taxable", False),
             )
         payslip.gross = gross
         payslip.total_deductions = deductions
