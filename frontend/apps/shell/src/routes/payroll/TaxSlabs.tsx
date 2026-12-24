@@ -49,6 +49,18 @@ function numbered(slabs: SlabForm[]) {
   return slabs.map((s, order) => ({ ...s, order }))
 }
 
+function nonNegative(v: string): boolean {
+  return v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0
+}
+
+export function slabErrors(f: SlabForm) {
+  const e: Partial<Record<keyof SlabForm, string>> = {}
+  if (!nonNegative(f.lower)) e.lower = 'Enter a number 0 or more'
+  if (!nonNegative(f.base_tax)) e.base_tax = 'Enter a number 0 or more'
+  if (!nonNegative(f.rate) || Number(f.rate) > 1) e.rate = 'Enter a fraction between 0 and 1 (e.g. 0.11)'
+  return e
+}
+
 export function TaxSlabs() {
   const toast = useToast()
   const handleMutationError = useMutationErrorHandler()
@@ -196,13 +208,18 @@ export function TaxSlabs() {
     [canManage, selected],
   )
 
+  const slabErr = slabErrors(slabForm)
+  const slabValid = Object.keys(slabErr).length === 0
+  const yearValid = yearForm.tax_year_start !== '' && yearForm.tax_year_end !== ''
+    && yearForm.tax_year_start < yearForm.tax_year_end
+
   const slabFooter = (
     <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
       <Button variant="secondary" onClick={() => setSlabOpen(false)}>Cancel</Button>
       {slabEditId === null && (
-        <Button variant="secondary" loading={update.isPending} onClick={() => void saveSlab(true)}>Save and add new</Button>
+        <Button variant="secondary" loading={update.isPending} disabled={!slabValid} onClick={() => void saveSlab(true)}>Save and add new</Button>
       )}
-      <Button variant="primary" loading={update.isPending} onClick={() => void saveSlab(false)}>Save</Button>
+      <Button variant="primary" loading={update.isPending} disabled={!slabValid} onClick={() => void saveSlab(false)}>Save</Button>
     </div>
   )
 
@@ -243,7 +260,7 @@ export function TaxSlabs() {
         open={yearOpen}
         onOpenChange={setYearOpen}
         title={yearEditingId ? 'Edit tax year' : 'Add tax year'}
-        footer={<DialogFooter primaryLabel="Save" onCancel={() => setYearOpen(false)} onPrimary={() => void saveYear()} primaryLoading={create.isPending || update.isPending} />}
+        footer={<DialogFooter primaryLabel="Save" onCancel={() => setYearOpen(false)} onPrimary={() => void saveYear()} primaryLoading={create.isPending || update.isPending} primaryDisabled={!yearValid} />}
       >
         <div className="grid grid-cols-2 gap-3">
           <Field label="Country"><Input value={yearForm.country} onChange={(e) => setYearForm({ ...yearForm, country: e.target.value })} /></Field>
@@ -262,9 +279,9 @@ export function TaxSlabs() {
         footer={slabFooter}
       >
         <div className="flex flex-col gap-4">
-          <Field label="Annual income over" help="the band's lower bound"><Input value={slabForm.lower} onChange={(e) => setSlabForm({ ...slabForm, lower: e.target.value })} /></Field>
-          <Field label="Base tax at this bound"><Input value={slabForm.base_tax} onChange={(e) => setSlabForm({ ...slabForm, base_tax: e.target.value })} /></Field>
-          <Field label="Rate on income above" help="e.g. 0.11 for 11%"><Input value={slabForm.rate} onChange={(e) => setSlabForm({ ...slabForm, rate: e.target.value })} /></Field>
+          <Field label="Annual income over" help="the band's lower bound" error={slabErr.lower}><Input value={slabForm.lower} onChange={(e) => setSlabForm({ ...slabForm, lower: e.target.value })} /></Field>
+          <Field label="Base tax at this bound" error={slabErr.base_tax}><Input value={slabForm.base_tax} onChange={(e) => setSlabForm({ ...slabForm, base_tax: e.target.value })} /></Field>
+          <Field label="Rate on income above" help="e.g. 0.11 for 11%" error={slabErr.rate}><Input value={slabForm.rate} onChange={(e) => setSlabForm({ ...slabForm, rate: e.target.value })} /></Field>
         </div>
       </SidePanel>
     </PageLayout>

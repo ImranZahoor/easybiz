@@ -4,7 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import { type TaxRuleSetOut } from '@easybiz/api-client'
 import { ToastProvider } from '@easybiz/ui'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
-import { TaxSlabs } from './TaxSlabs'
+import { TaxSlabs, slabErrors } from './TaxSlabs'
 import { useAuth } from '../../auth/AuthContext'
 import { useActivateTaxRuleSet, useCreateTaxRuleSet, useTaxRuleSets, useUpdateTaxRuleSet } from './payrollAdmin'
 
@@ -51,6 +51,14 @@ it('renders the tax year master row and its slab detail', () => {
   expect(screen.getByText('600000')).toBeInTheDocument()                    // slab detail
   expect(screen.getByText('1200000')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add slab' })).toBeInTheDocument()
+})
+
+it('flags invalid slab fields so Save is blocked', () => {
+  expect(slabErrors({ lower: '600000', base_tax: '0', rate: '0.11' })).toEqual({})
+  expect(slabErrors({ lower: '', base_tax: '0', rate: '0.11' })).toHaveProperty('lower')
+  expect(slabErrors({ lower: '-1', base_tax: '0', rate: '0.11' })).toHaveProperty('lower')
+  expect(slabErrors({ lower: '0', base_tax: 'abc', rate: '0.11' })).toHaveProperty('base_tax')
+  expect(slabErrors({ lower: '0', base_tax: '0', rate: '1.5' })).toHaveProperty('rate')
 })
 
 it('hides manage actions without the tax.manage permission', () => {
