@@ -1,5 +1,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
+from easybiz.modules.payroll.enums import StatutoryBase
+
 
 def round_to(amount: Decimal, step: Decimal) -> Decimal:
     """Round to the nearest multiple of `step` (step 1 = whole currency unit)."""
@@ -32,3 +34,19 @@ def income_tax(this_period_taxable: Decimal, taxable_prior: Decimal, paid_count:
     annual = slab_tax(projected, rule_set)
     to_date = annual * n / rule_set.periods_per_year
     return round_to(max(to_date - tax_paid, Decimal(0)), rule_set.rounding)
+
+
+def scheme_amounts(scheme, *, basic, gross, taxable):
+    """(employee, employer) contribution for a statutory scheme, each = base × rate, capped at the
+    scheme's ceiling, rounded to the rupee. A `basic`-based scheme with no basic figure yields zero."""
+    if scheme.base in (StatutoryBase.MINIMUM_WAGE.value, StatutoryBase.FIXED.value):
+        base_value = scheme.base_amount
+    elif scheme.base == StatutoryBase.BASIC.value:
+        base_value = basic or Decimal(0)
+    elif scheme.base == StatutoryBase.GROSS.value:
+        base_value = gross or Decimal(0)
+    else:
+        base_value = taxable or Decimal(0)
+    employee = round_to(min(base_value, scheme.employee_ceiling or base_value) * scheme.employee_rate, Decimal("1"))
+    employer = round_to(min(base_value, scheme.employer_ceiling or base_value) * scheme.employer_rate, Decimal("1"))
+    return employee, employer

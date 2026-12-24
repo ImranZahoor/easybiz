@@ -18,6 +18,7 @@ from easybiz.modules.payroll.models import (
     PayRun,
     Payslip,
     SalaryStructure,
+    StatutoryScheme,
     TaxRuleSet,
 )
 
@@ -57,6 +58,13 @@ def income_tax_for(employee_id, pay_group, rule_set, period_end, this_period_tax
         return None
     taxable_prior, paid_count, tax_paid = ytd_taxable(employee_id, pay_group.id, rule_set, period_end)
     return tax_calc.income_tax(this_period_taxable, taxable_prior, paid_count, tax_paid, rule_set)
+
+
+def active_schemes(period_end):
+    """Enabled statutory schemes effective on the period-end date."""
+    from django.db.models import Q
+    return list(StatutoryScheme.objects.filter(enabled=True, effective_from__lte=period_end).filter(
+        Q(effective_to__isnull=True) | Q(effective_to__gte=period_end)).order_by("code"))
 
 
 def all_components() -> list[PayComponent]:
