@@ -72,13 +72,19 @@ class Shift(models.Model):
 
 
 class EmployeeShift(models.Model):
-    """An employee's effective-dated default shift (fallback when no roster override exists)."""
+    """An employee's effective-dated standing shift: assigned on joining, superseded by a new
+    effective-dated row whenever it changes (the latest effective date in force wins)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     employee_id = models.UUIDField(db_index=True)
     shift_id = models.UUIDField()
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_id", "effective_from"], name="uniq_empshift_emp_from")
+        ]
 
 
 class RosterEntry(models.Model):

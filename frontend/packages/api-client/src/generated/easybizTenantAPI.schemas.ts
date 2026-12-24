@@ -1944,12 +1944,14 @@ export interface RosterIn {
   shift_id: string;
 }
 
-export interface ScheduleDayOut {
-  work_date: string;
-  shift_id: string | null;
+export interface EmployeeShiftOut {
+  id: string;
+  employee_id: string;
+  shift_id: string;
   shift_code: string | null;
   shift_name: string | null;
-  source: string;
+  effective_from: string;
+  effective_to: string | null;
 }
 
 export interface EmployeeShiftIn {
@@ -2158,18 +2160,11 @@ export type EasybizModulesAttendanceApiListPunchesParams = {
 
 export type EasybizModulesAttendanceApiSetRoster200 = { [key: string]: unknown };
 
-export type EasybizModulesAttendanceApiEmployeeScheduleParams = {
+export type EasybizModulesAttendanceApiListEmployeeShiftsParams = {
   employee_id: string;
-  start: string;
-  end: string;
 };
 
-export type EasybizModulesAttendanceApiMyScheduleParams = {
-  start: string;
-  end: string;
-};
-
-export type EasybizModulesAttendanceApiSetEmployeeShift200 = { [key: string]: unknown };
+export type EasybizModulesAttendanceApiDeleteEmployeeShift200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListDaysParams = {
   employee_id?: string | null;

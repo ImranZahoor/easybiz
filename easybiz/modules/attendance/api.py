@@ -31,8 +31,8 @@ from easybiz.modules.attendance.types import (
     PunchOut,
     RegularizationIn,
     RegularizationOut,
+    EmployeeShiftOut,
     RosterIn,
-    ScheduleDayOut,
     ShiftIn,
     ShiftOut,
 )
@@ -124,26 +124,38 @@ def set_roster(request, data: RosterIn):
     return {"ok": True}
 
 
-@router.get("/schedule", auth=perm("attendance.roster.manage"), response=list[ScheduleDayOut])
-def employee_schedule(request, employee_id: UUID = Query(...), start: date = Query(...), end: date = Query(...)):
-    return [ScheduleDayOut.of(r) for r in queries.schedule_for(employee_id, start, end)]
+@router.get("/employee-shifts", auth=perm("attendance.roster.manage"), response=list[EmployeeShiftOut])
+def list_employee_shifts(request, employee_id: UUID = Query(...)):
+    return [EmployeeShiftOut.of(item) for item in queries.employee_shifts(employee_id)]
 
 
-@router.get("/my-schedule", auth=perm("attendance.roster.read_own"), response=list[ScheduleDayOut])
-def my_schedule(request, start: date = Query(...), end: date = Query(...)):
-    """The caller's own resolved shift schedule — resolves the employee from the auth user, so a
+@router.post("/employee-shifts", auth=perm("attendance.roster.manage"), response={201: EmployeeShiftOut})
+def set_employee_shift(request, data: EmployeeShiftIn):
+    assignment = commands.set_employee_shift(data)
+    return Status(201, EmployeeShiftOut.of({"row": assignment, "shift": queries.shift(assignment.shift_id)}))
+
+
+@router.put("/employee-shifts/{shift_id}", auth=perm("attendance.roster.manage"), response=EmployeeShiftOut)
+def update_employee_shift(request, shift_id: UUID, data: EmployeeShiftIn):
+    assignment = commands.update_employee_shift(shift_id, data)
+    return EmployeeShiftOut.of({"row": assignment, "shift": queries.shift(assignment.shift_id)})
+
+
+@router.delete("/employee-shifts/{shift_id}", auth=perm("attendance.roster.manage"), response=dict)
+def delete_employee_shift(request, shift_id: UUID):
+    commands.delete_employee_shift(shift_id)
+    return {"ok": True}
+
+
+@router.get("/my-shifts", auth=perm("attendance.roster.read_own"), response=list[EmployeeShiftOut])
+def my_shifts(request):
+    """The caller's own standing-shift assignments — resolves the employee from the auth user, so a
     staff member can only ever see their own (no employee_id parameter is accepted)."""
     provider = capabilities.get(EmployeeProvider, optional=True)
     employee = provider.find_by_user(request.auth.id) if provider else None
     if employee is None:
         raise HttpError(404, "no employee is linked to your account")
-    return [ScheduleDayOut.of(r) for r in queries.schedule_for(employee.id, start, end)]
-
-
-@router.post("/employee-shifts", auth=perm("attendance.roster.manage"), response=dict)
-def set_employee_shift(request, data: EmployeeShiftIn):
-    commands.set_employee_shift(data)
-    return {"ok": True}
+    return [EmployeeShiftOut.of(item) for item in queries.employee_shifts(employee.id)]
 
 
 # --- attendance days ---------------------------------------------------------

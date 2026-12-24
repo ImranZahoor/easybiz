@@ -108,8 +108,34 @@ def set_roster(data) -> RosterEntry:
 
 
 def set_employee_shift(data) -> EmployeeShift:
-    return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
-                                        effective_from=data.effective_from, effective_to=data.effective_to)
+    """Assign/change an employee's standing shift as a new effective-dated row (the latest in force
+    wins). One row per (employee, effective_from)."""
+    try:
+        return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
+                                            effective_from=data.effective_from, effective_to=data.effective_to)
+    except IntegrityError:
+        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
+
+
+def update_employee_shift(shift_id, data) -> EmployeeShift:
+    assignment = EmployeeShift.objects.filter(id=shift_id).first()
+    if assignment is None:
+        raise AttendanceError("shift assignment not found", 404)
+    assignment.shift_id = data.shift_id
+    assignment.effective_from = data.effective_from
+    assignment.effective_to = data.effective_to
+    try:
+        assignment.save(update_fields=["shift_id", "effective_from", "effective_to"])
+    except IntegrityError:
+        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
+    return assignment
+
+
+def delete_employee_shift(shift_id) -> None:
+    assignment = EmployeeShift.objects.filter(id=shift_id).first()
+    if assignment is None:
+        raise AttendanceError("shift assignment not found", 404)
+    assignment.delete()
 
 
 def edit_day(day_id, data, actor_id) -> AttendanceDay:

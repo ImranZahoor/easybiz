@@ -1,54 +1,33 @@
-import { useMemo, useState } from 'react'
-import { Badge, DataGrid, Field, Input, PageLayout, type DataGridColumn } from '@easybiz/ui'
-import { type ScheduleDayOut } from '@easybiz/api-client'
-import { useMySchedule } from './attendanceAdmin'
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-function inDays(n: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-
-const SOURCE_LABEL: Record<string, { text: string; variant: 'accent' | 'neutral' }> = {
-  roster: { text: 'date override', variant: 'accent' },
-  default: { text: 'default shift', variant: 'neutral' },
-  off: { text: 'off', variant: 'neutral' },
-}
+import { useMemo } from 'react'
+import { Badge, DataGrid, PageLayout, type DataGridColumn } from '@easybiz/ui'
+import { type EmployeeShiftOut } from '@easybiz/api-client'
+import { useMyShifts } from './attendanceAdmin'
 
 export function MySchedule() {
-  const [start, setStart] = useState(today)
-  const [end, setEnd] = useState(() => inDays(30))
-  const { data, isFetching } = useMySchedule({ start, end })
+  const { data, isFetching } = useMyShifts()
   const rows = data ?? []
+  // rows are newest-effective first; the in-force one is the newest with no end date
+  const currentId = useMemo(() => rows.find((r) => !r.effective_to)?.id, [rows])
 
-  const columns = useMemo<DataGridColumn<ScheduleDayOut>[]>(
+  const columns = useMemo<DataGridColumn<EmployeeShiftOut>[]>(
     () => [
-      { id: 'date', header: 'Date', mono: true, cell: (r) => r.work_date },
-      { id: 'shift', header: 'Shift', cell: (r) => (r.shift_name ? <span className="font-semibold text-ink">{r.shift_name}</span> : '—') },
-      { id: 'time', header: 'Code', mono: true, cell: (r) => r.shift_code ?? '—' },
-      { id: 'source', header: '', cell: (r) => <Badge variant={SOURCE_LABEL[r.source]?.variant ?? 'neutral'}>{SOURCE_LABEL[r.source]?.text ?? r.source}</Badge> },
+      { id: 'from', header: 'Effective from', mono: true, cell: (r) => r.effective_from },
+      { id: 'to', header: 'Until', mono: true, cell: (r) => r.effective_to ?? 'ongoing' },
+      { id: 'shift', header: 'Shift', cell: (r) => <span className="font-semibold text-ink">{r.shift_name ?? r.shift_code ?? '—'}</span> },
+      { id: 'current', header: '', align: 'right', cell: (r) => (r.id === currentId ? <Badge variant="success">current</Badge> : null) },
     ],
-    [],
+    [currentId],
   )
 
   return (
-    <PageLayout breadcrumb={['Attendance', 'My schedule']} title="My schedule">
+    <PageLayout breadcrumb={['Attendance', 'My shift']} title="My shift">
       <DataGrid
         columns={columns}
         rows={rows}
-        rowKey={(r) => r.work_date}
+        rowKey={(r) => r.id}
         loading={isFetching}
-        filters={(
-          <div className="flex items-end gap-2">
-            <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
-          </div>
-        )}
-        pageSize={31}
-        emptyLabel="No shifts scheduled in this range"
+        pageSize={20}
+        emptyLabel="No shift assigned to you yet"
       />
     </PageLayout>
   )

@@ -48,6 +48,10 @@ def all_shifts() -> list[Shift]:
     return list(Shift.objects.order_by("code"))
 
 
+def shift(shift_id: UUID) -> Shift | None:
+    return Shift.objects.filter(id=shift_id).first()
+
+
 def days_for(employee_id, start: date, end: date):
     qs = AttendanceDay.objects.filter(work_date__gte=start, work_date__lte=end)
     if employee_id is not None:
@@ -97,31 +101,16 @@ def resolve_badge(device_id: UUID, employee_ref: str) -> UUID | None:
     return badge.employee_id if badge else None
 
 
-def schedule_for(employee_id: UUID, start: date, end: date) -> list[dict]:
-    """The resolved shift for each date in the range: a roster override, else the effective default,
-    else off. Returns [{work_date, shift, source}] with source in roster/default/off. Range capped
-    at 366 days so an open-ended request can't scan forever."""
-    from datetime import timedelta
+def employee_shifts(employee_id: UUID) -> list[dict]:
+    """An employee's standing-shift assignment history, newest effective first — the change log
+    (joined with each shift's name). Each item is {row, shift}."""
+    rows = list(EmployeeShift.objects.filter(employee_id=employee_id).order_by("-effective_from"))
+    shifts = {s.id: s for s in Shift.objects.filter(id__in={r.shift_id for r in rows})}
+    return [{"row": r, "shift": shifts.get(r.shift_id)} for r in rows]
 
-    if end < start:
-        return []
-    end = min(end, start + timedelta(days=366))
-    out: list[dict] = []
-    day = start
-    while day <= end:
-        roster = RosterEntry.objects.filter(employee_id=employee_id, work_date=day).first()
-        if roster is not None:
-            out.append({"work_date": day, "shift": Shift.objects.filter(id=roster.shift_id).first(), "source": "roster"})
-        else:
-            default = (
-                EmployeeShift.objects.filter(employee_id=employee_id, effective_from__lte=day)
-                .filter(Q(effective_to__isnull=True) | Q(effective_to__gte=day))
-                .order_by("-effective_from").first()
-            )
-            shift = Shift.objects.filter(id=default.shift_id).first() if default is not None else None
-            out.append({"work_date": day, "shift": shift, "source": "default" if shift is not None else "off"})
-        day += timedelta(days=1)
-    return out
+
+def employee_shift(shift_id: UUID) -> EmployeeShift | None:
+    return EmployeeShift.objects.filter(id=shift_id).first()
 
 
 def shift_for(employee_id: UUID, work_date: date) -> Shift | None:

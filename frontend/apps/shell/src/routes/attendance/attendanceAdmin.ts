@@ -10,8 +10,11 @@ import {
   useEasybizModulesAttendanceApiIssueKey,
   useEasybizModulesAttendanceApiListOvertime,
   useEasybizModulesAttendanceApiListBadges,
-  useEasybizModulesAttendanceApiEmployeeSchedule,
-  useEasybizModulesAttendanceApiMySchedule,
+  useEasybizModulesAttendanceApiListEmployeeShifts,
+  useEasybizModulesAttendanceApiSetEmployeeShift,
+  useEasybizModulesAttendanceApiUpdateEmployeeShift,
+  useEasybizModulesAttendanceApiDeleteEmployeeShift,
+  useEasybizModulesAttendanceApiMyShifts,
   useEasybizModulesAttendanceApiListDays,
   useEasybizModulesAttendanceApiListDevices,
   useEasybizModulesAttendanceApiListPunches,
@@ -43,9 +46,12 @@ export const useShifts = useEasybizModulesAttendanceApiListShifts
 export const useCreateShift = useEasybizModulesAttendanceApiCreateShift
 export const useSetRoster = useEasybizModulesAttendanceApiSetRoster
 
-// Schedule (resolved shift per date)
-export const useEmployeeSchedule = useEasybizModulesAttendanceApiEmployeeSchedule
-export const useMySchedule = useEasybizModulesAttendanceApiMySchedule
+// Standing-shift assignments (effective-dated change history)
+export const useEmployeeShifts = useEasybizModulesAttendanceApiListEmployeeShifts
+export const useAssignShift = useEasybizModulesAttendanceApiSetEmployeeShift
+export const useUpdateEmployeeShift = useEasybizModulesAttendanceApiUpdateEmployeeShift
+export const useDeleteEmployeeShift = useEasybizModulesAttendanceApiDeleteEmployeeShift
+export const useMyShifts = useEasybizModulesAttendanceApiMyShifts
 
 // Days
 export const useDays = useEasybizModulesAttendanceApiListDays
