@@ -42,17 +42,18 @@ function setup(canManage = true) {
   ;(useEmployeeSchedule as Mock).mockReturnValue({ data: rows, isFetching: false, refetch: vi.fn() })
 }
 
-it('shows the resolved schedule with its source', () => {
+it('shows the resolved schedule with its source and an Assign button', () => {
   setup(true)
   render(<ToastProvider><Roster /></ToastProvider>)
   expect(screen.getByText('Day 9-5')).toBeInTheDocument()
   expect(screen.getByText('date override')).toBeInTheDocument()  // the roster row's source badge
   expect(screen.getByText('default shift')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Assign shift' })).toBeInTheDocument()
 })
 
-it('hides the assign card without manage permission', () => {
+it('hides the assign action without manage permission', () => {
   setup(false)
   render(<ToastProvider><Roster /></ToastProvider>)
-  expect(screen.queryByText('Assign a shift for a date')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Assign shift' })).not.toBeInTheDocument()
   expect(screen.getByText('Day 9-5')).toBeInTheDocument()  // but the schedule view still shows
 })

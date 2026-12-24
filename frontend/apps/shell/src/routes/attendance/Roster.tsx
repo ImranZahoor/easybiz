@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import {
   Badge,
   Button,
-  Card,
   DataGrid,
+  DialogFooter,
   Field,
   Input,
   PageLayout,
-  SectionHeading,
   Select,
+  SidePanel,
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
@@ -48,9 +48,6 @@ export function Roster() {
     [employees],
   )
 
-  const [form, setForm] = useState({ employee_id: '', work_date: '', shift_id: '' })
-  const canSubmit = form.employee_id.trim() !== '' && form.work_date !== '' && form.shift_id !== ''
-
   const [viewEmployee, setViewEmployee] = useState('')
   const [start, setStart] = useState(today)
   const [end, setEnd] = useState(() => inDays(30))
@@ -59,6 +56,15 @@ export function Roster() {
     { query: { enabled: viewEmployee !== '' } },
   )
   const rows = schedule.data ?? []
+
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({ employee_id: '', work_date: '', shift_id: '' })
+  const canSubmit = form.employee_id !== '' && form.work_date !== '' && form.shift_id !== ''
+
+  function openAssign() {
+    setForm({ employee_id: viewEmployee, work_date: '', shift_id: '' })
+    setOpen(true)
+  }
 
   async function assign() {
     if (!canSubmit) return
@@ -69,6 +75,7 @@ export function Roster() {
       return
     }
     toast.success('Roster set')
+    setOpen(false)
     if (form.employee_id === viewEmployee) await schedule.refetch()
   }
 
@@ -84,41 +91,39 @@ export function Roster() {
 
   return (
     <PageLayout breadcrumb={['Attendance', 'Roster']} title="Roster">
-      <div className="flex flex-col gap-6">
-        {canManage && (
-          <Card>
-            <SectionHeading>Assign a shift for a date</SectionHeading>
-            <div className="flex flex-col gap-4">
-              <Field label="Employee">
-                <Select options={employees.map((e) => ({ value: e.id, label: employeeName.get(e.id) ?? e.id }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Date"><Input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} /></Field>
-                <Field label="Shift">
-                  <Select options={shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))} value={form.shift_id} onValueChange={(v) => setForm({ ...form, shift_id: v })} />
-                </Field>
-              </div>
-              <div><Button onClick={() => void assign()} loading={setRoster.isPending} disabled={!canSubmit}>Assign</Button></div>
-            </div>
-          </Card>
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.work_date}
+        loading={schedule.isFetching}
+        filters={(
+          <div className="flex items-end gap-2">
+            <Field label="Employee"><Select options={employees.map((e) => ({ value: e.id, label: employeeName.get(e.id) ?? e.id }))} value={viewEmployee} onValueChange={setViewEmployee} placeholder="Pick an employee" /></Field>
+            <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+            <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+          </div>
         )}
+        actions={canManage ? <Button onClick={openAssign}>Assign shift</Button> : undefined}
+        pageSize={31}
+        emptyLabel={viewEmployee === '' ? 'Pick an employee to see their schedule' : 'No schedule in range'}
+      />
 
-        <DataGrid
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.work_date}
-          loading={schedule.isFetching}
-          filters={(
-            <div className="flex items-end gap-2">
-              <Field label="Employee"><Select options={employees.map((e) => ({ value: e.id, label: employeeName.get(e.id) ?? e.id }))} value={viewEmployee} onValueChange={setViewEmployee} placeholder="Pick an employee" /></Field>
-              <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-              <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
-            </div>
-          )}
-          pageSize={31}
-          emptyLabel={viewEmployee === '' ? 'Pick an employee to see their schedule' : 'No schedule in range'}
-        />
-      </div>
+      <SidePanel
+        open={open}
+        onOpenChange={setOpen}
+        title="Assign a shift for a date"
+        footer={<DialogFooter primaryLabel="Assign" onCancel={() => setOpen(false)} onPrimary={() => void assign()} primaryLoading={setRoster.isPending} primaryDisabled={!canSubmit} />}
+      >
+        <div className="flex flex-col gap-4">
+          <Field label="Employee">
+            <Select options={employees.map((e) => ({ value: e.id, label: employeeName.get(e.id) ?? e.id }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
+          </Field>
+          <Field label="Date"><Input type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} /></Field>
+          <Field label="Shift">
+            <Select options={shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))} value={form.shift_id} onValueChange={(v) => setForm({ ...form, shift_id: v })} />
+          </Field>
+        </div>
+      </SidePanel>
     </PageLayout>
   )
 }
