@@ -43,10 +43,12 @@ function setup(canManage = true) {
   ;(useActivateTaxRuleSet as Mock).mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
 }
 
-it('renders the tax year slab rows and a provisional banner', () => {
+it('renders the tax year master row and its slab detail with a provisional banner', () => {
   setup(true)
   render(<ToastProvider><TaxSlabs /></ToastProvider>)
-  expect(screen.getByText('600000')).toBeInTheDocument()
+  expect(screen.getByText('2025-07-01 → 2026-06-30')).toBeInTheDocument()  // master row
+  expect(screen.getByText('active')).toBeInTheDocument()                    // status badge
+  expect(screen.getByText('600000')).toBeInTheDocument()                    // slab detail
   expect(screen.getByText('1200000')).toBeInTheDocument()
   expect(screen.getByText('Provisional rates')).toBeInTheDocument()
 })

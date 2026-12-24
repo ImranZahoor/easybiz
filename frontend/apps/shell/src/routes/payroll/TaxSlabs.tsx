@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import {
   Alert,
+  Badge,
   Button,
   DataGrid,
   DialogFooter,
   Field,
   Input,
   PageLayout,
-  Select,
   SidePanel,
   useToast,
   type DataGridColumn,
@@ -24,8 +24,8 @@ const EMPTY_SET = {
   surcharge_threshold: '0', rounding: '1', note: '',
 }
 
-function label(rs: TaxRuleSetOut): string {
-  return `${rs.country} ${rs.tax_year_start} → ${rs.tax_year_end}${rs.active ? ' (active)' : ''}`
+function pct(v: string | undefined): string {
+  return `${(Number(v ?? 0) * 100).toFixed(2)}%`
 }
 
 export function TaxSlabs() {
@@ -96,78 +96,145 @@ export function TaxSlabs() {
     toast.success('Tax year activated')
   }
 
-  const columns = useMemo<DataGridColumn<TaxSlabOut>[]>(
+  // --- master: tax years ---
+  const yearColumns = useMemo<DataGridColumn<TaxRuleSetOut>[]>(
     () => [
-      { id: 'lower', header: 'Income over', align: 'right', mono: true, cell: (s) => s.lower },
-      { id: 'base', header: 'Base tax', align: 'right', mono: true, cell: (s) => s.base_tax ?? '0' },
-      { id: 'rate', header: 'Rate on excess', align: 'right', mono: true, cell: (s) => `${(Number(s.rate ?? 0) * 100).toFixed(2)}%` },
+      { id: 'country', header: 'Country', cell: (r) => <span className="font-semibold text-ink">{r.country}</span> },
+      { id: 'period', header: 'Tax year', mono: true, cell: (r) => `${r.tax_year_start} → ${r.tax_year_end}` },
+      { id: 'active', header: 'Status', cell: (r) => <Badge variant={r.active ? 'success' : 'neutral'}>{r.active ? 'active' : 'inactive'}</Badge> },
+      { id: 'slabs', header: 'Slabs', align: 'right', cell: (r) => r.slabs.length },
+      {
+        id: 'actions', header: '', align: 'right',
+        cell: (r) => (canManage ? (
+          <div className="flex justify-end gap-2">
+            {!r.active && <Button size="sm" variant="secondary" onClick={() => void doActivate(r)}>Activate</Button>}
+            <Button size="sm" variant="secondary" onClick={() => openEdit(r)}>Edit</Button>
+          </div>
+        ) : null),
+      },
+    ],
+    [canManage],
+  )
+
+  // --- detail: the selected year's slabs ---
+  const slabColumns = useMemo<DataGridColumn<TaxSlabOut>[]>(
+    () => [
+      { id: 'lower', header: 'Annual income over', align: 'right', mono: true, cell: (s) => s.lower },
+      { id: 'base', header: 'Base tax at this bound', align: 'right', mono: true, cell: (s) => s.base_tax ?? '0' },
+      { id: 'rate', header: 'Rate on income above', align: 'right', mono: true, cell: (s) => pct(s.rate) },
     ],
     [],
   )
 
   return (
     <PageLayout breadcrumb={['Payroll', 'Tax slabs']} title="Tax slabs">
-      {selected && selected.note.toLowerCase().includes('provisional') && (
-        <Alert variant="warn" title="Provisional rates" className="mb-4">
-          These figures are unverified. Confirm the slab values against your accountant's signed payslips before running real payroll.
-        </Alert>
-      )}
-      <DataGrid
-        columns={columns}
-        rows={selected?.slabs ?? []}
-        rowKey={(s) => s.id}
-        loading={isLoading}
-        filters={(
-          <Field label="Tax year">
-            <Select
-              options={ruleSets.map((r) => ({ value: r.id, label: label(r) }))}
-              value={selected?.id ?? ''}
-              onValueChange={setSelectedId}
-              placeholder="Select a tax year"
-            />
-          </Field>
-        )}
-        actions={canManage ? (
-          <div className="flex gap-2">
-            {selected && !selected.active && <Button variant="secondary" onClick={() => void doActivate(selected)}>Activate</Button>}
-            {selected && <Button variant="secondary" onClick={() => openEdit(selected)}>Edit</Button>}
-            <Button onClick={openNew}>Add tax year</Button>
-          </div>
-        ) : undefined}
-        emptyLabel="No tax years configured"
-      />
+      <div className="flex flex-col gap-6">
+        <DataGrid
+          columns={yearColumns}
+          rows={ruleSets}
+          rowKey={(r) => r.id}
+          loading={isLoading}
+          onRowClick={(r) => setSelectedId(r.id)}
+          activeRowKey={selected?.id}
+          actions={canManage ? <Button onClick={openNew}>Add tax year</Button> : undefined}
+          emptyLabel="No tax years configured"
+        />
 
-      <SidePanel
+        {selected && (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-body font-semibold text-ink">
+                {selected.country} {selected.tax_year_start} → {selected.tax_year_end} — slabs
+              </h2>
+              <span className="text-small text-ink-soft">
+                Tax = base + rate × (annual taxable income − the band's lower bound). Surcharge {pct(selected.surcharge_rate)} over {selected.surcharge_threshold}.
+              </span>
+            </div>
+            {selected.note.toLowerCase().includes('provisional') && (
+              <Alert variant="warn" title="Provisional rates">
+                These figures are unverified. Confirm them against your accountant's signed payslips before running real payroll.
+              </Alert>
+            )}
+            <DataGrid
+              columns={slabColumns}
+              rows={selected.slabs}
+              rowKey={(s) => s.id}
+              pageSize={20}
+              emptyLabel="No slabs in this year"
+            />
+          </section>
+        )}
+      </div>
+
+      <SlabEditor
         open={open}
         onOpenChange={setOpen}
-        title={editingId ? 'Edit tax year' : 'Add tax year'}
-        footer={<DialogFooter primaryLabel="Save" onCancel={() => setOpen(false)} onPrimary={() => void save()} primaryLoading={create.isPending || update.isPending} />}
-      >
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Country"><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></Field>
-            <Field label="Rounding"><Input value={form.rounding} onChange={(e) => setForm({ ...form, rounding: e.target.value })} /></Field>
-            <Field label="Year start"><Input type="date" value={form.tax_year_start} onChange={(e) => setForm({ ...form, tax_year_start: e.target.value })} /></Field>
-            <Field label="Year end"><Input type="date" value={form.tax_year_end} onChange={(e) => setForm({ ...form, tax_year_end: e.target.value })} /></Field>
-            <Field label="Surcharge rate"><Input value={form.surcharge_rate} onChange={(e) => setForm({ ...form, surcharge_rate: e.target.value })} /></Field>
-            <Field label="Surcharge over"><Input value={form.surcharge_threshold} onChange={(e) => setForm({ ...form, surcharge_threshold: e.target.value })} /></Field>
-          </div>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-small font-semibold text-ink">Slabs (annual)</span>
-              <Button size="sm" variant="secondary" onClick={() => setSlabs([...slabs, { lower: '0', base_tax: '0', rate: '0' }])}>Add slab</Button>
-            </div>
-            {slabs.map((s, i) => (
-              <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
-                <Input placeholder="Income over" value={s.lower} onChange={(e) => setSlabs(slabs.map((r, j) => (j === i ? { ...r, lower: e.target.value } : r)))} />
-                <Input placeholder="Base tax" value={s.base_tax} onChange={(e) => setSlabs(slabs.map((r, j) => (j === i ? { ...r, base_tax: e.target.value } : r)))} />
-                <Input placeholder="Rate (0.11)" value={s.rate} onChange={(e) => setSlabs(slabs.map((r, j) => (j === i ? { ...r, rate: e.target.value } : r)))} />
-                <Button size="sm" variant="danger-outline" onClick={() => setSlabs(slabs.filter((_, j) => j !== i))}>Remove</Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </SidePanel>
+        editing={editingId !== null}
+        form={form}
+        setForm={setForm}
+        slabs={slabs}
+        setSlabs={setSlabs}
+        onSave={() => void save()}
+        saving={create.isPending || update.isPending}
+      />
     </PageLayout>
+  )
+}
+
+function SlabEditor({
+  open, onOpenChange, editing, form, setForm, slabs, setSlabs, onSave, saving,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  editing: boolean
+  form: typeof EMPTY_SET
+  setForm: (v: typeof EMPTY_SET) => void
+  slabs: SlabRow[]
+  setSlabs: (v: SlabRow[]) => void
+  onSave: () => void
+  saving: boolean
+}) {
+  const setRow = (i: number, key: keyof SlabRow, value: string) =>
+    setSlabs(slabs.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
+
+  return (
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={editing ? 'Edit tax year' : 'Add tax year'}
+      footer={<DialogFooter primaryLabel="Save" onCancel={() => onOpenChange(false)} onPrimary={onSave} primaryLoading={saving} />}
+    >
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Country"><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></Field>
+          <Field label="Rounding step"><Input value={form.rounding} onChange={(e) => setForm({ ...form, rounding: e.target.value })} /></Field>
+          <Field label="Tax year start"><Input type="date" value={form.tax_year_start} onChange={(e) => setForm({ ...form, tax_year_start: e.target.value })} /></Field>
+          <Field label="Tax year end"><Input type="date" value={form.tax_year_end} onChange={(e) => setForm({ ...form, tax_year_end: e.target.value })} /></Field>
+          <Field label="Surcharge rate" help="e.g. 0.09 for 9%"><Input value={form.surcharge_rate} onChange={(e) => setForm({ ...form, surcharge_rate: e.target.value })} /></Field>
+          <Field label="Surcharge over (annual)" help="0 = no surcharge"><Input value={form.surcharge_threshold} onChange={(e) => setForm({ ...form, surcharge_threshold: e.target.value })} /></Field>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-small font-semibold text-ink">Slabs (lowest band first)</span>
+            <Button size="sm" variant="secondary" onClick={() => setSlabs([...slabs, { lower: '0', base_tax: '0', rate: '0' }])}>Add slab</Button>
+          </div>
+          <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-small text-ink-soft">
+            <span>Annual income over</span>
+            <span>Base tax at bound</span>
+            <span>Rate on excess</span>
+            <span />
+          </div>
+          {slabs.map((s, i) => (
+            <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+              <Input value={s.lower} onChange={(e) => setRow(i, 'lower', e.target.value)} />
+              <Input value={s.base_tax} onChange={(e) => setRow(i, 'base_tax', e.target.value)} />
+              <Input value={s.rate} onChange={(e) => setRow(i, 'rate', e.target.value)} />
+              <Button size="sm" variant="danger-outline" onClick={() => setSlabs(slabs.filter((_, j) => j !== i))}>Remove</Button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </SidePanel>
   )
 }
