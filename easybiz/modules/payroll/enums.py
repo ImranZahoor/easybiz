@@ -92,6 +92,24 @@ class CarryForwardStatus(_Choices):
     CLOSED = "closed"
 
 
+class TaxMethod(_Choices):
+    """How an annual tax figure becomes a per-period deduction."""
+
+    CUMULATIVE_AVERAGING = "cumulative_averaging"
+    FLAT = "flat"
+    ANNUALIZED = "annualized"
+
+
+class StatutoryBase(_Choices):
+    """What a statutory scheme's contribution is a percentage of."""
+
+    MINIMUM_WAGE = "minimum_wage"
+    BASIC = "basic"
+    GROSS = "gross"
+    TAXABLE = "taxable"
+    FIXED = "fixed"
+
+
 class ClawbackStatus(_Choices):
     """Lifecycle of an overpayment clawback obligation."""
 

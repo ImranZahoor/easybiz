@@ -16,6 +16,8 @@ from easybiz.modules.payroll.enums import (
     PayslipStatus,
     ProrationMethod,
     SalaryBasis,
+    StatutoryBase,
+    TaxMethod,
 )
 
 MONEY = dict(max_digits=19, decimal_places=4)
@@ -259,3 +261,53 @@ class DeductionCarryForward(models.Model):
     balance = models.DecimalField(**MONEY)
     status = models.CharField(max_length=10, choices=CarryForwardStatus.choices(), default=CarryForwardStatus.OPEN.value)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class TaxRuleSet(models.Model):
+    """An effective-dated income-tax rule set for a country + tax year (slabs + surcharge)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    country = models.CharField(max_length=2, default="PK")
+    tax_year_start = models.DateField()
+    tax_year_end = models.DateField()
+    method = models.CharField(max_length=24, choices=TaxMethod.choices(), default=TaxMethod.CUMULATIVE_AVERAGING.value)
+    periods_per_year = models.PositiveSmallIntegerField(default=12)
+    surcharge_rate = models.DecimalField(**MONEY, default=0)
+    surcharge_threshold = models.DecimalField(**MONEY, default=0)  # annual taxable above which surcharge applies (0 = none)
+    rounding = models.DecimalField(**MONEY, default=Decimal("1"))  # currency step for the tax amount
+    active = models.BooleanField(default=False)
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["country", "tax_year_start"], name="uniq_taxruleset_country_year")
+        ]
+
+
+class TaxSlab(models.Model):
+    """One bracket of a TaxRuleSet: fixed tax at `lower` plus `rate` on income above it."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    rule_set = models.ForeignKey(TaxRuleSet, on_delete=models.CASCADE, related_name="slabs")
+    lower = models.DecimalField(**MONEY)
+    base_tax = models.DecimalField(**MONEY, default=0)
+    rate = models.DecimalField(**MONEY, default=0)
+    order = models.PositiveSmallIntegerField(default=0)
+
+
+class StatutoryScheme(models.Model):
+    """A per-tenant statutory contribution scheme (EOBI, Provident Fund): employee + employer rates."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40)
+    name = models.CharField(max_length=200)
+    enabled = models.BooleanField(default=False)
+    base = models.CharField(max_length=16, choices=StatutoryBase.choices(), default=StatutoryBase.BASIC.value)
+    base_amount = models.DecimalField(**MONEY, default=0)  # used when base = minimum_wage / fixed
+    employee_rate = models.DecimalField(**MONEY, default=0)
+    employer_rate = models.DecimalField(**MONEY, default=0)
+    employee_ceiling = models.DecimalField(**MONEY, null=True, blank=True)
+    employer_ceiling = models.DecimalField(**MONEY, null=True, blank=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True, default="")
