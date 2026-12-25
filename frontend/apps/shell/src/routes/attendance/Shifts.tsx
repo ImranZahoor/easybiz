@@ -40,8 +40,8 @@ export function Shifts() {
 
   const columns = useMemo<DataGridColumn<ShiftOut>[]>(
     () => [
-      { id: 'code', header: 'Code', mono: true, cell: (s) => s.code },
-      { id: 'name', header: 'Name', cell: (s) => <span className="font-semibold text-ink">{s.name}</span> },
+      { id: 'code', header: 'Code', mono: true, filter: 'text', filterValue: (s) => s.code, cell: (s) => s.code },
+      { id: 'name', header: 'Name', filter: 'text', filterValue: (s) => s.name, cell: (s) => <span className="font-semibold text-ink">{s.name}</span> },
       { id: 'window', header: 'Window', cell: (s) => `${s.start_time}–${s.end_time}${s.crosses_midnight ? ' (+1)' : ''}` },
       { id: 'expected', header: 'Expected min', align: 'right', mono: true, cell: (s) => s.expected_minutes },
     ],

@@ -104,7 +104,6 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/attendance/punches': { icon: ListIcon, order: 312 },
   '/attendance/shifts': { icon: CalendarIcon, order: 315 },
   '/attendance/roster': { icon: UsersIcon, order: 320 },
-  '/attendance/my-schedule': { icon: CalendarIcon, order: 322 },
   '/attendance/regularizations': { icon: InboxIcon, order: 325 },
   '/attendance/overtime': { icon: DocCheckIcon, order: 330 },
   '/attendance/overtime-eligibility': { icon: ShieldIcon, order: 335 },

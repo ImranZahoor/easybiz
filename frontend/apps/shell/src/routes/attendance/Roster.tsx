@@ -22,8 +22,8 @@ import {
   useUpdateEmployeeShift,
 } from './attendanceAdmin'
 
-type Form = { shift_id: string; effective_from: string; effective_to: string }
-const EMPTY: Form = { shift_id: '', effective_from: '', effective_to: '' }
+type Form = { employee_id: string; shift_id: string; effective_from: string; effective_to: string }
+const EMPTY: Form = { employee_id: '', shift_id: '', effective_from: '', effective_to: '' }
 
 export function Roster() {
   const toast = useToast()
@@ -42,15 +42,15 @@ export function Roster() {
     () => new Map(employees.map((e) => [e.id, `${e.employee_no} — ${e.first_name} ${e.last_name}`])),
     [employees],
   )
+  const nameOf = (id: string) => employeeName.get(id) ?? `${id.slice(0, 8)}…`
 
-  const [viewEmployee, setViewEmployee] = useState('')
-  const list = useEmployeeShifts({ employee_id: viewEmployee }, { query: { enabled: viewEmployee !== '' } })
+  const list = useEmployeeShifts({})
   const rows = list.data ?? []
 
   const [open, setOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<Form>(EMPTY)
-  const valid = form.shift_id !== '' && form.effective_from !== ''
+  const valid = form.employee_id !== '' && form.shift_id !== '' && form.effective_from !== ''
 
   function openAssign() {
     setEditingId(null)
@@ -59,14 +59,14 @@ export function Roster() {
   }
   function openEdit(r: EmployeeShiftOut) {
     setEditingId(r.id)
-    setForm({ shift_id: r.shift_id, effective_from: r.effective_from, effective_to: r.effective_to ?? '' })
+    setForm({ employee_id: r.employee_id, shift_id: r.shift_id, effective_from: r.effective_from, effective_to: r.effective_to ?? '' })
     setOpen(true)
   }
 
   async function save() {
-    if (!valid || viewEmployee === '') return
+    if (!valid) return
     const data = {
-      employee_id: viewEmployee, shift_id: form.shift_id,
+      employee_id: form.employee_id, shift_id: form.shift_id,
       effective_from: form.effective_from, effective_to: form.effective_to || null,
     }
     try {
@@ -94,9 +94,10 @@ export function Roster() {
 
   const columns = useMemo<DataGridColumn<EmployeeShiftOut>[]>(
     () => [
+      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (r) => nameOf(r.employee_id), cell: (r) => <span className="font-semibold text-ink">{nameOf(r.employee_id)}</span> },
       { id: 'from', header: 'Effective from', mono: true, cell: (r) => r.effective_from },
       { id: 'to', header: 'Until', mono: true, cell: (r) => r.effective_to ?? 'ongoing' },
-      { id: 'shift', header: 'Shift', cell: (r) => <span className="font-semibold text-ink">{r.shift_name ?? r.shift_code ?? '—'}</span> },
+      { id: 'shift', header: 'Shift', filter: 'text', filterValue: (r) => r.shift_name ?? r.shift_code ?? '', cell: (r) => r.shift_name ?? r.shift_code ?? '—' },
       {
         id: 'actions', header: '', align: 'right',
         cell: (r) => (canManage ? (
@@ -107,24 +108,20 @@ export function Roster() {
         ) : null),
       },
     ],
-    [canManage],
+    [canManage, employeeName],
   )
 
   return (
-    <PageLayout breadcrumb={['Attendance', 'Roster']} title="Shift assignments">
+    <PageLayout breadcrumb={['Attendance', 'Shift assignments']} title="Shift assignments">
       <DataGrid
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}
         loading={list.isFetching}
-        filters={(
-          <Field label="Employee">
-            <Select options={employees.map((e) => ({ value: e.id, label: employeeName.get(e.id) ?? e.id }))} value={viewEmployee} onValueChange={setViewEmployee} placeholder="Pick an employee" />
-          </Field>
-        )}
-        actions={canManage && viewEmployee !== '' ? <Button onClick={openAssign}>Assign / change shift</Button> : undefined}
+        searchPlaceholder="Filter by employee or shift"
+        actions={canManage ? <Button onClick={openAssign}>Assign / change shift</Button> : undefined}
         pageSize={20}
-        emptyLabel={viewEmployee === '' ? 'Pick an employee to see their shift history' : 'No shift assigned yet'}
+        emptyLabel="No shift assignments yet"
       />
 
       <SidePanel
@@ -134,6 +131,9 @@ export function Roster() {
         footer={<DialogFooter primaryLabel="Save" onCancel={() => setOpen(false)} onPrimary={() => void save()} primaryLoading={assign.isPending || update.isPending} primaryDisabled={!valid} />}
       >
         <div className="flex flex-col gap-4">
+          <Field label="Employee">
+            <Select options={employees.map((e) => ({ value: e.id, label: nameOf(e.id) }))} value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })} />
+          </Field>
           <Field label="Shift">
             <Select options={shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))} value={form.shift_id} onValueChange={(v) => setForm({ ...form, shift_id: v })} />
           </Field>

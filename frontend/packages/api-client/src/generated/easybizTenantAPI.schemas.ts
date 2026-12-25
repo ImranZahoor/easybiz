@@ -2161,7 +2161,7 @@ export type EasybizModulesAttendanceApiListPunchesParams = {
 export type EasybizModulesAttendanceApiSetRoster200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListEmployeeShiftsParams = {
-  employee_id: string;
+  employee_id?: string | null;
 };
 
 export type EasybizModulesAttendanceApiDeleteEmployeeShift200 = { [key: string]: unknown };

@@ -53,18 +53,18 @@ function setup(canManage = true) {
   ;(useDeleteEmployeeShift as Mock).mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
 }
 
-it('shows the standing-shift assignment history', () => {
+it('lists all assignments with a filterable employee column and an Assign button', () => {
   setup(true)
   render(<ToastProvider><Roster /></ToastProvider>)
+  expect(screen.getAllByText('E1 — A B').length).toBe(2)  // employee column, one per assignment row
   expect(screen.getByText('Night')).toBeInTheDocument()
-  expect(screen.getByText('Day 9-5')).toBeInTheDocument()
-  expect(screen.getByText('ongoing')).toBeInTheDocument()  // the current (no end date) assignment
+  expect(screen.getByText('ongoing')).toBeInTheDocument()   // the open (current) assignment
+  expect(screen.getByRole('button', { name: 'Assign / change shift' })).toBeInTheDocument()
 })
 
 it('hides manage actions without permission', () => {
   setup(false)
   render(<ToastProvider><Roster /></ToastProvider>)
-  // the Assign button only appears once an employee is picked; it is never present without manage
   expect(screen.queryByRole('button', { name: 'Assign / change shift' })).not.toBeInTheDocument()
-  expect(screen.getByText('Night')).toBeInTheDocument()  // the history still renders
+  expect(screen.getByText('Night')).toBeInTheDocument()
 })

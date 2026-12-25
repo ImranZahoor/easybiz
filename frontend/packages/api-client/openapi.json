@@ -8389,11 +8389,18 @@
             "in": "query",
             "name": "employee_id",
             "schema": {
-              "format": "uuid",
-              "title": "Employee Id",
-              "type": "string"
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
             },
-            "required": true
+            "required": false
           }
         ],
         "responses": {

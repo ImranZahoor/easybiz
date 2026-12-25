@@ -18998,7 +18998,7 @@ export const useEasybizModulesAttendanceApiSetRoster = <TError = unknown,
  * @summary List Employee Shifts
  */
 export const easybizModulesAttendanceApiListEmployeeShifts = (
-    params: EasybizModulesAttendanceApiListEmployeeShiftsParams,
+    params?: EasybizModulesAttendanceApiListEmployeeShiftsParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
@@ -19020,7 +19020,7 @@ export const getEasybizModulesAttendanceApiListEmployeeShiftsQueryKey = (params?
     }
 
 
-export const getEasybizModulesAttendanceApiListEmployeeShiftsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(params: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesAttendanceApiListEmployeeShiftsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(params?: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -19044,7 +19044,7 @@ export type EasybizModulesAttendanceApiListEmployeeShiftsQueryError = unknown
 
 /** @summary List Employee Shifts */
 export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(
- params: EasybizModulesAttendanceApiListEmployeeShiftsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>> & Pick<
+ params: undefined |  EasybizModulesAttendanceApiListEmployeeShiftsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>,
           TError,
@@ -19055,7 +19055,7 @@ export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List Employee Shifts */
 export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(
- params: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>> & Pick<
+ params?: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>,
           TError,
@@ -19066,12 +19066,12 @@ export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List Employee Shifts */
 export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(
- params: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List Employee Shifts */
 export function useEasybizModulesAttendanceApiListEmployeeShifts<TData = Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError = unknown>(
- params: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: EasybizModulesAttendanceApiListEmployeeShiftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesAttendanceApiListEmployeeShifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

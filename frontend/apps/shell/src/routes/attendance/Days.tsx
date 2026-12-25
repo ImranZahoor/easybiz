@@ -15,6 +15,7 @@ import {
 import { useEasybizModulesHrApiListEmployees, type DayOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
+import { DateRangeFilter } from '../../app/DateRangeFilter'
 import { useDays, useRecordAttendance } from './attendanceAdmin'
 
 function monthStart(): string {
@@ -95,12 +96,7 @@ export function Days() {
         rowKey={(d) => d.id}
         loading={isLoading}
         searchPlaceholder="Filter by employee"
-        filters={(
-          <div className="flex items-end gap-2">
-            <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
-          </div>
-        )}
+        filters={<DateRangeFilter start={start} end={end} onChange={(s, e) => { setStart(s); setEnd(e) }} />}
         actions={canManage ? <Button onClick={() => { setForm(EMPTY_FORM); setOpen(true) }}>Record attendance</Button> : undefined}
         pageSize={20}
         emptyLabel="No attendance in range"

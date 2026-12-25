@@ -125,7 +125,7 @@ def set_roster(request, data: RosterIn):
 
 
 @router.get("/employee-shifts", auth=perm("attendance.roster.manage"), response=list[EmployeeShiftOut])
-def list_employee_shifts(request, employee_id: UUID = Query(...)):
+def list_employee_shifts(request, employee_id: UUID | None = Query(None)):
     return [EmployeeShiftOut.of(item) for item in queries.employee_shifts(employee_id)]
 
 

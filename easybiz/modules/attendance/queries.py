@@ -101,10 +101,13 @@ def resolve_badge(device_id: UUID, employee_ref: str) -> UUID | None:
     return badge.employee_id if badge else None
 
 
-def employee_shifts(employee_id: UUID) -> list[dict]:
-    """An employee's standing-shift assignment history, newest effective first — the change log
-    (joined with each shift's name). Each item is {row, shift}."""
-    rows = list(EmployeeShift.objects.filter(employee_id=employee_id).order_by("-effective_from"))
+def employee_shifts(employee_id: UUID | None = None) -> list[dict]:
+    """Standing-shift assignments joined with each shift's name — one employee's change log, or all
+    employees' when `employee_id` is None (newest effective first). Each item is {row, shift}."""
+    qs = EmployeeShift.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    rows = list(qs.order_by("employee_id", "-effective_from"))
     shifts = {s.id: s for s in Shift.objects.filter(id__in={r.shift_id for r in rows})}
     return [{"row": r, "shift": shifts.get(r.shift_id)} for r in rows]
 
