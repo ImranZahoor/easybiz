@@ -71,6 +71,21 @@ def test_assign_change_and_duplicate_rejected(synced, provision):
     assert len(rows) == 1
 
 
+def test_assigning_new_shift_closes_previous(synced, provision):
+    tenant = provision(slug="sa5", modules=("hr", "attendance"))
+    with tenant_context(tenant):
+        from easybiz.modules.attendance import commands
+        from easybiz.modules.attendance.types import EmployeeShiftIn
+        emp = Employee.objects.create(employee_no="E1", first_name="E", last_name="X", hire_date=date(2020, 1, 1))
+        day, night = _shifts()
+        commands.set_employee_shift(EmployeeShiftIn(employee_id=emp.id, shift_id=day.id, effective_from=date(2026, 1, 1)))
+        commands.set_employee_shift(EmployeeShiftIn(employee_id=emp.id, shift_id=night.id, effective_from=date(2026, 6, 1)))
+        hist = queries.employee_shifts(emp.id)
+        # the newer one is open; the previous one auto-closed the day before the new one starts
+        assert hist[0]["row"].effective_from == date(2026, 6, 1) and hist[0]["row"].effective_to is None
+        assert hist[1]["row"].effective_from == date(2026, 1, 1) and hist[1]["row"].effective_to == date(2026, 5, 31)
+
+
 def test_my_shifts_shows_only_own(synced, provision):
     provision(slug="sa3", modules=("hr", "attendance"))
     tenant = Tenant.objects.get(slug="sa3")

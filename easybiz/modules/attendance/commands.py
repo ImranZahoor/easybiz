@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 
 from easybiz.core.audit import service as audit
@@ -108,13 +110,17 @@ def set_roster(data) -> RosterEntry:
 
 
 def set_employee_shift(data) -> EmployeeShift:
-    """Assign/change an employee's standing shift as a new effective-dated row (the latest in force
-    wins). One row per (employee, effective_from)."""
-    try:
+    """Assign/change an employee's standing shift as a new effective-dated row. Any still-open earlier
+    assignment is auto-closed the day before this one starts, so there is never more than one open
+    (ongoing) assignment. One row per (employee, effective_from)."""
+    if EmployeeShift.objects.filter(employee_id=data.employee_id, effective_from=data.effective_from).exists():
+        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
+    with transaction.atomic():
+        EmployeeShift.objects.filter(
+            employee_id=data.employee_id, effective_to__isnull=True, effective_from__lt=data.effective_from
+        ).update(effective_to=data.effective_from - timedelta(days=1))
         return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
                                             effective_from=data.effective_from, effective_to=data.effective_to)
-    except IntegrityError:
-        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
 
 
 def update_employee_shift(shift_id, data) -> EmployeeShift:
