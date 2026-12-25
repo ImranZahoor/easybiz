@@ -8461,19 +8461,61 @@
       }
     },
     "/api/attendance/employee-shifts": {
-      "post": {
-        "operationId": "easybiz_modules_attendance_api_set_employee_shift",
-        "summary": "Set Employee Shift",
-        "parameters": [],
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_list_employee_shifts",
+        "summary": "List Employee Shifts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeShiftOut"
+                  },
                   "title": "Response",
-                  "type": "object"
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_attendance_api_set_employee_shift",
+        "summary": "Set Employee Shift",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeShiftOut"
                 }
               }
             }
@@ -8489,6 +8531,115 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/employee-shifts/{shift_id}": {
+      "put": {
+        "operationId": "easybiz_modules_attendance_api_update_employee_shift",
+        "summary": "Update Employee Shift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Shift Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeShiftOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeShiftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_modules_attendance_api_delete_employee_shift",
+        "summary": "Delete Employee Shift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Shift Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/attendance/my-shifts": {
+      "get": {
+        "operationId": "easybiz_modules_attendance_api_my_shifts",
+        "summary": "My Shifts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeShiftOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The caller's own standing-shift assignments \u2014 resolves the employee from the auth user, so a\nstaff member can only ever see their own (no employee_id parameter is accepted).",
         "security": [
           {
             "TenantJWTAuth": []
@@ -8813,31 +8964,18 @@
         ]
       }
     },
-    "/api/attendance/overtime/eligibility/department": {
+    "/api/attendance/overtime/eligibility": {
       "get": {
-        "operationId": "easybiz_modules_attendance_api_get_department_overtime",
-        "summary": "Get Department Overtime",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "org_unit_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Org Unit Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
+        "operationId": "easybiz_modules_attendance_api_overtime_eligibility",
+        "summary": "Overtime Eligibility",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EligibilityOverviewOut"
                 }
               }
             }
@@ -8850,8 +8988,8 @@
         ]
       },
       "put": {
-        "operationId": "easybiz_modules_attendance_api_set_department_overtime",
-        "summary": "Set Department Overtime",
+        "operationId": "easybiz_modules_attendance_api_set_overtime_eligibility",
+        "summary": "Set Overtime Eligibility",
         "parameters": [],
         "responses": {
           "200": {
@@ -8871,78 +9009,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DepartmentOvertimeIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/attendance/overtime/eligibility/employee": {
-      "get": {
-        "operationId": "easybiz_modules_attendance_api_get_employee_overtime",
-        "summary": "Get Employee Overtime",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "employee_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Employee Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      },
-      "put": {
-        "operationId": "easybiz_modules_attendance_api_set_employee_overtime",
-        "summary": "Set Employee Overtime",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmployeeOvertimeIn"
+                "$ref": "#/components/schemas/SetOvertimePolicyIn"
               }
             }
           },
@@ -18098,6 +18165,70 @@
         "title": "RosterIn",
         "type": "object"
       },
+      "EmployeeShiftOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "string"
+          },
+          "shift_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Code"
+          },
+          "shift_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Name"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "shift_id",
+          "shift_code",
+          "shift_name",
+          "effective_from",
+          "effective_to"
+        ],
+        "title": "EmployeeShiftOut",
+        "type": "object"
+      },
       "EmployeeShiftIn": {
         "properties": {
           "employee_id": {
@@ -18371,42 +18502,91 @@
         "title": "OvertimeDecisionIn",
         "type": "object"
       },
-      "DepartmentOvertimeIn": {
+      "EligibilityOverviewOut": {
         "properties": {
-          "eligible": {
-            "title": "Eligible",
-            "type": "boolean"
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Departments",
+            "type": "array"
           },
-          "org_unit_id": {
-            "format": "uuid",
-            "title": "Org Unit Id",
-            "type": "string"
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Grades",
+            "type": "array"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "grades_in_use": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grades In Use",
+            "type": "array"
           }
         },
         "required": [
-          "eligible",
-          "org_unit_id"
+          "departments",
+          "grades",
+          "employees",
+          "grades_in_use"
         ],
-        "title": "DepartmentOvertimeIn",
+        "title": "EligibilityOverviewOut",
         "type": "object"
       },
-      "EmployeeOvertimeIn": {
+      "OvertimePolicyRow": {
         "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
           "eligible": {
             "title": "Eligible",
             "type": "boolean"
-          },
-          "employee_id": {
-            "format": "uuid",
-            "title": "Employee Id",
-            "type": "string"
           }
         },
         "required": [
-          "eligible",
-          "employee_id"
+          "key",
+          "eligible"
         ],
-        "title": "EmployeeOvertimeIn",
+        "title": "OvertimePolicyRow",
+        "type": "object"
+      },
+      "SetOvertimePolicyIn": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "eligible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible"
+          }
+        },
+        "required": [
+          "level",
+          "key"
+        ],
+        "title": "SetOvertimePolicyIn",
         "type": "object"
       },
       "RegularizationOut": {

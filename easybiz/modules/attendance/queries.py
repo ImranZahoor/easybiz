@@ -48,6 +48,10 @@ def all_shifts() -> list[Shift]:
     return list(Shift.objects.order_by("code"))
 
 
+def shift(shift_id: UUID) -> Shift | None:
+    return Shift.objects.filter(id=shift_id).first()
+
+
 def days_for(employee_id, start: date, end: date):
     qs = AttendanceDay.objects.filter(work_date__gte=start, work_date__lte=end)
     if employee_id is not None:
@@ -95,6 +99,21 @@ def resolve_badge(device_id: UUID, employee_ref: str) -> UUID | None:
         or EmployeeBadge.objects.filter(badge=employee_ref, active=True, device_id__isnull=True).first()
     )
     return badge.employee_id if badge else None
+
+
+def employee_shifts(employee_id: UUID | None = None) -> list[dict]:
+    """Standing-shift assignments joined with each shift's name — one employee's change log, or all
+    employees' when `employee_id` is None (newest effective first). Each item is {row, shift}."""
+    qs = EmployeeShift.objects.all()
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    rows = list(qs.order_by("employee_id", "-effective_from"))
+    shifts = {s.id: s for s in Shift.objects.filter(id__in={r.shift_id for r in rows})}
+    return [{"row": r, "shift": shifts.get(r.shift_id)} for r in rows]
+
+
+def employee_shift(shift_id: UUID) -> EmployeeShift | None:
+    return EmployeeShift.objects.filter(id=shift_id).first()
 
 
 def shift_for(employee_id: UUID, work_date: date) -> Shift | None:
@@ -147,18 +166,47 @@ def approved_overtime_hours(employee_id: UUID, start: date, end: date) -> Decima
 
 
 def overtime_eligible(employee_id: UUID) -> bool:
-    """Employee override wins; else the department (org-unit) flag; else not eligible (opt-in)."""
+    """Most-specific policy wins: per-employee override → grade/designation → department (org unit)
+    → company default (not eligible, opt-in)."""
     from easybiz.core.contracts import EmployeeProvider
     from easybiz.core.kernel import capabilities
-    from easybiz.modules.attendance.models import DepartmentOvertimePolicy, EmployeeOvertimePolicy
+    from easybiz.modules.attendance.models import (
+        DepartmentOvertimePolicy, EmployeeOvertimePolicy, GradeOvertimePolicy)
 
     override = EmployeeOvertimePolicy.objects.filter(employee_id=employee_id).first()
     if override is not None:
         return override.eligible
     provider = capabilities.get(EmployeeProvider, optional=True)
     employee = provider.get(employee_id) if provider else None
+    if employee is not None and employee.grade:
+        grade = GradeOvertimePolicy.objects.filter(grade=employee.grade).first()
+        if grade is not None:
+            return grade.eligible
     if employee is not None and employee.org_unit_id is not None:
         dept = DepartmentOvertimePolicy.objects.filter(org_unit_id=employee.org_unit_id).first()
         if dept is not None:
             return dept.eligible
     return False
+
+
+def overtime_policies() -> dict:
+    """All overtime-eligibility policy rows, grouped by level — the eligibility overview."""
+    from easybiz.modules.attendance.models import (
+        DepartmentOvertimePolicy, EmployeeOvertimePolicy, GradeOvertimePolicy)
+    return {
+        "departments": [{"key": str(p.org_unit_id), "eligible": p.eligible} for p in DepartmentOvertimePolicy.objects.all()],
+        "grades": [{"key": p.grade, "eligible": p.eligible} for p in GradeOvertimePolicy.objects.order_by("grade")],
+        "employees": [{"key": str(p.employee_id), "eligible": p.eligible} for p in EmployeeOvertimePolicy.objects.all()],
+    }
+
+
+def grades_in_use() -> list[str]:
+    """Distinct non-empty grades across active employees, for the grade overview rows."""
+    from datetime import date
+    from easybiz.core.contracts import EmployeeProvider
+    from easybiz.core.kernel import capabilities
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    if provider is None:
+        return []
+    grades = {e.grade for e in provider.list_active(date.today()) if e.grade}
+    return sorted(grades)

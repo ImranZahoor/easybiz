@@ -72,17 +72,22 @@ def test_manager_can_approve_report_via_api(synced, provision):
         assert day.overtime_status == OvertimeStatus.APPROVED and day.approved_overtime_minutes == 120
 
 
-def test_set_department_eligibility_via_put(synced, provision):
+def test_eligibility_overview_set_and_clear(synced, provision):
     token = _owner(provision, "ota3")
     tenant = Tenant.objects.get(slug="ota3")
-    org = uuid.uuid4()
-    r = _req("put", "/api/attendance/overtime/eligibility/department", token, "ota3",
-             {"org_unit_id": str(org), "eligible": True})
-    assert r.status_code == 200 and r.json()["eligible"] is True
+    org = str(uuid.uuid4())
+    assert _req("put", "/api/attendance/overtime/eligibility", token, "ota3",
+                {"level": "department", "key": org, "eligible": True}).status_code == 200
+    assert _req("put", "/api/attendance/overtime/eligibility", token, "ota3",
+                {"level": "grade", "key": "manager", "eligible": False}).status_code == 200
+    overview = _req("get", "/api/attendance/overtime/eligibility", token, "ota3").json()
+    assert overview["departments"] == [{"key": org, "eligible": True}]
+    assert overview["grades"] == [{"key": "manager", "eligible": False}]
     with tenant_context(tenant):
         assert DepartmentOvertimePolicy.objects.get(org_unit_id=org).eligible is True
-    got = _req("get", f"/api/attendance/overtime/eligibility/department?org_unit_id={org}", token, "ota3").json()
-    assert got["eligible"] is True
+    # clear (inherit) by sending eligible=null
+    _req("put", "/api/attendance/overtime/eligibility", token, "ota3", {"level": "grade", "key": "manager", "eligible": None})
+    assert _req("get", "/api/attendance/overtime/eligibility", token, "ota3").json()["grades"] == []
 
 
 def test_overtime_requires_permission(synced, provision):

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 
 from easybiz.core.audit import service as audit
@@ -10,6 +12,7 @@ from easybiz.modules.attendance import queries, resolver
 from easybiz.modules.attendance.models import (
     AttendanceDay,
     DepartmentOvertimePolicy,
+    GradeOvertimePolicy,
     Device,
     EmployeeBadge,
     EmployeeOvertimePolicy,
@@ -39,6 +42,31 @@ def set_employee_overtime(employee_id, eligible: bool) -> EmployeeOvertimePolicy
     policy, _ = EmployeeOvertimePolicy.objects.update_or_create(
         employee_id=employee_id, defaults={"eligible": eligible})
     return policy
+
+
+def set_grade_overtime(grade, eligible: bool) -> GradeOvertimePolicy:
+    policy, _ = GradeOvertimePolicy.objects.update_or_create(grade=grade, defaults={"eligible": eligible})
+    return policy
+
+
+_POLICY_MODELS = {
+    "department": (DepartmentOvertimePolicy, "org_unit_id"),
+    "grade": (GradeOvertimePolicy, "grade"),
+    "employee": (EmployeeOvertimePolicy, "employee_id"),
+}
+
+
+def set_overtime_policy(level: str, key, eligible) -> None:
+    """Set a level's overtime eligibility, or clear it (eligible=None → delete the row → inherit).
+    `level` is department/grade/employee; `key` is the org unit id / grade / employee id."""
+    entry = _POLICY_MODELS.get(level)
+    if entry is None:
+        raise AttendanceError(f"unknown eligibility level {level!r}", 422)
+    model, field = entry
+    if eligible is None:
+        model.objects.filter(**{field: key}).delete()
+    else:
+        model.objects.update_or_create(**{field: key}, defaults={"eligible": eligible})
 
 
 def can_decide_overtime(day, actor_id, actor_perms) -> bool:
@@ -108,8 +136,38 @@ def set_roster(data) -> RosterEntry:
 
 
 def set_employee_shift(data) -> EmployeeShift:
-    return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
-                                        effective_from=data.effective_from, effective_to=data.effective_to)
+    """Assign/change an employee's standing shift as a new effective-dated row. Any still-open earlier
+    assignment is auto-closed the day before this one starts, so there is never more than one open
+    (ongoing) assignment. One row per (employee, effective_from)."""
+    if EmployeeShift.objects.filter(employee_id=data.employee_id, effective_from=data.effective_from).exists():
+        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
+    with transaction.atomic():
+        EmployeeShift.objects.filter(
+            employee_id=data.employee_id, effective_to__isnull=True, effective_from__lt=data.effective_from
+        ).update(effective_to=data.effective_from - timedelta(days=1))
+        return EmployeeShift.objects.create(employee_id=data.employee_id, shift_id=data.shift_id,
+                                            effective_from=data.effective_from, effective_to=data.effective_to)
+
+
+def update_employee_shift(shift_id, data) -> EmployeeShift:
+    assignment = EmployeeShift.objects.filter(id=shift_id).first()
+    if assignment is None:
+        raise AttendanceError("shift assignment not found", 404)
+    assignment.shift_id = data.shift_id
+    assignment.effective_from = data.effective_from
+    assignment.effective_to = data.effective_to
+    try:
+        assignment.save(update_fields=["shift_id", "effective_from", "effective_to"])
+    except IntegrityError:
+        raise AttendanceError(f"a shift assignment effective {data.effective_from} already exists", 409)
+    return assignment
+
+
+def delete_employee_shift(shift_id) -> None:
+    assignment = EmployeeShift.objects.filter(id=shift_id).first()
+    if assignment is None:
+        raise AttendanceError("shift assignment not found", 404)
+    assignment.delete()
 
 
 def edit_day(day_id, data, actor_id) -> AttendanceDay:

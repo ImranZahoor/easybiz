@@ -143,6 +143,24 @@ class DayOut(Schema):
                    overtime_minutes=d.overtime_minutes, source=d.source, finalized=d.finalized)
 
 
+class EmployeeShiftOut(Schema):
+    id: str
+    employee_id: str
+    shift_id: str
+    shift_code: str | None
+    shift_name: str | None
+    effective_from: str
+    effective_to: str | None
+
+    @classmethod
+    def of(cls, item) -> EmployeeShiftOut:
+        row, shift = item["row"], item["shift"]
+        return cls(id=str(row.id), employee_id=str(row.employee_id), shift_id=str(row.shift_id),
+                   shift_code=shift.code if shift else None, shift_name=shift.name if shift else None,
+                   effective_from=row.effective_from.isoformat(),
+                   effective_to=row.effective_to.isoformat() if row.effective_to else None)
+
+
 class OvertimeDayOut(Schema):
     id: str
     employee_id: str
@@ -164,16 +182,22 @@ class OvertimeDecisionIn(Schema):
     day_ids: list[UUID]
 
 
-class OvertimePolicyIn(Schema):
+class OvertimePolicyRow(Schema):
+    key: str  # org_unit_id / grade / employee_id depending on the level
     eligible: bool
 
 
-class DepartmentOvertimeIn(OvertimePolicyIn):
-    org_unit_id: UUID
+class EligibilityOverviewOut(Schema):
+    departments: list[OvertimePolicyRow]
+    grades: list[OvertimePolicyRow]
+    employees: list[OvertimePolicyRow]
+    grades_in_use: list[str]
 
 
-class EmployeeOvertimeIn(OvertimePolicyIn):
-    employee_id: UUID
+class SetOvertimePolicyIn(Schema):
+    level: str  # department | grade | employee
+    key: str
+    eligible: bool | None = None  # None clears the policy (inherit)
 
 
 class DayEditIn(Schema):

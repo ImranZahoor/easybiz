@@ -72,13 +72,19 @@ class Shift(models.Model):
 
 
 class EmployeeShift(models.Model):
-    """An employee's effective-dated default shift (fallback when no roster override exists)."""
+    """An employee's effective-dated standing shift: assigned on joining, superseded by a new
+    effective-dated row whenever it changes (the latest effective date in force wins)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     employee_id = models.UUIDField(db_index=True)
     shift_id = models.UUIDField()
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["employee_id", "effective_from"], name="uniq_empshift_emp_from")
+        ]
 
 
 class RosterEntry(models.Model):
@@ -129,6 +135,15 @@ class DepartmentOvertimePolicy(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     org_unit_id = models.UUIDField(unique=True)
+    eligible = models.BooleanField(default=False)
+
+
+class GradeOvertimePolicy(models.Model):
+    """Overtime eligibility for everyone of a grade/designation (resolved below a per-employee
+    override, above the department flag)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    grade = models.CharField(max_length=60, unique=True)
     eligible = models.BooleanField(default=False)
 
 

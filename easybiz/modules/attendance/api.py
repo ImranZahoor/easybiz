@@ -6,7 +6,9 @@ from ninja.errors import HttpError
 from ninja.responses import Status
 
 from easybiz.core.api.security import perm
+from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.iam import cache as iam_cache
+from easybiz.core.kernel import capabilities
 from easybiz.core.workflow import service as workflow
 from easybiz.core.workflow.models import ApprovalRequest
 from easybiz.modules.attendance import commands, queries
@@ -16,19 +18,20 @@ from easybiz.modules.attendance.types import (
     BadgeOut,
     DayEditIn,
     DayOut,
-    DepartmentOvertimeIn,
     DeviceIn,
     DeviceOut,
-    EmployeeOvertimeIn,
+    EligibilityOverviewOut,
     EmployeeShiftIn,
     ManualAttendanceIn,
     IssuedKeyOut,
     OvertimeDayOut,
     OvertimeDecisionIn,
     PunchIn,
+    SetOvertimePolicyIn,
     PunchOut,
     RegularizationIn,
     RegularizationOut,
+    EmployeeShiftOut,
     RosterIn,
     ShiftIn,
     ShiftOut,
@@ -121,10 +124,38 @@ def set_roster(request, data: RosterIn):
     return {"ok": True}
 
 
-@router.post("/employee-shifts", auth=perm("attendance.roster.manage"), response=dict)
+@router.get("/employee-shifts", auth=perm("attendance.roster.manage"), response=list[EmployeeShiftOut])
+def list_employee_shifts(request, employee_id: UUID | None = Query(None)):
+    return [EmployeeShiftOut.of(item) for item in queries.employee_shifts(employee_id)]
+
+
+@router.post("/employee-shifts", auth=perm("attendance.roster.manage"), response={201: EmployeeShiftOut})
 def set_employee_shift(request, data: EmployeeShiftIn):
-    commands.set_employee_shift(data)
+    assignment = commands.set_employee_shift(data)
+    return Status(201, EmployeeShiftOut.of({"row": assignment, "shift": queries.shift(assignment.shift_id)}))
+
+
+@router.put("/employee-shifts/{shift_id}", auth=perm("attendance.roster.manage"), response=EmployeeShiftOut)
+def update_employee_shift(request, shift_id: UUID, data: EmployeeShiftIn):
+    assignment = commands.update_employee_shift(shift_id, data)
+    return EmployeeShiftOut.of({"row": assignment, "shift": queries.shift(assignment.shift_id)})
+
+
+@router.delete("/employee-shifts/{shift_id}", auth=perm("attendance.roster.manage"), response=dict)
+def delete_employee_shift(request, shift_id: UUID):
+    commands.delete_employee_shift(shift_id)
     return {"ok": True}
+
+
+@router.get("/my-shifts", auth=perm("attendance.roster.read_own"), response=list[EmployeeShiftOut])
+def my_shifts(request):
+    """The caller's own standing-shift assignments — resolves the employee from the auth user, so a
+    staff member can only ever see their own (no employee_id parameter is accepted)."""
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    employee = provider.find_by_user(request.auth.id) if provider else None
+    if employee is None:
+        raise HttpError(404, "no employee is linked to your account")
+    return [EmployeeShiftOut.of(item) for item in queries.employee_shifts(employee.id)]
 
 
 # --- attendance days ---------------------------------------------------------
@@ -172,28 +203,18 @@ def reject_overtime(request, data: OvertimeDecisionIn):
     return [OvertimeDayOut.of(d) for d in acted]
 
 
-@router.get("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
-def get_department_overtime(request, org_unit_id: UUID = Query(...)):
-    policy = queries.department_overtime(org_unit_id)
-    return {"eligible": policy.eligible if policy is not None else None}
+@router.get("/overtime/eligibility", auth=perm("attendance.overtime.manage"), response=EligibilityOverviewOut)
+def overtime_eligibility(request):
+    policies = queries.overtime_policies()
+    return EligibilityOverviewOut(
+        departments=policies["departments"], grades=policies["grades"], employees=policies["employees"],
+        grades_in_use=queries.grades_in_use())
 
 
-@router.put("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
-def set_department_overtime(request, data: DepartmentOvertimeIn):
-    policy = commands.set_department_overtime(data.org_unit_id, data.eligible)
-    return {"eligible": policy.eligible}
-
-
-@router.get("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
-def get_employee_overtime(request, employee_id: UUID = Query(...)):
-    policy = queries.employee_overtime(employee_id)
-    return {"eligible": policy.eligible if policy is not None else None}
-
-
-@router.put("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
-def set_employee_overtime(request, data: EmployeeOvertimeIn):
-    policy = commands.set_employee_overtime(data.employee_id, data.eligible)
-    return {"eligible": policy.eligible}
+@router.put("/overtime/eligibility", auth=perm("attendance.overtime.manage"), response=dict)
+def set_overtime_eligibility(request, data: SetOvertimePolicyIn):
+    commands.set_overtime_policy(data.level, data.key, data.eligible)
+    return {"ok": True}
 
 
 # --- regularizations ---------------------------------------------------------

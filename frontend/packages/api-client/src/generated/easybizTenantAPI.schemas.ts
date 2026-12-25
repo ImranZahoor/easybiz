@@ -1944,6 +1944,16 @@ export interface RosterIn {
   shift_id: string;
 }
 
+export interface EmployeeShiftOut {
+  id: string;
+  employee_id: string;
+  shift_id: string;
+  shift_code: string | null;
+  shift_name: string | null;
+  effective_from: string;
+  effective_to: string | null;
+}
+
 export interface EmployeeShiftIn {
   employee_id: string;
   shift_id: string;
@@ -1994,14 +2004,22 @@ export interface OvertimeDecisionIn {
   day_ids: string[];
 }
 
-export interface DepartmentOvertimeIn {
+export interface OvertimePolicyRow {
+  key: string;
   eligible: boolean;
-  org_unit_id: string;
 }
 
-export interface EmployeeOvertimeIn {
-  eligible: boolean;
-  employee_id: string;
+export interface EligibilityOverviewOut {
+  departments: OvertimePolicyRow[];
+  grades: OvertimePolicyRow[];
+  employees: OvertimePolicyRow[];
+  grades_in_use: string[];
+}
+
+export interface SetOvertimePolicyIn {
+  level: string;
+  key: string;
+  eligible?: boolean | null;
 }
 
 export interface RegularizationOut {
@@ -2152,7 +2170,11 @@ export type EasybizModulesAttendanceApiListPunchesParams = {
 
 export type EasybizModulesAttendanceApiSetRoster200 = { [key: string]: unknown };
 
-export type EasybizModulesAttendanceApiSetEmployeeShift200 = { [key: string]: unknown };
+export type EasybizModulesAttendanceApiListEmployeeShiftsParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesAttendanceApiDeleteEmployeeShift200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListDaysParams = {
   employee_id?: string | null;
@@ -2167,21 +2189,7 @@ export type EasybizModulesAttendanceApiListOvertimeParams = {
   end?: string | null;
 };
 
-export type EasybizModulesAttendanceApiGetDepartmentOvertimeParams = {
-  org_unit_id: string;
-};
-
-export type EasybizModulesAttendanceApiGetDepartmentOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiSetDepartmentOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiGetEmployeeOvertimeParams = {
-  employee_id: string;
-};
-
-export type EasybizModulesAttendanceApiGetEmployeeOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiSetEmployeeOvertime200 = { [key: string]: unknown };
+export type EasybizModulesAttendanceApiSetOvertimeEligibility200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListRegularizationsParams = {
   status?: string | null;

@@ -5,11 +5,14 @@ import {
   useEasybizModulesAttendanceApiCreateShift,
   useEasybizModulesAttendanceApiApproveOvertime,
   useEasybizModulesAttendanceApiDecideRegularization,
-  useEasybizModulesAttendanceApiGetDepartmentOvertime,
-  useEasybizModulesAttendanceApiGetEmployeeOvertime,
   useEasybizModulesAttendanceApiIssueKey,
   useEasybizModulesAttendanceApiListOvertime,
   useEasybizModulesAttendanceApiListBadges,
+  useEasybizModulesAttendanceApiListEmployeeShifts,
+  useEasybizModulesAttendanceApiSetEmployeeShift,
+  useEasybizModulesAttendanceApiUpdateEmployeeShift,
+  useEasybizModulesAttendanceApiDeleteEmployeeShift,
+  useEasybizModulesAttendanceApiMyShifts,
   useEasybizModulesAttendanceApiListDays,
   useEasybizModulesAttendanceApiListDevices,
   useEasybizModulesAttendanceApiListPunches,
@@ -18,8 +21,8 @@ import {
   useEasybizModulesAttendanceApiRecordAttendance,
   useEasybizModulesAttendanceApiRejectOvertime,
   useEasybizModulesAttendanceApiRevokeKey,
-  useEasybizModulesAttendanceApiSetDepartmentOvertime,
-  useEasybizModulesAttendanceApiSetEmployeeOvertime,
+  useEasybizModulesAttendanceApiOvertimeEligibility,
+  useEasybizModulesAttendanceApiSetOvertimeEligibility,
   useEasybizModulesAttendanceApiSetRoster,
   useEasybizModulesAttendanceApiUnmatchedPunches,
 } from '@easybiz/api-client'
@@ -41,6 +44,13 @@ export const useShifts = useEasybizModulesAttendanceApiListShifts
 export const useCreateShift = useEasybizModulesAttendanceApiCreateShift
 export const useSetRoster = useEasybizModulesAttendanceApiSetRoster
 
+// Standing-shift assignments (effective-dated change history)
+export const useEmployeeShifts = useEasybizModulesAttendanceApiListEmployeeShifts
+export const useAssignShift = useEasybizModulesAttendanceApiSetEmployeeShift
+export const useUpdateEmployeeShift = useEasybizModulesAttendanceApiUpdateEmployeeShift
+export const useDeleteEmployeeShift = useEasybizModulesAttendanceApiDeleteEmployeeShift
+export const useMyShifts = useEasybizModulesAttendanceApiMyShifts
+
 // Days
 export const useDays = useEasybizModulesAttendanceApiListDays
 export const useRecordAttendance = useEasybizModulesAttendanceApiRecordAttendance
@@ -53,7 +63,5 @@ export const useDecideRegularization = useEasybizModulesAttendanceApiDecideRegul
 export const useOvertime = useEasybizModulesAttendanceApiListOvertime
 export const useApproveOvertime = useEasybizModulesAttendanceApiApproveOvertime
 export const useRejectOvertime = useEasybizModulesAttendanceApiRejectOvertime
-export const useDepartmentOvertime = useEasybizModulesAttendanceApiGetDepartmentOvertime
-export const useSetDepartmentOvertime = useEasybizModulesAttendanceApiSetDepartmentOvertime
-export const useEmployeeOvertime = useEasybizModulesAttendanceApiGetEmployeeOvertime
-export const useSetEmployeeOvertime = useEasybizModulesAttendanceApiSetEmployeeOvertime
+export const useOvertimeEligibility = useEasybizModulesAttendanceApiOvertimeEligibility
+export const useSetOvertimeEligibility = useEasybizModulesAttendanceApiSetOvertimeEligibility

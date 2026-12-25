@@ -1,10 +1,12 @@
 import { PageLayout, Tabs, TabsContent, TabsList, TabsTrigger } from '@easybiz/ui'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import { MyChecklist } from './MyChecklist'
 import { MyLeave } from './MyLeave'
 import { MyProfile } from './MyProfile'
+import { MyShift } from './MyShift'
 
-const TABS = ['profile', 'leave', 'checklist'] as const
+const TABS = ['profile', 'leave', 'checklist', 'shift'] as const
 type MyHrTab = (typeof TABS)[number]
 
 /** `/my-hr/<tab>` → that tab; anything else (`/my-hr`, already redirected to `/my-hr/profile`) → profile. */
@@ -25,6 +27,8 @@ function pathForTab(tab: MyHrTab): string {
 export function MyHrLayout() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { hasPermission } = useAuth()
+  const showShift = hasPermission('attendance.roster.read_own')  // only when attendance is enabled
   const activeTab = tabFromPathname(location.pathname)
 
   return (
@@ -34,6 +38,7 @@ export function MyHrLayout() {
           <TabsTrigger value="profile">My profile</TabsTrigger>
           <TabsTrigger value="leave">My leave</TabsTrigger>
           <TabsTrigger value="checklist">My checklist</TabsTrigger>
+          {showShift && <TabsTrigger value="shift">My shift</TabsTrigger>}
         </TabsList>
         <TabsContent value="profile">
           <MyProfile />
@@ -44,6 +49,11 @@ export function MyHrLayout() {
         <TabsContent value="checklist">
           <MyChecklist />
         </TabsContent>
+        {showShift && (
+          <TabsContent value="shift">
+            <MyShift />
+          </TabsContent>
+        )}
       </Tabs>
     </PageLayout>
   )

@@ -74,17 +74,17 @@ export function Days() {
 
   const columns = useMemo<DataGridColumn<DayOut>[]>(
     () => [
-      { id: 'date', header: 'Date', mono: true, cell: (d) => d.work_date },
-      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (d) => employeeName.get(d.employee_id) ?? d.employee_id, cell: (d) => <span className="font-semibold text-ink">{employeeName.get(d.employee_id) ?? `${d.employee_id.slice(0, 8)}…`}</span> },
+      { id: 'date', header: 'Date', mono: true, sortable: true, sortValue: (d) => d.work_date, filter: 'dateRange', range: { start, end }, onRangeChange: (s, e) => { setStart(s); setEnd(e) }, cell: (d) => d.work_date },
+      { id: 'employee', header: 'Employee', sortable: true, sortValue: (d) => employeeName.get(d.employee_id) ?? d.employee_id, filter: 'text', filterValue: (d) => employeeName.get(d.employee_id) ?? d.employee_id, cell: (d) => <span className="font-semibold text-ink">{employeeName.get(d.employee_id) ?? `${d.employee_id.slice(0, 8)}…`}</span> },
       { id: 'in', header: 'In', cell: (d) => (d.first_in ? d.first_in.slice(11, 16) : '—') },
       { id: 'out', header: 'Out', cell: (d) => (d.last_out ? d.last_out.slice(11, 16) : '—') },
-      { id: 'worked', header: 'Worked', align: 'right', cell: (d) => hm(d.worked_minutes) },
-      { id: 'late', header: 'Late', align: 'right', cell: (d) => (d.late_minutes ? hm(d.late_minutes) : '—') },
-      { id: 'short', header: 'Short', align: 'right', cell: (d) => (d.short_minutes ? hm(d.short_minutes) : '—') },
-      { id: 'ot', header: 'OT', align: 'right', cell: (d) => (d.overtime_minutes ? hm(d.overtime_minutes) : '—') },
-      { id: 'status', header: 'Status', filter: 'select', filterValue: (d) => d.status, cell: (d) => <Badge>{d.status}</Badge> },
+      { id: 'worked', header: 'Worked', align: 'right', sortable: true, sortValue: (d) => d.worked_minutes, cell: (d) => hm(d.worked_minutes) },
+      { id: 'late', header: 'Late', align: 'right', sortable: true, sortValue: (d) => d.late_minutes, cell: (d) => (d.late_minutes ? hm(d.late_minutes) : '—') },
+      { id: 'short', header: 'Short', align: 'right', sortable: true, sortValue: (d) => d.short_minutes, cell: (d) => (d.short_minutes ? hm(d.short_minutes) : '—') },
+      { id: 'ot', header: 'OT', align: 'right', sortable: true, sortValue: (d) => d.overtime_minutes, cell: (d) => (d.overtime_minutes ? hm(d.overtime_minutes) : '—') },
+      { id: 'status', header: 'Status', sortable: true, sortValue: (d) => d.status, filter: 'select', filterValue: (d) => d.status, cell: (d) => <Badge>{d.status}</Badge> },
     ],
-    [employeeName],
+    [employeeName, start, end],
   )
 
   return (
@@ -95,12 +95,6 @@ export function Days() {
         rowKey={(d) => d.id}
         loading={isLoading}
         searchPlaceholder="Filter by employee"
-        filters={(
-          <div className="flex items-end gap-2">
-            <Field label="From"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="To"><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
-          </div>
-        )}
         actions={canManage ? <Button onClick={() => { setForm(EMPTY_FORM); setOpen(true) }}>Record attendance</Button> : undefined}
         pageSize={20}
         emptyLabel="No attendance in range"

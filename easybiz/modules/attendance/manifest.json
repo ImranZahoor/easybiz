@@ -26,6 +26,7 @@
     {"code": "attendance.badge.manage", "description": "Map employee badges and resolve unmatched punches"},
     {"code": "attendance.shift.manage", "description": "Define shifts and assign rosters"},
     {"code": "attendance.roster.manage", "description": "Assign rosters and default shifts"},
+    {"code": "attendance.roster.read_own", "description": "View one's own shift schedule"},
     {"code": "attendance.day.read", "description": "View daily attendance"},
     {"code": "attendance.day.manage", "description": "Manually edit daily attendance"},
     {"code": "attendance.regularization.request", "description": "Request an attendance correction"},
