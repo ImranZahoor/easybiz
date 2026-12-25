@@ -124,6 +124,8 @@ def create_position(
     """Create a position; `code`, if given, must be unique."""
     if code and queries.position_code_exists(code):
         raise HrError(f"position code {code!r} already exists", 409)
+    if grade_id and queries.get_grade(grade_id) is None:
+        raise HrError("grade not found", 422)
     position = Position.objects.create(title=title, code=code, grade_id=grade_id, description=description)
     audit.record(actor_id, "hr.position.created", entity="position", entity_id=str(position.id))
     return position
@@ -137,13 +139,17 @@ def update_position(position_id: UUID, changes: dict, actor_id: UUID) -> Positio
     code = changes.get("code")
     if code and code != position.code and queries.position_code_exists(code):
         raise HrError(f"position code {code!r} already exists", 409)
+    if changes.get("grade_id") and queries.get_grade(changes["grade_id"]) is None:
+        raise HrError("grade not found", 422)
     fields = [f for f in ("title", "code", "grade_id", "description", "is_active") if f in changes]
     for field in fields:
         setattr(position, field, changes[field])
     if fields:
         position.save(update_fields=fields)
     audit.record(actor_id, "hr.position.updated", entity="position", entity_id=str(position.id))
-    return position
+    # Re-fetch so the serialized response reflects the new grade (setting grade_id via attname does
+    # not refresh the select_related grade relation cached by get_position).
+    return queries.get_position(position.id)
 
 
 def create_custom_field(
