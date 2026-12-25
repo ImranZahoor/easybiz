@@ -754,8 +754,19 @@ export function dateRangeForPreset(preset: string, now: Date = new Date()): { st
   return { start: isoDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))), end }
 }
 
+/** The preset whose range equals {start,end} right now, or 'custom'. Lets the control reflect the
+ * applied range on reopen instead of resetting. Exported for tests. */
+export function matchDatePreset(range: { start: string; end: string }, now: Date = new Date()): string {
+  for (const preset of ['today', 'last_7', 'this_month', 'last_30']) {
+    const r = dateRangeForPreset(preset, now)
+    if (r.start === range.start && r.end === range.end) return preset
+  }
+  return 'custom'
+}
+
 /** Header funnel → Popover date-range filter: preset ranges plus a custom from/to. Controlled by the
- * screen (drives a server query), so there is no client-side row filtering. */
+ * screen (drives a server query), so there is no client-side row filtering. The displayed preset and
+ * the active (accent) state are derived from the current `range`, so they survive reopen/re-render. */
 function DateRangeFilterControl({
   label, range, onChange,
 }: {
@@ -763,15 +774,19 @@ function DateRangeFilterControl({
   range: { start: string; end: string }
   onChange: (start: string, end: string) => void
 }) {
-  const [preset, setPreset] = useState('this_month')
-  const isActive = preset !== 'this_month'
+  const [customChosen, setCustomChosen] = useState(false)
+  const matched = matchDatePreset(range)
+  const value = customChosen || matched === 'custom' ? 'custom' : matched
+  const isActive = matched !== 'this_month'
 
   function pick(next: string) {
-    setPreset(next)
-    if (next !== 'custom') {
-      const r = dateRangeForPreset(next)
-      onChange(r.start, r.end)
+    if (next === 'custom') {
+      setCustomChosen(true)
+      return
     }
+    setCustomChosen(false)
+    const r = dateRangeForPreset(next)
+    onChange(r.start, r.end)
   }
 
   return (
@@ -793,8 +808,8 @@ function DateRangeFilterControl({
       }
     >
       <div className="flex w-56 flex-col gap-2">
-        <Select aria-label={`${label} range`} options={DATE_PRESETS} value={preset} onValueChange={pick} />
-        {preset === 'custom' && (
+        <Select aria-label={`${label} range`} options={DATE_PRESETS} value={value} onValueChange={pick} />
+        {value === 'custom' && (
           <div className="flex flex-col gap-2">
             <Input type="date" aria-label={`${label} from`} value={range.start} onChange={(e) => onChange(e.target.value, range.end)} className="h-[var(--size-control-sm)]" />
             <Input type="date" aria-label={`${label} to`} value={range.end} onChange={(e) => onChange(range.start, e.target.value)} className="h-[var(--size-control-sm)]" />
