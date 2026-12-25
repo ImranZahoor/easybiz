@@ -815,6 +815,14 @@ function DateRangeFilterControl({
             <Input type="date" aria-label={`${label} to`} value={range.end} onChange={(e) => onChange(range.start, e.target.value)} className="h-[var(--size-control-sm)]" />
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => pick('this_month')}
+          disabled={!isActive}
+          className="self-start text-small text-muted hover:text-ink disabled:opacity-40"
+        >
+          Clear filter
+        </button>
       </div>
     </Popover>
   )
