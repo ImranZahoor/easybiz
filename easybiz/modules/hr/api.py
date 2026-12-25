@@ -71,6 +71,9 @@ from easybiz.modules.hr.types import (
     LeaveUtilizationRowOut,
     MePatch,
     PolicyAckOut,
+    GradeIn,
+    GradeOut,
+    GradePatch,
     PositionIn,
     PositionOut,
     PositionPatch,
@@ -110,6 +113,26 @@ def update_position(request, position_id: UUID, data: PositionPatch):
     changes = data.model_dump(exclude_unset=True)
     position = commands.update_position(position_id, changes, request.auth.id)
     return PositionOut.of(position)
+
+
+@router.get("/grades", auth=perm("hr.config.read"), response=list[GradeOut])
+def list_grades(request):
+    """Every grade, ordered by level then code."""
+    return [GradeOut.of(g) for g in queries.list_grades()]
+
+
+@router.post("/grades", auth=perm("hr.settings.manage"), response={201: GradeOut})
+def create_grade(request, data: GradeIn):
+    """Create a grade; `code` must be unique (409)."""
+    grade = commands.create_grade(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, GradeOut.of(grade))
+
+
+@router.patch("/grades/{grade_id}", auth=perm("hr.settings.manage"), response=GradeOut)
+def update_grade(request, grade_id: UUID, data: GradePatch):
+    """Edit a grade; `code` is immutable (422 if changed). Omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return GradeOut.of(commands.update_grade(grade_id, changes, actor_id=request.auth.id))
 
 
 @router.get("/employees", auth=perm("hr.employee.read"), response=list[EmployeeOut])

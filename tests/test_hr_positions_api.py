@@ -62,15 +62,16 @@ def _delete(path, token, slug="hr1"):
 
 def test_create_position(synced, provision):
     _, owner = _setup(provision, "hr1")
-    r = _post("/api/hr/positions", owner, {"title": "Engineer", "grade": "L3"}, slug="hr1")
+    gid = _post("/api/hr/grades", owner, {"code": "L3", "name": "Level 3"}, slug="hr1").json()["id"]
+    r = _post("/api/hr/positions", owner, {"title": "Engineer", "grade_id": gid}, slug="hr1")
     assert r.status_code == 201
     body = r.json()
-    assert body["title"] == "Engineer" and body["grade"] == "L3" and body["is_active"] is True
+    assert body["title"] == "Engineer" and body["grade_code"] == "L3" and body["is_active"] is True
 
 
 def test_list_positions_includes_created(synced, provision):
     _, owner = _setup(provision, "hr2")
-    _post("/api/hr/positions", owner, {"title": "Engineer", "grade": "L3"}, slug="hr2")
+    _post("/api/hr/positions", owner, {"title": "Engineer"}, slug="hr2")
     titles = [p["title"] for p in _get("/api/hr/positions", owner, slug="hr2").json()]
     assert "Engineer" in titles
 

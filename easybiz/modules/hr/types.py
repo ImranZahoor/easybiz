@@ -27,8 +27,38 @@ class PositionIn(Schema):
 
     title: str
     code: str | None = None
-    grade: str | None = None
+    grade_id: str | None = None
     description: str = ""
+
+
+class GradeIn(Schema):
+    code: str
+    name: str
+    level: int = 0
+    description: str = ""
+
+
+class GradePatch(Schema):
+    """Edit a grade; `code` is immutable and intentionally absent."""
+
+    name: str | None = None
+    level: int | None = None
+    description: str | None = None
+    is_active: bool | None = None
+
+
+class GradeOut(Schema):
+    id: str
+    code: str
+    name: str
+    level: int
+    description: str
+    is_active: bool
+
+    @classmethod
+    def of(cls, g) -> GradeOut:
+        return cls(id=str(g.id), code=g.code, name=g.name, level=g.level,
+                   description=g.description, is_active=g.is_active)
 
 
 class PositionPatch(Schema):
@@ -36,7 +66,7 @@ class PositionPatch(Schema):
 
     title: str | None = None
     code: str | None = None
-    grade: str | None = None
+    grade_id: str | None = None
     description: str | None = None
     is_active: bool | None = None
 
@@ -45,18 +75,23 @@ class PositionOut(Schema):
     id: str
     code: str | None
     title: str
-    grade: str | None
+    grade_id: str | None
+    grade_code: str | None
+    grade_name: str | None
     description: str
     is_active: bool
     created_at: str
 
     @classmethod
     def of(cls, position) -> PositionOut:
+        grade = position.grade if position.grade_id else None
         return cls(
             id=str(position.id),
             code=position.code,
             title=position.title,
-            grade=position.grade,
+            grade_id=str(position.grade_id) if position.grade_id else None,
+            grade_code=grade.code if grade else None,
+            grade_name=grade.name if grade else None,
             description=position.description,
             is_active=position.is_active,
             created_at=position.created_at.isoformat(),

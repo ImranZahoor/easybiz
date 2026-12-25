@@ -3227,6 +3227,114 @@
         ]
       }
     },
+    "/api/hr/grades": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_list_grades",
+        "summary": "List Grades",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GradeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every grade, ordered by level then code.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_hr_api_create_grade",
+        "summary": "Create Grade",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a grade; `code` must be unique (409).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/grades/{grade_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_hr_api_update_grade",
+        "summary": "Update Grade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grade_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Grade Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Edit a grade; `code` is immutable (422 if changed). Omitted fields are left unchanged.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/employees": {
       "get": {
         "operationId": "easybiz_modules_hr_api_list_employees",
@@ -12095,7 +12203,7 @@
             "title": "Title",
             "type": "string"
           },
-          "grade": {
+          "grade_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -12104,7 +12212,29 @@
                 "type": "null"
               }
             ],
-            "title": "Grade"
+            "title": "Grade Id"
+          },
+          "grade_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Code"
+          },
+          "grade_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Name"
           },
           "description": {
             "title": "Description",
@@ -12123,7 +12253,9 @@
           "id",
           "code",
           "title",
-          "grade",
+          "grade_id",
+          "grade_code",
+          "grade_name",
           "description",
           "is_active",
           "created_at"
@@ -12149,7 +12281,7 @@
             ],
             "title": "Code"
           },
-          "grade": {
+          "grade_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -12158,7 +12290,7 @@
                 "type": "null"
               }
             ],
-            "title": "Grade"
+            "title": "Grade Id"
           },
           "description": {
             "default": "",
@@ -12197,7 +12329,7 @@
             ],
             "title": "Code"
           },
-          "grade": {
+          "grade_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -12206,7 +12338,7 @@
                 "type": "null"
               }
             ],
-            "title": "Grade"
+            "title": "Grade Id"
           },
           "description": {
             "anyOf": [
@@ -12232,6 +12364,123 @@
           }
         },
         "title": "PositionPatch",
+        "type": "object"
+      },
+      "GradeOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "level",
+          "description",
+          "is_active"
+        ],
+        "title": "GradeOut",
+        "type": "object"
+      },
+      "GradeIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "level": {
+            "default": 0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "GradeIn",
+        "type": "object"
+      },
+      "GradePatch": {
+        "description": "Edit a grade; `code` is immutable and intentionally absent.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "title": "GradePatch",
         "type": "object"
       },
       "EmployeeOut": {

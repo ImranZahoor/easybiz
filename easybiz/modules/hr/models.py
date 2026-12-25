@@ -19,13 +19,26 @@ from easybiz.modules.hr.enums import (
 )
 
 
+class Grade(models.Model):
+    """A seniority/pay grade or band (e.g. L6, BPS-17). `code` is an immutable key other modules
+    reference by value (payroll formulas, attendance overtime eligibility)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=150)
+    level = models.PositiveIntegerField(default=0)  # higher = more senior; for ordering
+    description = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Position(models.Model):
     """A job position/title an employee can be assigned to; code, if set, is unique."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=30, unique=True, null=True, blank=True)
     title = models.CharField(max_length=200)
-    grade = models.CharField(max_length=50, null=True, blank=True)
+    grade = models.ForeignKey(Grade, null=True, blank=True, on_delete=models.PROTECT, related_name="positions")
     description = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

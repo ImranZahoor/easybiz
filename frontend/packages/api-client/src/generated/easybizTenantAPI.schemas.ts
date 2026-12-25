@@ -667,7 +667,9 @@ export interface PositionOut {
   id: string;
   code: string | null;
   title: string;
-  grade: string | null;
+  grade_id: string | null;
+  grade_code: string | null;
+  grade_name: string | null;
   description: string;
   is_active: boolean;
   created_at: string;
@@ -679,7 +681,7 @@ export interface PositionOut {
 export interface PositionIn {
   title: string;
   code?: string | null;
-  grade?: string | null;
+  grade_id?: string | null;
   description?: string;
 }
 
@@ -689,7 +691,33 @@ export interface PositionIn {
 export interface PositionPatch {
   title?: string | null;
   code?: string | null;
-  grade?: string | null;
+  grade_id?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface GradeOut {
+  id: string;
+  code: string;
+  name: string;
+  level: number;
+  description: string;
+  is_active: boolean;
+}
+
+export interface GradeIn {
+  code: string;
+  name: string;
+  level?: number;
+  description?: string;
+}
+
+/**
+ * Edit a grade; `code` is immutable and intentionally absent.
+ */
+export interface GradePatch {
+  name?: string | null;
+  level?: number | null;
   description?: string | null;
   is_active?: boolean | null;
 }

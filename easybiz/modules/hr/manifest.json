@@ -218,6 +218,11 @@
       "permission": "hr.settings.manage"
     },
     {
+      "label": "Grades",
+      "route": "/hrms/grades",
+      "permission": "hr.settings.manage"
+    },
+    {
       "label": "Work calendars",
       "route": "/hrms/calendars",
       "permission": "hr.settings.manage"

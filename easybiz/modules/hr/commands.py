@@ -45,6 +45,7 @@ from easybiz.modules.hr.models import (
     EmploymentEvent,
     Experience,
     Holiday,
+    Grade,
     LeaveBalance,
     LeaveRequest,
     LeaveType,
@@ -86,9 +87,35 @@ class HrError(DomainError):
     """An HR domain-rule violation (maps to its HTTP status via the API handler)."""
 
 
+def create_grade(code: str, name: str, *, level: int = 0, description: str = "", actor_id: UUID) -> Grade:
+    """Create a grade; `code` must be unique and is immutable thereafter."""
+    if queries.grade_code_exists(code):
+        raise HrError(f"grade code {code!r} already exists", 409)
+    grade = Grade.objects.create(code=code, name=name, level=level, description=description)
+    audit.record(actor_id, "hr.grade.created", entity="grade", entity_id=str(grade.id))
+    return grade
+
+
+def update_grade(grade_id: UUID, changes: dict, *, actor_id: UUID) -> Grade:
+    """Edit a grade. `code` is immutable — other modules reference it by value — so a code change
+    is rejected; name/level/description/is_active are editable."""
+    grade = queries.get_grade(grade_id)
+    if grade is None:
+        raise HrError("grade not found", 404)
+    if "code" in changes and changes["code"] != grade.code:
+        raise HrError("grade code cannot be changed; create a new grade and repoint positions", 422)
+    fields = [f for f in ("name", "level", "description", "is_active") if f in changes]
+    for field in fields:
+        setattr(grade, field, changes[field])
+    if fields:
+        grade.save(update_fields=fields)
+    audit.record(actor_id, "hr.grade.updated", entity="grade", entity_id=str(grade.id))
+    return grade
+
+
 def create_position(
     title: str,
-    grade: str | None = None,
+    grade_id: UUID | None = None,
     *,
     code: str | None = None,
     description: str = "",
@@ -97,7 +124,7 @@ def create_position(
     """Create a position; `code`, if given, must be unique."""
     if code and queries.position_code_exists(code):
         raise HrError(f"position code {code!r} already exists", 409)
-    position = Position.objects.create(title=title, code=code, grade=grade, description=description)
+    position = Position.objects.create(title=title, code=code, grade_id=grade_id, description=description)
     audit.record(actor_id, "hr.position.created", entity="position", entity_id=str(position.id))
     return position
 
@@ -110,7 +137,7 @@ def update_position(position_id: UUID, changes: dict, actor_id: UUID) -> Positio
     code = changes.get("code")
     if code and code != position.code and queries.position_code_exists(code):
         raise HrError(f"position code {code!r} already exists", 409)
-    fields = [f for f in ("title", "code", "grade", "description", "is_active") if f in changes]
+    fields = [f for f in ("title", "code", "grade_id", "description", "is_active") if f in changes]
     for field in fields:
         setattr(position, field, changes[field])
     if fields:

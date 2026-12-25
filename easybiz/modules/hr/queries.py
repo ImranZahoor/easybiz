@@ -20,6 +20,7 @@ from easybiz.modules.hr.models import (
     Education,
     Employee,
     EmployeeBankAccount,
+    Grade,
     EmploymentEvent,
     Experience,
     Holiday,
@@ -32,12 +33,24 @@ from easybiz.modules.hr.models import (
 )
 
 
+def list_grades() -> list[Grade]:
+    return list(Grade.objects.order_by("level", "code"))
+
+
+def get_grade(grade_id: UUID) -> Grade | None:
+    return Grade.objects.filter(id=grade_id).first()
+
+
+def grade_code_exists(code: str) -> bool:
+    return Grade.objects.filter(code=code).exists()
+
+
 def list_positions() -> list[Position]:
-    return list(Position.objects.order_by("title"))
+    return list(Position.objects.select_related("grade").order_by("title"))
 
 
 def get_position(position_id: UUID) -> Position | None:
-    return Position.objects.filter(id=position_id).first()
+    return Position.objects.select_related("grade").filter(id=position_id).first()
 
 
 def position_code_exists(code: str) -> bool:
@@ -49,11 +62,11 @@ def list_employees() -> list[Employee]:
 
 
 def get_employee(employee_id: UUID) -> Employee | None:
-    return Employee.objects.select_related("position").filter(id=employee_id).first()
+    return Employee.objects.select_related("position__grade").filter(id=employee_id).first()
 
 
 def employee_for_user(user_id: UUID) -> Employee | None:
-    return Employee.objects.select_related("position").filter(user_id=user_id).first()
+    return Employee.objects.select_related("position__grade").filter(user_id=user_id).first()
 
 
 def report_ids_for_manager(manager_employee_id: UUID) -> set[UUID]:
@@ -107,7 +120,7 @@ def approved_bank_accounts(employee_id: UUID) -> list["EmployeeBankAccount"]:
 
 def list_active(on: date, org_unit_id: UUID | None = None) -> list[Employee]:
     """Employees still active on ``on``: not terminated, or terminated after ``on``."""
-    qs = Employee.objects.select_related("position").filter(
+    qs = Employee.objects.select_related("position__grade").filter(
         ~Q(status=EmployeeStatus.TERMINATED.value) | Q(termination_date__gt=on)
     )
     if org_unit_id is not None:
