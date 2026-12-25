@@ -138,6 +138,15 @@ class DepartmentOvertimePolicy(models.Model):
     eligible = models.BooleanField(default=False)
 
 
+class GradeOvertimePolicy(models.Model):
+    """Overtime eligibility for everyone of a grade/designation (resolved below a per-employee
+    override, above the department flag)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    grade = models.CharField(max_length=60, unique=True)
+    eligible = models.BooleanField(default=False)
+
+
 class EmployeeOvertimePolicy(models.Model):
     """Per-employee overtime-eligibility override (wins over the department flag)."""
 

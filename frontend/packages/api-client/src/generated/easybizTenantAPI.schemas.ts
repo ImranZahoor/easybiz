@@ -2004,14 +2004,22 @@ export interface OvertimeDecisionIn {
   day_ids: string[];
 }
 
-export interface DepartmentOvertimeIn {
+export interface OvertimePolicyRow {
+  key: string;
   eligible: boolean;
-  org_unit_id: string;
 }
 
-export interface EmployeeOvertimeIn {
-  eligible: boolean;
-  employee_id: string;
+export interface EligibilityOverviewOut {
+  departments: OvertimePolicyRow[];
+  grades: OvertimePolicyRow[];
+  employees: OvertimePolicyRow[];
+  grades_in_use: string[];
+}
+
+export interface SetOvertimePolicyIn {
+  level: string;
+  key: string;
+  eligible?: boolean | null;
 }
 
 export interface RegularizationOut {
@@ -2179,21 +2187,7 @@ export type EasybizModulesAttendanceApiListOvertimeParams = {
   end?: string | null;
 };
 
-export type EasybizModulesAttendanceApiGetDepartmentOvertimeParams = {
-  org_unit_id: string;
-};
-
-export type EasybizModulesAttendanceApiGetDepartmentOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiSetDepartmentOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiGetEmployeeOvertimeParams = {
-  employee_id: string;
-};
-
-export type EasybizModulesAttendanceApiGetEmployeeOvertime200 = { [key: string]: unknown };
-
-export type EasybizModulesAttendanceApiSetEmployeeOvertime200 = { [key: string]: unknown };
+export type EasybizModulesAttendanceApiSetOvertimeEligibility200 = { [key: string]: unknown };
 
 export type EasybizModulesAttendanceApiListRegularizationsParams = {
   status?: string | null;

@@ -12,6 +12,7 @@ from easybiz.modules.attendance import queries, resolver
 from easybiz.modules.attendance.models import (
     AttendanceDay,
     DepartmentOvertimePolicy,
+    GradeOvertimePolicy,
     Device,
     EmployeeBadge,
     EmployeeOvertimePolicy,
@@ -41,6 +42,31 @@ def set_employee_overtime(employee_id, eligible: bool) -> EmployeeOvertimePolicy
     policy, _ = EmployeeOvertimePolicy.objects.update_or_create(
         employee_id=employee_id, defaults={"eligible": eligible})
     return policy
+
+
+def set_grade_overtime(grade, eligible: bool) -> GradeOvertimePolicy:
+    policy, _ = GradeOvertimePolicy.objects.update_or_create(grade=grade, defaults={"eligible": eligible})
+    return policy
+
+
+_POLICY_MODELS = {
+    "department": (DepartmentOvertimePolicy, "org_unit_id"),
+    "grade": (GradeOvertimePolicy, "grade"),
+    "employee": (EmployeeOvertimePolicy, "employee_id"),
+}
+
+
+def set_overtime_policy(level: str, key, eligible) -> None:
+    """Set a level's overtime eligibility, or clear it (eligible=None → delete the row → inherit).
+    `level` is department/grade/employee; `key` is the org unit id / grade / employee id."""
+    entry = _POLICY_MODELS.get(level)
+    if entry is None:
+        raise AttendanceError(f"unknown eligibility level {level!r}", 422)
+    model, field = entry
+    if eligible is None:
+        model.objects.filter(**{field: key}).delete()
+    else:
+        model.objects.update_or_create(**{field: key}, defaults={"eligible": eligible})
 
 
 def can_decide_overtime(day, actor_id, actor_perms) -> bool:

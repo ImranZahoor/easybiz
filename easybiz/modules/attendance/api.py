@@ -18,16 +18,16 @@ from easybiz.modules.attendance.types import (
     BadgeOut,
     DayEditIn,
     DayOut,
-    DepartmentOvertimeIn,
     DeviceIn,
     DeviceOut,
-    EmployeeOvertimeIn,
+    EligibilityOverviewOut,
     EmployeeShiftIn,
     ManualAttendanceIn,
     IssuedKeyOut,
     OvertimeDayOut,
     OvertimeDecisionIn,
     PunchIn,
+    SetOvertimePolicyIn,
     PunchOut,
     RegularizationIn,
     RegularizationOut,
@@ -203,28 +203,18 @@ def reject_overtime(request, data: OvertimeDecisionIn):
     return [OvertimeDayOut.of(d) for d in acted]
 
 
-@router.get("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
-def get_department_overtime(request, org_unit_id: UUID = Query(...)):
-    policy = queries.department_overtime(org_unit_id)
-    return {"eligible": policy.eligible if policy is not None else None}
+@router.get("/overtime/eligibility", auth=perm("attendance.overtime.manage"), response=EligibilityOverviewOut)
+def overtime_eligibility(request):
+    policies = queries.overtime_policies()
+    return EligibilityOverviewOut(
+        departments=policies["departments"], grades=policies["grades"], employees=policies["employees"],
+        grades_in_use=queries.grades_in_use())
 
 
-@router.put("/overtime/eligibility/department", auth=perm("attendance.overtime.manage"), response=dict)
-def set_department_overtime(request, data: DepartmentOvertimeIn):
-    policy = commands.set_department_overtime(data.org_unit_id, data.eligible)
-    return {"eligible": policy.eligible}
-
-
-@router.get("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
-def get_employee_overtime(request, employee_id: UUID = Query(...)):
-    policy = queries.employee_overtime(employee_id)
-    return {"eligible": policy.eligible if policy is not None else None}
-
-
-@router.put("/overtime/eligibility/employee", auth=perm("attendance.overtime.manage"), response=dict)
-def set_employee_overtime(request, data: EmployeeOvertimeIn):
-    policy = commands.set_employee_overtime(data.employee_id, data.eligible)
-    return {"eligible": policy.eligible}
+@router.put("/overtime/eligibility", auth=perm("attendance.overtime.manage"), response=dict)
+def set_overtime_eligibility(request, data: SetOvertimePolicyIn):
+    commands.set_overtime_policy(data.level, data.key, data.eligible)
+    return {"ok": True}
 
 
 # --- regularizations ---------------------------------------------------------

@@ -182,16 +182,22 @@ class OvertimeDecisionIn(Schema):
     day_ids: list[UUID]
 
 
-class OvertimePolicyIn(Schema):
+class OvertimePolicyRow(Schema):
+    key: str  # org_unit_id / grade / employee_id depending on the level
     eligible: bool
 
 
-class DepartmentOvertimeIn(OvertimePolicyIn):
-    org_unit_id: UUID
+class EligibilityOverviewOut(Schema):
+    departments: list[OvertimePolicyRow]
+    grades: list[OvertimePolicyRow]
+    employees: list[OvertimePolicyRow]
+    grades_in_use: list[str]
 
 
-class EmployeeOvertimeIn(OvertimePolicyIn):
-    employee_id: UUID
+class SetOvertimePolicyIn(Schema):
+    level: str  # department | grade | employee
+    key: str
+    eligible: bool | None = None  # None clears the policy (inherit)
 
 
 class DayEditIn(Schema):

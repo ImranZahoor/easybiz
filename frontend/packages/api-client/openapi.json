@@ -8884,31 +8884,18 @@
         ]
       }
     },
-    "/api/attendance/overtime/eligibility/department": {
+    "/api/attendance/overtime/eligibility": {
       "get": {
-        "operationId": "easybiz_modules_attendance_api_get_department_overtime",
-        "summary": "Get Department Overtime",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "org_unit_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Org Unit Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
+        "operationId": "easybiz_modules_attendance_api_overtime_eligibility",
+        "summary": "Overtime Eligibility",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/EligibilityOverviewOut"
                 }
               }
             }
@@ -8921,8 +8908,8 @@
         ]
       },
       "put": {
-        "operationId": "easybiz_modules_attendance_api_set_department_overtime",
-        "summary": "Set Department Overtime",
+        "operationId": "easybiz_modules_attendance_api_set_overtime_eligibility",
+        "summary": "Set Overtime Eligibility",
         "parameters": [],
         "responses": {
           "200": {
@@ -8942,78 +8929,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DepartmentOvertimeIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/attendance/overtime/eligibility/employee": {
-      "get": {
-        "operationId": "easybiz_modules_attendance_api_get_employee_overtime",
-        "summary": "Get Employee Overtime",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "employee_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Employee Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      },
-      "put": {
-        "operationId": "easybiz_modules_attendance_api_set_employee_overtime",
-        "summary": "Set Employee Overtime",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmployeeOvertimeIn"
+                "$ref": "#/components/schemas/SetOvertimePolicyIn"
               }
             }
           },
@@ -18506,42 +18422,91 @@
         "title": "OvertimeDecisionIn",
         "type": "object"
       },
-      "DepartmentOvertimeIn": {
+      "EligibilityOverviewOut": {
         "properties": {
-          "eligible": {
-            "title": "Eligible",
-            "type": "boolean"
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Departments",
+            "type": "array"
           },
-          "org_unit_id": {
-            "format": "uuid",
-            "title": "Org Unit Id",
-            "type": "string"
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Grades",
+            "type": "array"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/OvertimePolicyRow"
+            },
+            "title": "Employees",
+            "type": "array"
+          },
+          "grades_in_use": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grades In Use",
+            "type": "array"
           }
         },
         "required": [
-          "eligible",
-          "org_unit_id"
+          "departments",
+          "grades",
+          "employees",
+          "grades_in_use"
         ],
-        "title": "DepartmentOvertimeIn",
+        "title": "EligibilityOverviewOut",
         "type": "object"
       },
-      "EmployeeOvertimeIn": {
+      "OvertimePolicyRow": {
         "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
           "eligible": {
             "title": "Eligible",
             "type": "boolean"
-          },
-          "employee_id": {
-            "format": "uuid",
-            "title": "Employee Id",
-            "type": "string"
           }
         },
         "required": [
-          "eligible",
-          "employee_id"
+          "key",
+          "eligible"
         ],
-        "title": "EmployeeOvertimeIn",
+        "title": "OvertimePolicyRow",
+        "type": "object"
+      },
+      "SetOvertimePolicyIn": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "eligible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible"
+          }
+        },
+        "required": [
+          "level",
+          "key"
+        ],
+        "title": "SetOvertimePolicyIn",
         "type": "object"
       },
       "RegularizationOut": {

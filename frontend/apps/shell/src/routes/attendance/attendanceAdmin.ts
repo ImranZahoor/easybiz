@@ -5,8 +5,6 @@ import {
   useEasybizModulesAttendanceApiCreateShift,
   useEasybizModulesAttendanceApiApproveOvertime,
   useEasybizModulesAttendanceApiDecideRegularization,
-  useEasybizModulesAttendanceApiGetDepartmentOvertime,
-  useEasybizModulesAttendanceApiGetEmployeeOvertime,
   useEasybizModulesAttendanceApiIssueKey,
   useEasybizModulesAttendanceApiListOvertime,
   useEasybizModulesAttendanceApiListBadges,
@@ -23,8 +21,8 @@ import {
   useEasybizModulesAttendanceApiRecordAttendance,
   useEasybizModulesAttendanceApiRejectOvertime,
   useEasybizModulesAttendanceApiRevokeKey,
-  useEasybizModulesAttendanceApiSetDepartmentOvertime,
-  useEasybizModulesAttendanceApiSetEmployeeOvertime,
+  useEasybizModulesAttendanceApiOvertimeEligibility,
+  useEasybizModulesAttendanceApiSetOvertimeEligibility,
   useEasybizModulesAttendanceApiSetRoster,
   useEasybizModulesAttendanceApiUnmatchedPunches,
 } from '@easybiz/api-client'
@@ -65,7 +63,5 @@ export const useDecideRegularization = useEasybizModulesAttendanceApiDecideRegul
 export const useOvertime = useEasybizModulesAttendanceApiListOvertime
 export const useApproveOvertime = useEasybizModulesAttendanceApiApproveOvertime
 export const useRejectOvertime = useEasybizModulesAttendanceApiRejectOvertime
-export const useDepartmentOvertime = useEasybizModulesAttendanceApiGetDepartmentOvertime
-export const useSetDepartmentOvertime = useEasybizModulesAttendanceApiSetDepartmentOvertime
-export const useEmployeeOvertime = useEasybizModulesAttendanceApiGetEmployeeOvertime
-export const useSetEmployeeOvertime = useEasybizModulesAttendanceApiSetEmployeeOvertime
+export const useOvertimeEligibility = useEasybizModulesAttendanceApiOvertimeEligibility
+export const useSetOvertimeEligibility = useEasybizModulesAttendanceApiSetOvertimeEligibility

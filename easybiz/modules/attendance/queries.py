@@ -166,18 +166,47 @@ def approved_overtime_hours(employee_id: UUID, start: date, end: date) -> Decima
 
 
 def overtime_eligible(employee_id: UUID) -> bool:
-    """Employee override wins; else the department (org-unit) flag; else not eligible (opt-in)."""
+    """Most-specific policy wins: per-employee override → grade/designation → department (org unit)
+    → company default (not eligible, opt-in)."""
     from easybiz.core.contracts import EmployeeProvider
     from easybiz.core.kernel import capabilities
-    from easybiz.modules.attendance.models import DepartmentOvertimePolicy, EmployeeOvertimePolicy
+    from easybiz.modules.attendance.models import (
+        DepartmentOvertimePolicy, EmployeeOvertimePolicy, GradeOvertimePolicy)
 
     override = EmployeeOvertimePolicy.objects.filter(employee_id=employee_id).first()
     if override is not None:
         return override.eligible
     provider = capabilities.get(EmployeeProvider, optional=True)
     employee = provider.get(employee_id) if provider else None
+    if employee is not None and employee.grade:
+        grade = GradeOvertimePolicy.objects.filter(grade=employee.grade).first()
+        if grade is not None:
+            return grade.eligible
     if employee is not None and employee.org_unit_id is not None:
         dept = DepartmentOvertimePolicy.objects.filter(org_unit_id=employee.org_unit_id).first()
         if dept is not None:
             return dept.eligible
     return False
+
+
+def overtime_policies() -> dict:
+    """All overtime-eligibility policy rows, grouped by level — the eligibility overview."""
+    from easybiz.modules.attendance.models import (
+        DepartmentOvertimePolicy, EmployeeOvertimePolicy, GradeOvertimePolicy)
+    return {
+        "departments": [{"key": str(p.org_unit_id), "eligible": p.eligible} for p in DepartmentOvertimePolicy.objects.all()],
+        "grades": [{"key": p.grade, "eligible": p.eligible} for p in GradeOvertimePolicy.objects.order_by("grade")],
+        "employees": [{"key": str(p.employee_id), "eligible": p.eligible} for p in EmployeeOvertimePolicy.objects.all()],
+    }
+
+
+def grades_in_use() -> list[str]:
+    """Distinct non-empty grades across active employees, for the grade overview rows."""
+    from datetime import date
+    from easybiz.core.contracts import EmployeeProvider
+    from easybiz.core.kernel import capabilities
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    if provider is None:
+        return []
+    grades = {e.grade for e in provider.list_active(date.today()) if e.grade}
+    return sorted(grades)
