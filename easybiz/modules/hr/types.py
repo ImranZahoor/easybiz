@@ -28,6 +28,7 @@ class PositionIn(Schema):
     title: str
     code: str | None = None
     grade_id: str | None = None
+    cadre_id: str | None = None
     description: str = ""
 
 
@@ -61,12 +62,41 @@ class GradeOut(Schema):
                    description=g.description, is_active=g.is_active)
 
 
+class CadreIn(Schema):
+    code: str
+    name: str
+    description: str = ""
+
+
+class CadrePatch(Schema):
+    """Edit a cadre; `code` is editable (nothing references it by value)."""
+
+    code: str | None = None
+    name: str | None = None
+    description: str | None = None
+    is_active: bool | None = None
+
+
+class CadreOut(Schema):
+    id: str
+    code: str
+    name: str
+    description: str
+    is_active: bool
+
+    @classmethod
+    def of(cls, c) -> CadreOut:
+        return cls(id=str(c.id), code=c.code, name=c.name,
+                   description=c.description, is_active=c.is_active)
+
+
 class PositionPatch(Schema):
     """Edit-position request body; an omitted field leaves the existing value unchanged."""
 
     title: str | None = None
     code: str | None = None
     grade_id: str | None = None
+    cadre_id: str | None = None
     description: str | None = None
     is_active: bool | None = None
 
@@ -78,6 +108,9 @@ class PositionOut(Schema):
     grade_id: str | None
     grade_code: str | None
     grade_name: str | None
+    cadre_id: str | None
+    cadre_code: str | None
+    cadre_name: str | None
     description: str
     is_active: bool
     created_at: str
@@ -85,6 +118,7 @@ class PositionOut(Schema):
     @classmethod
     def of(cls, position) -> PositionOut:
         grade = position.grade if position.grade_id else None
+        cadre = position.cadre if position.cadre_id else None
         return cls(
             id=str(position.id),
             code=position.code,
@@ -92,6 +126,9 @@ class PositionOut(Schema):
             grade_id=str(position.grade_id) if position.grade_id else None,
             grade_code=grade.code if grade else None,
             grade_name=grade.name if grade else None,
+            cadre_id=str(position.cadre_id) if position.cadre_id else None,
+            cadre_code=cadre.code if cadre else None,
+            cadre_name=cadre.name if cadre else None,
             description=position.description,
             is_active=position.is_active,
             created_at=position.created_at.isoformat(),

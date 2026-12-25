@@ -670,6 +670,9 @@ export interface PositionOut {
   grade_id: string | null;
   grade_code: string | null;
   grade_name: string | null;
+  cadre_id: string | null;
+  cadre_code: string | null;
+  cadre_name: string | null;
   description: string;
   is_active: boolean;
   created_at: string;
@@ -682,6 +685,7 @@ export interface PositionIn {
   title: string;
   code?: string | null;
   grade_id?: string | null;
+  cadre_id?: string | null;
   description?: string;
 }
 
@@ -692,6 +696,7 @@ export interface PositionPatch {
   title?: string | null;
   code?: string | null;
   grade_id?: string | null;
+  cadre_id?: string | null;
   description?: string | null;
   is_active?: boolean | null;
 }
@@ -718,6 +723,30 @@ export interface GradeIn {
 export interface GradePatch {
   name?: string | null;
   level?: number | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface CadreOut {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+}
+
+export interface CadreIn {
+  code: string;
+  name: string;
+  description?: string;
+}
+
+/**
+ * Edit a cadre; `code` is editable (nothing references it by value).
+ */
+export interface CadrePatch {
+  code?: string | null;
+  name?: string | null;
   description?: string | null;
   is_active?: boolean | null;
 }

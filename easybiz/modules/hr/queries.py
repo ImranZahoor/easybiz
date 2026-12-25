@@ -17,6 +17,7 @@ from easybiz.modules.hr.models import (
     Contract,
     CustomField,
     Document,
+    Cadre,
     Education,
     Employee,
     EmployeeBankAccount,
@@ -45,12 +46,24 @@ def grade_code_exists(code: str) -> bool:
     return Grade.objects.filter(code=code).exists()
 
 
+def list_cadres() -> list["Cadre"]:
+    return list(Cadre.objects.order_by("code"))
+
+
+def get_cadre(cadre_id: UUID) -> "Cadre | None":
+    return Cadre.objects.filter(id=cadre_id).first()
+
+
+def cadre_code_exists(code: str) -> bool:
+    return Cadre.objects.filter(code=code).exists()
+
+
 def list_positions() -> list[Position]:
-    return list(Position.objects.select_related("grade").order_by("title"))
+    return list(Position.objects.select_related("grade", "cadre").order_by("title"))
 
 
 def get_position(position_id: UUID) -> Position | None:
-    return Position.objects.select_related("grade").filter(id=position_id).first()
+    return Position.objects.select_related("grade", "cadre").filter(id=position_id).first()
 
 
 def position_code_exists(code: str) -> bool:

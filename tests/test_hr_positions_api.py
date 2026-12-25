@@ -94,6 +94,21 @@ def test_position_rejects_unknown_grade(synced, provision):
     assert r.status_code == 422
 
 
+def test_position_carries_cadre(synced, provision):
+    _, owner = _setup(provision, "hrc1")
+    cid = _post("/api/hr/cadres", owner, {"code": "TECH", "name": "Technical IC"}, slug="hrc1").json()["id"]
+    r = _post("/api/hr/positions", owner, {"title": "Engineer", "cadre_id": cid}, slug="hrc1")
+    assert r.status_code == 201
+    assert r.json()["cadre_code"] == "TECH" and r.json()["cadre_name"] == "Technical IC"
+
+
+def test_position_rejects_unknown_cadre(synced, provision):
+    _, owner = _setup(provision, "hrc2")
+    r = _post("/api/hr/positions", owner,
+              {"title": "Eng", "cadre_id": "00000000-0000-0000-0000-000000000000"}, slug="hrc2")
+    assert r.status_code == 422
+
+
 def test_patch_position_renames_and_deactivates(synced, provision):
     _, owner = _setup(provision, "hr3")
     pid = _post("/api/hr/positions", owner, {"title": "Engineer"}, slug="hr3").json()["id"]

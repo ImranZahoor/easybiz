@@ -3335,6 +3335,114 @@
         ]
       }
     },
+    "/api/hr/cadres": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_list_cadres",
+        "summary": "List Cadres",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CadreOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every cadre / job family, ordered by code.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_hr_api_create_cadre",
+        "summary": "Create Cadre",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CadreOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a cadre; `code` must be unique (409).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/cadres/{cadre_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_hr_api_update_cadre",
+        "summary": "Update Cadre",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cadre_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Cadre Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CadreOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Edit a cadre; omitted fields are left unchanged.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadrePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/employees": {
       "get": {
         "operationId": "easybiz_modules_hr_api_list_employees",
@@ -12236,6 +12344,39 @@
             ],
             "title": "Grade Name"
           },
+          "cadre_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadre Id"
+          },
+          "cadre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadre Code"
+          },
+          "cadre_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadre Name"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -12256,6 +12397,9 @@
           "grade_id",
           "grade_code",
           "grade_name",
+          "cadre_id",
+          "cadre_code",
+          "cadre_name",
           "description",
           "is_active",
           "created_at"
@@ -12291,6 +12435,17 @@
               }
             ],
             "title": "Grade Id"
+          },
+          "cadre_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadre Id"
           },
           "description": {
             "default": "",
@@ -12339,6 +12494,17 @@
               }
             ],
             "title": "Grade Id"
+          },
+          "cadre_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadre Id"
           },
           "description": {
             "anyOf": [
@@ -12481,6 +12647,113 @@
           }
         },
         "title": "GradePatch",
+        "type": "object"
+      },
+      "CadreOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "is_active"
+        ],
+        "title": "CadreOut",
+        "type": "object"
+      },
+      "CadreIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CadreIn",
+        "type": "object"
+      },
+      "CadrePatch": {
+        "description": "Edit a cadre; `code` is editable (nothing references it by value).",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "title": "CadrePatch",
         "type": "object"
       },
       "EmployeeOut": {

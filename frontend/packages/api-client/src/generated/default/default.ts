@@ -40,6 +40,9 @@ import type {
   BankAccountIn,
   BankAccountOut,
   BankAccountPatch,
+  CadreIn,
+  CadreOut,
+  CadrePatch,
   CalendarIn,
   CalendarOut,
   CalendarPatch,
@@ -8237,6 +8240,250 @@ export const useEasybizModulesHrApiUpdateGrade = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesHrApiUpdateGradeMutationOptions(options), queryClient);
+    }
+    /**
+ * Every cadre / job family, ordered by code.
+ * @summary List Cadres
+ */
+export const easybizModulesHrApiListCadres = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CadreOut[]>(
+      {url: `/api/hr/cadres`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListCadresQueryKey = () => {
+    return [
+    `/api/hr/cadres`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListCadresQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListCadresQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>> = ({ signal }) => easybizModulesHrApiListCadres(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListCadresQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>>
+export type EasybizModulesHrApiListCadresQueryError = unknown
+
+
+/**
+ * Every cadre / job family, ordered by code.
+ * @summary List Cadres
+ */
+export function useEasybizModulesHrApiListCadres<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every cadre / job family, ordered by code.
+ * @summary List Cadres
+ */
+export function useEasybizModulesHrApiListCadres<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every cadre / job family, ordered by code.
+ * @summary List Cadres
+ */
+export function useEasybizModulesHrApiListCadres<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every cadre / job family, ordered by code.
+ * @summary List Cadres
+ */
+export function useEasybizModulesHrApiListCadres<TData = Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListCadres>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListCadresQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a cadre; `code` must be unique (409).
+ * @summary Create Cadre
+ */
+export const easybizModulesHrApiCreateCadre = (
+    cadreIn: CadreIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CadreOut>(
+      {url: `/api/hr/cadres`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cadreIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateCadreMutationKey = () => ['easybizModulesHrApiCreateCadre'] as const;
+
+export const getEasybizModulesHrApiCreateCadreMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>, TError,EasybizModulesHrApiCreateCadreMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>, TError,EasybizModulesHrApiCreateCadreMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateCadreMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>, EasybizModulesHrApiCreateCadreMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateCadre(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateCadreMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>>
+    export type EasybizModulesHrApiCreateCadreMutationBody = CadreIn
+    export type EasybizModulesHrApiCreateCadreMutationError = unknown
+    export type EasybizModulesHrApiCreateCadreMutationVariables = {data: CadreIn}
+
+    /**
+ * Create a cadre; `code` must be unique (409).
+ * @summary Create Cadre
+ */
+export const useEasybizModulesHrApiCreateCadre = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>, TError,EasybizModulesHrApiCreateCadreMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateCadre>>,
+        TError,
+        EasybizModulesHrApiCreateCadreMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateCadreMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a cadre; omitted fields are left unchanged.
+ * @summary Update Cadre
+ */
+export const easybizModulesHrApiUpdateCadre = (
+    cadreId: string,
+    cadrePatch: CadrePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<CadreOut>(
+      {url: `/api/hr/cadres/${cadreId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: cadrePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateCadreMutationKey = () => ['easybizModulesHrApiUpdateCadre'] as const;
+
+export const getEasybizModulesHrApiUpdateCadreMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>, TError,EasybizModulesHrApiUpdateCadreMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>, TError,EasybizModulesHrApiUpdateCadreMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateCadreMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>, EasybizModulesHrApiUpdateCadreMutationVariables> = (props) => {
+          const {cadreId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateCadre(cadreId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateCadreMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>>
+    export type EasybizModulesHrApiUpdateCadreMutationBody = CadrePatch
+    export type EasybizModulesHrApiUpdateCadreMutationError = unknown
+    export type EasybizModulesHrApiUpdateCadreMutationVariables = {cadreId: string;data: CadrePatch}
+
+    /**
+ * Edit a cadre; omitted fields are left unchanged.
+ * @summary Update Cadre
+ */
+export const useEasybizModulesHrApiUpdateCadre = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>, TError,EasybizModulesHrApiUpdateCadreMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateCadre>>,
+        TError,
+        EasybizModulesHrApiUpdateCadreMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateCadreMutationOptions(options), queryClient);
     }
     /**
  * Every employee, ordered by employee_no.

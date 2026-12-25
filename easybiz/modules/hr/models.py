@@ -32,6 +32,18 @@ class Grade(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class Cadre(models.Model):
+    """A career family / job stream (e.g. Technical IC, Management). A position belongs to one.
+    Nothing outside HR references a cadre, so `code` is editable (unlike Grade)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=150)
+    description = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Position(models.Model):
     """A job position/title an employee can be assigned to; code, if set, is unique."""
 
@@ -39,6 +51,7 @@ class Position(models.Model):
     code = models.CharField(max_length=30, unique=True, null=True, blank=True)
     title = models.CharField(max_length=200)
     grade = models.ForeignKey(Grade, null=True, blank=True, on_delete=models.PROTECT, related_name="positions")
+    cadre = models.ForeignKey(Cadre, null=True, blank=True, on_delete=models.PROTECT, related_name="positions")
     description = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
