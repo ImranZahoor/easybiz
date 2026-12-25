@@ -62,17 +62,36 @@ def _delete(path, token, slug="hr1"):
 
 def test_create_position(synced, provision):
     _, owner = _setup(provision, "hr1")
-    r = _post("/api/hr/positions", owner, {"title": "Engineer", "grade": "L3"}, slug="hr1")
+    gid = _post("/api/hr/grades", owner, {"code": "L3", "name": "Level 3"}, slug="hr1").json()["id"]
+    r = _post("/api/hr/positions", owner, {"title": "Engineer", "grade_id": gid}, slug="hr1")
     assert r.status_code == 201
     body = r.json()
-    assert body["title"] == "Engineer" and body["grade"] == "L3" and body["is_active"] is True
+    assert body["title"] == "Engineer" and body["grade_code"] == "L3" and body["is_active"] is True
 
 
 def test_list_positions_includes_created(synced, provision):
     _, owner = _setup(provision, "hr2")
-    _post("/api/hr/positions", owner, {"title": "Engineer", "grade": "L3"}, slug="hr2")
+    _post("/api/hr/positions", owner, {"title": "Engineer"}, slug="hr2")
     titles = [p["title"] for p in _get("/api/hr/positions", owner, slug="hr2").json()]
     assert "Engineer" in titles
+
+
+def test_patch_position_grade_change_returns_fresh_grade(synced, provision):
+    _, owner = _setup(provision, "hrg1")
+    a = _post("/api/hr/grades", owner, {"code": "A", "name": "Grade A"}, slug="hrg1").json()["id"]
+    b = _post("/api/hr/grades", owner, {"code": "B", "name": "Grade B"}, slug="hrg1").json()["id"]
+    pid = _post("/api/hr/positions", owner, {"title": "Eng", "grade_id": a}, slug="hrg1").json()["id"]
+    r = _patch(f"/api/hr/positions/{pid}", owner, {"grade_id": b}, slug="hrg1")
+    assert r.status_code == 200
+    # the mutating response must reflect the NEW grade, not a stale cached one
+    assert r.json()["grade_id"] == b and r.json()["grade_code"] == "B"
+
+
+def test_position_rejects_unknown_grade(synced, provision):
+    _, owner = _setup(provision, "hrg2")
+    r = _post("/api/hr/positions", owner,
+              {"title": "Eng", "grade_id": "00000000-0000-0000-0000-000000000000"}, slug="hrg2")
+    assert r.status_code == 422
 
 
 def test_patch_position_renames_and_deactivates(synced, provision):

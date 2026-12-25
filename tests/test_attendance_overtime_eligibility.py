@@ -44,7 +44,8 @@ def test_grade_sits_between_employee_and_department(synced, provision):
     tenant = provision(slug="oe5", modules=("hr", "attendance"))
     with tenant_context(tenant):
         org = uuid.uuid4()
-        pos = Position.objects.create(title="Manager", grade="manager")  # EmployeeInfo.grade = position grade
+        from easybiz.modules.hr.models import Grade
+        pos = Position.objects.create(title="Manager", grade=Grade.objects.create(code="manager", name="Manager"))
         emp = Employee.objects.create(employee_no="M1", first_name="M", last_name="G",
                                       hire_date=date(2020, 1, 1), org_unit_id=org, position=pos)
         DepartmentOvertimePolicy.objects.create(org_unit_id=org, eligible=True)   # dept says yes

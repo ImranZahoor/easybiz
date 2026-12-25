@@ -29,12 +29,18 @@ vi.mock('./positionAdmin', async () => {
     useUpdatePosition: vi.fn(),
   }
 })
+vi.mock('./gradeAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./gradeAdmin')>('./gradeAdmin')
+  return { ...actual, useGrades: vi.fn(() => ({ data: [] })) }
+})
 
 const engineering: PositionOut = {
   id: 'pos-1',
   code: 'ENG-FE',
   title: 'Frontend Engineer',
-  grade: 'G4',
+  grade_id: null,
+  grade_code: 'G4',
+  grade_name: 'Grade 4',
   description: 'Builds and maintains the customer-facing web apps.',
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
@@ -44,7 +50,9 @@ const retired: PositionOut = {
   id: 'pos-2',
   code: 'OLD-DEV',
   title: 'Web Developer',
-  grade: 'G3',
+  grade_id: null,
+  grade_code: 'G3',
+  grade_name: 'Grade 3',
   description: '',
   is_active: false,
   created_at: '2026-01-01T00:00:00Z',
@@ -168,7 +176,7 @@ describe('Positions', () => {
     const table = screen.getByRole('table')
     expect(within(table).getByText('ENG-FE')).toBeInTheDocument()
     expect(within(table).getByText('Frontend Engineer')).toBeInTheDocument()
-    expect(within(table).getByText('G4')).toBeInTheDocument()
+    expect(within(table).getByText(/G4/)).toBeInTheDocument()
     expect(within(table).getByText('2')).toBeInTheDocument() // pos-1 headcount
     expect(within(table).getByText('0')).toBeInTheDocument() // pos-2 headcount (no employees assigned)
     expect(within(table).getByText('Active')).toBeInTheDocument()

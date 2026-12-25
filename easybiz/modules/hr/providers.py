@@ -29,7 +29,7 @@ def _to_info(employee: Employee) -> EmployeeInfo:
         status=employee.status,
         hire_date=employee.hire_date,
         termination_date=employee.termination_date,
-        grade=employee.position.grade if employee.position_id else None,
+        grade=employee.position.grade.code if (employee.position_id and employee.position.grade_id) else None,
         worker_type=employee.worker_type,
         work_province=employee.work_province,
         contractor_id=employee.contractor_id,

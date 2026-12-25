@@ -135,6 +135,9 @@ import type {
   ExperienceIn,
   ExperienceOut,
   ExperiencePatch,
+  GradeIn,
+  GradeOut,
+  GradePatch,
   HeadcountRowOut,
   HolidayIn,
   HolidayOut,
@@ -7990,6 +7993,250 @@ export const useEasybizModulesHrApiUpdatePosition = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesHrApiUpdatePositionMutationOptions(options), queryClient);
+    }
+    /**
+ * Every grade, ordered by level then code.
+ * @summary List Grades
+ */
+export const easybizModulesHrApiListGrades = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<GradeOut[]>(
+      {url: `/api/hr/grades`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListGradesQueryKey = () => {
+    return [
+    `/api/hr/grades`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListGradesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListGradesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>> = ({ signal }) => easybizModulesHrApiListGrades(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListGradesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>>
+export type EasybizModulesHrApiListGradesQueryError = unknown
+
+
+/**
+ * Every grade, ordered by level then code.
+ * @summary List Grades
+ */
+export function useEasybizModulesHrApiListGrades<TData = Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every grade, ordered by level then code.
+ * @summary List Grades
+ */
+export function useEasybizModulesHrApiListGrades<TData = Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every grade, ordered by level then code.
+ * @summary List Grades
+ */
+export function useEasybizModulesHrApiListGrades<TData = Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every grade, ordered by level then code.
+ * @summary List Grades
+ */
+export function useEasybizModulesHrApiListGrades<TData = Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListGrades>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListGradesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a grade; `code` must be unique (409).
+ * @summary Create Grade
+ */
+export const easybizModulesHrApiCreateGrade = (
+    gradeIn: GradeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<GradeOut>(
+      {url: `/api/hr/grades`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: gradeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateGradeMutationKey = () => ['easybizModulesHrApiCreateGrade'] as const;
+
+export const getEasybizModulesHrApiCreateGradeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>, TError,EasybizModulesHrApiCreateGradeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>, TError,EasybizModulesHrApiCreateGradeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateGradeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>, EasybizModulesHrApiCreateGradeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateGrade(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateGradeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>>
+    export type EasybizModulesHrApiCreateGradeMutationBody = GradeIn
+    export type EasybizModulesHrApiCreateGradeMutationError = unknown
+    export type EasybizModulesHrApiCreateGradeMutationVariables = {data: GradeIn}
+
+    /**
+ * Create a grade; `code` must be unique (409).
+ * @summary Create Grade
+ */
+export const useEasybizModulesHrApiCreateGrade = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>, TError,EasybizModulesHrApiCreateGradeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateGrade>>,
+        TError,
+        EasybizModulesHrApiCreateGradeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateGradeMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a grade; `code` is immutable (422 if changed). Omitted fields are left unchanged.
+ * @summary Update Grade
+ */
+export const easybizModulesHrApiUpdateGrade = (
+    gradeId: string,
+    gradePatch: GradePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<GradeOut>(
+      {url: `/api/hr/grades/${gradeId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: gradePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateGradeMutationKey = () => ['easybizModulesHrApiUpdateGrade'] as const;
+
+export const getEasybizModulesHrApiUpdateGradeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>, TError,EasybizModulesHrApiUpdateGradeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>, TError,EasybizModulesHrApiUpdateGradeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateGradeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>, EasybizModulesHrApiUpdateGradeMutationVariables> = (props) => {
+          const {gradeId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateGrade(gradeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateGradeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>>
+    export type EasybizModulesHrApiUpdateGradeMutationBody = GradePatch
+    export type EasybizModulesHrApiUpdateGradeMutationError = unknown
+    export type EasybizModulesHrApiUpdateGradeMutationVariables = {gradeId: string;data: GradePatch}
+
+    /**
+ * Edit a grade; `code` is immutable (422 if changed). Omitted fields are left unchanged.
+ * @summary Update Grade
+ */
+export const useEasybizModulesHrApiUpdateGrade = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>, TError,EasybizModulesHrApiUpdateGradeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateGrade>>,
+        TError,
+        EasybizModulesHrApiUpdateGradeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateGradeMutationOptions(options), queryClient);
     }
     /**
  * Every employee, ordered by employee_no.
