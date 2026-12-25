@@ -50,15 +50,26 @@ def test_create_get_and_activate_rule_set(synced, provision):
     assert activated["active"] is True
 
 
-def test_set_statutory_scheme(synced, provision):
+def test_statutory_scheme_versions_crud(synced, provision):
     token = _owner(provision, "txa2")
-    body = {"code": "eobi", "name": "EOBI", "enabled": True, "base": "minimum_wage",
-            "base_amount": "40000", "employee_rate": "0.01", "employer_rate": "0.05",
-            "effective_from": "2026-01-01"}
-    r = _req("put", "/api/payroll/statutory/schemes", token, "txa2", body)
-    assert r.status_code == 200 and r.json()["enabled"] is True
-    schemes = _req("get", "/api/payroll/statutory/schemes", token, "txa2").json()
-    assert any(s["code"] == "eobi" and s["enabled"] for s in schemes)
+    v1 = {"code": "essi", "name": "ESSI", "enabled": True, "base": "basic",
+          "employee_rate": "0.01", "employer_rate": "0.06", "effective_from": "2026-01-01"}
+    created = _req("post", "/api/payroll/statutory/schemes", token, "txa2", v1)
+    assert created.status_code == 201
+    sid = created.json()["id"]
+    # a second version with the same effective_from is rejected
+    assert _req("post", "/api/payroll/statutory/schemes", token, "txa2", v1).status_code == 409
+    # a new effective-dated version is its own record (history preserved)
+    v2 = {**v1, "effective_from": "2027-01-01", "employee_rate": "0.02"}
+    assert _req("post", "/api/payroll/statutory/schemes", token, "txa2", v2).status_code == 201
+    # edit the first version by id
+    assert _req("put", f"/api/payroll/statutory/schemes/{sid}", token, "txa2", {**v1, "enabled": False}).json()["enabled"] is False
+    essi = [s for s in _req("get", "/api/payroll/statutory/schemes", token, "txa2").json() if s["code"] == "essi"]
+    assert len(essi) == 2  # both versions kept
+    # delete a version
+    assert _req("delete", f"/api/payroll/statutory/schemes/{sid}", token, "txa2").status_code == 200
+    essi = [s for s in _req("get", "/api/payroll/statutory/schemes", token, "txa2").json() if s["code"] == "essi"]
+    assert len(essi) == 1
 
 
 def test_zero_periods_rejected(synced, provision):

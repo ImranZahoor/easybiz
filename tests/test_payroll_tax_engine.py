@@ -29,6 +29,7 @@ def _line(slip, code):
 
 def _setup(min_net="0", with_rule_set=True, with_schemes=True):
     TaxRuleSet.objects.all().delete()  # drop the provisional seeded PK set (inactive) to control the scenario
+    StatutoryScheme.objects.all().delete()  # drop seeded eobi/pf (same code+effective_from would collide)
     Calendar.objects.update(is_default=False)
     Calendar.objects.create(code="full", name="Full", is_default=True, weekend_days=[])
     PayComponent.objects.create(code="basic", name="Basic", kind="earning", method="fixed",

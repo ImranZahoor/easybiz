@@ -646,15 +646,39 @@ def activate_tax_rule_set(actor_id, rule_set_id) -> TaxRuleSet:
     return rs
 
 
-def set_statutory_scheme(actor_id, data) -> StatutoryScheme:
+def _scheme_fields(data) -> dict:
     from easybiz.modules.payroll.enums import StatutoryBase
     if data.base not in {b.value for b in StatutoryBase}:
         raise PayrollError(f"unknown statutory base {data.base!r}", 422)
-    scheme, _ = StatutoryScheme.objects.update_or_create(
-        code=data.code,
-        defaults=dict(name=data.name, enabled=data.enabled, base=data.base, base_amount=data.base_amount,
-                      employee_rate=data.employee_rate, employer_rate=data.employer_rate,
-                      employee_ceiling=data.employee_ceiling, employer_ceiling=data.employer_ceiling,
-                      effective_from=data.effective_from, effective_to=data.effective_to, note=data.note))
-    audit.record(actor_id, "payroll.tax.scheme_set", entity="statutory_scheme", entity_id=str(scheme.id))
+    return dict(code=data.code, name=data.name, enabled=data.enabled, base=data.base,
+                base_amount=data.base_amount, employee_rate=data.employee_rate, employer_rate=data.employer_rate,
+                employee_ceiling=data.employee_ceiling, employer_ceiling=data.employer_ceiling,
+                effective_from=data.effective_from, effective_to=data.effective_to, note=data.note)
+
+
+def create_statutory_scheme(actor_id, data) -> StatutoryScheme:
+    """Create an effective-dated scheme version; a rate/base change is a new version, never an overwrite."""
+    if StatutoryScheme.objects.filter(code=data.code, effective_from=data.effective_from).exists():
+        raise PayrollError(f"scheme {data.code!r} already has a version from {data.effective_from}", 409)
+    scheme = StatutoryScheme.objects.create(**_scheme_fields(data))
+    audit.record(actor_id, "payroll.tax.scheme_created", entity="statutory_scheme", entity_id=str(scheme.id))
     return scheme
+
+
+def update_statutory_scheme(actor_id, scheme_id, data) -> StatutoryScheme:
+    scheme = StatutoryScheme.objects.filter(id=scheme_id).first()
+    if scheme is None:
+        raise PayrollError("statutory scheme version not found", 404)
+    for field, value in _scheme_fields(data).items():
+        setattr(scheme, field, value)
+    scheme.save()
+    audit.record(actor_id, "payroll.tax.scheme_updated", entity="statutory_scheme", entity_id=str(scheme.id))
+    return scheme
+
+
+def delete_statutory_scheme(actor_id, scheme_id) -> None:
+    scheme = StatutoryScheme.objects.filter(id=scheme_id).first()
+    if scheme is None:
+        raise PayrollError("statutory scheme version not found", 404)
+    scheme.delete()
+    audit.record(actor_id, "payroll.tax.scheme_deleted", entity="statutory_scheme", entity_id=str(scheme_id))

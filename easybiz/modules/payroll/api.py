@@ -335,6 +335,17 @@ def list_statutory_schemes(request):
     return [StatutorySchemeOut.of(s) for s in queries.all_statutory_schemes()]
 
 
-@router.put("/statutory/schemes", auth=perm("payroll.tax.manage"), response=StatutorySchemeOut)
-def set_statutory_scheme(request, data: StatutorySchemeIn):
-    return StatutorySchemeOut.of(commands.set_statutory_scheme(request.auth.id, data))
+@router.post("/statutory/schemes", auth=perm("payroll.tax.manage"), response={201: StatutorySchemeOut})
+def create_statutory_scheme(request, data: StatutorySchemeIn):
+    return Status(201, StatutorySchemeOut.of(commands.create_statutory_scheme(request.auth.id, data)))
+
+
+@router.put("/statutory/schemes/{scheme_id}", auth=perm("payroll.tax.manage"), response=StatutorySchemeOut)
+def update_statutory_scheme(request, scheme_id: UUID, data: StatutorySchemeIn):
+    return StatutorySchemeOut.of(commands.update_statutory_scheme(request.auth.id, scheme_id, data))
+
+
+@router.delete("/statutory/schemes/{scheme_id}", auth=perm("payroll.tax.manage"), response=dict)
+def delete_statutory_scheme(request, scheme_id: UUID):
+    commands.delete_statutory_scheme(request.auth.id, scheme_id)
+    return {"ok": True}

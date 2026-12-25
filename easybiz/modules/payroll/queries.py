@@ -61,10 +61,20 @@ def income_tax_for(employee_id, pay_group, rule_set, period_end, this_period_tax
 
 
 def active_schemes(period_end):
-    """Enabled statutory schemes effective on the period-end date."""
+    """The statutory scheme version in force for each code on the period-end date — the latest
+    effective version per code, included only if that version is enabled (so a later disabled
+    version turns the scheme off)."""
     from django.db.models import Q
-    return list(StatutoryScheme.objects.filter(enabled=True, effective_from__lte=period_end).filter(
-        Q(effective_to__isnull=True) | Q(effective_to__gte=period_end)).order_by("code"))
+    rows = StatutoryScheme.objects.filter(effective_from__lte=period_end).filter(
+        Q(effective_to__isnull=True) | Q(effective_to__gte=period_end)).order_by("code", "-effective_from")
+    seen, out = set(), []
+    for row in rows:
+        if row.code in seen:
+            continue
+        seen.add(row.code)
+        if row.enabled:
+            out.append(row)
+    return out
 
 
 def all_tax_rule_sets() -> list[TaxRuleSet]:
@@ -76,7 +86,7 @@ def tax_rule_set(rule_set_id) -> TaxRuleSet | None:
 
 
 def all_statutory_schemes() -> list[StatutoryScheme]:
-    return list(StatutoryScheme.objects.order_by("code"))
+    return list(StatutoryScheme.objects.order_by("code", "-effective_from"))
 
 
 def all_components() -> list[PayComponent]:

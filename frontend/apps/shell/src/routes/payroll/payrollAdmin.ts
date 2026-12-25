@@ -37,7 +37,9 @@ import {
   useEasybizModulesPayrollApiUpdateTaxRuleSet,
   useEasybizModulesPayrollApiActivateTaxRuleSet,
   useEasybizModulesPayrollApiListStatutorySchemes,
-  useEasybizModulesPayrollApiSetStatutoryScheme,
+  useEasybizModulesPayrollApiCreateStatutoryScheme,
+  useEasybizModulesPayrollApiUpdateStatutoryScheme,
+  useEasybizModulesPayrollApiDeleteStatutoryScheme,
 } from '@easybiz/api-client'
 
 // Components
@@ -90,7 +92,9 @@ export const useCreateTaxRuleSet = useEasybizModulesPayrollApiCreateTaxRuleSet
 export const useUpdateTaxRuleSet = useEasybizModulesPayrollApiUpdateTaxRuleSet
 export const useActivateTaxRuleSet = useEasybizModulesPayrollApiActivateTaxRuleSet
 export const useStatutorySchemes = useEasybizModulesPayrollApiListStatutorySchemes
-export const useSetStatutoryScheme = useEasybizModulesPayrollApiSetStatutoryScheme
+export const useCreateStatutoryScheme = useEasybizModulesPayrollApiCreateStatutoryScheme
+export const useUpdateStatutoryScheme = useEasybizModulesPayrollApiUpdateStatutoryScheme
+export const useDeleteStatutoryScheme = useEasybizModulesPayrollApiDeleteStatutoryScheme
 
 // Payslips
 export const usePayslips = useEasybizModulesPayrollApiListPayslips

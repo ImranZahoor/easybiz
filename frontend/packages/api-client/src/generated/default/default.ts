@@ -114,6 +114,7 @@ import type {
   EasybizModulesHrApiUploadDocumentFileBody,
   EasybizModulesHrApiUploadEmployeePhotoBody,
   EasybizModulesHrApiUploadMyPhotoBody,
+  EasybizModulesPayrollApiDeleteStatutoryScheme200,
   EasybizModulesPayrollApiListCarryForwardParams,
   EasybizModulesPayrollApiListClawbacksParams,
   EasybizModulesPayrollApiListLoansParams,
@@ -18012,16 +18013,16 @@ export function useEasybizModulesPayrollApiListStatutorySchemes<TData = Awaited<
 
 
 /**
- * @summary Set Statutory Scheme
+ * @summary Create Statutory Scheme
  */
-export const easybizModulesPayrollApiSetStatutoryScheme = (
+export const easybizModulesPayrollApiCreateStatutoryScheme = (
     statutorySchemeIn: StatutorySchemeIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<StatutorySchemeOut>(
-      {url: `/api/payroll/statutory/schemes`, method: 'PUT',
+      {url: `/api/payroll/statutory/schemes`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: statutorySchemeIn, signal
     },
@@ -18031,13 +18032,13 @@ export const easybizModulesPayrollApiSetStatutoryScheme = (
 
 
 
-export const getEasybizModulesPayrollApiSetStatutorySchemeMutationKey = () => ['easybizModulesPayrollApiSetStatutoryScheme'] as const;
+export const getEasybizModulesPayrollApiCreateStatutorySchemeMutationKey = () => ['easybizModulesPayrollApiCreateStatutoryScheme'] as const;
 
-export const getEasybizModulesPayrollApiSetStatutorySchemeMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext> => {
+export const getEasybizModulesPayrollApiCreateStatutorySchemeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>, TError,EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>, TError,EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPayrollApiSetStatutorySchemeMutationKey();
+const mutationKey = getEasybizModulesPayrollApiCreateStatutorySchemeMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -18047,10 +18048,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, EasybizModulesPayrollApiSetStatutorySchemeMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>, EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPayrollApiSetStatutoryScheme(data,requestOptions)
+          return  easybizModulesPayrollApiCreateStatutoryScheme(data,requestOptions)
         }
 
 
@@ -18060,21 +18061,150 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPayrollApiSetStatutorySchemeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>>
-    export type EasybizModulesPayrollApiSetStatutorySchemeMutationBody = StatutorySchemeIn
-    export type EasybizModulesPayrollApiSetStatutorySchemeMutationError = unknown
-    export type EasybizModulesPayrollApiSetStatutorySchemeMutationVariables = {data: StatutorySchemeIn}
+    export type EasybizModulesPayrollApiCreateStatutorySchemeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>>
+    export type EasybizModulesPayrollApiCreateStatutorySchemeMutationBody = StatutorySchemeIn
+    export type EasybizModulesPayrollApiCreateStatutorySchemeMutationError = unknown
+    export type EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables = {data: StatutorySchemeIn}
 
-    /** @summary Set Statutory Scheme */
-export const useEasybizModulesPayrollApiSetStatutoryScheme = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>, TError,EasybizModulesPayrollApiSetStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Create Statutory Scheme */
+export const useEasybizModulesPayrollApiCreateStatutoryScheme = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>, TError,EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPayrollApiSetStatutoryScheme>>,
+        Awaited<ReturnType<typeof easybizModulesPayrollApiCreateStatutoryScheme>>,
         TError,
-        EasybizModulesPayrollApiSetStatutorySchemeMutationVariables,
+        EasybizModulesPayrollApiCreateStatutorySchemeMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPayrollApiSetStatutorySchemeMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesPayrollApiCreateStatutorySchemeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Statutory Scheme
+ */
+export const easybizModulesPayrollApiUpdateStatutoryScheme = (
+    schemeId: string,
+    statutorySchemeIn: StatutorySchemeIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<StatutorySchemeOut>(
+      {url: `/api/payroll/statutory/schemes/${schemeId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: statutorySchemeIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiUpdateStatutorySchemeMutationKey = () => ['easybizModulesPayrollApiUpdateStatutoryScheme'] as const;
+
+export const getEasybizModulesPayrollApiUpdateStatutorySchemeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>, TError,EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>, TError,EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiUpdateStatutorySchemeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>, EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables> = (props) => {
+          const {schemeId,data} = props ?? {};
+
+          return  easybizModulesPayrollApiUpdateStatutoryScheme(schemeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiUpdateStatutorySchemeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>>
+    export type EasybizModulesPayrollApiUpdateStatutorySchemeMutationBody = StatutorySchemeIn
+    export type EasybizModulesPayrollApiUpdateStatutorySchemeMutationError = unknown
+    export type EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables = {schemeId: string;data: StatutorySchemeIn}
+
+    /** @summary Update Statutory Scheme */
+export const useEasybizModulesPayrollApiUpdateStatutoryScheme = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>, TError,EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiUpdateStatutoryScheme>>,
+        TError,
+        EasybizModulesPayrollApiUpdateStatutorySchemeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiUpdateStatutorySchemeMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Statutory Scheme
+ */
+export const easybizModulesPayrollApiDeleteStatutoryScheme = (
+    schemeId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<EasybizModulesPayrollApiDeleteStatutoryScheme200>(
+      {url: `/api/payroll/statutory/schemes/${schemeId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiDeleteStatutorySchemeMutationKey = () => ['easybizModulesPayrollApiDeleteStatutoryScheme'] as const;
+
+export const getEasybizModulesPayrollApiDeleteStatutorySchemeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>, TError,EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>, TError,EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPayrollApiDeleteStatutorySchemeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>, EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables> = (props) => {
+          const {schemeId} = props ?? {};
+
+          return  easybizModulesPayrollApiDeleteStatutoryScheme(schemeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPayrollApiDeleteStatutorySchemeMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>>
+
+    export type EasybizModulesPayrollApiDeleteStatutorySchemeMutationError = unknown
+    export type EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables = {schemeId: string}
+
+    /** @summary Delete Statutory Scheme */
+export const useEasybizModulesPayrollApiDeleteStatutoryScheme = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>, TError,EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPayrollApiDeleteStatutoryScheme>>,
+        TError,
+        EasybizModulesPayrollApiDeleteStatutorySchemeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPayrollApiDeleteStatutorySchemeMutationOptions(options), queryClient);
     }
     /**
  * Device-authenticated normalized punch ingest (idempotent on source_key).
