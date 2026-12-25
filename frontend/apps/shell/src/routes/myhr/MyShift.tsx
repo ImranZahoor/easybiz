@@ -12,9 +12,9 @@ export function MyShift() {
 
   const columns = useMemo<DataGridColumn<EmployeeShiftOut>[]>(
     () => [
-      { id: 'from', header: 'Effective from', mono: true, cell: (r) => r.effective_from },
-      { id: 'to', header: 'Until', mono: true, cell: (r) => r.effective_to ?? 'ongoing' },
-      { id: 'shift', header: 'Shift', filter: 'text', filterValue: (r) => r.shift_name ?? r.shift_code ?? '', cell: (r) => <span className="font-semibold text-ink">{r.shift_name ?? r.shift_code ?? '—'}</span> },
+      { id: 'from', header: 'Effective from', mono: true, sortable: true, sortValue: (r) => r.effective_from, cell: (r) => r.effective_from },
+      { id: 'to', header: 'Until', mono: true, sortable: true, sortValue: (r) => r.effective_to ?? '', cell: (r) => r.effective_to ?? 'ongoing' },
+      { id: 'shift', header: 'Shift', sortable: true, sortValue: (r) => r.shift_name ?? r.shift_code ?? '', filter: 'text', filterValue: (r) => r.shift_name ?? r.shift_code ?? '', cell: (r) => <span className="font-semibold text-ink">{r.shift_name ?? r.shift_code ?? '—'}</span> },
       { id: 'current', header: '', align: 'right', cell: (r) => (r.id === currentId ? <Badge variant="success">current</Badge> : null) },
     ],
     [currentId],

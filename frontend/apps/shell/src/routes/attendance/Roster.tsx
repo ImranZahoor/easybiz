@@ -94,10 +94,10 @@ export function Roster() {
 
   const columns = useMemo<DataGridColumn<EmployeeShiftOut>[]>(
     () => [
-      { id: 'employee', header: 'Employee', filter: 'text', filterValue: (r) => nameOf(r.employee_id), cell: (r) => <span className="font-semibold text-ink">{nameOf(r.employee_id)}</span> },
-      { id: 'from', header: 'Effective from', mono: true, cell: (r) => r.effective_from },
-      { id: 'to', header: 'Until', mono: true, cell: (r) => r.effective_to ?? 'ongoing' },
-      { id: 'shift', header: 'Shift', filter: 'text', filterValue: (r) => r.shift_name ?? r.shift_code ?? '', cell: (r) => r.shift_name ?? r.shift_code ?? '—' },
+      { id: 'employee', header: 'Employee', sortable: true, sortValue: (r) => nameOf(r.employee_id), filter: 'text', filterValue: (r) => nameOf(r.employee_id), cell: (r) => <span className="font-semibold text-ink">{nameOf(r.employee_id)}</span> },
+      { id: 'from', header: 'Effective from', mono: true, sortable: true, sortValue: (r) => r.effective_from, cell: (r) => r.effective_from },
+      { id: 'to', header: 'Until', mono: true, sortable: true, sortValue: (r) => r.effective_to ?? '', cell: (r) => r.effective_to ?? 'ongoing' },
+      { id: 'shift', header: 'Shift', sortable: true, sortValue: (r) => r.shift_name ?? r.shift_code ?? '', filter: 'text', filterValue: (r) => r.shift_name ?? r.shift_code ?? '', cell: (r) => r.shift_name ?? r.shift_code ?? '—' },
       {
         id: 'actions', header: '', align: 'right',
         cell: (r) => (canManage ? (

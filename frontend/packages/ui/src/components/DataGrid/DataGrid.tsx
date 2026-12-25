@@ -51,8 +51,14 @@ export interface DataGridColumn<T> {
   sortValue?: (row: T) => string | number
   /** Contributes this column's text to the global filter match; also powers per-column filtering. */
   filterValue?: (row: T) => string
-  /** Opt-in per-column filter rendered as a header funnel → popover. Reuses `filterValue`. */
-  filter?: 'text' | 'select'
+  /** Opt-in per-column filter rendered as a header funnel → popover. `text`/`select` filter the
+   * loaded rows client-side (via `filterValue`); `dateRange` is controlled by the screen (`range`
+   * + `onRangeChange`) so it can drive a server-side query. */
+  filter?: 'text' | 'select' | 'dateRange'
+  /** `dateRange` filter: the current {start,end} ISO range the screen owns. */
+  range?: { start: string; end: string }
+  /** `dateRange` filter: called with the chosen ISO start/end. */
+  onRangeChange?: (start: string, end: string) => void
   width?: number | string
 }
 
@@ -269,7 +275,7 @@ export function DataGrid<T>({
         enableSorting: column.sortable ?? false,
         sortDescFirst: false,
         sortingFn,
-        enableColumnFilter: column.filter !== undefined,
+        enableColumnFilter: column.filter === 'text' || column.filter === 'select',
         filterFn: column.filter === 'select' ? 'equals' : 'includesString',
         meta: { align: column.align, mono: column.mono, width: column.width },
         header: ({ column: tsColumn }) => (
@@ -298,8 +304,11 @@ export function DataGrid<T>({
             ) : (
               <span className="text-label font-bold uppercase text-muted">{column.header}</span>
             )}
-            {column.filter !== undefined && (
+            {(column.filter === 'text' || column.filter === 'select') && (
               <ColumnFilterControl kind={column.filter} label={column.header} column={tsColumn} />
+            )}
+            {column.filter === 'dateRange' && column.range && column.onRangeChange && (
+              <DateRangeFilterControl label={column.header} range={column.range} onChange={column.onRangeChange} />
             )}
           </div>
         ),
@@ -720,6 +729,81 @@ function ChevronIcon() {
 // Empty string can never be a faceted option (empties are filtered out), so it is a
 // collision-proof sentinel for the "All"/clear choice in a select column filter.
 const SELECT_ALL_VALUE = ''
+
+const DATE_PRESETS: SelectOption[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'last_7', label: 'Last 7 days' },
+  { value: 'this_month', label: 'This month' },
+  { value: 'last_30', label: 'Last 30 days' },
+  { value: 'custom', label: 'Custom range' },
+]
+
+function isoDate(d: Date): string {
+  return d.toISOString().slice(0, 10)
+}
+
+/** {start,end} ISO dates for a preset, in UTC so it matches `toISOString`. Exported for tests. */
+export function dateRangeForPreset(preset: string, now: Date = new Date()): { start: string; end: string } {
+  const end = isoDate(now)
+  if (preset === 'today') return { start: end, end }
+  if (preset === 'last_7' || preset === 'last_30') {
+    const s = new Date(now)
+    s.setUTCDate(s.getUTCDate() - (preset === 'last_7' ? 6 : 29))
+    return { start: isoDate(s), end }
+  }
+  return { start: isoDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))), end }
+}
+
+/** Header funnel → Popover date-range filter: preset ranges plus a custom from/to. Controlled by the
+ * screen (drives a server query), so there is no client-side row filtering. */
+function DateRangeFilterControl({
+  label, range, onChange,
+}: {
+  label: string
+  range: { start: string; end: string }
+  onChange: (start: string, end: string) => void
+}) {
+  const [preset, setPreset] = useState('this_month')
+  const isActive = preset !== 'this_month'
+
+  function pick(next: string) {
+    setPreset(next)
+    if (next !== 'custom') {
+      const r = dateRangeForPreset(next)
+      onChange(r.start, r.end)
+    }
+  }
+
+  return (
+    <Popover
+      trigger={
+        <button
+          type="button"
+          aria-label={`Filter ${label}`}
+          aria-pressed={isActive}
+          className={cn(
+            'inline-flex h-5 w-5 items-center justify-center rounded-sm hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-accent-line',
+            isActive ? 'text-accent-ink' : 'text-muted hover:text-ink',
+          )}
+        >
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+            <path d="M2 3h12l-4.5 5.5V13L6.5 11.5V8.5L2 3Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill={isActive ? 'currentColor' : 'none'} />
+          </svg>
+        </button>
+      }
+    >
+      <div className="flex w-56 flex-col gap-2">
+        <Select aria-label={`${label} range`} options={DATE_PRESETS} value={preset} onValueChange={pick} />
+        {preset === 'custom' && (
+          <div className="flex flex-col gap-2">
+            <Input type="date" aria-label={`${label} from`} value={range.start} onChange={(e) => onChange(e.target.value, range.end)} className="h-[var(--size-control-sm)]" />
+            <Input type="date" aria-label={`${label} to`} value={range.end} onChange={(e) => onChange(range.start, e.target.value)} className="h-[var(--size-control-sm)]" />
+          </div>
+        )}
+      </div>
+    </Popover>
+  )
+}
 
 interface ColumnFilterControlProps<T> {
   kind: 'text' | 'select'
