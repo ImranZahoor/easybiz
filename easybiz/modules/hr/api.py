@@ -71,6 +71,9 @@ from easybiz.modules.hr.types import (
     LeaveUtilizationRowOut,
     MePatch,
     PolicyAckOut,
+    CadreIn,
+    CadreOut,
+    CadrePatch,
     GradeIn,
     GradeOut,
     GradePatch,
@@ -133,6 +136,26 @@ def update_grade(request, grade_id: UUID, data: GradePatch):
     """Edit a grade; `code` is immutable (422 if changed). Omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return GradeOut.of(commands.update_grade(grade_id, changes, actor_id=request.auth.id))
+
+
+@router.get("/cadres", auth=perm("hr.config.read"), response=list[CadreOut])
+def list_cadres(request):
+    """Every cadre / job family, ordered by code."""
+    return [CadreOut.of(c) for c in queries.list_cadres()]
+
+
+@router.post("/cadres", auth=perm("hr.settings.manage"), response={201: CadreOut})
+def create_cadre(request, data: CadreIn):
+    """Create a cadre; `code` must be unique (409)."""
+    cadre = commands.create_cadre(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, CadreOut.of(cadre))
+
+
+@router.patch("/cadres/{cadre_id}", auth=perm("hr.settings.manage"), response=CadreOut)
+def update_cadre(request, cadre_id: UUID, data: CadrePatch):
+    """Edit a cadre; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return CadreOut.of(commands.update_cadre(cadre_id, changes, actor_id=request.auth.id))
 
 
 @router.get("/employees", auth=perm("hr.employee.read"), response=list[EmployeeOut])

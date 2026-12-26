@@ -21,6 +21,7 @@ import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { countEmployeesByPosition } from './positionForm'
 import { useCreatePosition, useEmployees, usePositions, useUpdatePosition } from './positionAdmin'
 import { useGrades } from './gradeAdmin'
+import { useCadres } from './cadreAdmin'
 
 type PanelState = { mode: 'add' } | { mode: 'edit'; position: PositionOut } | null
 
@@ -28,11 +29,12 @@ interface PositionForm {
   title: string
   code: string
   gradeId: string
+  cadreId: string
   description: string
   isActive: boolean
 }
 
-const EMPTY_FORM: PositionForm = { title: '', code: '', gradeId: '', description: '', isActive: true }
+const EMPTY_FORM: PositionForm = { title: '', code: '', gradeId: '', cadreId: '', description: '', isActive: true }
 
 /**
  * Positions directory: Code/Title/Grade/Employees/Status, every column but Employees carrying a
@@ -51,6 +53,8 @@ export function Positions() {
   const { data: employeesData } = useEmployees()
   const { data: gradesData } = useGrades()
   const grades = gradesData ?? []
+  const { data: cadresData } = useCadres()
+  const cadres = cadresData ?? []
   const createPosition = useCreatePosition()
   const updatePosition = useUpdatePosition()
 
@@ -73,6 +77,7 @@ export function Positions() {
       title: position.title,
       code: position.code ?? '',
       gradeId: position.grade_id ?? '',
+      cadreId: position.cadre_id ?? '',
       description: position.description,
       isActive: position.is_active,
     })
@@ -103,6 +108,7 @@ export function Positions() {
             title: form.title.trim(),
             code: form.code.trim() || null,
             grade_id: form.gradeId || null,
+            cadre_id: form.cadreId || null,
             description: form.description.trim(),
             is_active: form.isActive,
           },
@@ -113,6 +119,7 @@ export function Positions() {
             title: form.title.trim(),
             code: form.code.trim() || undefined,
             grade_id: form.gradeId || undefined,
+            cadre_id: form.cadreId || undefined,
             description: form.description.trim(),
           },
         })
@@ -155,6 +162,13 @@ export function Positions() {
         filter: 'text',
         filterValue: (position) => position.grade_code ?? '',
         cell: (position) => (position.grade_code ? `${position.grade_code} — ${position.grade_name}` : '—'),
+      },
+      {
+        id: 'cadre',
+        header: 'Cadre',
+        filter: 'text',
+        filterValue: (position) => position.cadre_code ?? '',
+        cell: (position) => (position.cadre_code ? `${position.cadre_code} — ${position.cadre_name}` : '—'),
       },
       {
         id: 'employees',
@@ -218,6 +232,13 @@ export function Positions() {
               />
             </Field>
           </div>
+          <Field label="Cadre" help="career family / job stream">
+            <Select
+              options={[{ value: '', label: '— none —' }, ...cadres.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))]}
+              value={form.cadreId}
+              onValueChange={(v) => setField('cadreId', v)}
+            />
+          </Field>
           <Field label="Title">
             <Input value={form.title} onChange={(event) => setField('title', event.target.value)} />
           </Field>

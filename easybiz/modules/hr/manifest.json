@@ -223,6 +223,11 @@
       "permission": "hr.settings.manage"
     },
     {
+      "label": "Cadres",
+      "route": "/hrms/cadres",
+      "permission": "hr.settings.manage"
+    },
+    {
       "label": "Work calendars",
       "route": "/hrms/calendars",
       "permission": "hr.settings.manage"

@@ -30,6 +30,7 @@ from easybiz.modules.hr.enums import (
 from easybiz.modules.hr.models import (
     AccrualGrant,
     AccrualRun,
+    Cadre,
     Calendar,
     Case,
     ChecklistItem,
@@ -113,10 +114,37 @@ def update_grade(grade_id: UUID, changes: dict, *, actor_id: UUID) -> Grade:
     return grade
 
 
+def create_cadre(code: str, name: str, *, description: str = "", actor_id: UUID) -> Cadre:
+    """Create a cadre / job family; `code` must be unique."""
+    if queries.cadre_code_exists(code):
+        raise HrError(f"cadre code {code!r} already exists", 409)
+    cadre = Cadre.objects.create(code=code, name=name, description=description)
+    audit.record(actor_id, "hr.cadre.created", entity="cadre", entity_id=str(cadre.id))
+    return cadre
+
+
+def update_cadre(cadre_id: UUID, changes: dict, *, actor_id: UUID) -> Cadre:
+    """Edit a cadre; `code` is editable (nothing references it by value) but stays unique."""
+    cadre = queries.get_cadre(cadre_id)
+    if cadre is None:
+        raise HrError("cadre not found", 404)
+    code = changes.get("code")
+    if code and code != cadre.code and queries.cadre_code_exists(code):
+        raise HrError(f"cadre code {code!r} already exists", 409)
+    fields = [f for f in ("code", "name", "description", "is_active") if f in changes]
+    for field in fields:
+        setattr(cadre, field, changes[field])
+    if fields:
+        cadre.save(update_fields=fields)
+    audit.record(actor_id, "hr.cadre.updated", entity="cadre", entity_id=str(cadre.id))
+    return cadre
+
+
 def create_position(
     title: str,
     grade_id: UUID | None = None,
     *,
+    cadre_id: UUID | None = None,
     code: str | None = None,
     description: str = "",
     actor_id: UUID,
@@ -126,7 +154,11 @@ def create_position(
         raise HrError(f"position code {code!r} already exists", 409)
     if grade_id and queries.get_grade(grade_id) is None:
         raise HrError("grade not found", 422)
-    position = Position.objects.create(title=title, code=code, grade_id=grade_id, description=description)
+    if cadre_id and queries.get_cadre(cadre_id) is None:
+        raise HrError("cadre not found", 422)
+    position = Position.objects.create(
+        title=title, code=code, grade_id=grade_id, cadre_id=cadre_id, description=description
+    )
     audit.record(actor_id, "hr.position.created", entity="position", entity_id=str(position.id))
     return position
 
@@ -141,7 +173,9 @@ def update_position(position_id: UUID, changes: dict, actor_id: UUID) -> Positio
         raise HrError(f"position code {code!r} already exists", 409)
     if changes.get("grade_id") and queries.get_grade(changes["grade_id"]) is None:
         raise HrError("grade not found", 422)
-    fields = [f for f in ("title", "code", "grade_id", "description", "is_active") if f in changes]
+    if changes.get("cadre_id") and queries.get_cadre(changes["cadre_id"]) is None:
+        raise HrError("cadre not found", 422)
+    fields = [f for f in ("title", "code", "grade_id", "cadre_id", "description", "is_active") if f in changes]
     for field in fields:
         setattr(position, field, changes[field])
     if fields:

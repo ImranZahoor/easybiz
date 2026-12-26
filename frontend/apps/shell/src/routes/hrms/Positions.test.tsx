@@ -33,6 +33,10 @@ vi.mock('./gradeAdmin', async () => {
   const actual = await vi.importActual<typeof import('./gradeAdmin')>('./gradeAdmin')
   return { ...actual, useGrades: vi.fn(() => ({ data: [] })) }
 })
+vi.mock('./cadreAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./cadreAdmin')>('./cadreAdmin')
+  return { ...actual, useCadres: vi.fn(() => ({ data: [] })) }
+})
 
 const engineering: PositionOut = {
   id: 'pos-1',
@@ -41,6 +45,9 @@ const engineering: PositionOut = {
   grade_id: null,
   grade_code: 'G4',
   grade_name: 'Grade 4',
+  cadre_id: null,
+  cadre_code: 'TECH',
+  cadre_name: 'Technical IC',
   description: 'Builds and maintains the customer-facing web apps.',
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
@@ -53,6 +60,9 @@ const retired: PositionOut = {
   grade_id: null,
   grade_code: 'G3',
   grade_name: 'Grade 3',
+  cadre_id: null,
+  cadre_code: null,
+  cadre_name: null,
   description: '',
   is_active: false,
   created_at: '2026-01-01T00:00:00Z',
