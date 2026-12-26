@@ -207,7 +207,7 @@ describe('Policies', () => {
     await userEvent.type(within(panel).getByLabelText('Left path'), 'status')
     await userEvent.type(within(panel).getByLabelText('Right value'), 'draft')
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Create' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
     const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -238,7 +238,7 @@ describe('Policies', () => {
     await userEvent.clear(within(panel).getByLabelText('Left path'))
     await userEvent.type(within(panel).getByLabelText('Left path'), 'status')
     await userEvent.type(within(panel).getByLabelText('Right value'), 'draft')
-    await userEvent.click(within(panel).getByRole('button', { name: 'Create' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
     const call = createMutate.mock.calls[0]![0] as { data: Record<string, unknown> }
@@ -258,7 +258,7 @@ describe('Policies', () => {
     await userEvent.clear(within(panel).getByLabelText('Left path'))
     expect(await within(panel).findByRole('alert')).toHaveTextContent(/var path must be/)
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Create' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }))
     expect(createMutate).not.toHaveBeenCalled()
   })
 
