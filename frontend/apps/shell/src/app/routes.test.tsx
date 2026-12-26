@@ -8,6 +8,13 @@ import { appChildRoutes } from './routes'
 // route each path maps to, not the screens' internals. Guards the server-menu
 // contract — every `/auth/me` route must resolve to a screen, and an unmatched
 // path must render NotFound (never white-screen the shell).
+
+// MyHrLayout (the real /my-hr component) calls useAuth to gate its tabs; the route
+// tree renders outside AuthProvider here, so stub useAuth to a permissive context.
+vi.mock('../auth/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../auth/AuthContext')>('../auth/AuthContext')
+  return { ...actual, useAuth: (() => ({ hasPermission: () => true })) as unknown as typeof actual.useAuth }
+})
 vi.mock('../routes/timesheets/MyTime', () => ({ MyTime: () => <div>MY_TIME</div> }))
 vi.mock('../routes/timesheets/ReviewQueue', () => ({ ReviewQueue: () => <div>REVIEW_QUEUE</div> }))
 vi.mock('../routes/timesheets/Projects', () => ({ Projects: () => <div>PROJECTS</div> }))
