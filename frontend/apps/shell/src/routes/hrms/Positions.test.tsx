@@ -208,7 +208,7 @@ describe('Positions', () => {
 
     renderPositions()
 
-    expect(screen.queryByRole('button', { name: 'New position' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New designation' })).not.toBeInTheDocument()
   })
 
   describe('Add position', () => {
@@ -218,7 +218,7 @@ describe('Positions', () => {
       const refetch = mockPositions([engineering, retired])
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New designation' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Title'), 'QA Engineer')
@@ -236,7 +236,7 @@ describe('Positions', () => {
       mockDefaults()
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New designation' }))
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -249,7 +249,7 @@ describe('Positions', () => {
       mockCreatePosition(vi.fn().mockRejectedValue(new ApiError({ status: 409, code: 'resource.conflict', detail: 'ENG-FE is taken' })))
 
       renderPositions()
-      await userEvent.click(screen.getByRole('button', { name: 'New position' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New designation' }))
       const dialog = screen.getByRole('dialog')
 
       await userEvent.type(within(dialog).getByLabelText('Title'), 'Another Engineer')
