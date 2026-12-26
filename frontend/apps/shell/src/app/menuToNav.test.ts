@@ -106,7 +106,7 @@ describe('menuToNav', () => {
       { module: 'hr', label: 'Leave types', route: '/hrms/leave-types' },
       { module: 'hr', label: 'Compliance', route: '/hrms/compliance' },
       { module: 'hr', label: 'Leave inbox', route: '/hrms/leave' },
-      { module: 'hr', label: 'Positions', route: '/hrms/positions' },
+      { module: 'hr', label: 'Designations', route: '/hrms/positions' },
       { module: 'hr', label: 'Employees', route: '/hrms/employees' },
     ]
 
