@@ -7,7 +7,7 @@ from django.db.models import Count
 
 from easybiz.core.audit import service as audit
 from easybiz.core.errors import DomainError
-from easybiz.core.org.models import OrgUnit, OrgUnitMember
+from easybiz.core.org.models import ORG_UNIT_KINDS, OrgUnit, OrgUnitMember
 from easybiz.core.users.models import Membership
 
 
@@ -73,6 +73,7 @@ def tree() -> list[dict]:
             "name": u.name,
             "parent_id": u.parent_id,
             "manager_id": u.manager_id,
+            "kind": u.kind,
             "member_count": counts.get(u.id, 0),
             "children": [],
         }
@@ -95,16 +96,42 @@ def _clean_name(name: str) -> str:
     return cleaned
 
 
-def create_unit(name: str, parent_id=None, actor_id: UUID | None = None) -> OrgUnit:
+def _clean_kind(kind: str) -> str:
+    if kind not in ORG_UNIT_KINDS:
+        raise OrgError(f"kind must be one of {', '.join(ORG_UNIT_KINDS)}")
+    return kind
+
+
+def create_unit(
+    name: str, parent_id=None, kind: str = "department", actor_id: UUID | None = None
+) -> OrgUnit:
     name = _clean_name(name)
+    kind = _clean_kind(kind)
     parent = get_unit(parent_id) if parent_id else None
-    unit = OrgUnit.objects.create(name=name, parent=parent)
+    unit = OrgUnit.objects.create(name=name, kind=kind, parent=parent)
     audit.record(
         actor_id,
         "org_unit.created",
         entity="org_unit",
         entity_id=str(unit.id),
-        after={"name": name, "parent_id": str(parent_id) if parent_id else None},
+        after={"name": name, "kind": kind, "parent_id": str(parent_id) if parent_id else None},
+    )
+    return unit
+
+
+def set_kind(unit_id, kind: str, actor_id: UUID | None = None) -> OrgUnit:
+    kind = _clean_kind(kind)
+    unit = get_unit(unit_id)
+    before = unit.kind
+    unit.kind = kind
+    unit.save(update_fields=["kind"])
+    audit.record(
+        actor_id,
+        "org_unit.kind_changed",
+        entity="org_unit",
+        entity_id=str(unit_id),
+        before={"kind": before},
+        after={"kind": kind},
     )
     return unit
 
