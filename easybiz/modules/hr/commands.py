@@ -88,6 +88,13 @@ class HrError(DomainError):
     """An HR domain-rule violation (maps to its HTTP status via the API handler)."""
 
 
+def _assert_department(org_unit_id) -> None:
+    """An employee is assigned to a department-kind org node. `org.get_unit` 404s if missing."""
+    unit = org.get_unit(org_unit_id)
+    if unit.kind != "department":
+        raise HrError("org unit must be a department", 422)
+
+
 def create_grade(code: str, name: str, *, level: int = 0, description: str = "", actor_id: UUID) -> Grade:
     """Create a grade; `code` must be unique and is immutable thereafter."""
     if queries.grade_code_exists(code):
@@ -280,7 +287,7 @@ def create_employee(params: CreateEmployeeParams) -> EmployeeOut:
     if params.user_id and queries.user_id_in_use(params.user_id):
         raise HrError("user is already linked to an employee", 409)
     if params.org_unit_id is not None:
-        org.get_unit(params.org_unit_id)
+        _assert_department(params.org_unit_id)
     position = _resolve_position(params.position_id)
     fields = params.model_dump(exclude={"actor_id", "position_id"})
     if fields.get("probation_end") is None:
@@ -330,7 +337,7 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
     ):
         raise HrError("user is already linked to an employee", 409)
     if "org_unit_id" in changes and changes["org_unit_id"] is not None:
-        org.get_unit(changes["org_unit_id"])
+        _assert_department(changes["org_unit_id"])
 
     old_org_unit_id = employee.org_unit_id
     old_position_id = employee.position_id
