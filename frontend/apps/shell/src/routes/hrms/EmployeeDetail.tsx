@@ -872,14 +872,18 @@ export function EmployeeDetail() {
   // --- Derived display values ------------------------------------------------------------------
 
   const positionOptions = positions.map((position) => ({ value: position.id, label: position.title }))
-  const orgUnitOptions = orgUnitsFlat.map(({ unit, depth }) => ({ value: unit.id, label: `${'— '.repeat(depth)}${unit.name}` }))
+  // Departments only — plus the employee's current node even if it was re-typed away from
+  // department, so the field still renders and the assignment can be kept.
+  const orgUnitOptions = orgUnitsFlat
+    .filter(({ unit }) => unit.kind === 'department' || unit.id === employee.org_unit_id)
+    .map(({ unit }) => ({ value: unit.id, label: unit.name }))
   const managerOptions = employees
     .filter((candidate) => candidate.id !== employee.id)
     .map((candidate) => ({ value: candidate.id, label: `${candidate.first_name} ${candidate.last_name}` }))
 
   const summaryItems = [
     { key: 'position', label: 'Position', value: employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—' },
-    { key: 'org_unit', label: 'Org unit', value: employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—' },
+    { key: 'org_unit', label: 'Department', value: employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—' },
     { key: 'manager', label: 'Manager', value: employee.manager?.label ?? '—' },
     { key: 'hire_date', label: 'Hire date', value: formatEmployeeDate(employee.hire_date) },
     { key: 'status', label: 'Status', value: <StatusChip status={employee.status} /> },
@@ -1308,8 +1312,8 @@ export function EmployeeDetail() {
               <Select aria-label="Position" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a position" />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Org unit">
-                <Select aria-label="Org unit" options={orgUnitOptions} value={editForm.org_unit_id} onValueChange={(value) => setEditField('org_unit_id', value)} placeholder="Select an org unit" />
+              <Field label="Department">
+                <Select aria-label="Department" options={orgUnitOptions} value={editForm.org_unit_id} onValueChange={(value) => setEditField('org_unit_id', value)} placeholder="Select a department" />
               </Field>
               <Field label="Manager">
                 <Select aria-label="Manager" options={managerOptions} value={editForm.manager_id} onValueChange={(value) => setEditField('manager_id', value)} placeholder="Select a manager" />

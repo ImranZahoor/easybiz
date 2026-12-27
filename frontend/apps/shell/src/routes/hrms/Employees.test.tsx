@@ -66,6 +66,7 @@ const engineering: PositionOut = {
 const engineeringUnit: OrgUnitOut = {
   id: 'org-1',
   name: 'Engineering',
+  kind: 'department',
   parent_id: null,
   manager: null,
   member_count: 2,
@@ -231,7 +232,7 @@ async function pickADay(dateFieldName: string) {
 }
 
 describe('Employees', () => {
-  it('renders a row per employee with No/Name/Position/Org unit/Manager/Status, resolving ids to names', () => {
+  it('renders a row per employee with No/Name/Position/Department/Manager/Status, resolving ids to names', () => {
     mockDefaults()
 
     renderEmployees()
@@ -295,6 +296,19 @@ describe('Employees', () => {
   })
 
   describe('Add employee', () => {
+    it('offers only department-kind org units in the Department picker', async () => {
+      mockDefaults()
+      mockOrgUnits([
+        engineeringUnit, // kind: department
+        { ...engineeringUnit, id: 'org-2', name: 'Revenue Division', kind: 'division' },
+      ])
+      renderEmployees()
+      await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
+      await userEvent.click(screen.getByRole('combobox', { name: 'Department' }))
+      expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument()
+      expect(screen.queryByRole('option', { name: 'Revenue Division' })).not.toBeInTheDocument()
+    })
+
     it('submits the required fields plus hire date to CreateEmployee and refetches on success', async () => {
       mockDefaults()
       const createMutate = mockCreateEmployee(vi.fn().mockResolvedValue(sana))
