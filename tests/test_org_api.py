@@ -215,6 +215,8 @@ def test_org_unit_kind_create_default_patch_and_invalid(synced, provision):
     # PATCH changes the kind
     patched = _req("patch", f"/api/core/org-units/{dept.json()['id']}", token, "orgk", {"kind": "team"})
     assert patched.status_code == 200 and patched.json()["kind"] == "team"
-    # invalid kind rejected
+    # invalid kind rejected on both create and PATCH
     bad = _req("post", "/api/core/org-units", token, "orgk", {"name": "X", "kind": "guild"})
     assert bad.status_code == 422
+    bad_patch = _req("patch", f"/api/core/org-units/{dept.json()['id']}", token, "orgk", {"kind": "guild"})
+    assert bad_patch.status_code == 422

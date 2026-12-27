@@ -336,7 +336,9 @@ def update_employee(employee_id: UUID, changes: dict, actor_id: UUID) -> Employe
         and queries.user_id_in_use(new_user_id)
     ):
         raise HrError("user is already linked to an employee", 409)
-    if "org_unit_id" in changes and changes["org_unit_id"] is not None:
+    # Validate only a real change to a new node. The detail form resends org_unit_id on every save,
+    # so re-sending the employee's current node (even one re-typed off department) must not 422.
+    if "org_unit_id" in changes and changes["org_unit_id"] not in (None, employee.org_unit_id):
         _assert_department(changes["org_unit_id"])
 
     old_org_unit_id = employee.org_unit_id

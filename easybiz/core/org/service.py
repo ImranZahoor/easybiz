@@ -59,7 +59,7 @@ def would_cycle(unit_id, new_parent_id) -> bool:
 
 
 def tree() -> list[dict]:
-    """All units as a nested tree (roots first); each node has id/name/parent_id/manager_id/
+    """All units as a nested tree (roots first); each node has id/name/kind/parent_id/manager_id/
     member_count/children."""
     units = list(OrgUnit.objects.order_by("name"))
     counts = dict(
