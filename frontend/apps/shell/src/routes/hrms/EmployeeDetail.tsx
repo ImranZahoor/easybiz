@@ -32,7 +32,7 @@ import type { CaseOut, ChecklistRunOut, ContractKind, ContractOut, CustomFieldOu
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
-import { buildCustomPayload, dateToIso } from './employeeForm'
+import { DOCUMENT_KINDS, buildCustomPayload, dateToIso } from './employeeForm'
 import { GENDERS, PK_REGIONS, citiesForRegion, countryOptions, withCurrent } from './geoData'
 import { useLeaveTypes } from './leaveTypeAdmin'
 import { triggerLabel } from './checklistForm'
@@ -1638,8 +1638,8 @@ export function EmployeeDetail() {
         }
       >
         <div className="flex flex-col gap-4">
-          <Field label="Kind" help="e.g. Permit, Licence, Identity, Insurance, Certificate">
-            <Input value={docKind} onChange={(event) => setDocKind(event.target.value)} />
+          <Field label="Kind">
+            <Select aria-label="Kind" options={withCurrent(DOCUMENT_KINDS, docKind)} value={docKind} onValueChange={setDocKind} placeholder="Select a kind" />
           </Field>
           <Field label="Name">
             <Input value={docName} onChange={(event) => setDocName(event.target.value)} />

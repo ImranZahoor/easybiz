@@ -765,7 +765,8 @@ describe('EmployeeDetail', () => {
       const dialog = screen.getByRole('dialog')
 
       expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
-      await userEvent.type(within(dialog).getByLabelText('Kind'), 'Licence')
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Kind' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Licence' }))
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Forklift licence')
       expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
 
@@ -792,7 +793,8 @@ describe('EmployeeDetail', () => {
       await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
       await userEvent.click(screen.getByRole('button', { name: 'New document' }))
       const dialog = screen.getByRole('dialog')
-      await userEvent.type(within(dialog).getByLabelText('Kind'), 'Licence')
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Kind' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Licence' }))
       await userEvent.type(within(dialog).getByLabelText('Name'), 'Forklift licence')
       await userEvent.click(within(dialog).getByRole('button', { name: 'Choose file' }))
       expect(within(dialog).getByText('licence.pdf')).toBeInTheDocument()
@@ -816,7 +818,7 @@ describe('EmployeeDetail', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByLabelText('Kind')).toHaveValue('Permit')
+      expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Permit')
       expect(within(dialog).getByLabelText('Name')).toHaveValue('Work permit')
 
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
