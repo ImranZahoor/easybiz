@@ -27,4 +27,14 @@ describe('Card', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
     expect(screen.getByText('body only')).toBeInTheDocument()
   })
+
+  it('renders a header action alongside the title', () => {
+    render(
+      <Card title="Identity" action={<button>Edit</button>}>
+        <p>body</p>
+      </Card>,
+    )
+    expect(screen.getByRole('heading', { name: 'Identity' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
 })

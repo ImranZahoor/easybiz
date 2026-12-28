@@ -13,6 +13,7 @@ import {
   Select,
   SidePanel,
   StatusChip,
+  Stepper,
   useToast,
   type DataGridColumn,
 } from '@easybiz/ui'
@@ -32,6 +33,13 @@ import {
 } from './employeeAdmin'
 
 const ALL_VALUE = ''
+
+const WIZARD_STEPS = [
+  { key: 'identity', label: 'Identity' },
+  { key: 'job', label: 'Job & placement' },
+  { key: 'account', label: 'Account & custom' },
+]
+type WizardStep = 'identity' | 'job' | 'account'
 
 /**
  * Employees directory: a DataGrid (number/name/position/org unit/manager/status) filterable by
@@ -79,6 +87,7 @@ export function Employees() {
   )
 
   const [addOpen, setAddOpen] = useState(false)
+  const [step, setStep] = useState<WizardStep>('identity')
   const [employeeNo, setEmployeeNo] = useState('')
   const [employeeNoError, setEmployeeNoError] = useState<string | null>(null)
   const [userIdError, setUserIdError] = useState<string | null>(null)
@@ -94,6 +103,7 @@ export function Employees() {
   const [customValues, setCustomValues] = useState<Record<string, unknown>>({})
 
   function openAddPanel() {
+    setStep('identity')
     setEmployeeNo('')
     setEmployeeNoError(null)
     setUserIdError(null)
@@ -118,8 +128,20 @@ export function Employees() {
     setCustomValues((prev) => ({ ...prev, [key]: value }))
   }
 
-  const canSubmit =
-    employeeNo.trim().length > 0 && firstName.trim().length > 0 && lastName.trim().length > 0 && hireDate !== null
+  const identityValid =
+    employeeNo.trim().length > 0 && firstName.trim().length > 0 && lastName.trim().length > 0
+  const jobValid = hireDate !== null
+  const canSubmit = identityValid && jobValid
+  const stepValid: Record<WizardStep, boolean> = { identity: identityValid, job: jobValid, account: true }
+
+  function goNext() {
+    if (step === 'identity') setStep('job')
+    else if (step === 'job') setStep('account')
+  }
+  function goBack() {
+    if (step === 'account') setStep('job')
+    else if (step === 'job') setStep('identity')
+  }
 
   async function handleAddEmployee() {
     if (!canSubmit || !hireDate) return
@@ -145,8 +167,14 @@ export function Employees() {
       // A 409 is an expected, recoverable clash — surface it inline under the field it concerns
       // (a taken employee_no, or a user already linked to another employee) and keep the panel open.
       if (error instanceof ApiError && error.status === 409) {
-        if (error.detail.includes('employee_no')) setEmployeeNoError(error.detail)
-        else setUserIdError(error.detail)
+        // Surface the clash on the step that owns the field (employee no is on step 1), so the
+        // inline error isn't stranded on a step the user can't see.
+        if (error.detail.includes('employee_no')) {
+          setStep('identity')
+          setEmployeeNoError(error.detail)
+        } else {
+          setUserIdError(error.detail)
+        }
         return
       }
       handleMutationError(error, "Couldn't add employee")
@@ -231,95 +259,110 @@ export function Employees() {
         open={addOpen}
         onOpenChange={(open) => !open && closeAddPanel()}
         title="New employee"
-        onConfirm={() => void handleAddEmployee()}
+        onConfirm={
+          step === 'account'
+            ? () => void handleAddEmployee()
+            : () => { if (stepValid[step]) goNext() } // Ctrl/Cmd+Enter must respect step gating too
+        }
         footer={
           <DialogFooter
-            primaryLabel="Save"
-            onCancel={closeAddPanel}
-            onPrimary={() => void handleAddEmployee()}
-            primaryLoading={createEmployee.isPending}
-            primaryDisabled={!canSubmit}
+            cancelLabel={step === 'identity' ? 'Cancel' : 'Back'}
+            onCancel={step === 'identity' ? closeAddPanel : goBack}
+            primaryLabel={step === 'account' ? 'Save' : 'Next'}
+            onPrimary={step === 'account' ? () => void handleAddEmployee() : goNext}
+            primaryLoading={step === 'account' && createEmployee.isPending}
+            primaryDisabled={step === 'account' ? !canSubmit : !stepValid[step]}
           />
         }
       >
-        <div className="flex flex-col gap-4">
-          <Field label="Employee no" error={employeeNoError ?? undefined}>
-            <Input value={employeeNo} onChange={(event) => setEmployeeNo(event.target.value)} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="First name">
-              <Input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-            </Field>
-            <Field label="Last name">
-              <Input value={lastName} onChange={(event) => setLastName(event.target.value)} />
-            </Field>
-          </div>
-          <Field label="Work email">
-            <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </Field>
-          <Field label="Designation">
-            <Select
-              aria-label="Designation"
-              options={positions.map((position) => ({ value: position.id, label: position.title }))}
-              value={positionId}
-              onValueChange={setPositionId}
-              placeholder="Select a position"
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Department">
-              <Select
-                aria-label="Department"
-                options={orgUnitsFlat
-                  .filter(({ unit }) => unit.kind === 'department')
-                  .map(({ unit }) => ({ value: unit.id, label: unit.name }))}
-                value={orgUnitId}
-                onValueChange={setOrgUnitId}
-                placeholder="Select a department"
-              />
-            </Field>
-            <Field label="Manager">
-              <Select
-                aria-label="Manager"
-                options={managerOptions}
-                value={managerId}
-                onValueChange={setManagerId}
-                placeholder="Select a manager"
-              />
-            </Field>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Hire date">
-              <DateField value={hireDate} onChange={setHireDate} aria-label="Hire date" />
-            </Field>
-            <Field label="Probation ends">
-              <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
-            </Field>
-          </div>
-          <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile)." error={userIdError ?? undefined}>
-            <Select
-              aria-label="Linked user account"
-              options={users.map((user) => ({ value: user.id, label: user.email }))}
-              value={userId}
-              onValueChange={setUserId}
-              placeholder="Not linked"
-            />
-          </Field>
+        <div className="flex flex-col gap-6">
+          <Stepper steps={WIZARD_STEPS} activeKey={step} />
 
-          {customFields.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <SectionHeading>Custom fields</SectionHeading>
-              <div className="flex flex-col gap-4">
-                {customFields.map((field) => (
-                  <CustomFieldControl
-                    key={field.id}
-                    field={field}
-                    value={customValues[field.key]}
-                    onChange={(value) => setCustomValue(field.key, value)}
-                  />
-                ))}
-              </div>
-            </section>
+          {step === 'identity' && (
+            <div className="flex flex-col gap-4">
+              <Field label="Employee no" error={employeeNoError ?? undefined}>
+                <Input value={employeeNo} onChange={(event) => setEmployeeNo(event.target.value)} />
+              </Field>
+              <Field label="First name">
+                <Input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              </Field>
+              <Field label="Last name">
+                <Input value={lastName} onChange={(event) => setLastName(event.target.value)} />
+              </Field>
+              <Field label="Work email">
+                <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+              </Field>
+            </div>
+          )}
+
+          {step === 'job' && (
+            <div className="flex flex-col gap-4">
+              <Field label="Designation">
+                <Select
+                  aria-label="Designation"
+                  options={positions.map((position) => ({ value: position.id, label: position.title }))}
+                  value={positionId}
+                  onValueChange={setPositionId}
+                  placeholder="Select a position"
+                />
+              </Field>
+              <Field label="Department">
+                <Select
+                  aria-label="Department"
+                  options={orgUnitsFlat
+                    .filter(({ unit }) => unit.kind === 'department')
+                    .map(({ unit }) => ({ value: unit.id, label: unit.name }))}
+                  value={orgUnitId}
+                  onValueChange={setOrgUnitId}
+                  placeholder="Select a department"
+                />
+              </Field>
+              <Field label="Manager">
+                <Select
+                  aria-label="Manager"
+                  options={managerOptions}
+                  value={managerId}
+                  onValueChange={setManagerId}
+                  placeholder="Select a manager"
+                />
+              </Field>
+              <Field label="Hire date">
+                <DateField value={hireDate} onChange={setHireDate} aria-label="Hire date" />
+              </Field>
+              <Field label="Probation ends">
+                <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
+              </Field>
+            </div>
+          )}
+
+          {step === 'account' && (
+            <div className="flex flex-col gap-4">
+              <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile)." error={userIdError ?? undefined}>
+                <Select
+                  aria-label="Linked user account"
+                  options={users.map((user) => ({ value: user.id, label: user.email }))}
+                  value={userId}
+                  onValueChange={setUserId}
+                  placeholder="Not linked"
+                />
+              </Field>
+
+              {customFields.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <SectionHeading>Custom fields</SectionHeading>
+                  <div className="flex flex-col gap-4">
+                    {customFields.map((field) => (
+                      <CustomFieldControl
+                        key={field.id}
+                        field={field}
+                        value={customValues[field.key]}
+                        onChange={(value) => setCustomValue(field.key, value)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
           )}
         </div>
       </SidePanel>

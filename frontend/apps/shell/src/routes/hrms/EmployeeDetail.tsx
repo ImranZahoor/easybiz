@@ -32,7 +32,8 @@ import type { CaseOut, ChecklistRunOut, ContractKind, ContractOut, CustomFieldOu
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
-import { buildCustomPayload, dateToIso } from './employeeForm'
+import { DOCUMENT_KINDS, buildCustomPayload, dateToIso } from './employeeForm'
+import { GENDERS, PK_REGIONS, citiesForRegion, countryOptions, withCurrent } from './geoData'
 import { useLeaveTypes } from './leaveTypeAdmin'
 import { triggerLabel } from './checklistForm'
 import { caseKindLabel, caseStatusLabel } from './caseForm'
@@ -114,9 +115,32 @@ interface ProfileEditForm {
   position_id: string
   manager_id: string
   user_id: string
+  hire_date: Date | null
   probation_end: Date | null
   bank_ref: string
   custom: Record<string, unknown>
+}
+
+type EditSection = 'identity' | 'contact' | 'emergency' | 'bank' | 'account' | 'custom' | 'job'
+
+const SECTION_TITLE: Record<EditSection, string> = {
+  identity: 'Identity',
+  contact: 'Contact',
+  emergency: 'Emergency contact',
+  bank: 'Bank and other',
+  account: 'Account & access',
+  custom: 'Custom fields',
+  job: 'Job & placement',
+}
+
+const SECTION_KEYS: Record<EditSection, string[]> = {
+  identity: ['first_name', 'last_name', 'middle_name', 'preferred_name', 'date_of_birth', 'gender', 'nationality'],
+  contact: ['email', 'personal_email', 'phone', 'phone_alt', 'address_line1', 'address_line2', 'city', 'region', 'postal_code', 'country_code'],
+  emergency: ['emergency_name', 'emergency_phone', 'emergency_relationship'],
+  bank: ['bank_ref'],
+  account: ['user_id'],
+  custom: ['custom'],
+  job: ['position_id', 'org_unit_id', 'manager_id', 'hire_date', 'probation_end'],
 }
 
 const EMPTY_PROFILE_FORM: ProfileEditForm = {
@@ -144,6 +168,7 @@ const EMPTY_PROFILE_FORM: ProfileEditForm = {
   position_id: NONE,
   manager_id: NONE,
   user_id: NONE,
+  hire_date: null,
   probation_end: null,
   bank_ref: '',
   custom: {},
@@ -237,7 +262,7 @@ export function EmployeeDetail() {
   const [terminateConfirm, setTerminateConfirm] = useState('')
 
   // Profile edit (admin: the full field set)
-  const [editOpen, setEditOpen] = useState(false)
+  const [editSection, setEditSection] = useState<EditSection | null>(null)
   const [editForm, setEditForm] = useState<ProfileEditForm>(EMPTY_PROFILE_FORM)
 
   // Contracts
@@ -310,7 +335,7 @@ export function EmployeeDetail() {
     }
   }
 
-  function openEditProfile() {
+  function openSection(section: EditSection) {
     if (!employee) return
     setEditForm({
       first_name: employee.first_name,
@@ -337,11 +362,12 @@ export function EmployeeDetail() {
       position_id: employee.position_id ?? NONE,
       manager_id: employee.manager_id ?? NONE,
       user_id: employee.user_id ?? NONE,
+      hire_date: parseIsoDate(employee.hire_date),
       probation_end: parseIsoDate(employee.probation_end),
       bank_ref: employee.bank_ref,
       custom: { ...employee.custom },
     })
-    setEditOpen(true)
+    setEditSection(section)
   }
 
   function setEditField<K extends keyof ProfileEditForm>(key: K, value: ProfileEditForm[K]) {
@@ -352,46 +378,66 @@ export function EmployeeDetail() {
     setEditForm((prev) => ({ ...prev, custom: { ...prev.custom, [key]: value } }))
   }
 
-  const canSubmitProfile = editForm.first_name.trim().length > 0 && editForm.last_name.trim().length > 0
+  // Address cascade: Country → Region → City. Only Pakistan has region/city data for now, so leaving
+  // Pakistan clears region + city; picking a region clears a city that no longer belongs to it.
+  function setEditCountry(country_code: string) {
+    setEditForm((prev) => (country_code === 'PK' ? { ...prev, country_code } : { ...prev, country_code, region: '', city: '' }))
+  }
+  function setEditRegion(region: string) {
+    setEditForm((prev) => ({
+      ...prev,
+      region,
+      city: citiesForRegion(region).includes(prev.city) ? prev.city : '',
+    }))
+  }
 
-  async function handleSaveProfile() {
-    if (!employee || !canSubmitProfile) return
+  // Per-section save guards: Identity needs a name; Job needs a hire date (the column is non-null,
+  // so a cleared date would 500 on save). Every other section can always save.
+  const canSaveSection =
+    editSection === 'identity'
+      ? editForm.first_name.trim().length > 0 && editForm.last_name.trim().length > 0
+      : editSection === 'job'
+        ? editForm.hire_date !== null
+        : true
+
+  async function handleSaveSection() {
+    if (!employee || !editSection || !canSaveSection) return
+    const full: Record<string, unknown> = {
+      first_name: editForm.first_name.trim(),
+      last_name: editForm.last_name.trim(),
+      middle_name: editForm.middle_name,
+      preferred_name: editForm.preferred_name,
+      date_of_birth: dateToIso(editForm.date_of_birth),
+      gender: editForm.gender,
+      nationality: editForm.nationality,
+      email: editForm.email,
+      personal_email: editForm.personal_email,
+      phone: editForm.phone,
+      phone_alt: editForm.phone_alt,
+      address_line1: editForm.address_line1,
+      address_line2: editForm.address_line2,
+      city: editForm.city,
+      region: editForm.region,
+      postal_code: editForm.postal_code,
+      country_code: editForm.country_code,
+      emergency_name: editForm.emergency_name,
+      emergency_phone: editForm.emergency_phone,
+      emergency_relationship: editForm.emergency_relationship,
+      org_unit_id: editForm.org_unit_id || null,
+      position_id: editForm.position_id || null,
+      manager_id: editForm.manager_id || null,
+      user_id: editForm.user_id || null,
+      hire_date: dateToIso(editForm.hire_date),
+      probation_end: dateToIso(editForm.probation_end),
+      bank_ref: editForm.bank_ref,
+      custom: buildCustomPayload(customFields, editForm.custom),
+    }
+    const data = Object.fromEntries(SECTION_KEYS[editSection].map((key) => [key, full[key]]))
     try {
-      await updateEmployee.mutateAsync({
-        employeeId: employee.id,
-        data: {
-          first_name: editForm.first_name.trim(),
-          last_name: editForm.last_name.trim(),
-          middle_name: editForm.middle_name,
-          preferred_name: editForm.preferred_name,
-          date_of_birth: dateToIso(editForm.date_of_birth),
-          gender: editForm.gender,
-          nationality: editForm.nationality,
-          email: editForm.email,
-          personal_email: editForm.personal_email,
-          phone: editForm.phone,
-          phone_alt: editForm.phone_alt,
-          address_line1: editForm.address_line1,
-          address_line2: editForm.address_line2,
-          city: editForm.city,
-          region: editForm.region,
-          postal_code: editForm.postal_code,
-          country_code: editForm.country_code,
-          emergency_name: editForm.emergency_name,
-          emergency_phone: editForm.emergency_phone,
-          emergency_relationship: editForm.emergency_relationship,
-          org_unit_id: editForm.org_unit_id || null,
-          position_id: editForm.position_id || null,
-          manager_id: editForm.manager_id || null,
-          user_id: editForm.user_id || null,
-          probation_end: dateToIso(editForm.probation_end),
-          bank_ref: editForm.bank_ref,
-          custom: buildCustomPayload(customFields, editForm.custom),
-        },
-      })
+      await updateEmployee.mutateAsync({ employeeId: employee.id, data })
       await refetchEmployee()
       toast.success('Employee updated')
-      setEditOpen(false)
+      setEditSection(null)
     } catch (error) {
       handleMutationError(error, "Couldn't update employee")
     }
@@ -941,9 +987,11 @@ export function EmployeeDetail() {
                   </Button>
                 )}
               </div>
-              {canEditProfile && <Button onClick={openEditProfile}>Edit</Button>}
             </div>
-            <Card title="Identity">
+            <Card
+              title="Identity"
+              action={canEditProfile && <Button size="sm" variant="secondary" aria-label="Edit identity" onClick={() => openSection('identity')}>Edit</Button>}
+            >
               <DetailList
                 items={[
                   { key: 'first_name', label: 'First name', value: employee.first_name },
@@ -956,7 +1004,10 @@ export function EmployeeDetail() {
                 ]}
               />
             </Card>
-            <Card title="Contact">
+            <Card
+              title="Contact"
+              action={canEditProfile && <Button size="sm" variant="secondary" aria-label="Edit contact" onClick={() => openSection('contact')}>Edit</Button>}
+            >
               <DetailList
                 items={[
                   { key: 'email', label: 'Work email', value: employee.email || '—' },
@@ -973,7 +1024,10 @@ export function EmployeeDetail() {
                 ]}
               />
             </Card>
-            <Card title="Emergency contact">
+            <Card
+              title="Emergency contact"
+              action={canEditProfile && <Button size="sm" variant="secondary" aria-label="Edit emergency" onClick={() => openSection('emergency')}>Edit</Button>}
+            >
               <DetailList
                 items={[
                   { key: 'emergency_name', label: 'Name', value: employee.emergency_name || '—' },
@@ -982,7 +1036,24 @@ export function EmployeeDetail() {
                 ]}
               />
             </Card>
-            <Card title="Bank and other">
+            <Card
+              title="Account & access"
+              action={canEditProfile && canReadUsers && <Button size="sm" variant="secondary" aria-label="Edit account" onClick={() => openSection('account')}>Edit</Button>}
+            >
+              <DetailList
+                items={[
+                  {
+                    key: 'user',
+                    label: 'Linked user account',
+                    value: employee.user_id ? userEmailById.get(employee.user_id) ?? employee.user_id : 'Not linked',
+                  },
+                ]}
+              />
+            </Card>
+            <Card
+              title="Bank and other"
+              action={canEditProfile && <Button size="sm" variant="secondary" aria-label="Edit bank" onClick={() => openSection('bank')}>Edit</Button>}
+            >
               <DetailList
                 items={[
                   { key: 'bank_ref', label: 'Bank reference', value: employee.bank_ref || '—' },
@@ -990,7 +1061,10 @@ export function EmployeeDetail() {
               />
             </Card>
             {customFields.length > 0 && (
-              <Card title="Custom fields">
+              <Card
+                title="Custom fields"
+                action={canEditProfile && <Button size="sm" variant="secondary" aria-label="Edit custom" onClick={() => openSection('custom')}>Edit</Button>}
+              >
                 <DetailList
                   items={customFields.map((field) => ({
                     key: field.key,
@@ -1053,7 +1127,7 @@ export function EmployeeDetail() {
               <div className="flex items-center justify-between">
                 <h2 className="text-panel-title font-bold text-ink">Employment</h2>
                 {canEditProfile && (
-                  <Button size="sm" variant="secondary" onClick={openEditProfile}>
+                  <Button size="sm" variant="secondary" aria-label="Edit job" onClick={() => openSection('job')}>
                     Edit
                   </Button>
                 )}
@@ -1207,26 +1281,25 @@ export function EmployeeDetail() {
         </div>
       </SidePanel>
 
-      {/* Profile edit (admin: full field set) */}
+      {/* Per-section edit (admin) */}
       <SidePanel
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        title="Edit employee"
-        onConfirm={() => void handleSaveProfile()}
+        open={editSection !== null}
+        onOpenChange={(open) => !open && setEditSection(null)}
+        title={editSection ? `Edit ${SECTION_TITLE[editSection].toLowerCase()}` : 'Edit'}
+        onConfirm={() => void handleSaveSection()}
         footer={
           <DialogFooter
             primaryLabel="Save"
-            onCancel={() => setEditOpen(false)}
-            onPrimary={() => void handleSaveProfile()}
+            onCancel={() => setEditSection(null)}
+            onPrimary={() => void handleSaveSection()}
             primaryLoading={updateEmployee.isPending}
-            primaryDisabled={!canSubmitProfile}
+            primaryDisabled={!canSaveSection}
           />
         }
       >
-        <div className="flex flex-col gap-6">
-          <section className="flex flex-col gap-3">
-            <SectionHeading>Identity</SectionHeading>
-            <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-4">
+          {editSection === 'identity' && (
+            <>
               <Field label="First name">
                 <Input value={editForm.first_name} onChange={(event) => setEditField('first_name', event.target.value)} />
               </Field>
@@ -1239,23 +1312,20 @@ export function EmployeeDetail() {
               <Field label="Preferred name">
                 <Input value={editForm.preferred_name} onChange={(event) => setEditField('preferred_name', event.target.value)} />
               </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <Field label="Date of birth">
                 <DateField value={editForm.date_of_birth} onChange={(value) => setEditField('date_of_birth', value)} aria-label="Date of birth" />
               </Field>
               <Field label="Gender">
-                <Input value={editForm.gender} onChange={(event) => setEditField('gender', event.target.value)} />
+                <Select aria-label="Gender" options={withCurrent(GENDERS, editForm.gender)} value={editForm.gender} onValueChange={(value) => setEditField('gender', value)} placeholder="Select" />
               </Field>
-            </div>
-            <Field label="Nationality">
-              <Input value={editForm.nationality} onChange={(event) => setEditField('nationality', event.target.value)} />
-            </Field>
-          </section>
+              <Field label="Nationality">
+                <Input value={editForm.nationality} onChange={(event) => setEditField('nationality', event.target.value)} />
+              </Field>
+            </>
+          )}
 
-          <section className="flex flex-col gap-3">
-            <SectionHeading>Contact</SectionHeading>
-            <div className="grid grid-cols-2 gap-3">
+          {editSection === 'contact' && (
+            <>
               <Field label="Work email">
                 <Input type="email" value={editForm.email} onChange={(event) => setEditField('email', event.target.value)} />
               </Field>
@@ -1268,94 +1338,90 @@ export function EmployeeDetail() {
               <Field label="Alternate phone">
                 <Input value={editForm.phone_alt} onChange={(event) => setEditField('phone_alt', event.target.value)} />
               </Field>
-            </div>
-            <Field label="Address line 1">
-              <Input value={editForm.address_line1} onChange={(event) => setEditField('address_line1', event.target.value)} />
-            </Field>
-            <Field label="Address line 2">
-              <Input value={editForm.address_line2} onChange={(event) => setEditField('address_line2', event.target.value)} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="City">
-                <Input value={editForm.city} onChange={(event) => setEditField('city', event.target.value)} />
+              <Field label="Address line 1">
+                <Input value={editForm.address_line1} onChange={(event) => setEditField('address_line1', event.target.value)} />
               </Field>
-              <Field label="Region">
-                <Input value={editForm.region} onChange={(event) => setEditField('region', event.target.value)} />
+              <Field label="Address line 2">
+                <Input value={editForm.address_line2} onChange={(event) => setEditField('address_line2', event.target.value)} />
+              </Field>
+              <Field label="Country">
+                <Select aria-label="Country" options={countryOptions(editForm.country_code)} value={editForm.country_code} onValueChange={setEditCountry} placeholder="Select a country" />
+              </Field>
+              <Field label="Region" help={editForm.country_code && editForm.country_code !== 'PK' ? 'Region list is available for Pakistan for now' : undefined}>
+                <Select aria-label="Region" options={withCurrent(editForm.country_code === 'PK' ? PK_REGIONS : [], editForm.region)} value={editForm.region} onValueChange={setEditRegion} placeholder="Select a region" disabled={editForm.country_code !== 'PK'} />
+              </Field>
+              <Field label="City">
+                <Select aria-label="City" options={withCurrent(citiesForRegion(editForm.region), editForm.city)} value={editForm.city} onValueChange={(value) => setEditField('city', value)} placeholder="Select a city" disabled={!editForm.region} />
               </Field>
               <Field label="Postal code">
                 <Input value={editForm.postal_code} onChange={(event) => setEditField('postal_code', event.target.value)} />
               </Field>
-              <Field label="Country code">
-                <Input value={editForm.country_code} onChange={(event) => setEditField('country_code', event.target.value)} />
-              </Field>
-            </div>
-          </section>
+            </>
+          )}
 
-          <section className="flex flex-col gap-3">
-            <SectionHeading>Emergency contact</SectionHeading>
-            <Field label="Name">
-              <Input value={editForm.emergency_name} onChange={(event) => setEditField('emergency_name', event.target.value)} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
+          {editSection === 'emergency' && (
+            <>
+              <Field label="Name">
+                <Input value={editForm.emergency_name} onChange={(event) => setEditField('emergency_name', event.target.value)} />
+              </Field>
               <Field label="Phone">
                 <Input value={editForm.emergency_phone} onChange={(event) => setEditField('emergency_phone', event.target.value)} />
               </Field>
               <Field label="Relationship">
                 <Input value={editForm.emergency_relationship} onChange={(event) => setEditField('emergency_relationship', event.target.value)} />
               </Field>
-            </div>
-          </section>
+            </>
+          )}
 
-          <section className="flex flex-col gap-3">
-            <SectionHeading>Employment</SectionHeading>
-            <Field label="Designation">
-              <Select aria-label="Designation" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a designation" />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
+          {editSection === 'job' && (
+            <>
+              <Field label="Designation">
+                <Select aria-label="Designation" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a designation" />
+              </Field>
               <Field label="Department">
                 <Select aria-label="Department" options={orgUnitOptions} value={editForm.org_unit_id} onValueChange={(value) => setEditField('org_unit_id', value)} placeholder="Select a department" />
               </Field>
               <Field label="Manager">
                 <Select aria-label="Manager" options={managerOptions} value={editForm.manager_id} onValueChange={(value) => setEditField('manager_id', value)} placeholder="Select a manager" />
               </Field>
-            </div>
-            <Field label="Probation ends">
-              <DateField value={editForm.probation_end} onChange={(value) => setEditField('probation_end', value)} aria-label="Probation ends" />
-            </Field>
-            {canReadUsers && (
-              <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile).">
-                <Select
-                  aria-label="Linked user account"
-                  options={users.map((user) => ({ value: user.id, label: user.email }))}
-                  value={editForm.user_id}
-                  onValueChange={(value) => setEditField('user_id', value)}
-                  placeholder="Not linked"
-                />
+              <Field label="Hire date">
+                <DateField value={editForm.hire_date} onChange={(value) => setEditField('hire_date', value)} aria-label="Hire date" />
               </Field>
-            )}
-          </section>
+              <Field label="Probation ends">
+                <DateField value={editForm.probation_end} onChange={(value) => setEditField('probation_end', value)} aria-label="Probation ends" />
+              </Field>
+            </>
+          )}
 
-          <section className="flex flex-col gap-3">
-            <SectionHeading>Bank and other</SectionHeading>
+          {editSection === 'account' && (
+            <Field label="Linked user account" help="The login that reaches this person's My HR self-service (leave requests, profile).">
+              <Select
+                aria-label="Linked user account"
+                options={users.map((user) => ({ value: user.id, label: user.email }))}
+                value={editForm.user_id}
+                onValueChange={(value) => setEditField('user_id', value)}
+                placeholder="Not linked"
+              />
+            </Field>
+          )}
+
+          {editSection === 'bank' && (
             <Field label="Bank reference">
               <Input value={editForm.bank_ref} onChange={(event) => setEditField('bank_ref', event.target.value)} />
             </Field>
-          </section>
+          )}
 
-          {customFields.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <SectionHeading>Custom fields</SectionHeading>
-              <div className="flex flex-col gap-4">
-                {customFields.map((field) => (
-                  <CustomFieldControl
-                    key={field.id}
-                    field={field}
-                    value={editForm.custom[field.key]}
-                    onChange={(value) => setEditCustomValue(field.key, value)}
-                  />
-                ))}
-              </div>
-            </section>
+          {editSection === 'custom' && (
+            <div className="flex flex-col gap-4">
+              {customFields.map((field) => (
+                <CustomFieldControl
+                  key={field.id}
+                  field={field}
+                  value={editForm.custom[field.key]}
+                  onChange={(value) => setEditCustomValue(field.key, value)}
+                />
+              ))}
+            </div>
           )}
         </div>
       </SidePanel>
@@ -1401,14 +1467,12 @@ export function EmployeeDetail() {
           <Field label="Kind">
             <Select aria-label="Kind" options={CONTRACT_KIND_OPTIONS} value={contractKind} onValueChange={(value) => setContractKind(value as ContractKind)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={contractStart} onChange={setContractStart} aria-label="Start date" />
-            </Field>
-            <Field label="End date" help={contractKind === 'fixed_term' ? 'Required for a fixed-term contract' : undefined}>
-              <DateField value={contractEnd} onChange={setContractEnd} aria-label="End date" />
-            </Field>
-          </div>
+          <Field label="Start date">
+            <DateField value={contractStart} onChange={setContractStart} aria-label="Start date" />
+          </Field>
+          <Field label="End date" help={contractKind === 'fixed_term' ? 'Required for a fixed-term contract' : undefined}>
+            <DateField value={contractEnd} onChange={setContractEnd} aria-label="End date" />
+          </Field>
           <Field label="Hours per week">
             <Input type="number" step="0.1" value={contractHours} onChange={(event) => setContractHours(event.target.value)} />
           </Field>
@@ -1456,22 +1520,18 @@ export function EmployeeDetail() {
           <Field label="Institution">
             <Input value={eduInstitution} onChange={(event) => setEduInstitution(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Degree">
-              <Input value={eduDegree} onChange={(event) => setEduDegree(event.target.value)} />
-            </Field>
-            <Field label="Field of study">
-              <Input value={eduField} onChange={(event) => setEduField(event.target.value)} />
-            </Field>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={eduStart} onChange={setEduStart} aria-label="Education start date" />
-            </Field>
-            <Field label="End date">
-              <DateField value={eduEnd} onChange={setEduEnd} aria-label="Education end date" />
-            </Field>
-          </div>
+          <Field label="Degree">
+            <Input value={eduDegree} onChange={(event) => setEduDegree(event.target.value)} />
+          </Field>
+          <Field label="Field of study">
+            <Input value={eduField} onChange={(event) => setEduField(event.target.value)} />
+          </Field>
+          <Field label="Start date">
+            <DateField value={eduStart} onChange={setEduStart} aria-label="Education start date" />
+          </Field>
+          <Field label="End date">
+            <DateField value={eduEnd} onChange={setEduEnd} aria-label="Education end date" />
+          </Field>
           <Field label="Grade">
             <Input value={eduGrade} onChange={(event) => setEduGrade(event.target.value)} />
           </Field>
@@ -1525,14 +1585,12 @@ export function EmployeeDetail() {
           <Field label="Title">
             <Input value={expTitle} onChange={(event) => setExpTitle(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={expStart} onChange={setExpStart} aria-label="Experience start date" />
-            </Field>
-            <Field label="End date">
-              <DateField value={expEnd} onChange={setExpEnd} aria-label="Experience end date" />
-            </Field>
-          </div>
+          <Field label="Start date">
+            <DateField value={expStart} onChange={setExpStart} aria-label="Experience start date" />
+          </Field>
+          <Field label="End date">
+            <DateField value={expEnd} onChange={setExpEnd} aria-label="Experience end date" />
+          </Field>
           <Field label="Location">
             <Input value={expLocation} onChange={(event) => setExpLocation(event.target.value)} />
           </Field>
@@ -1580,20 +1638,18 @@ export function EmployeeDetail() {
         }
       >
         <div className="flex flex-col gap-4">
-          <Field label="Kind" help="e.g. Permit, Licence, Identity, Insurance, Certificate">
-            <Input value={docKind} onChange={(event) => setDocKind(event.target.value)} />
+          <Field label="Kind">
+            <Select aria-label="Kind" options={withCurrent(DOCUMENT_KINDS, docKind)} value={docKind} onValueChange={setDocKind} placeholder="Select a kind" />
           </Field>
           <Field label="Name">
             <Input value={docName} onChange={(event) => setDocName(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Issued date">
-              <DateField value={docIssued} onChange={setDocIssued} aria-label="Issued date" />
-            </Field>
-            <Field label="Expiry date">
-              <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
-            </Field>
-          </div>
+          <Field label="Issued date">
+            <DateField value={docIssued} onChange={setDocIssued} aria-label="Issued date" />
+          </Field>
+          <Field label="Expiry date">
+            <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
+          </Field>
           {documentPanel?.mode === 'add' && (
             <Field label="File" help="Optional — attach now, or upload later from the list.">
               <div className="flex items-center gap-3">

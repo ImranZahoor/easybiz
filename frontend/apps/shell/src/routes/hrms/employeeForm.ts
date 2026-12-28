@@ -5,6 +5,10 @@ import type { CustomFieldOut, LeaveRequestOut } from '@easybiz/api-client'
  * no date. Deliberately NOT `toISOString` — that reads the UTC fields, which would roll the
  * date back a day for any timezone ahead of UTC at local midnight.
  */
+// Common HR document categories (the Compliance dashboard groups by kind). A stored custom/legacy
+// value stays selectable via `withCurrent`; a configurable per-tenant catalog can come later.
+export const DOCUMENT_KINDS = ['Permit', 'Licence', 'Identity', 'Insurance', 'Certificate', 'Contract', 'Other']
+
 export function dateToIso(date: Date | null): string | null {
   if (!date) return null
   const year = date.getFullYear()
