@@ -878,7 +878,7 @@ export function EmployeeDetail() {
     .map((candidate) => ({ value: candidate.id, label: `${candidate.first_name} ${candidate.last_name}` }))
 
   const summaryItems = [
-    { key: 'position', label: 'Position', value: employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—' },
+    { key: 'position', label: 'Designation', value: employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—' },
     { key: 'org_unit', label: 'Org unit', value: employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—' },
     { key: 'manager', label: 'Manager', value: employee.manager?.label ?? '—' },
     { key: 'hire_date', label: 'Hire date', value: formatEmployeeDate(employee.hire_date) },
@@ -1304,8 +1304,8 @@ export function EmployeeDetail() {
 
           <section className="flex flex-col gap-3">
             <SectionHeading>Employment</SectionHeading>
-            <Field label="Position">
-              <Select aria-label="Position" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a position" />
+            <Field label="Designation">
+              <Select aria-label="Designation" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a designation" />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Org unit">

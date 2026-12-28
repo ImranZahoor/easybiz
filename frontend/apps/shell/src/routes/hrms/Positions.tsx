@@ -131,11 +131,11 @@ export function Positions() {
         setCodeError(error.detail)
         return
       }
-      handleMutationError(error, isEdit ? "Couldn't update position" : "Couldn't add position")
+      handleMutationError(error, isEdit ? "Couldn't update designation" : "Couldn't add designation")
       return
     }
     await refetch()
-    toast.success(isEdit ? 'Position updated' : 'Position added')
+    toast.success(isEdit ? 'Designation updated' : 'Designation added')
     setPanel(null)
   }
 
@@ -190,7 +190,7 @@ export function Positions() {
   const editingCount = isEdit ? (employeeCounts.get(panel.position.id) ?? 0) : 0
 
   return (
-    <PageLayout breadcrumb={['People', 'Positions']} title="Positions" count={positions.length}>
+    <PageLayout breadcrumb={['People', 'Designations']} title="Designations" count={positions.length}>
       <DataGrid
         columns={columns}
         rows={positions}
@@ -198,16 +198,16 @@ export function Positions() {
         loading={isLoading}
         onRowClick={openEditPanel}
         searchPlaceholder="Filter by code or title"
-        actions={canManage ? <Button onClick={openAddPanel}>New position</Button> : undefined}
+        actions={canManage ? <Button onClick={openAddPanel}>New designation</Button> : undefined}
         pageSize={12}
-        emptyLabel="No positions yet"
+        emptyLabel="No designations yet"
       />
 
       <SidePanel
         open={panel !== null}
         onOpenChange={(open) => !open && closePanel()}
-        eyebrow={isEdit ? `Position · ${panel.position.code ?? panel.position.title}` : undefined}
-        title={isEdit ? `Edit ${panel.position.title}` : 'New position'}
+        eyebrow={isEdit ? `Designation · ${panel.position.code ?? panel.position.title}` : undefined}
+        title={isEdit ? `Edit ${panel.position.title}` : 'New designation'}
         onConfirm={() => void handleSubmit()}
         footer={
           <DialogFooter
