@@ -571,32 +571,85 @@ describe('EmployeeDetail', () => {
     })
   })
 
-  describe('Profile edit', () => {
-    it('hides the Edit button without hr.employee.manage', () => {
+  describe('Profile edit (per-section)', () => {
+    function mockCapturingUpdate() {
+      const capture = vi.fn().mockResolvedValue({})
+      vi.mocked(useUpdateEmployee).mockReturnValue(
+        mockMutation(capture) as unknown as ReturnType<typeof useUpdateEmployee>,
+      )
+      return capture
+    }
+
+    it('hides the section Edit buttons without hr.employee.manage', () => {
       mockDefaults()
       mockAuth({ hasPermission: vi.fn().mockReturnValue(false) })
       renderDetail()
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Edit identity' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Edit job' })).not.toBeInTheDocument()
     })
 
-    it('shows Edit with hr.employee.manage and opens a prefilled panel', async () => {
+    it('opens a prefilled Identity section with Gender as a select', async () => {
       mockDefaults()
       renderDetail()
-
-      // The Employment tab also has a per-contract "Edit" button — switch to Profile first so
-      // the single "Edit" button there is unambiguous.
       await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
-      await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit identity' }))
       const dialog = screen.getByRole('dialog')
       expect(within(dialog).getByLabelText('First name')).toHaveValue('Bilal')
-      expect(within(dialog).getByLabelText('Last name')).toHaveValue('Ahmed')
+      expect(within(dialog).getByRole('combobox', { name: 'Gender' })).toBeInTheDocument()
     })
 
-    it('hides every Edit button for a terminated employee', () => {
+    it('saves only the Identity section fields (not job or contact)', async () => {
+      mockDefaults()
+      const capture = mockCapturingUpdate()
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit identity' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.type(within(dialog).getByLabelText('Middle name'), 'Khan')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(capture).toHaveBeenCalled())
+      const data = capture.mock.calls[0]![0].data as Record<string, unknown>
+      expect(data).toHaveProperty('middle_name', 'Khan')
+      expect(data).not.toHaveProperty('org_unit_id')
+      expect(data).not.toHaveProperty('email')
+    })
+
+    it('Contact section cascades Region → City', async () => {
+      mockDefaults()
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit contact' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByRole('combobox', { name: 'City' })).toBeDisabled()
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Region' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Sindh' }))
+      expect(within(dialog).getByRole('combobox', { name: 'City' })).not.toBeDisabled()
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'City' }))
+      expect(screen.getByRole('option', { name: 'Karachi' })).toBeInTheDocument()
+    })
+
+    it('Job section edits hire date and saves only job keys', async () => {
+      mockDefaults()
+      const capture = mockCapturingUpdate()
+      renderDetail()
+      // Employment is the default tab; its summary Edit opens the Job section.
+      await userEvent.click(screen.getByRole('button', { name: 'Edit job' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByRole('button', { name: 'Hire date' })).toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(capture).toHaveBeenCalled())
+      const data = capture.mock.calls[0]![0].data as Record<string, unknown>
+      expect(data).toHaveProperty('org_unit_id')
+      expect(data).toHaveProperty('hire_date')
+      expect(data).not.toHaveProperty('email')
+    })
+
+    it('hides every section Edit button for a terminated employee', () => {
       mockDefaults()
       mockEmployee(terminatedBilal)
       renderDetail()
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Edit identity' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Edit job' })).not.toBeInTheDocument()
     })
   })
 
