@@ -77,8 +77,8 @@ _PK_SLABS = [
     ("2200000", "116000", "0.23"), ("3200000", "346000", "0.30"), ("4100000", "616000", "0.35"),
 ]
 _STATUTORY_SCHEMES = [
-    {"code": "eobi", "name": "EOBI", "base": "minimum_wage", "base_amount": "37000",
-     "employee_rate": "0.01", "employer_rate": "0.05"},
+    {"code": "eobi", "name": "EOBI", "base": "minimum_wage", "base_amount": "40000",
+     "employee_rate": "0.01", "employer_rate": "0.05"},  # 2025-26 min wage Rs 40,000 → ee 400, er 2,000
     {"code": "pf", "name": "Provident Fund", "base": "basic",
      "employee_rate": "0.0833", "employer_rate": "0.0833"},
 ]

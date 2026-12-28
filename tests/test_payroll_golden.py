@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from django_tenants.utils import tenant_context
 
 from easybiz.modules.hr.models import Employee
@@ -11,7 +12,9 @@ from easybiz.modules.payroll.models import (
     PayGroup,
     PayrollInput,
     SalaryStructure,
+    StatutoryScheme,
     StructureComponent,
+    TaxRuleSet,
 )
 
 FROM = date(2020, 1, 1)
@@ -91,3 +94,63 @@ def test_golden_payslip_joiner(synced, provision):
     }
     expected["net"] = expected["gross"]
     assert_golden(tenant, emp, group, (date(2026, 11, 1), date(2026, 11, 30)), expected)
+
+
+# ---- Statutory goldens: real PK TY2026 (Jul 2025–Jun 2026) income tax + EOBI + PF ----
+# Reference values confirmed against the Finance Act 2025 salaried slabs, EOBI (min wage Rs 40,000:
+# employee 1% = 400, employer 5% = 2,000) and an 8.33%-of-basic provident fund. First period of the
+# tax year (no prior YTD) → monthly tax = round( slab_tax(12 × taxable) / 12 ). These are the numbers
+# an accountant confirms to sign off go-live; keep this table and the seed in lockstep.
+PK_PERIOD = (date(2025, 7, 1), date(2025, 7, 31))
+
+
+def activate_pk_statutory(tenant):
+    """Turn the seeded (provisional) PK tax year + EOBI/PF on — exactly what an accountant-gated
+    go-live does. The slabs/rates themselves are the shipped seed; this only flips the switches."""
+    with tenant_context(tenant):
+        TaxRuleSet.objects.filter(country="PK").update(active=True)
+        StatutoryScheme.objects.filter(code__in=["eobi", "pf"]).update(enabled=True)
+
+
+def statutory_fixture(employee_no, basic):
+    return {
+        "employee": {"employee_no": employee_no, "hire_date": date(2025, 6, 1)},  # full period
+        "components": [
+            {"code": "basic", "name": "Basic", "kind": "earning", "method": "fixed",
+             "config": {"amount": str(basic)}, "taxable": True, "prorated": False},
+        ],
+        "structure": ["basic"],
+        "salary_amount": Decimal(str(basic)),
+        "inputs": [],
+        "pay_group": {"proration": "fixed_30", "hours_per_day": Decimal("8"), "rounding": Decimal("1")},
+    }
+
+
+@pytest.mark.parametrize(
+    "basic,income_tax,pf,net,has_tax",
+    [
+        (Decimal("45000"), Decimal("0"), Decimal("3749"), Decimal("40851"), False),      # below 600k/yr → no tax
+        (Decimal("100000"), Decimal("500"), Decimal("8330"), Decimal("90770"), True),    # 1% band
+        (Decimal("250000"), Decimal("25000"), Decimal("20825"), Decimal("203775"), True),  # 23% band
+    ],
+)
+def test_golden_statutory_payslip(synced, provision, basic, income_tax, pf, net, has_tax):
+    tenant = provision(slug=f"pgs{int(basic)}", modules=("hr", "payroll"))
+    activate_pk_statutory(tenant)
+    emp, group = build_tenant(tenant, statutory_fixture(f"GS-{int(basic)}", basic))
+    with tenant_context(tenant):
+        slip = compute_payslip(emp.id, group, PK_PERIOD[0], PK_PERIOD[1])
+        lines = {l.component_code: l.amount for l in slip.lines.all()}
+        expected = {
+            "basic": basic,
+            "eobi_ee": Decimal("400"),
+            "eobi_er": Decimal("2000"),
+            "pf_ee": pf,
+            "pf_er": pf,  # 8.33% of basic, same for employer
+        }
+        if has_tax:
+            expected["income_tax"] = income_tax
+        assert lines == expected, lines
+        assert slip.gross == basic
+        assert slip.total_deductions == income_tax + Decimal("400") + pf  # employer lines excluded
+        assert slip.net == net
