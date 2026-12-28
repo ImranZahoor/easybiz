@@ -33,7 +33,6 @@ from easybiz.modules.hr.models import (
     Cadre,
     Calendar,
     Case,
-    DocumentKind,
     ChecklistItem,
     ChecklistRun,
     ChecklistTemplate,
@@ -41,6 +40,7 @@ from easybiz.modules.hr.models import (
     Contract,
     CustomField,
     Document,
+    DocumentKind,
     Education,
     Employee,
     EmployeeBankAccount,
@@ -149,7 +149,8 @@ def update_cadre(cadre_id: UUID, changes: dict, *, actor_id: UUID) -> Cadre:
 
 
 def create_document_kind(name: str, *, actor_id: UUID) -> DocumentKind:
-    """Create a document kind; `name` must be unique."""
+    """Create a document kind; `name` is trimmed and must be unique."""
+    name = name.strip()
     if queries.document_kind_name_exists(name):
         raise HrError(f"document kind {name!r} already exists", 409)
     kind = DocumentKind.objects.create(name=name)
@@ -158,10 +159,12 @@ def create_document_kind(name: str, *, actor_id: UUID) -> DocumentKind:
 
 
 def update_document_kind(kind_id: UUID, changes: dict, *, actor_id: UUID) -> DocumentKind:
-    """Edit a document kind; `name` stays unique."""
+    """Edit a document kind; `name` is trimmed and stays unique."""
     kind = queries.get_document_kind(kind_id)
     if kind is None:
         raise HrError("document kind not found", 404)
+    if "name" in changes:
+        changes["name"] = changes["name"].strip()
     name = changes.get("name")
     if name and name != kind.name and queries.document_kind_name_exists(name):
         raise HrError(f"document kind {name!r} already exists", 409)

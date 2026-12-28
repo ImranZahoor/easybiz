@@ -50,6 +50,7 @@ import {
   useEmployeeCases,
 } from './employeeDetailAdmin'
 import { useLeaveTypes } from './leaveTypeAdmin'
+import { useDocumentKinds } from './documentKindAdmin'
 import { pickFile, uploadDocumentFile } from './documentFiles'
 
 vi.mock('../../auth/AuthContext', async () => {
@@ -790,6 +791,24 @@ describe('EmployeeDetail', () => {
       expect(call.employeeId).toBe('emp-1')
       expect(call.data).toMatchObject({ kind: 'Licence', name: 'Forklift licence' })
       await waitFor(() => expect(refetchDocuments).toHaveBeenCalled())
+    })
+
+    it('document Kind picker offers only active catalog kinds', async () => {
+      mockDefaults()
+      vi.mocked(useDocumentKinds).mockReturnValueOnce({
+        data: [
+          { id: 'dk1', name: 'Permit', is_active: true },
+          { id: 'dk2', name: 'Retired', is_active: false },
+        ],
+      } as unknown as ReturnType<typeof useDocumentKinds>)
+
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Documents' }))
+      await userEvent.click(screen.getByRole('button', { name: 'New document' }))
+      const dialog = screen.getByRole('dialog')
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Kind' }))
+      expect(screen.getByRole('option', { name: 'Permit' })).toBeInTheDocument()
+      expect(screen.queryByRole('option', { name: 'Retired' })).not.toBeInTheDocument()
     })
 
     it('attaches a chosen file to the new document after creating it', async () => {
