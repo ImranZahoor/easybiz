@@ -1,11 +1,15 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, expect, it, vi, type Mock } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { type PayslipDetailOut, type PayslipOut } from '@easybiz/api-client'
 import { setupVirtualizerStub } from '@easybiz/ui/testing'
 import { Payslip } from './Payslip'
 import { MyPayslips } from './MyPayslips'
 import { usePayslip, useMyPayslips } from './payrollAdmin'
+import { downloadFile } from '../../app/downloadFile'
+
+vi.mock('../../app/downloadFile', () => ({ downloadFile: vi.fn() }))
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
@@ -39,7 +43,14 @@ it('renders the payslip earnings, deductions and net', () => {
   expect(screen.getByText('Deductions')).toBeInTheDocument()
 })
 
-it('lists the caller’s own payslips', () => {
+it('downloads the payslip PDF from the detail header', async () => {
+  ;(usePayslip as Mock).mockReturnValue({ data: detail, isLoading: false })
+  render(<Payslip />)
+  await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+  expect(downloadFile).toHaveBeenCalledWith('/api/payroll/payslips/ps1/pdf', 'payslip-PS-2026-00001.pdf')
+})
+
+it('lists the caller’s own payslips with a per-row PDF download', () => {
   setupVirtualizerStub()
   const mine: PayslipOut = {
     id: 'ps1', employee_id: 'e1', number: 'PS-2026-00001', period_start: '2026-11-01', period_end: '2026-11-30',
@@ -49,4 +60,5 @@ it('lists the caller’s own payslips', () => {
   ;(useMyPayslips as Mock).mockReturnValue({ data: [mine], isLoading: false })
   render(<MyPayslips />)
   expect(screen.getByText('PS-2026-00001')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Download payslip PS-2026-00001 PDF/ })).toBeInTheDocument()
 })

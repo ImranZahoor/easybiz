@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge, DataGrid, PageLayout, type DataGridColumn } from '@easybiz/ui'
+import { Badge, Button, DataGrid, PageLayout, type DataGridColumn } from '@easybiz/ui'
 import { type PayslipOut } from '@easybiz/api-client'
 import { useMyPayslips } from './payrollAdmin'
+import { downloadFile } from '../../app/downloadFile'
 
 export function MyPayslips() {
   const navigate = useNavigate()
@@ -15,6 +16,24 @@ export function MyPayslips() {
       { id: 'period', header: 'Period', cell: (p) => `${p.period_start} → ${p.period_end}` },
       { id: 'net', header: 'Net', align: 'right', mono: true, cell: (p) => p.net },
       { id: 'status', header: 'Status', filter: 'select', filterValue: (p) => p.status, cell: (p) => <Badge>{p.status}</Badge> },
+      {
+        id: 'pdf',
+        header: '',
+        align: 'right',
+        cell: (p) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Download payslip ${p.number || ''} PDF`}
+            onClick={(event) => {
+              event.stopPropagation()
+              void downloadFile(`/api/payroll/payslips/${p.id}/pdf`, `payslip-${p.number || p.id}.pdf`)
+            }}
+          >
+            PDF
+          </Button>
+        ),
+      },
     ],
     [],
   )

@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom'
-import { Badge, Card, DetailList, PageLayout, SectionHeading, Spinner } from '@easybiz/ui'
+import { Badge, Button, Card, DetailList, PageLayout, SectionHeading, Spinner } from '@easybiz/ui'
 import { usePayslip } from './payrollAdmin'
+import { downloadFile } from '../../app/downloadFile'
 
 const DEDUCTION_KINDS = new Set(['deduction'])
 
@@ -24,6 +25,14 @@ export function Payslip() {
     <PageLayout
       breadcrumb={['Payroll', 'Payslips', payslip.number || 'Payslip']}
       title={`Payslip ${payslip.number || ''}`.trim()}
+      actions={
+        <Button
+          variant="secondary"
+          onClick={() => void downloadFile(`/api/payroll/payslips/${id}/pdf`, `payslip-${payslip.number || id}.pdf`)}
+        >
+          Download PDF
+        </Button>
+      }
     >
       <div className="flex max-w-2xl flex-col gap-6">
         <Card>
