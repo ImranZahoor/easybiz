@@ -754,6 +754,21 @@ export interface CadrePatch {
   is_active?: boolean | null;
 }
 
+export interface DocumentKindOut {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface DocumentKindIn {
+  name: string;
+}
+
+export interface DocumentKindPatch {
+  name?: string | null;
+  is_active?: boolean | null;
+}
+
 export type EmployeeOutCustom = { [key: string]: unknown };
 
 /**

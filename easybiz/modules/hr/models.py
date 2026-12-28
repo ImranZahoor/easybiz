@@ -382,6 +382,16 @@ class ChecklistItem(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
 
+class DocumentKind(models.Model):
+    """A tenant-managed document category (Permit, Licence, ...). `Document.kind` stores the name
+    by value — no FK — so this is a managed list of names, editable by HR admins."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=60, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Document(models.Model):
     """A document (visa, right-to-work, certification, ...) held by an employee."""
 

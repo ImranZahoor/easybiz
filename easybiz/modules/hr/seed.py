@@ -9,9 +9,14 @@ from easybiz.modules.hr.models import (
     Calendar,
     ChecklistTemplate,
     ChecklistTemplateItem,
+    DocumentKind,
     LeaveRequest,
     LeaveType,
 )
+
+# Starter document categories; HR admins manage the catalog from there. Single source of truth,
+# also used by the seed migration.
+DEFAULT_DOCUMENT_KINDS = ["Permit", "Licence", "Identity", "Insurance", "Certificate", "Contract"]
 
 _LEAVE_TYPES = [
     dict(code="annual", name="Annual leave", paid=True, requires_approval=True, accrual_rate=Decimal("20"), accrual_period=AccrualPeriod.ANNUAL.value, carryover_cap=Decimal("5"), max_balance=Decimal("30")),
@@ -51,6 +56,7 @@ def seed_defaults() -> None:
     _seed_leave_types()
     _seed_calendar()
     _seed_checklists()
+    _seed_document_kinds()
     seed_approval_workflow()
 
 
@@ -106,6 +112,13 @@ def _seed_leave_types() -> None:
         return
     for spec in _LEAVE_TYPES:
         LeaveType.objects.create(**spec)
+
+
+def _seed_document_kinds() -> None:
+    if DocumentKind.objects.exists():
+        return
+    for name in DEFAULT_DOCUMENT_KINDS:
+        DocumentKind.objects.create(name=name)
 
 
 def _seed_calendar() -> None:

@@ -90,6 +90,25 @@ class CadreOut(Schema):
                    description=c.description, is_active=c.is_active)
 
 
+class DocumentKindIn(Schema):
+    name: str
+
+
+class DocumentKindPatch(Schema):
+    name: str | None = None
+    is_active: bool | None = None
+
+
+class DocumentKindOut(Schema):
+    id: str
+    name: str
+    is_active: bool
+
+    @classmethod
+    def of(cls, k) -> DocumentKindOut:
+        return cls(id=str(k.id), name=k.name, is_active=k.is_active)
+
+
 class PositionPatch(Schema):
     """Edit-position request body; an omitted field leaves the existing value unchanged."""
 

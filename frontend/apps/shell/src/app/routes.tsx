@@ -24,6 +24,7 @@ import { LeaveInbox } from '../routes/hrms/LeaveInbox'
 import { LeaveTypes } from '../routes/hrms/LeaveTypes'
 import { Grades } from '../routes/hrms/Grades'
 import { Cadres } from '../routes/hrms/Cadres'
+import { DocumentKinds } from '../routes/hrms/DocumentKinds'
 import { MyTeam } from '../routes/hrms/MyTeam'
 import { Positions } from '../routes/hrms/Positions'
 import { Reports } from '../routes/hrms/Reports'
@@ -91,6 +92,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'hrms/leave-types', element: <LeaveTypes />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/grades', element: <Grades />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/cadres', element: <Cadres />, errorElement: <ErrorBoundary /> },
+  { path: 'hrms/document-kinds', element: <DocumentKinds />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/calendars', element: <Calendars />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/accrual', element: <Accrual />, errorElement: <ErrorBoundary /> },
   { path: 'hrms/custom-fields', element: <CustomFields />, errorElement: <ErrorBoundary /> },

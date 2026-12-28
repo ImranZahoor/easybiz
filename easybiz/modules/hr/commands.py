@@ -40,6 +40,7 @@ from easybiz.modules.hr.models import (
     Contract,
     CustomField,
     Document,
+    DocumentKind,
     Education,
     Employee,
     EmployeeBankAccount,
@@ -145,6 +146,35 @@ def update_cadre(cadre_id: UUID, changes: dict, *, actor_id: UUID) -> Cadre:
         cadre.save(update_fields=fields)
     audit.record(actor_id, "hr.cadre.updated", entity="cadre", entity_id=str(cadre.id))
     return cadre
+
+
+def create_document_kind(name: str, *, actor_id: UUID) -> DocumentKind:
+    """Create a document kind; `name` is trimmed and must be unique."""
+    name = name.strip()
+    if queries.document_kind_name_exists(name):
+        raise HrError(f"document kind {name!r} already exists", 409)
+    kind = DocumentKind.objects.create(name=name)
+    audit.record(actor_id, "hr.document_kind.created", entity="document_kind", entity_id=str(kind.id))
+    return kind
+
+
+def update_document_kind(kind_id: UUID, changes: dict, *, actor_id: UUID) -> DocumentKind:
+    """Edit a document kind; `name` is trimmed and stays unique."""
+    kind = queries.get_document_kind(kind_id)
+    if kind is None:
+        raise HrError("document kind not found", 404)
+    if "name" in changes:
+        changes["name"] = changes["name"].strip()
+    name = changes.get("name")
+    if name and name != kind.name and queries.document_kind_name_exists(name):
+        raise HrError(f"document kind {name!r} already exists", 409)
+    fields = [f for f in ("name", "is_active") if f in changes]
+    for field in fields:
+        setattr(kind, field, changes[field])
+    if fields:
+        kind.save(update_fields=fields)
+    audit.record(actor_id, "hr.document_kind.updated", entity="document_kind", entity_id=str(kind.id))
+    return kind
 
 
 def create_position(
