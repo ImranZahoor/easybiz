@@ -295,6 +295,19 @@ describe('Employees', () => {
     expect(screen.getByRole('button', { name: 'New employee' })).toBeInTheDocument()
   })
 
+  // Drive the new-employee wizard: fill Identity (step 1) → Next → Job hire date (step 2) → Next,
+  // leaving the panel on step 3 (Account & custom). Returns the dialog.
+  async function reachAccountStep() {
+    const dialog = screen.getByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+    await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+    await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+    await pickADay('Hire date')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+    return dialog
+  }
+
   describe('Add employee', () => {
     it('offers only department-kind org units in the Department picker', async () => {
       mockDefaults()
@@ -304,6 +317,12 @@ describe('Employees', () => {
       ])
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
+      const dialog = screen.getByRole('dialog')
+      // Department lives on the Job step — advance past Identity first.
+      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
+      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
+      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
       await userEvent.click(screen.getByRole('combobox', { name: 'Department' }))
       expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument()
       expect(screen.queryByRole('option', { name: 'Revenue Division' })).not.toBeInTheDocument()
@@ -316,12 +335,7 @@ describe('Employees', () => {
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
-
-      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
-      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
-      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      await pickADay('Hire date')
+      const dialog = await reachAccountStep()
 
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
@@ -334,21 +348,28 @@ describe('Employees', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 
-    it('disables Add employee until employee no, first/last name and hire date are set', async () => {
+    it('gates each wizard step: Next is disabled until the step is valid', async () => {
       mockDefaults()
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
       const dialog = screen.getByRole('dialog')
 
-      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
-
+      // Step 1 (Identity): Next disabled until emp no + first + last are set.
+      expect(within(dialog).getByRole('button', { name: 'Next' })).toBeDisabled()
       await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
       await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
       await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+      expect(within(dialog).getByRole('button', { name: 'Next' })).not.toBeDisabled()
 
+      // Step 2 (Job): Next disabled until hire date is set.
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+      expect(within(dialog).getByRole('button', { name: 'Next' })).toBeDisabled()
       await pickADay('Hire date')
+      expect(within(dialog).getByRole('button', { name: 'Next' })).not.toBeDisabled()
+
+      // Step 3 (Account & custom): Save is enabled.
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
       expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
     })
 
@@ -359,14 +380,11 @@ describe('Employees', () => {
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
+      const dialog = await reachAccountStep()
 
+      // Custom fields are on the final (Account & custom) step.
       expect(within(dialog).getByText('Custom fields')).toBeInTheDocument()
-      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
-      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
-      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
       await userEvent.type(within(dialog).getByLabelText('Laptop asset tag'), 'LT-001')
-      await pickADay('Hire date')
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(createMutate).toHaveBeenCalled())
@@ -374,39 +392,36 @@ describe('Employees', () => {
       expect(call.data.custom).toEqual({ asset_tag: 'LT-001' })
     })
 
-    it('a 409 on a duplicate employee_no shows the inline error under the field and keeps the dialog open', async () => {
+    it('a 409 on a duplicate employee_no jumps back to Identity and shows the inline error', async () => {
       mockDefaults()
       mockCreateEmployee(
         vi.fn().mockRejectedValue(
-          new ApiError({ status: 409, code: 'resource.conflict', detail: "employee_no 'EB-0001' already exists" }),
+          new ApiError({ status: 409, code: 'resource.conflict', detail: "employee_no 'EB-0099' already exists" }),
         ),
       )
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
-
-      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0001')
-      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
-      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      await pickADay('Hire date')
+      const dialog = await reachAccountStep()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
-      expect(await within(dialog).findByText("employee_no 'EB-0001' already exists")).toBeInTheDocument()
+      // The clash is on a step-1 field, so the wizard returns to Identity and shows the error there.
+      expect(await within(dialog).findByText("employee_no 'EB-0099' already exists")).toBeInTheDocument()
+      expect(within(dialog).getByLabelText('Employee no')).toBeInTheDocument()
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
-    it('offers a Linked user account field listing the tenant users', async () => {
+    it('offers a Linked user account field on the Account step', async () => {
       mockDefaults()
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
+      const dialog = await reachAccountStep()
 
       expect(within(dialog).getByRole('combobox', { name: 'Linked user account' })).toBeInTheDocument()
     })
 
-    it('a 409 for an already-linked user surfaces inline, not under employee no', async () => {
+    it('a 409 for an already-linked user surfaces inline on the Account step', async () => {
       mockDefaults()
       mockCreateEmployee(
         vi.fn().mockRejectedValue(
@@ -416,12 +431,7 @@ describe('Employees', () => {
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
-
-      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
-      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
-      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      await pickADay('Hire date')
+      const dialog = await reachAccountStep()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await within(dialog).findByText('user is already linked to an employee')).toBeInTheDocument()
@@ -436,12 +446,7 @@ describe('Employees', () => {
 
       renderEmployees()
       await userEvent.click(screen.getByRole('button', { name: 'New employee' }))
-      const dialog = screen.getByRole('dialog')
-
-      await userEvent.type(within(dialog).getByLabelText('Employee no'), 'EB-0099')
-      await userEvent.type(within(dialog).getByLabelText('First name'), 'Ali')
-      await userEvent.type(within(dialog).getByLabelText('Last name'), 'Raza')
-      await pickADay('Hire date')
+      const dialog = await reachAccountStep()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       expect(await screen.findByText("Couldn't add employee")).toBeInTheDocument()
