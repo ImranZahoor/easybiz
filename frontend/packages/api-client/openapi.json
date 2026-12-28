@@ -3443,6 +3443,114 @@
         ]
       }
     },
+    "/api/hr/document-kinds": {
+      "get": {
+        "operationId": "easybiz_modules_hr_api_list_document_kinds",
+        "summary": "List Document Kinds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentKindOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every document kind, ordered by name.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_hr_api_create_document_kind",
+        "summary": "Create Document Kind",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentKindOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a document kind; `name` must be unique (409).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentKindIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/hr/document-kinds/{kind_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_hr_api_update_document_kind",
+        "summary": "Update Document Kind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Kind Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentKindOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Edit a document kind; omitted fields are left unchanged.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentKindPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/hr/employees": {
       "get": {
         "operationId": "easybiz_modules_hr_api_list_employees",
@@ -12775,6 +12883,70 @@
           }
         },
         "title": "CadrePatch",
+        "type": "object"
+      },
+      "DocumentKindOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_active"
+        ],
+        "title": "DocumentKindOut",
+        "type": "object"
+      },
+      "DocumentKindIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DocumentKindIn",
+        "type": "object"
+      },
+      "DocumentKindPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "title": "DocumentKindPatch",
         "type": "object"
       },
       "EmployeeOut": {

@@ -109,6 +109,19 @@ vi.mock('./leaveTypeAdmin', async () => {
   return { ...actual, useLeaveTypes: vi.fn() }
 })
 
+vi.mock('./documentKindAdmin', async () => {
+  const actual = await vi.importActual<typeof import('./documentKindAdmin')>('./documentKindAdmin')
+  return {
+    ...actual,
+    useDocumentKinds: vi.fn(() => ({
+      data: [
+        { id: 'dk1', name: 'Permit', is_active: true },
+        { id: 'dk2', name: 'Licence', is_active: true },
+      ],
+    })),
+  }
+})
+
 vi.mock('./documentFiles', () => ({
   pickFile: vi.fn(),
   uploadDocumentFile: vi.fn(),

@@ -77,6 +77,9 @@ import type {
   DeviceIn,
   DeviceOut,
   DocumentIn,
+  DocumentKindIn,
+  DocumentKindOut,
+  DocumentKindPatch,
   DocumentOut,
   DocumentPatch,
   EasybizCoreApiCoreRoutesDeleteRoleParams,
@@ -8484,6 +8487,250 @@ export const useEasybizModulesHrApiUpdateCadre = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizModulesHrApiUpdateCadreMutationOptions(options), queryClient);
+    }
+    /**
+ * Every document kind, ordered by name.
+ * @summary List Document Kinds
+ */
+export const easybizModulesHrApiListDocumentKinds = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentKindOut[]>(
+      {url: `/api/hr/document-kinds`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiListDocumentKindsQueryKey = () => {
+    return [
+    `/api/hr/document-kinds`
+    ] as const;
+    }
+
+
+export const getEasybizModulesHrApiListDocumentKindsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesHrApiListDocumentKindsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>> = ({ signal }) => easybizModulesHrApiListDocumentKinds(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesHrApiListDocumentKindsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>>
+export type EasybizModulesHrApiListDocumentKindsQueryError = unknown
+
+
+/**
+ * Every document kind, ordered by name.
+ * @summary List Document Kinds
+ */
+export function useEasybizModulesHrApiListDocumentKinds<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every document kind, ordered by name.
+ * @summary List Document Kinds
+ */
+export function useEasybizModulesHrApiListDocumentKinds<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every document kind, ordered by name.
+ * @summary List Document Kinds
+ */
+export function useEasybizModulesHrApiListDocumentKinds<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every document kind, ordered by name.
+ * @summary List Document Kinds
+ */
+export function useEasybizModulesHrApiListDocumentKinds<TData = Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesHrApiListDocumentKinds>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesHrApiListDocumentKindsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Create a document kind; `name` must be unique (409).
+ * @summary Create Document Kind
+ */
+export const easybizModulesHrApiCreateDocumentKind = (
+    documentKindIn: DocumentKindIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentKindOut>(
+      {url: `/api/hr/document-kinds`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: documentKindIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiCreateDocumentKindMutationKey = () => ['easybizModulesHrApiCreateDocumentKind'] as const;
+
+export const getEasybizModulesHrApiCreateDocumentKindMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>, TError,EasybizModulesHrApiCreateDocumentKindMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>, TError,EasybizModulesHrApiCreateDocumentKindMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiCreateDocumentKindMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>, EasybizModulesHrApiCreateDocumentKindMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesHrApiCreateDocumentKind(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiCreateDocumentKindMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>>
+    export type EasybizModulesHrApiCreateDocumentKindMutationBody = DocumentKindIn
+    export type EasybizModulesHrApiCreateDocumentKindMutationError = unknown
+    export type EasybizModulesHrApiCreateDocumentKindMutationVariables = {data: DocumentKindIn}
+
+    /**
+ * Create a document kind; `name` must be unique (409).
+ * @summary Create Document Kind
+ */
+export const useEasybizModulesHrApiCreateDocumentKind = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>, TError,EasybizModulesHrApiCreateDocumentKindMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiCreateDocumentKind>>,
+        TError,
+        EasybizModulesHrApiCreateDocumentKindMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiCreateDocumentKindMutationOptions(options), queryClient);
+    }
+    /**
+ * Edit a document kind; omitted fields are left unchanged.
+ * @summary Update Document Kind
+ */
+export const easybizModulesHrApiUpdateDocumentKind = (
+    kindId: string,
+    documentKindPatch: DocumentKindPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DocumentKindOut>(
+      {url: `/api/hr/document-kinds/${kindId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: documentKindPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesHrApiUpdateDocumentKindMutationKey = () => ['easybizModulesHrApiUpdateDocumentKind'] as const;
+
+export const getEasybizModulesHrApiUpdateDocumentKindMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>, TError,EasybizModulesHrApiUpdateDocumentKindMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>, TError,EasybizModulesHrApiUpdateDocumentKindMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesHrApiUpdateDocumentKindMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>, EasybizModulesHrApiUpdateDocumentKindMutationVariables> = (props) => {
+          const {kindId,data} = props ?? {};
+
+          return  easybizModulesHrApiUpdateDocumentKind(kindId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesHrApiUpdateDocumentKindMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>>
+    export type EasybizModulesHrApiUpdateDocumentKindMutationBody = DocumentKindPatch
+    export type EasybizModulesHrApiUpdateDocumentKindMutationError = unknown
+    export type EasybizModulesHrApiUpdateDocumentKindMutationVariables = {kindId: string;data: DocumentKindPatch}
+
+    /**
+ * Edit a document kind; omitted fields are left unchanged.
+ * @summary Update Document Kind
+ */
+export const useEasybizModulesHrApiUpdateDocumentKind = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>, TError,EasybizModulesHrApiUpdateDocumentKindMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesHrApiUpdateDocumentKind>>,
+        TError,
+        EasybizModulesHrApiUpdateDocumentKindMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesHrApiUpdateDocumentKindMutationOptions(options), queryClient);
     }
     /**
  * Every employee, ordered by employee_no.

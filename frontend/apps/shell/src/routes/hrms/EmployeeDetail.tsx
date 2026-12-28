@@ -32,7 +32,8 @@ import type { CaseOut, ChecklistRunOut, ContractKind, ContractOut, CustomFieldOu
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
-import { DOCUMENT_KINDS, buildCustomPayload, dateToIso } from './employeeForm'
+import { buildCustomPayload, dateToIso } from './employeeForm'
+import { useDocumentKinds } from './documentKindAdmin'
 import { GENDERS, PK_REGIONS, citiesForRegion, countryOptions, withCurrent } from './geoData'
 import { useLeaveTypes } from './leaveTypeAdmin'
 import { triggerLabel } from './checklistForm'
@@ -218,6 +219,7 @@ export function EmployeeDetail() {
   const { data: positionsData } = usePositions()
   const { data: orgUnitsData } = useOrgUnits()
   const { data: customFieldsData } = useCustomFields()
+  const { data: documentKindsData } = useDocumentKinds()
   const { data: employeesData } = useEmployees()
   const { data: usersData } = useUsers(canReadUsers)
 
@@ -248,6 +250,7 @@ export function EmployeeDetail() {
   const positions = positionsData ?? []
   const orgUnitsFlat = useMemo(() => flattenTree(orgUnitsData ?? []), [orgUnitsData])
   const customFields = customFieldsData ?? []
+  const activeDocumentKinds = (documentKindsData ?? []).filter((k) => k.is_active).map((k) => k.name)
   const employees = employeesData ?? []
   const users = usersData ?? []
 
@@ -1639,7 +1642,7 @@ export function EmployeeDetail() {
       >
         <div className="flex flex-col gap-4">
           <Field label="Kind">
-            <Select aria-label="Kind" options={withCurrent(DOCUMENT_KINDS, docKind)} value={docKind} onValueChange={setDocKind} placeholder="Select a kind" />
+            <Select aria-label="Kind" options={withCurrent(activeDocumentKinds, docKind)} value={docKind} onValueChange={setDocKind} placeholder="Select a kind" />
           </Field>
           <Field label="Name">
             <Input value={docName} onChange={(event) => setDocName(event.target.value)} />
