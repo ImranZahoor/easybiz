@@ -18,6 +18,7 @@ from easybiz.modules.hr.models import (
     CustomField,
     Document,
     Cadre,
+    DocumentKind,
     Education,
     Employee,
     EmployeeBankAccount,
@@ -56,6 +57,18 @@ def get_cadre(cadre_id: UUID) -> "Cadre | None":
 
 def cadre_code_exists(code: str) -> bool:
     return Cadre.objects.filter(code=code).exists()
+
+
+def list_document_kinds() -> list["DocumentKind"]:
+    return list(DocumentKind.objects.order_by("name"))
+
+
+def get_document_kind(kind_id: UUID) -> "DocumentKind | None":
+    return DocumentKind.objects.filter(id=kind_id).first()
+
+
+def document_kind_name_exists(name: str) -> bool:
+    return DocumentKind.objects.filter(name=name).exists()
 
 
 def list_positions() -> list[Position]:
