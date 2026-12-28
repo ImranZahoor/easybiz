@@ -309,6 +309,7 @@ def get_payslip(request, payslip_id: UUID):
 def download_payslip_pdf(request, payslip_id: UUID):
     """The payslip as a PDF download, same read-or-own authorization as the detail view."""
     payslip = _payslip_for_reader(request, payslip_id)
+    audit.record(request.auth.id, "payroll.payslip.download", entity="payslip", entity_id=str(payslip.id))
     response = HttpResponse(documents.payslip_pdf(payslip), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="payslip-{payslip.number or payslip.id}.pdf"'
     return response

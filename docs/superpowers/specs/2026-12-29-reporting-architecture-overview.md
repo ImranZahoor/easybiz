@@ -25,7 +25,7 @@ Reporting is **two** services with different solutions. Conflating them is the t
 
 ## Roadmap (each a gated design → plan → build)
 1. **Renderer + payslip PDF** (this program's first slice) — the renderer seed (`render_html` + a swappable `html_to_pdf`), a default payslip template, an on-demand download endpoint. ← building now.
-2. **Tenant-configurable document templates** — a `DocumentTemplate` per-tenant override (by key) + a template-editing screen, like email templates. Payslip template becomes editable.
+2. **Tenant-configurable document templates** — a `DocumentTemplate` per-tenant override (by key) + a template-editing screen, like email templates. Payslip template becomes editable. **Security:** the renderer already blocks external/`file://` resource loading (templates must inline assets as `data:` URIs) — keep that guard, since tenant-editable HTML into the PDF engine is the point where local-file-read / SSRF would otherwise open up. Data is already autoescaped.
 3. **Dataset registry + contract** — the capability for modules to register datasets (columns, join keys, permission, strategy); the dataset-execution seam (replica-ready).
 4. **Standard reports** — P&L, balance sheet, headcount, payroll cost — code-defined dataset compositions + templates; Excel/CSV output; async + F10 for heavy ones.
 5. **Bounded report builder** — the UI over registered datasets (pick/join/filter/group).
