@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { GENDERS, PK_REGIONS, PK_CITIES_BY_REGION, citiesForRegion, withCurrent } from './geoData'
+import { GENDERS, PK_REGIONS, PK_CITIES_BY_REGION, COUNTRIES, citiesForRegion, countryOptions, withCurrent } from './geoData'
 
 describe('geoData', () => {
   it('has a city list for every region', () => {
@@ -13,6 +13,18 @@ describe('geoData', () => {
     expect(citiesForRegion('Punjab')).toContain('Lahore')
     expect(citiesForRegion('Nowhere')).toEqual([])
     expect(citiesForRegion('')).toEqual([])
+  })
+
+  it('country codes are all valid 2-letter ISO, Pakistan first', () => {
+    expect(COUNTRIES[0]).toEqual({ code: 'PK', name: 'Pakistan' })
+    for (const country of COUNTRIES) expect(country.code).toMatch(/^[A-Z]{2}$/)
+  })
+
+  it('countryOptions keeps a legacy/unknown stored code selectable', () => {
+    expect(countryOptions('PK').some((o) => o.value === 'PK')).toBe(true)
+    const withLegacy = countryOptions('+92') // the bad value that used to 500
+    expect(withLegacy[0]).toEqual({ value: '+92', label: '+92' })
+    expect(countryOptions('').some((o) => o.value === '')).toBe(false)
   })
 
   it('withCurrent keeps a legacy value selectable', () => {

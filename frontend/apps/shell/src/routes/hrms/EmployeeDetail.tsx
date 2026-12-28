@@ -33,7 +33,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { flattenTree } from '../org/orgAdmin'
 import { buildCustomPayload, dateToIso } from './employeeForm'
-import { GENDERS, PK_REGIONS, citiesForRegion, withCurrent } from './geoData'
+import { GENDERS, PK_REGIONS, citiesForRegion, countryOptions, withCurrent } from './geoData'
 import { useLeaveTypes } from './leaveTypeAdmin'
 import { triggerLabel } from './checklistForm'
 import { caseKindLabel, caseStatusLabel } from './caseForm'
@@ -1356,8 +1356,8 @@ export function EmployeeDetail() {
                 <Field label="Postal code">
                   <Input value={editForm.postal_code} onChange={(event) => setEditField('postal_code', event.target.value)} />
                 </Field>
-                <Field label="Country code">
-                  <Input value={editForm.country_code} onChange={(event) => setEditField('country_code', event.target.value)} />
+                <Field label="Country">
+                  <Select aria-label="Country" options={countryOptions(editForm.country_code)} value={editForm.country_code} onValueChange={(value) => setEditField('country_code', value)} placeholder="Select a country" />
                 </Field>
               </div>
             </>

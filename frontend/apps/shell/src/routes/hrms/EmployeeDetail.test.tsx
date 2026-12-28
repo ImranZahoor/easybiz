@@ -628,6 +628,18 @@ describe('EmployeeDetail', () => {
       expect(screen.getByRole('option', { name: 'Karachi' })).toBeInTheDocument()
     })
 
+    it('Contact section uses a Country select (not a free text code)', async () => {
+      mockDefaults()
+      renderDetail()
+      await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Edit contact' }))
+      const dialog = screen.getByRole('dialog')
+      // A combobox, not a text input — prevents the "+92" overflow that 500'd the PATCH.
+      expect(within(dialog).getByRole('combobox', { name: 'Country' })).toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Country' }))
+      expect(screen.getByRole('option', { name: 'Pakistan (PK)' })).toBeInTheDocument()
+    })
+
     it('Job section edits hire date and saves only job keys', async () => {
       mockDefaults()
       const capture = mockCapturingUpdate()
