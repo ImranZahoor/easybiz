@@ -283,14 +283,12 @@ export function Employees() {
               <Field label="Employee no" error={employeeNoError ?? undefined}>
                 <Input value={employeeNo} onChange={(event) => setEmployeeNo(event.target.value)} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="First name">
-                  <Input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-                </Field>
-                <Field label="Last name">
-                  <Input value={lastName} onChange={(event) => setLastName(event.target.value)} />
-                </Field>
-              </div>
+              <Field label="First name">
+                <Input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              </Field>
+              <Field label="Last name">
+                <Input value={lastName} onChange={(event) => setLastName(event.target.value)} />
+              </Field>
               <Field label="Work email">
                 <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
               </Field>
@@ -308,36 +306,32 @@ export function Employees() {
                   placeholder="Select a position"
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Department">
-                  <Select
-                    aria-label="Department"
-                    options={orgUnitsFlat
-                      .filter(({ unit }) => unit.kind === 'department')
-                      .map(({ unit }) => ({ value: unit.id, label: unit.name }))}
-                    value={orgUnitId}
-                    onValueChange={setOrgUnitId}
-                    placeholder="Select a department"
-                  />
-                </Field>
-                <Field label="Manager">
-                  <Select
-                    aria-label="Manager"
-                    options={managerOptions}
-                    value={managerId}
-                    onValueChange={setManagerId}
-                    placeholder="Select a manager"
-                  />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Hire date">
-                  <DateField value={hireDate} onChange={setHireDate} aria-label="Hire date" />
-                </Field>
-                <Field label="Probation ends">
-                  <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
-                </Field>
-              </div>
+              <Field label="Department">
+                <Select
+                  aria-label="Department"
+                  options={orgUnitsFlat
+                    .filter(({ unit }) => unit.kind === 'department')
+                    .map(({ unit }) => ({ value: unit.id, label: unit.name }))}
+                  value={orgUnitId}
+                  onValueChange={setOrgUnitId}
+                  placeholder="Select a department"
+                />
+              </Field>
+              <Field label="Manager">
+                <Select
+                  aria-label="Manager"
+                  options={managerOptions}
+                  value={managerId}
+                  onValueChange={setManagerId}
+                  placeholder="Select a manager"
+                />
+              </Field>
+              <Field label="Hire date">
+                <DateField value={hireDate} onChange={setHireDate} aria-label="Hire date" />
+              </Field>
+              <Field label="Probation ends">
+                <DateField value={probationEnd} onChange={setProbationEnd} aria-label="Probation ends" />
+              </Field>
             </div>
           )}
 

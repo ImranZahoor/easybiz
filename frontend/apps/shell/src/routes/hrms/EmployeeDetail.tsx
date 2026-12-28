@@ -378,7 +378,11 @@ export function EmployeeDetail() {
     setEditForm((prev) => ({ ...prev, custom: { ...prev.custom, [key]: value } }))
   }
 
-  // Region drives the city list; picking a region clears a city that no longer belongs to it.
+  // Address cascade: Country → Region → City. Only Pakistan has region/city data for now, so leaving
+  // Pakistan clears region + city; picking a region clears a city that no longer belongs to it.
+  function setEditCountry(country_code: string) {
+    setEditForm((prev) => (country_code === 'PK' ? { ...prev, country_code } : { ...prev, country_code, region: '', city: '' }))
+  }
   function setEditRegion(region: string) {
     setEditForm((prev) => ({
       ...prev,
@@ -1296,28 +1300,24 @@ export function EmployeeDetail() {
         <div className="flex flex-col gap-4">
           {editSection === 'identity' && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="First name">
-                  <Input value={editForm.first_name} onChange={(event) => setEditField('first_name', event.target.value)} />
-                </Field>
-                <Field label="Last name">
-                  <Input value={editForm.last_name} onChange={(event) => setEditField('last_name', event.target.value)} />
-                </Field>
-                <Field label="Middle name">
-                  <Input value={editForm.middle_name} onChange={(event) => setEditField('middle_name', event.target.value)} />
-                </Field>
-                <Field label="Preferred name">
-                  <Input value={editForm.preferred_name} onChange={(event) => setEditField('preferred_name', event.target.value)} />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Date of birth">
-                  <DateField value={editForm.date_of_birth} onChange={(value) => setEditField('date_of_birth', value)} aria-label="Date of birth" />
-                </Field>
-                <Field label="Gender">
-                  <Select aria-label="Gender" options={withCurrent(GENDERS, editForm.gender)} value={editForm.gender} onValueChange={(value) => setEditField('gender', value)} placeholder="Select" />
-                </Field>
-              </div>
+              <Field label="First name">
+                <Input value={editForm.first_name} onChange={(event) => setEditField('first_name', event.target.value)} />
+              </Field>
+              <Field label="Last name">
+                <Input value={editForm.last_name} onChange={(event) => setEditField('last_name', event.target.value)} />
+              </Field>
+              <Field label="Middle name">
+                <Input value={editForm.middle_name} onChange={(event) => setEditField('middle_name', event.target.value)} />
+              </Field>
+              <Field label="Preferred name">
+                <Input value={editForm.preferred_name} onChange={(event) => setEditField('preferred_name', event.target.value)} />
+              </Field>
+              <Field label="Date of birth">
+                <DateField value={editForm.date_of_birth} onChange={(value) => setEditField('date_of_birth', value)} aria-label="Date of birth" />
+              </Field>
+              <Field label="Gender">
+                <Select aria-label="Gender" options={withCurrent(GENDERS, editForm.gender)} value={editForm.gender} onValueChange={(value) => setEditField('gender', value)} placeholder="Select" />
+              </Field>
               <Field label="Nationality">
                 <Input value={editForm.nationality} onChange={(event) => setEditField('nationality', event.target.value)} />
               </Field>
@@ -1326,40 +1326,36 @@ export function EmployeeDetail() {
 
           {editSection === 'contact' && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Work email">
-                  <Input type="email" value={editForm.email} onChange={(event) => setEditField('email', event.target.value)} />
-                </Field>
-                <Field label="Personal email">
-                  <Input type="email" value={editForm.personal_email} onChange={(event) => setEditField('personal_email', event.target.value)} />
-                </Field>
-                <Field label="Phone">
-                  <Input value={editForm.phone} onChange={(event) => setEditField('phone', event.target.value)} />
-                </Field>
-                <Field label="Alternate phone">
-                  <Input value={editForm.phone_alt} onChange={(event) => setEditField('phone_alt', event.target.value)} />
-                </Field>
-              </div>
+              <Field label="Work email">
+                <Input type="email" value={editForm.email} onChange={(event) => setEditField('email', event.target.value)} />
+              </Field>
+              <Field label="Personal email">
+                <Input type="email" value={editForm.personal_email} onChange={(event) => setEditField('personal_email', event.target.value)} />
+              </Field>
+              <Field label="Phone">
+                <Input value={editForm.phone} onChange={(event) => setEditField('phone', event.target.value)} />
+              </Field>
+              <Field label="Alternate phone">
+                <Input value={editForm.phone_alt} onChange={(event) => setEditField('phone_alt', event.target.value)} />
+              </Field>
               <Field label="Address line 1">
                 <Input value={editForm.address_line1} onChange={(event) => setEditField('address_line1', event.target.value)} />
               </Field>
               <Field label="Address line 2">
                 <Input value={editForm.address_line2} onChange={(event) => setEditField('address_line2', event.target.value)} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Region">
-                  <Select aria-label="Region" options={withCurrent(PK_REGIONS, editForm.region)} value={editForm.region} onValueChange={setEditRegion} placeholder="Select a region" />
-                </Field>
-                <Field label="City">
-                  <Select aria-label="City" options={withCurrent(citiesForRegion(editForm.region), editForm.city)} value={editForm.city} onValueChange={(value) => setEditField('city', value)} placeholder="Select a city" disabled={!editForm.region} />
-                </Field>
-                <Field label="Postal code">
-                  <Input value={editForm.postal_code} onChange={(event) => setEditField('postal_code', event.target.value)} />
-                </Field>
-                <Field label="Country">
-                  <Select aria-label="Country" options={countryOptions(editForm.country_code)} value={editForm.country_code} onValueChange={(value) => setEditField('country_code', value)} placeholder="Select a country" />
-                </Field>
-              </div>
+              <Field label="Country">
+                <Select aria-label="Country" options={countryOptions(editForm.country_code)} value={editForm.country_code} onValueChange={setEditCountry} placeholder="Select a country" />
+              </Field>
+              <Field label="Region" help={editForm.country_code && editForm.country_code !== 'PK' ? 'Region list is available for Pakistan for now' : undefined}>
+                <Select aria-label="Region" options={withCurrent(editForm.country_code === 'PK' ? PK_REGIONS : [], editForm.region)} value={editForm.region} onValueChange={setEditRegion} placeholder="Select a region" disabled={editForm.country_code !== 'PK'} />
+              </Field>
+              <Field label="City">
+                <Select aria-label="City" options={withCurrent(citiesForRegion(editForm.region), editForm.city)} value={editForm.city} onValueChange={(value) => setEditField('city', value)} placeholder="Select a city" disabled={!editForm.region} />
+              </Field>
+              <Field label="Postal code">
+                <Input value={editForm.postal_code} onChange={(event) => setEditField('postal_code', event.target.value)} />
+              </Field>
             </>
           )}
 
@@ -1368,14 +1364,12 @@ export function EmployeeDetail() {
               <Field label="Name">
                 <Input value={editForm.emergency_name} onChange={(event) => setEditField('emergency_name', event.target.value)} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Phone">
-                  <Input value={editForm.emergency_phone} onChange={(event) => setEditField('emergency_phone', event.target.value)} />
-                </Field>
-                <Field label="Relationship">
-                  <Input value={editForm.emergency_relationship} onChange={(event) => setEditField('emergency_relationship', event.target.value)} />
-                </Field>
-              </div>
+              <Field label="Phone">
+                <Input value={editForm.emergency_phone} onChange={(event) => setEditField('emergency_phone', event.target.value)} />
+              </Field>
+              <Field label="Relationship">
+                <Input value={editForm.emergency_relationship} onChange={(event) => setEditField('emergency_relationship', event.target.value)} />
+              </Field>
             </>
           )}
 
@@ -1384,22 +1378,18 @@ export function EmployeeDetail() {
               <Field label="Designation">
                 <Select aria-label="Designation" options={positionOptions} value={editForm.position_id} onValueChange={(value) => setEditField('position_id', value)} placeholder="Select a designation" />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Department">
-                  <Select aria-label="Department" options={orgUnitOptions} value={editForm.org_unit_id} onValueChange={(value) => setEditField('org_unit_id', value)} placeholder="Select a department" />
-                </Field>
-                <Field label="Manager">
-                  <Select aria-label="Manager" options={managerOptions} value={editForm.manager_id} onValueChange={(value) => setEditField('manager_id', value)} placeholder="Select a manager" />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Hire date">
-                  <DateField value={editForm.hire_date} onChange={(value) => setEditField('hire_date', value)} aria-label="Hire date" />
-                </Field>
-                <Field label="Probation ends">
-                  <DateField value={editForm.probation_end} onChange={(value) => setEditField('probation_end', value)} aria-label="Probation ends" />
-                </Field>
-              </div>
+              <Field label="Department">
+                <Select aria-label="Department" options={orgUnitOptions} value={editForm.org_unit_id} onValueChange={(value) => setEditField('org_unit_id', value)} placeholder="Select a department" />
+              </Field>
+              <Field label="Manager">
+                <Select aria-label="Manager" options={managerOptions} value={editForm.manager_id} onValueChange={(value) => setEditField('manager_id', value)} placeholder="Select a manager" />
+              </Field>
+              <Field label="Hire date">
+                <DateField value={editForm.hire_date} onChange={(value) => setEditField('hire_date', value)} aria-label="Hire date" />
+              </Field>
+              <Field label="Probation ends">
+                <DateField value={editForm.probation_end} onChange={(value) => setEditField('probation_end', value)} aria-label="Probation ends" />
+              </Field>
             </>
           )}
 

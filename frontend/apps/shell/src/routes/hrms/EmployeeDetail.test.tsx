@@ -614,12 +614,18 @@ describe('EmployeeDetail', () => {
       expect(data).not.toHaveProperty('email')
     })
 
-    it('Contact section cascades Region → City', async () => {
+    it('Contact section cascades Country → Region → City', async () => {
       mockDefaults()
       renderDetail()
       await userEvent.click(screen.getByRole('tab', { name: 'Profile' }))
       await userEvent.click(screen.getByRole('button', { name: 'Edit contact' }))
       const dialog = screen.getByRole('dialog')
+      // Region is gated on a supported country; bilal has none, so it starts disabled.
+      expect(within(dialog).getByRole('combobox', { name: 'Region' })).toBeDisabled()
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Country' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Pakistan (PK)' }))
+      expect(within(dialog).getByRole('combobox', { name: 'Region' })).not.toBeDisabled()
+      // City is gated on region.
       expect(within(dialog).getByRole('combobox', { name: 'City' })).toBeDisabled()
       await userEvent.click(within(dialog).getByRole('combobox', { name: 'Region' }))
       await userEvent.click(screen.getByRole('option', { name: 'Sindh' }))
