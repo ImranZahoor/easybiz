@@ -47,3 +47,27 @@ def test_seed_is_idempotent(synced, provision):
         before = DocumentKind.objects.count()
         seed._seed_document_kinds()
         assert DocumentKind.objects.count() == before
+
+
+# --- API ---------------------------------------------------------------------
+from tests.test_hr_positions_api import _add_user, _get, _patch, _post, _setup  # noqa: E402
+
+
+def test_api_crud_and_duplicate(synced, provision):
+    _, owner = _setup(provision, "dka")
+    created = _post("/api/hr/document-kinds", owner, {"name": "Visa"}, slug="dka")
+    assert created.status_code == 201 and created.json()["name"] == "Visa"
+    kid = created.json()["id"]
+    assert any(k["name"] == "Visa" for k in _get("/api/hr/document-kinds", owner, slug="dka").json())
+    dup = _post("/api/hr/document-kinds", owner, {"name": "Visa"}, slug="dka")
+    assert dup.status_code == 409
+    patched = _patch(f"/api/hr/document-kinds/{kid}", owner, {"is_active": False}, slug="dka")
+    assert patched.status_code == 200 and patched.json()["is_active"] is False
+
+
+def test_api_requires_manage_to_create(synced, provision):
+    tenant, _ = _setup(provision, "dkb")
+    _, tok = _add_user(tenant, "u@dkb.test", ["hr_manager"])  # read-only on config
+    r = _post("/api/hr/document-kinds", tok, {"name": "Visa"}, slug="dkb")
+    assert r.status_code == 403
+    assert _get("/api/hr/document-kinds", tok, slug="dkb").status_code == 200  # hr.config.read

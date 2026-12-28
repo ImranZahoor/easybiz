@@ -74,6 +74,9 @@ from easybiz.modules.hr.types import (
     CadreIn,
     CadreOut,
     CadrePatch,
+    DocumentKindIn,
+    DocumentKindOut,
+    DocumentKindPatch,
     GradeIn,
     GradeOut,
     GradePatch,
@@ -156,6 +159,26 @@ def update_cadre(request, cadre_id: UUID, data: CadrePatch):
     """Edit a cadre; omitted fields are left unchanged."""
     changes = data.model_dump(exclude_unset=True)
     return CadreOut.of(commands.update_cadre(cadre_id, changes, actor_id=request.auth.id))
+
+
+@router.get("/document-kinds", auth=perm("hr.config.read"), response=list[DocumentKindOut])
+def list_document_kinds(request):
+    """Every document kind, ordered by name."""
+    return [DocumentKindOut.of(k) for k in queries.list_document_kinds()]
+
+
+@router.post("/document-kinds", auth=perm("hr.settings.manage"), response={201: DocumentKindOut})
+def create_document_kind(request, data: DocumentKindIn):
+    """Create a document kind; `name` must be unique (409)."""
+    kind = commands.create_document_kind(actor_id=request.auth.id, **data.model_dump())
+    return Status(201, DocumentKindOut.of(kind))
+
+
+@router.patch("/document-kinds/{kind_id}", auth=perm("hr.settings.manage"), response=DocumentKindOut)
+def update_document_kind(request, kind_id: UUID, data: DocumentKindPatch):
+    """Edit a document kind; omitted fields are left unchanged."""
+    changes = data.model_dump(exclude_unset=True)
+    return DocumentKindOut.of(commands.update_document_kind(kind_id, changes, actor_id=request.auth.id))
 
 
 @router.get("/employees", auth=perm("hr.employee.read"), response=list[EmployeeOut])

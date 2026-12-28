@@ -228,6 +228,11 @@
       "permission": "hr.settings.manage"
     },
     {
+      "label": "Document kinds",
+      "route": "/hrms/document-kinds",
+      "permission": "hr.settings.manage"
+    },
+    {
       "label": "Work calendars",
       "route": "/hrms/calendars",
       "permission": "hr.settings.manage"
