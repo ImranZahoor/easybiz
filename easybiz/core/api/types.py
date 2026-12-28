@@ -268,11 +268,13 @@ class SettingsIn(Schema):
 
 class OrgUnitIn(Schema):
     name: str
+    kind: str = "department"
     parent_id: UUID | None = None
 
 
 class OrgUnitPatch(Schema):
     name: str | None = None
+    kind: str | None = None
     parent_id: UUID | None = None
     manager_id: UUID | None = None
 
@@ -284,6 +286,7 @@ class OrgMembersIn(Schema):
 class OrgUnitOut(Schema):
     id: str
     name: str
+    kind: str
     parent_id: str | None
     manager: Ref | None
     member_count: int

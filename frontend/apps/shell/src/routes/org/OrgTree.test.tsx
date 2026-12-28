@@ -44,6 +44,7 @@ const bob: UserOut = { id: 'user-2', email: 'bob@acme.test', roles: [] }
 const sales: OrgUnitOut = {
   id: 'u-sales',
   name: 'Sales',
+  kind: 'department',
   parent_id: 'u-root',
   manager: null,
   member_count: 0,
@@ -53,6 +54,7 @@ const sales: OrgUnitOut = {
 const root: OrgUnitOut = {
   id: 'u-root',
   name: 'Acme',
+  kind: 'company',
   parent_id: null,
   manager: { id: 'user-1', label: 'alice@acme.test' },
   member_count: 1,
@@ -121,7 +123,7 @@ describe('OrgTree', () => {
     expect(screen.getByText('alice@acme.test')).toBeInTheDocument()
   })
 
-  it('Add unit creates a top-level unit', async () => {
+  it('Add unit creates a top-level unit with a kind', async () => {
     mockDefaults()
     const create = mockMutation(useCreateOrgUnit)
     renderTree()
@@ -132,7 +134,17 @@ describe('OrgTree', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(create).toHaveBeenCalled())
-    expect(create.mock.calls[0]![0]).toEqual({ data: { name: 'Marketing', parent_id: null } })
+    expect(create.mock.calls[0]![0]).toEqual({
+      data: { name: 'Marketing', kind: 'department', parent_id: null },
+    })
+  })
+
+  it('shows each unit kind as a badge in the tree', () => {
+    mockDefaults()
+    renderTree()
+    const table = within(screen.getByRole('table'))
+    expect(table.getByText('Company')).toBeInTheDocument() // root's kind
+    expect(table.getByText('Department')).toBeInTheDocument() // sales' kind
   })
 
   it('reparenting a unit via "Part of" PATCHes parent_id', async () => {

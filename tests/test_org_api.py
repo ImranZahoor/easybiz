@@ -199,3 +199,24 @@ def test_permission_gating(synced, provision):
         ).status_code
         == 403
     )
+
+
+def test_org_unit_kind_create_default_patch_and_invalid(synced, provision):
+    token = _token(provision, slug="orgk")
+    # explicit kind persists
+    div = _req("post", "/api/core/org-units", token, "orgk", {"name": "Sales", "kind": "division"})
+    assert div.status_code == 201 and div.json()["kind"] == "division"
+    # omitted kind defaults to department
+    dept = _req("post", "/api/core/org-units", token, "orgk", {"name": "Platform"})
+    assert dept.json()["kind"] == "department"
+    # every tree node exposes a kind
+    tree = _req("get", "/api/core/org-units", token, "orgk").json()
+    assert all(n["kind"] in {"company", "division", "department", "team"} for n in tree)
+    # PATCH changes the kind
+    patched = _req("patch", f"/api/core/org-units/{dept.json()['id']}", token, "orgk", {"kind": "team"})
+    assert patched.status_code == 200 and patched.json()["kind"] == "team"
+    # invalid kind rejected on both create and PATCH
+    bad = _req("post", "/api/core/org-units", token, "orgk", {"name": "X", "kind": "guild"})
+    assert bad.status_code == 422
+    bad_patch = _req("patch", f"/api/core/org-units/{dept.json()['id']}", token, "orgk", {"kind": "guild"})
+    assert bad_patch.status_code == 422

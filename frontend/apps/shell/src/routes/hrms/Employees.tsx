@@ -187,7 +187,7 @@ export function Employees() {
       },
       {
         id: 'org_unit',
-        header: 'Org unit',
+        header: 'Department',
         filter: 'select',
         filterValue: (employee) => (employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—'),
         cell: (employee) => (employee.org_unit_id ? orgUnitById.get(employee.org_unit_id)?.name ?? '—' : '—'),
@@ -267,13 +267,15 @@ export function Employees() {
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Org unit">
+            <Field label="Department">
               <Select
-                aria-label="Org unit"
-                options={orgUnitsFlat.map(({ unit, depth }) => ({ value: unit.id, label: `${'— '.repeat(depth)}${unit.name}` }))}
+                aria-label="Department"
+                options={orgUnitsFlat
+                  .filter(({ unit }) => unit.kind === 'department')
+                  .map(({ unit }) => ({ value: unit.id, label: unit.name }))}
                 value={orgUnitId}
                 onValueChange={setOrgUnitId}
-                placeholder="Select an org unit"
+                placeholder="Select a department"
               />
             </Field>
             <Field label="Manager">

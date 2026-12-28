@@ -10700,6 +10700,10 @@
             "title": "Name",
             "type": "string"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -10744,6 +10748,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "parent_id",
           "manager",
           "member_count",
@@ -10774,6 +10779,11 @@
         "properties": {
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "default": "department",
+            "title": "Kind",
             "type": "string"
           },
           "parent_id": {
@@ -10807,6 +10817,17 @@
               }
             ],
             "title": "Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "parent_id": {
             "anyOf": [

@@ -303,6 +303,7 @@ export interface Ref {
 export interface OrgUnitOut {
   id: string;
   name: string;
+  kind: string;
   parent_id: string | null;
   manager: Ref | null;
   member_count: number;
@@ -312,11 +313,13 @@ export interface OrgUnitOut {
 
 export interface OrgUnitIn {
   name: string;
+  kind?: string;
   parent_id?: string | null;
 }
 
 export interface OrgUnitPatch {
   name?: string | null;
+  kind?: string | null;
   parent_id?: string | null;
   manager_id?: string | null;
 }

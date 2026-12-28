@@ -548,6 +548,7 @@ def _org_unit_view(node: dict, labels: dict[str, str], members_by_unit: dict) ->
     return OrgUnitOut(
         id=str(node["id"]),
         name=node["name"],
+        kind=node["kind"],
         parent_id=str(node["parent_id"]) if node["parent_id"] else None,
         manager=manager,
         member_count=node["member_count"],
@@ -590,7 +591,7 @@ def list_org_units(request):
 
 @router.post("/org-units", auth=perm("core.org.manage"), response={201: OrgUnitOut})
 def create_org_unit(request, data: OrgUnitIn):
-    unit = org.create_unit(data.name, parent_id=data.parent_id, actor_id=request.auth.id)
+    unit = org.create_unit(data.name, parent_id=data.parent_id, kind=data.kind, actor_id=request.auth.id)
     return Status(201, _unit_out(unit.id))
 
 
@@ -600,6 +601,8 @@ def update_org_unit(request, unit_id: UUID, data: OrgUnitPatch):
     changes = data.model_dump(exclude_unset=True)
     if "name" in changes:
         org.rename_unit(unit_id, changes["name"], actor_id=request.auth.id)
+    if "kind" in changes:
+        org.set_kind(unit_id, changes["kind"], actor_id=request.auth.id)
     if "parent_id" in changes:
         org.reparent_unit(unit_id, changes["parent_id"], actor_id=request.auth.id)
     if "manager_id" in changes:

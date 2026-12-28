@@ -133,6 +133,7 @@ const engineering: PositionOut = {
 const engineeringUnit: OrgUnitOut = {
   id: 'org-1',
   name: 'Engineering',
+  kind: 'department',
   parent_id: null,
   manager: null,
   member_count: 2,

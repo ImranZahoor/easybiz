@@ -172,3 +172,51 @@ def test_create_and_update_publish_events(synced, provision):
     _patch(f"/api/hr/employees/{created['id']}", owner, {"last_name": "Byron"}, slug="hre9")
     with tenant_context(tenant):
         assert OutboxEvent.objects.filter(name="hr.employee.updated").exists()
+
+
+def _org_unit(owner, slug, name, kind):
+    return _post("/api/core/org-units", owner, {"name": name, "kind": kind}, slug=slug).json()["id"]
+
+
+def test_employee_org_unit_must_be_a_department(synced, provision):
+    _, owner = _setup(provision, "hreorg")
+    dept = _org_unit(owner, "hreorg", "Platform", "department")
+    div = _org_unit(owner, "hreorg", "Engineering", "division")
+    ok = _post("/api/hr/employees", owner, _employee_body(org_unit_id=dept), slug="hreorg")
+    assert ok.status_code == 201
+    bad = _post(
+        "/api/hr/employees", owner, _employee_body(employee_no="E-002", org_unit_id=div), slug="hreorg"
+    )
+    assert bad.status_code == 422
+
+
+def test_employee_edit_not_blocked_when_assigned_node_retyped(synced, provision):
+    _, owner = _setup(provision, "hreorg2")
+    dept = _org_unit(owner, "hreorg2", "Platform", "department")
+    eid = _post("/api/hr/employees", owner, _employee_body(org_unit_id=dept), slug="hreorg2").json()["id"]
+    # admin later re-types the node away from department — incumbents keep their assignment
+    _patch(f"/api/core/org-units/{dept}", owner, {"kind": "team"}, slug="hreorg2")
+    r = _patch(f"/api/hr/employees/{eid}", owner, {"last_name": "King"}, slug="hreorg2")
+    assert r.status_code == 200 and r.json()["last_name"] == "King"
+
+
+def test_employee_edit_resending_current_retyped_node_is_allowed(synced, provision):
+    # The real detail form is NOT diff-based: it resends org_unit_id on every save. Re-sending the
+    # employee's CURRENT node (even after it was re-typed off department) must not 422.
+    _, owner = _setup(provision, "hreorg3")
+    dept = _org_unit(owner, "hreorg3", "Platform", "department")
+    eid = _post("/api/hr/employees", owner, _employee_body(org_unit_id=dept), slug="hreorg3").json()["id"]
+    _patch(f"/api/core/org-units/{dept}", owner, {"kind": "division"}, slug="hreorg3")
+    r = _patch(
+        f"/api/hr/employees/{eid}", owner, {"org_unit_id": dept, "last_name": "King"}, slug="hreorg3"
+    )
+    assert r.status_code == 200 and r.json()["last_name"] == "King"
+
+
+def test_employee_edit_changing_to_a_nondepartment_node_is_rejected(synced, provision):
+    _, owner = _setup(provision, "hreorg4")
+    dept = _org_unit(owner, "hreorg4", "Platform", "department")
+    div = _org_unit(owner, "hreorg4", "Engineering", "division")
+    eid = _post("/api/hr/employees", owner, _employee_body(org_unit_id=dept), slug="hreorg4").json()["id"]
+    r = _patch(f"/api/hr/employees/{eid}", owner, {"org_unit_id": div}, slug="hreorg4")
+    assert r.status_code == 422

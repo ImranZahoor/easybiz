@@ -29,6 +29,15 @@ import {
 const NO_PARENT = '' // the "top level" sentinel for the parent Select
 const NO_MANAGER = '' // the "no manager" sentinel for the manager Select
 
+const KIND_OPTIONS: SelectOption[] = [
+  { value: 'company', label: 'Company' },
+  { value: 'division', label: 'Division' },
+  { value: 'department', label: 'Department' },
+  { value: 'team', label: 'Team' },
+]
+const kindLabel = (kind: string) =>
+  KIND_OPTIONS.find((option) => option.value === kind)?.label ?? kind
+
 /**
  * Company / Org tree: an expandable tree of units (UNIT · MANAGER · PEOPLE), a right SidePanel
  * to rename a unit, set its manager + people + parent, add a sub-unit, or remove it, and an
@@ -66,6 +75,7 @@ export function OrgTree() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = selectedId ? (byId.get(selectedId) ?? null) : null
   const [name, setName] = useState('')
+  const [kind, setKind] = useState('department')
   const [managerId, setManagerId] = useState(NO_MANAGER)
   const [memberIds, setMemberIds] = useState<string[]>([])
   const [parentId, setParentId] = useState(NO_PARENT)
@@ -74,6 +84,7 @@ export function OrgTree() {
 
   const [addOpen, setAddOpen] = useState(false)
   const [addName, setAddName] = useState('')
+  const [addKind, setAddKind] = useState('department')
   const [addParentId, setAddParentId] = useState(NO_PARENT)
 
   function toggle(id: string) {
@@ -88,6 +99,7 @@ export function OrgTree() {
   function openPanel(unit: OrgUnitOut) {
     setSelectedId(unit.id)
     setName(unit.name)
+    setKind(unit.kind)
     setManagerId(unit.manager?.id ?? NO_MANAGER)
     setMemberIds(unit.members.map((member) => member.id))
     setParentId(unit.parent_id ?? NO_PARENT)
@@ -117,8 +129,14 @@ export function OrgTree() {
     if (trimmed.length === 0) return
     setSaving(true)
     try {
-      const patch: { name?: string; parent_id?: string | null; manager_id?: string | null } = {}
+      const patch: {
+        name?: string
+        kind?: string
+        parent_id?: string | null
+        manager_id?: string | null
+      } = {}
       if (trimmed !== selected.name) patch.name = trimmed
+      if (kind !== selected.kind) patch.kind = kind
       const nextParent = parentId === NO_PARENT ? null : parentId
       if (nextParent !== (selected.parent_id ?? null)) patch.parent_id = nextParent
       const nextManager = managerId === NO_MANAGER ? null : managerId
@@ -153,6 +171,7 @@ export function OrgTree() {
 
   function openAdd(parent: string) {
     setAddName('')
+    setAddKind('department')
     setAddParentId(parent)
     setAddOpen(true)
   }
@@ -162,7 +181,7 @@ export function OrgTree() {
     if (trimmed.length === 0 || createUnit.isPending) return
     try {
       await createUnit.mutateAsync({
-        data: { name: trimmed, parent_id: addParentId === NO_PARENT ? null : addParentId },
+        data: { name: trimmed, kind: addKind, parent_id: addParentId === NO_PARENT ? null : addParentId },
       })
       await refetch()
       setAddOpen(false)
@@ -283,6 +302,9 @@ export function OrgTree() {
                       <span className="h-5 w-5 shrink-0" aria-hidden />
                     )}
                     {unit.name}
+                    <span className="ml-1 shrink-0 rounded-full bg-surface-3 px-1.5 py-0.5 text-label uppercase text-muted">
+                      {kindLabel(unit.kind)}
+                    </span>
                   </span>
                   <span role="cell" className="truncate text-small text-muted">
                     {unit.manager?.label ?? '—'}
@@ -335,6 +357,16 @@ export function OrgTree() {
           <div className="flex flex-col gap-6">
             <Field label="Name">
               <Input value={name} onChange={(event) => setName(event.target.value)} disabled={!canManage} />
+            </Field>
+
+            <Field label="Kind">
+              <Select
+                aria-label="Kind"
+                options={KIND_OPTIONS}
+                value={kind}
+                onValueChange={setKind}
+                disabled={!canManage}
+              />
             </Field>
 
             <Field label="Manager">
@@ -427,6 +459,9 @@ export function OrgTree() {
         <div className="flex flex-col gap-4">
           <Field label="Name">
             <Input value={addName} onChange={(event) => setAddName(event.target.value)} autoFocus />
+          </Field>
+          <Field label="Kind">
+            <Select aria-label="Kind" options={KIND_OPTIONS} value={addKind} onValueChange={setAddKind} />
           </Field>
           <Field label="Part of">
             <Select

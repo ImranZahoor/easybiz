@@ -118,3 +118,41 @@ def test_manager_and_member_must_be_tenant_users(provision):
         assert org.get_unit(a.id).manager_id == member.id
         org.set_manager(a.id, None)  # clearing is always allowed
         assert org.get_unit(a.id).manager_id is None
+
+
+def test_create_unit_with_kind_and_default(db_tenant):
+    with tenant_context(db_tenant):
+        div = org.create_unit("Sales", kind="division")
+        assert div.kind == "division"
+        # default when omitted is department
+        dept = org.create_unit("Platform")
+        assert dept.kind == "department"
+        # a row created without going through create_unit still defaults
+        from easybiz.core.org.models import OrgUnit
+        raw = OrgUnit.objects.create(name="Legacy")
+        assert raw.kind == "department"
+
+
+def test_create_unit_rejects_invalid_kind(db_tenant):
+    with tenant_context(db_tenant):
+        with pytest.raises(OrgError):
+            org.create_unit("Weird", kind="guild")
+
+
+def test_set_kind_changes_and_validates(db_tenant):
+    with tenant_context(db_tenant):
+        unit = org.create_unit("Acme", kind="company")
+        org.set_kind(unit.id, "division")
+        unit.refresh_from_db()
+        assert unit.kind == "division"
+        with pytest.raises(OrgError):
+            org.set_kind(unit.id, "nonsense")
+
+
+def test_tree_nodes_carry_kind(db_tenant):
+    with tenant_context(db_tenant):
+        root = org.create_unit("Acme", kind="company")
+        org.create_unit("Platform", parent_id=root.id, kind="department")
+        node = org.tree()[0]
+        assert node["kind"] == "company"
+        assert node["children"][0]["kind"] == "department"

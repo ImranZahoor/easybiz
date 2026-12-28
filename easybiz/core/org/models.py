@@ -3,11 +3,17 @@ import uuid
 from django.db import models
 
 
+ORG_UNIT_KINDS = ("company", "division", "department", "team")
+
+
 class OrgUnit(models.Model):
-    """A tenant org-tree node (division/team/location) with an optional manager."""
+    """A tenant org-tree node with a kind (company/division/department/team) and optional manager."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
+    kind = models.CharField(
+        max_length=20, choices=[(k, k) for k in ORG_UNIT_KINDS], default="department"
+    )
     parent = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="children"
     )
