@@ -10,7 +10,7 @@ from easybiz.core.audit import service as audit
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.iam import service as iam
 from easybiz.core.kernel import capabilities
-from easybiz.modules.payroll import commands, exports, queries
+from easybiz.modules.payroll import commands, documents, exports, queries
 from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.types import (
     CarryForwardOut,
@@ -281,22 +281,37 @@ def set_payment_method(request, payslip_id: UUID, data: PaymentMethodIn):
     return PayslipOut.of(commands.set_payslip_payment_method(payslip_id, data.payment_method, request.auth.id))
 
 
-@router.get("/payslips/{payslip_id}", auth=authenticated, response=PayslipDetailOut)
-def get_payslip(request, payslip_id: UUID):
-    """A payslip's full breakdown. `payslip.read` sees any; `payslip.read_own` sees only the
-    caller's own (so an employee can open the payslip their 'My payslips' list links to)."""
+def _payslip_for_reader(request, payslip_id: UUID):
+    """The payslip if the caller may read it: `payslip.read` sees any; `payslip.read_own` sees only
+    their own. Raises 404 (missing) / 403 (not permitted)."""
     payslip = queries.payslip_detail(payslip_id)
     if payslip is None:
         raise HttpError(404, "payslip not found")
     perms = iam.permissions_for(request.auth.id)
     if iam.has_permission(perms, "payroll.payslip.read"):
-        return PayslipDetailOut.of(payslip)
+        return payslip
     if iam.has_permission(perms, "payroll.payslip.read_own"):
         provider = capabilities.get(EmployeeProvider)
         employee = provider.find_by_user(request.auth.id) if provider else None
         if employee is not None and payslip.employee_id == employee.id:
-            return PayslipDetailOut.of(payslip)
+            return payslip
     raise HttpError(403, "not permitted to view this payslip")
+
+
+@router.get("/payslips/{payslip_id}", auth=authenticated, response=PayslipDetailOut)
+def get_payslip(request, payslip_id: UUID):
+    """A payslip's full breakdown. `payslip.read` sees any; `payslip.read_own` sees only the
+    caller's own (so an employee can open the payslip their 'My payslips' list links to)."""
+    return PayslipDetailOut.of(_payslip_for_reader(request, payslip_id))
+
+
+@router.get("/payslips/{payslip_id}/pdf", auth=authenticated)
+def download_payslip_pdf(request, payslip_id: UUID):
+    """The payslip as a PDF download, same read-or-own authorization as the detail view."""
+    payslip = _payslip_for_reader(request, payslip_id)
+    response = HttpResponse(documents.payslip_pdf(payslip), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="payslip-{payslip.number or payslip.id}.pdf"'
+    return response
 
 
 # --- tax + statutory ---------------------------------------------------------
