@@ -180,7 +180,7 @@ export function Employees() {
       },
       {
         id: 'position',
-        header: 'Position',
+        header: 'Designation',
         filter: 'select',
         filterValue: (employee) => (employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—'),
         cell: (employee) => (employee.position_id ? positionById.get(employee.position_id)?.title ?? '—' : '—'),
@@ -257,9 +257,9 @@ export function Employees() {
           <Field label="Work email">
             <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </Field>
-          <Field label="Position">
+          <Field label="Designation">
             <Select
-              aria-label="Position"
+              aria-label="Designation"
               options={positions.map((position) => ({ value: position.id, label: position.title }))}
               value={positionId}
               onValueChange={setPositionId}

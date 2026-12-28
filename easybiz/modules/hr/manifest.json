@@ -37,7 +37,7 @@
     },
     {
       "code": "hr.position.manage",
-      "description": "Create and manage positions"
+      "description": "Create and manage designations"
     },
     {
       "code": "hr.customfield.manage",
@@ -178,7 +178,7 @@
       "permission": "hr.employee.read"
     },
     {
-      "label": "Positions",
+      "label": "Designations",
       "route": "/hrms/positions",
       "permission": "hr.position.manage"
     },

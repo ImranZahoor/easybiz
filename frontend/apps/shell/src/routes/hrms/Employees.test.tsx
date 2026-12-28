@@ -232,7 +232,7 @@ async function pickADay(dateFieldName: string) {
 }
 
 describe('Employees', () => {
-  it('renders a row per employee with No/Name/Position/Department/Manager/Status, resolving ids to names', () => {
+  it('renders a row per employee with No/Name/Designation/Department/Manager/Status, resolving ids to names', () => {
     mockDefaults()
 
     renderEmployees()
