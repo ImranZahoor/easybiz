@@ -644,6 +644,16 @@ describe('EmployeeDetail', () => {
       expect(data).not.toHaveProperty('email')
     })
 
+    it('blocks saving the Job section when hire date is cleared (hire date is required)', async () => {
+      mockDefaults()
+      renderDetail()
+      await userEvent.click(screen.getByRole('button', { name: 'Edit job' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.toBeDisabled()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Clear date' }))
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+    })
+
     it('hides every section Edit button for a terminated employee', () => {
       mockDefaults()
       mockEmployee(terminatedBilal)

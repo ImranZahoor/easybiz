@@ -387,8 +387,14 @@ export function EmployeeDetail() {
     }))
   }
 
-  // Identity is the only section with a required field (name); the rest can always save.
-  const canSaveSection = editSection !== 'identity' || (editForm.first_name.trim().length > 0 && editForm.last_name.trim().length > 0)
+  // Per-section save guards: Identity needs a name; Job needs a hire date (the column is non-null,
+  // so a cleared date would 500 on save). Every other section can always save.
+  const canSaveSection =
+    editSection === 'identity'
+      ? editForm.first_name.trim().length > 0 && editForm.last_name.trim().length > 0
+      : editSection === 'job'
+        ? editForm.hire_date !== null
+        : true
 
   async function handleSaveSection() {
     if (!employee || !editSection || !canSaveSection) return

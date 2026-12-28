@@ -35,7 +35,7 @@ Restructure so each context gets the pattern that fits it (decision made with th
 **New wizard** uses only the first three groups (+ email on Identity), matching today's create scope:
 - Step 1 **Identity** — emp no, first, last, work email. Required to advance: emp no, first, last.
 - Step 2 **Job & placement** — designation, department, manager, hire date, probation. Required: hire date.
-- Step 3 **Account & custom** — linked user + custom fields (required custom fields enforced here). **Create** here.
+- Step 3 **Account & custom** — linked user + custom fields. **Create** here. (Custom-field *required* enforcement is unchanged from today's create — neither the current form nor the backend blocks a missing required custom field; out of scope for this slice.)
 
 **Edit** is per-section, split across the two tabs the fields already live on (verified against the code):
 - **Profile tab** — the existing read cards (Identity, Contact, Emergency, Bank, Custom) each get their own **Edit**, plus a new **Account & access** card. The single top "Edit" that opened the monolithic panel is removed.
@@ -69,7 +69,7 @@ Three address/identity fields gain controlled option lists. All are **frontend-s
 2. New employee with only the required fields (no manager, no department, no custom) → still creates.
 3. Per-section save sends **only** that section's fields (e.g. editing Contact must not blank Job fields) — PATCH body contains the section keys only.
 4. Editing the Job section on an employee whose department node was re-typed off `department`: re-sending the current node must still save (the backend fix already covers this; the section panel must send the current value, not force a re-pick).
-5. A required custom field missing on the final wizard step → blocked, same as the current create.
+5. Clearing the hire date in the Job edit section blocks Save (the column is non-null — a cleared date would 500).
 6. City is disabled until a region is picked; selecting a region then a city saves both; changing the region clears an incompatible city. An employee with a legacy free-text region/city/gender still displays it (current value kept as a Select option).
 
 ## Left to the builder

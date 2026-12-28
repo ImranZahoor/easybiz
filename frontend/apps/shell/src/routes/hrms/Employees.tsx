@@ -259,7 +259,11 @@ export function Employees() {
         open={addOpen}
         onOpenChange={(open) => !open && closeAddPanel()}
         title="New employee"
-        onConfirm={step === 'account' ? () => void handleAddEmployee() : goNext}
+        onConfirm={
+          step === 'account'
+            ? () => void handleAddEmployee()
+            : () => { if (stepValid[step]) goNext() } // Ctrl/Cmd+Enter must respect step gating too
+        }
         footer={
           <DialogFooter
             cancelLabel={step === 'identity' ? 'Cancel' : 'Back'}
