@@ -50,40 +50,42 @@ def test_get_value_with_no_override_resolves_tenant_default(synced, db_tenant):
 
 
 def test_org_override_resolves_for_unit_and_descendants_but_not_sibling(synced, db_tenant):
+    # `locale` is a KV-backed (org-scopable) core setting; `timezone` is tenant-wide by design
+    # (it lives on the Tenant model), so it can't carry a per-unit override — see the service.
     with tenant_context(db_tenant):
         root, child, grandchild, sibling = _tree(db_tenant)
         settings_service.put_settings(
-            "core", {"timezone": "Europe/London"}, uuid.uuid4(), org_unit_id=child.id
+            "core", {"locale": "fr"}, uuid.uuid4(), org_unit_id=child.id
         )
-        assert settings_service.get_value("core", "timezone", child.id) == "Europe/London"
-        assert settings_service.get_value("core", "timezone", grandchild.id) == "Europe/London"
-        assert settings_service.get_value("core", "timezone", sibling.id) == "UTC"
+        assert settings_service.get_value("core", "locale", child.id) == "fr"
+        assert settings_service.get_value("core", "locale", grandchild.id) == "fr"
+        assert settings_service.get_value("core", "locale", sibling.id) == "en"
 
 
 def test_nearest_ancestor_override_wins(synced, db_tenant):
     with tenant_context(db_tenant):
         root, child, grandchild, sibling = _tree(db_tenant)
         settings_service.put_settings(
-            "core", {"timezone": "Europe/London"}, uuid.uuid4(), org_unit_id=root.id
+            "core", {"locale": "fr"}, uuid.uuid4(), org_unit_id=root.id
         )
         settings_service.put_settings(
-            "core", {"timezone": "Asia/Tokyo"}, uuid.uuid4(), org_unit_id=child.id
+            "core", {"locale": "de"}, uuid.uuid4(), org_unit_id=child.id
         )
         # grandchild inherits the nearer (child) override, not the farther root one
-        assert settings_service.get_value("core", "timezone", grandchild.id) == "Asia/Tokyo"
-        assert settings_service.get_value("core", "timezone", child.id) == "Asia/Tokyo"
+        assert settings_service.get_value("core", "locale", grandchild.id) == "de"
+        assert settings_service.get_value("core", "locale", child.id) == "de"
         # sibling only sees the root override
-        assert settings_service.get_value("core", "timezone", sibling.id) == "Europe/London"
+        assert settings_service.get_value("core", "locale", sibling.id) == "fr"
 
 
 def test_put_settings_at_org_scope_does_not_change_tenant_value(synced, db_tenant):
     with tenant_context(db_tenant):
         root, child, grandchild, sibling = _tree(db_tenant)
         settings_service.put_settings(
-            "core", {"timezone": "Europe/London"}, uuid.uuid4(), org_unit_id=child.id
+            "core", {"locale": "fr"}, uuid.uuid4(), org_unit_id=child.id
         )
-        assert settings_service.get_value("core", "timezone") == "UTC"
-        assert settings_service.get_settings("core")["values"]["timezone"] == "UTC"
+        assert settings_service.get_value("core", "locale") == "en"
+        assert settings_service.get_settings("core")["values"]["locale"] == "en"
 
 
 def test_get_settings_for_a_unit_merges_defaults_tenant_and_org_overrides(synced, db_tenant):
@@ -95,6 +97,19 @@ def test_get_settings_for_a_unit_merges_defaults_tenant_and_org_overrides(synced
         )
         result = settings_service.get_settings("core", org_unit_id=child.id)
         assert result["values"] == {"locale": "fr", "timezone": "Europe/London"}
+
+
+def test_timezone_is_tenant_wide_not_org_scoped(synced, db_tenant):
+    # Deliberate: timezone lives on the Tenant model (numbering/scheduling key off it), so an
+    # "org-scoped" put applies tenant-wide — it is NOT a per-unit override. Guards against anyone
+    # re-pointing the org-scope tests above back at timezone.
+    with tenant_context(db_tenant):
+        root, child, grandchild, sibling = _tree(db_tenant)
+        settings_service.put_settings(
+            "core", {"timezone": "Asia/Tokyo"}, uuid.uuid4(), org_unit_id=child.id
+        )
+        assert settings_service.get_value("core", "timezone", sibling.id) == "Asia/Tokyo"
+        assert settings_service.get_value("core", "timezone") == "Asia/Tokyo"
 
 
 # --- API level ----------------------------------------------------------------
@@ -133,20 +148,20 @@ def test_put_settings_with_org_unit_overrides_only_that_subtree(synced, provisio
         f"/api/core/settings/core?org_unit={child.id}",
         token,
         "orgset3",
-        {"values": {"timezone": "Europe/London"}},
+        {"values": {"locale": "fr"}},
     )
     assert r.status_code == 200
-    assert r.json()["values"]["timezone"] == "Europe/London"
+    assert r.json()["values"]["locale"] == "fr"
 
     r_sibling = _req(
         "get", f"/api/core/settings/core?org_unit={sibling.id}", token, "orgset3"
     )
-    assert r_sibling.json()["values"]["timezone"] == "UTC"
+    assert r_sibling.json()["values"]["locale"] == "en"
 
     r_grandchild = _req(
         "get", f"/api/core/settings/core?org_unit={grandchild.id}", token, "orgset3"
     )
-    assert r_grandchild.json()["values"]["timezone"] == "Europe/London"
+    assert r_grandchild.json()["values"]["locale"] == "fr"
 
     r_tenant = _req("get", "/api/core/settings/core", token, "orgset3")
-    assert r_tenant.json()["values"]["timezone"] == "UTC"
+    assert r_tenant.json()["values"]["locale"] == "en"
