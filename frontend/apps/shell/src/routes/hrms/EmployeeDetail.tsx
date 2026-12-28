@@ -1467,14 +1467,12 @@ export function EmployeeDetail() {
           <Field label="Kind">
             <Select aria-label="Kind" options={CONTRACT_KIND_OPTIONS} value={contractKind} onValueChange={(value) => setContractKind(value as ContractKind)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={contractStart} onChange={setContractStart} aria-label="Start date" />
-            </Field>
-            <Field label="End date" help={contractKind === 'fixed_term' ? 'Required for a fixed-term contract' : undefined}>
-              <DateField value={contractEnd} onChange={setContractEnd} aria-label="End date" />
-            </Field>
-          </div>
+          <Field label="Start date">
+            <DateField value={contractStart} onChange={setContractStart} aria-label="Start date" />
+          </Field>
+          <Field label="End date" help={contractKind === 'fixed_term' ? 'Required for a fixed-term contract' : undefined}>
+            <DateField value={contractEnd} onChange={setContractEnd} aria-label="End date" />
+          </Field>
           <Field label="Hours per week">
             <Input type="number" step="0.1" value={contractHours} onChange={(event) => setContractHours(event.target.value)} />
           </Field>
@@ -1522,22 +1520,18 @@ export function EmployeeDetail() {
           <Field label="Institution">
             <Input value={eduInstitution} onChange={(event) => setEduInstitution(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Degree">
-              <Input value={eduDegree} onChange={(event) => setEduDegree(event.target.value)} />
-            </Field>
-            <Field label="Field of study">
-              <Input value={eduField} onChange={(event) => setEduField(event.target.value)} />
-            </Field>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={eduStart} onChange={setEduStart} aria-label="Education start date" />
-            </Field>
-            <Field label="End date">
-              <DateField value={eduEnd} onChange={setEduEnd} aria-label="Education end date" />
-            </Field>
-          </div>
+          <Field label="Degree">
+            <Input value={eduDegree} onChange={(event) => setEduDegree(event.target.value)} />
+          </Field>
+          <Field label="Field of study">
+            <Input value={eduField} onChange={(event) => setEduField(event.target.value)} />
+          </Field>
+          <Field label="Start date">
+            <DateField value={eduStart} onChange={setEduStart} aria-label="Education start date" />
+          </Field>
+          <Field label="End date">
+            <DateField value={eduEnd} onChange={setEduEnd} aria-label="Education end date" />
+          </Field>
           <Field label="Grade">
             <Input value={eduGrade} onChange={(event) => setEduGrade(event.target.value)} />
           </Field>
@@ -1591,14 +1585,12 @@ export function EmployeeDetail() {
           <Field label="Title">
             <Input value={expTitle} onChange={(event) => setExpTitle(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start date">
-              <DateField value={expStart} onChange={setExpStart} aria-label="Experience start date" />
-            </Field>
-            <Field label="End date">
-              <DateField value={expEnd} onChange={setExpEnd} aria-label="Experience end date" />
-            </Field>
-          </div>
+          <Field label="Start date">
+            <DateField value={expStart} onChange={setExpStart} aria-label="Experience start date" />
+          </Field>
+          <Field label="End date">
+            <DateField value={expEnd} onChange={setExpEnd} aria-label="Experience end date" />
+          </Field>
           <Field label="Location">
             <Input value={expLocation} onChange={(event) => setExpLocation(event.target.value)} />
           </Field>
@@ -1652,14 +1644,12 @@ export function EmployeeDetail() {
           <Field label="Name">
             <Input value={docName} onChange={(event) => setDocName(event.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Issued date">
-              <DateField value={docIssued} onChange={setDocIssued} aria-label="Issued date" />
-            </Field>
-            <Field label="Expiry date">
-              <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
-            </Field>
-          </div>
+          <Field label="Issued date">
+            <DateField value={docIssued} onChange={setDocIssued} aria-label="Issued date" />
+          </Field>
+          <Field label="Expiry date">
+            <DateField value={docExpiry} onChange={setDocExpiry} aria-label="Expiry date" />
+          </Field>
           {documentPanel?.mode === 'add' && (
             <Field label="File" help="Optional — attach now, or upload later from the list.">
               <div className="flex items-center gap-3">
