@@ -24,6 +24,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BuilderRunOut,
+  BuilderSpecIn,
   DatasetOut,
   DatasetRunIn,
   DatasetRunOut,
@@ -31,7 +33,10 @@ import type {
   DocumentTemplateOut,
   ReportOut,
   ReportRunIn,
-  ReportRunOut
+  ReportRunOut,
+  SavedReportIn,
+  SavedReportOut,
+  SavedReportPatch
 } from '../easybizTenantAPI.schemas';
 
 import { customFetch } from '../../mutator';
@@ -964,4 +969,550 @@ export const useEasybizCoreReportingApiReportCsv = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreReportingApiReportCsvMutationOptions(options), queryClient);
+    }
+    /**
+ * Run an ad-hoc builder spec → columns/rows. The dataset permission is enforced.
+ * @summary Builder Run
+ */
+export const easybizCoreReportingApiBuilderRun = (
+    builderSpecIn: BuilderSpecIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<BuilderRunOut>(
+      {url: `/api/core/reporting/builder/run`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: builderSpecIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiBuilderRunMutationKey = () => ['easybizCoreReportingApiBuilderRun'] as const;
+
+export const getEasybizCoreReportingApiBuilderRunMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>, TError,EasybizCoreReportingApiBuilderRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>, TError,EasybizCoreReportingApiBuilderRunMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiBuilderRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>, EasybizCoreReportingApiBuilderRunMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreReportingApiBuilderRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiBuilderRunMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>>
+    export type EasybizCoreReportingApiBuilderRunMutationBody = BuilderSpecIn
+    export type EasybizCoreReportingApiBuilderRunMutationError = unknown
+    export type EasybizCoreReportingApiBuilderRunMutationVariables = {data: BuilderSpecIn}
+
+    /**
+ * Run an ad-hoc builder spec → columns/rows. The dataset permission is enforced.
+ * @summary Builder Run
+ */
+export const useEasybizCoreReportingApiBuilderRun = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>, TError,EasybizCoreReportingApiBuilderRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiBuilderRun>>,
+        TError,
+        EasybizCoreReportingApiBuilderRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiBuilderRunMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Builder Export
+ */
+export const easybizCoreReportingApiBuilderExport = (
+    builderSpecIn: BuilderSpecIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/reporting/builder/export`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: builderSpecIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiBuilderExportMutationKey = () => ['easybizCoreReportingApiBuilderExport'] as const;
+
+export const getEasybizCoreReportingApiBuilderExportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>, TError,EasybizCoreReportingApiBuilderExportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>, TError,EasybizCoreReportingApiBuilderExportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiBuilderExportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>, EasybizCoreReportingApiBuilderExportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreReportingApiBuilderExport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiBuilderExportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>>
+    export type EasybizCoreReportingApiBuilderExportMutationBody = BuilderSpecIn
+    export type EasybizCoreReportingApiBuilderExportMutationError = unknown
+    export type EasybizCoreReportingApiBuilderExportMutationVariables = {data: BuilderSpecIn}
+
+    /** @summary Builder Export */
+export const useEasybizCoreReportingApiBuilderExport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>, TError,EasybizCoreReportingApiBuilderExportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiBuilderExport>>,
+        TError,
+        EasybizCoreReportingApiBuilderExportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiBuilderExportMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Saved Reports
+ */
+export const easybizCoreReportingApiListSavedReports = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SavedReportOut[]>(
+      {url: `/api/core/reporting/saved-reports`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiListSavedReportsQueryKey = () => {
+    return [
+    `/api/core/reporting/saved-reports`
+    ] as const;
+    }
+
+
+export const getEasybizCoreReportingApiListSavedReportsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreReportingApiListSavedReportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>> = ({ signal }) => easybizCoreReportingApiListSavedReports(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreReportingApiListSavedReportsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>>
+export type EasybizCoreReportingApiListSavedReportsQueryError = unknown
+
+
+/** @summary List Saved Reports */
+export function useEasybizCoreReportingApiListSavedReports<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Saved Reports */
+export function useEasybizCoreReportingApiListSavedReports<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Saved Reports */
+export function useEasybizCoreReportingApiListSavedReports<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Saved Reports */
+export function useEasybizCoreReportingApiListSavedReports<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListSavedReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreReportingApiListSavedReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Saved Report
+ */
+export const easybizCoreReportingApiCreateSavedReport = (
+    savedReportIn: SavedReportIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SavedReportOut>(
+      {url: `/api/core/reporting/saved-reports`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: savedReportIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiCreateSavedReportMutationKey = () => ['easybizCoreReportingApiCreateSavedReport'] as const;
+
+export const getEasybizCoreReportingApiCreateSavedReportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>, TError,EasybizCoreReportingApiCreateSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>, TError,EasybizCoreReportingApiCreateSavedReportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiCreateSavedReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>, EasybizCoreReportingApiCreateSavedReportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreReportingApiCreateSavedReport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiCreateSavedReportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>>
+    export type EasybizCoreReportingApiCreateSavedReportMutationBody = SavedReportIn
+    export type EasybizCoreReportingApiCreateSavedReportMutationError = unknown
+    export type EasybizCoreReportingApiCreateSavedReportMutationVariables = {data: SavedReportIn}
+
+    /** @summary Create Saved Report */
+export const useEasybizCoreReportingApiCreateSavedReport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>, TError,EasybizCoreReportingApiCreateSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiCreateSavedReport>>,
+        TError,
+        EasybizCoreReportingApiCreateSavedReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiCreateSavedReportMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Saved Report
+ */
+export const easybizCoreReportingApiUpdateSavedReport = (
+    reportId: string,
+    savedReportPatch: SavedReportPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<SavedReportOut>(
+      {url: `/api/core/reporting/saved-reports/${reportId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: savedReportPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiUpdateSavedReportMutationKey = () => ['easybizCoreReportingApiUpdateSavedReport'] as const;
+
+export const getEasybizCoreReportingApiUpdateSavedReportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>, TError,EasybizCoreReportingApiUpdateSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>, TError,EasybizCoreReportingApiUpdateSavedReportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiUpdateSavedReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>, EasybizCoreReportingApiUpdateSavedReportMutationVariables> = (props) => {
+          const {reportId,data} = props ?? {};
+
+          return  easybizCoreReportingApiUpdateSavedReport(reportId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiUpdateSavedReportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>>
+    export type EasybizCoreReportingApiUpdateSavedReportMutationBody = SavedReportPatch
+    export type EasybizCoreReportingApiUpdateSavedReportMutationError = unknown
+    export type EasybizCoreReportingApiUpdateSavedReportMutationVariables = {reportId: string;data: SavedReportPatch}
+
+    /** @summary Update Saved Report */
+export const useEasybizCoreReportingApiUpdateSavedReport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>, TError,EasybizCoreReportingApiUpdateSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiUpdateSavedReport>>,
+        TError,
+        EasybizCoreReportingApiUpdateSavedReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiUpdateSavedReportMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Saved Report
+ */
+export const easybizCoreReportingApiDeleteSavedReport = (
+    reportId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/reporting/saved-reports/${reportId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiDeleteSavedReportMutationKey = () => ['easybizCoreReportingApiDeleteSavedReport'] as const;
+
+export const getEasybizCoreReportingApiDeleteSavedReportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>, TError,EasybizCoreReportingApiDeleteSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>, TError,EasybizCoreReportingApiDeleteSavedReportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiDeleteSavedReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>, EasybizCoreReportingApiDeleteSavedReportMutationVariables> = (props) => {
+          const {reportId} = props ?? {};
+
+          return  easybizCoreReportingApiDeleteSavedReport(reportId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiDeleteSavedReportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>>
+
+    export type EasybizCoreReportingApiDeleteSavedReportMutationError = unknown
+    export type EasybizCoreReportingApiDeleteSavedReportMutationVariables = {reportId: string}
+
+    /** @summary Delete Saved Report */
+export const useEasybizCoreReportingApiDeleteSavedReport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>, TError,EasybizCoreReportingApiDeleteSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiDeleteSavedReport>>,
+        TError,
+        EasybizCoreReportingApiDeleteSavedReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiDeleteSavedReportMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Run Saved Report
+ */
+export const easybizCoreReportingApiRunSavedReport = (
+    reportId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<BuilderRunOut>(
+      {url: `/api/core/reporting/saved-reports/${reportId}/run`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiRunSavedReportMutationKey = () => ['easybizCoreReportingApiRunSavedReport'] as const;
+
+export const getEasybizCoreReportingApiRunSavedReportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>, TError,EasybizCoreReportingApiRunSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>, TError,EasybizCoreReportingApiRunSavedReportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiRunSavedReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>, EasybizCoreReportingApiRunSavedReportMutationVariables> = (props) => {
+          const {reportId} = props ?? {};
+
+          return  easybizCoreReportingApiRunSavedReport(reportId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiRunSavedReportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>>
+
+    export type EasybizCoreReportingApiRunSavedReportMutationError = unknown
+    export type EasybizCoreReportingApiRunSavedReportMutationVariables = {reportId: string}
+
+    /** @summary Run Saved Report */
+export const useEasybizCoreReportingApiRunSavedReport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>, TError,EasybizCoreReportingApiRunSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiRunSavedReport>>,
+        TError,
+        EasybizCoreReportingApiRunSavedReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiRunSavedReportMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Export Saved Report
+ */
+export const easybizCoreReportingApiExportSavedReport = (
+    reportId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/reporting/saved-reports/${reportId}/export`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiExportSavedReportMutationKey = () => ['easybizCoreReportingApiExportSavedReport'] as const;
+
+export const getEasybizCoreReportingApiExportSavedReportMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>, TError,EasybizCoreReportingApiExportSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>, TError,EasybizCoreReportingApiExportSavedReportMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiExportSavedReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>, EasybizCoreReportingApiExportSavedReportMutationVariables> = (props) => {
+          const {reportId} = props ?? {};
+
+          return  easybizCoreReportingApiExportSavedReport(reportId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiExportSavedReportMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>>
+
+    export type EasybizCoreReportingApiExportSavedReportMutationError = unknown
+    export type EasybizCoreReportingApiExportSavedReportMutationVariables = {reportId: string}
+
+    /** @summary Export Saved Report */
+export const useEasybizCoreReportingApiExportSavedReport = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>, TError,EasybizCoreReportingApiExportSavedReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiExportSavedReport>>,
+        TError,
+        EasybizCoreReportingApiExportSavedReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiExportSavedReportMutationOptions(options), queryClient);
     }

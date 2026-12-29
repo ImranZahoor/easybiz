@@ -1,12 +1,15 @@
 import csv
 import io
+from uuid import UUID
 
 from django.http import HttpResponse
 from ninja import Router, Schema
 from ninja.errors import HttpError
+from ninja.responses import Status
 
 from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import service as iam
+from easybiz.core.reporting import builder as bld
 from easybiz.core.reporting import datasets as ds
 from easybiz.core.reporting import documents as docs
 from easybiz.core.reporting import reports as rep
@@ -230,3 +233,147 @@ def report_csv(request, key: str, data: ReportRunIn):
     response = HttpResponse(buf.getvalue(), content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="{key}.csv"'
     return response
+
+
+# --- builder + saved reports -------------------------------------------------
+
+
+class AggregationIn(Schema):
+    column: str
+    fn: str
+
+
+class BuilderSpecIn(Schema):
+    dataset: str
+    columns: list[str] = []
+    filters: dict[str, str] = {}
+    date_from: str | None = None
+    date_to: str | None = None
+    group_by: str | None = None
+    aggregations: list[AggregationIn] = []
+
+
+class BuilderRunOut(Schema):
+    columns: list[ColumnOut]
+    rows: list[dict]
+
+
+class SavedReportIn(Schema):
+    name: str
+    spec: BuilderSpecIn
+
+
+class SavedReportPatch(Schema):
+    name: str | None = None
+    spec: BuilderSpecIn | None = None
+
+
+class SavedReportOut(Schema):
+    id: str
+    name: str
+    dataset_key: str
+    spec: dict
+
+
+def _spec_dict(spec: BuilderSpecIn) -> dict:
+    return spec.model_dump(exclude_none=True)
+
+
+def _cols_out(columns):
+    return [ColumnOut(name=c.name, type=c.type, label=c.label) for c in columns]
+
+
+def _run_builder(request, spec: dict):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        return bld.run_builder(spec, perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+
+
+def _csv_response(columns, rows, filename: str) -> HttpResponse:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([c.label for c in columns])
+    for row in rows:
+        writer.writerow([_csv_safe(row.get(c.name, "")) for c in columns])
+    response = HttpResponse(buf.getvalue(), content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@router.post("/builder/run", auth=authenticated, response=BuilderRunOut)
+def builder_run(request, data: BuilderSpecIn):
+    """Run an ad-hoc builder spec → columns/rows. The dataset permission is enforced."""
+    columns, rows = _run_builder(request, _spec_dict(data))
+    return BuilderRunOut(columns=_cols_out(columns), rows=rows)
+
+
+@router.post("/builder/export", auth=authenticated)
+def builder_export(request, data: BuilderSpecIn):
+    columns, rows = _run_builder(request, _spec_dict(data))
+    return _csv_response(columns, rows, f"{data.dataset}.csv")
+
+
+def _saved_out(r) -> SavedReportOut:
+    return SavedReportOut(id=str(r.id), name=r.name, dataset_key=r.dataset_key, spec=r.spec)
+
+
+@router.get("/saved-reports", auth=authenticated, response=list[SavedReportOut])
+def list_saved_reports(request):
+    perms = iam.permissions_for(request.auth.id)
+    return [_saved_out(r) for r in bld.list_saved_reports(perms)]
+
+
+@router.post("/saved-reports", auth=authenticated, response={201: SavedReportOut})
+def create_saved_report(request, data: SavedReportIn):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        r = bld.create_saved_report(data.name, _spec_dict(data.spec), perms=perms, actor_id=request.auth.id)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+    return Status(201, _saved_out(r))
+
+
+@router.patch("/saved-reports/{report_id}", auth=authenticated, response=SavedReportOut)
+def update_saved_report(request, report_id: UUID, data: SavedReportPatch):
+    perms = iam.permissions_for(request.auth.id)
+    changes = {}
+    if data.name is not None:
+        changes["name"] = data.name
+    if data.spec is not None:
+        changes["spec"] = _spec_dict(data.spec)
+    try:
+        return _saved_out(bld.update_saved_report(report_id, changes, perms=perms))
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+
+
+@router.delete("/saved-reports/{report_id}", auth=authenticated, response={204: None})
+def delete_saved_report(request, report_id: UUID):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        bld.delete_saved_report(report_id, perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+    return Status(204, None)
+
+
+@router.post("/saved-reports/{report_id}/run", auth=authenticated, response=BuilderRunOut)
+def run_saved_report(request, report_id: UUID):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        columns, rows = bld.run_saved_report(report_id, perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+    return BuilderRunOut(columns=_cols_out(columns), rows=rows)
+
+
+@router.post("/saved-reports/{report_id}/export", auth=authenticated)
+def export_saved_report(request, report_id: UUID):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        columns, rows = bld.run_saved_report(report_id, perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+    return _csv_response(columns, rows, "report.csv")

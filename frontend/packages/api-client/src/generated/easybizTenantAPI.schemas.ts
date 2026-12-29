@@ -527,6 +527,49 @@ export interface ReportRunIn {
   date_to?: string | null;
 }
 
+export type BuilderRunOutRowsItem = { [key: string]: unknown };
+
+export interface BuilderRunOut {
+  columns: ColumnOut[];
+  rows: BuilderRunOutRowsItem[];
+}
+
+export interface AggregationIn {
+  column: string;
+  fn: string;
+}
+
+export type BuilderSpecInFilters = {[key: string]: string};
+
+export interface BuilderSpecIn {
+  dataset: string;
+  columns?: string[];
+  filters?: BuilderSpecInFilters;
+  date_from?: string | null;
+  date_to?: string | null;
+  group_by?: string | null;
+  aggregations?: AggregationIn[];
+}
+
+export type SavedReportOutSpec = { [key: string]: unknown };
+
+export interface SavedReportOut {
+  id: string;
+  name: string;
+  dataset_key: string;
+  spec: SavedReportOutSpec;
+}
+
+export interface SavedReportIn {
+  name: string;
+  spec: BuilderSpecIn;
+}
+
+export interface SavedReportPatch {
+  name?: string | null;
+  spec?: BuilderSpecIn | null;
+}
+
 export interface RequestTypeOut {
   request_type: string;
   context_keys: string[];

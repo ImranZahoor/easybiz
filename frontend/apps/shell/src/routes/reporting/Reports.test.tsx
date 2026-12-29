@@ -13,7 +13,16 @@ vi.mock('react-router-dom', async () => {
 })
 vi.mock('./datasetAdmin', async () => {
   const actual = await vi.importActual<typeof import('./datasetAdmin')>('./datasetAdmin')
-  return { ...actual, useDatasets: vi.fn(), useReports: vi.fn(), useRunDataset: vi.fn(), useRunReport: vi.fn() }
+  return {
+    ...actual,
+    useDatasets: vi.fn(), useReports: vi.fn(), useRunDataset: vi.fn(), useRunReport: vi.fn(),
+    // the embedded ReportBuilder uses these:
+    useSavedReports: vi.fn(() => ({ data: [], refetch: vi.fn() })),
+    useBuilderRun: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useCreateSavedReport: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useRunSavedReport: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useDeleteSavedReport: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  }
 })
 
 afterEach(cleanup)
