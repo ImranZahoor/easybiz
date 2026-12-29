@@ -60,3 +60,14 @@ def test_validation_errors_422():
         with pytest.raises(ReportingError) as e:
             b.run_builder(spec, perms={"hr.employee.read"})
         assert e.value.status == 422, spec
+
+
+def test_group_by_with_avg():
+    _register()
+    cols, rows = b.run_builder(
+        {"dataset": "t.people", "columns": ["dept", "net"], "group_by": "dept",
+         "aggregations": [{"column": "net", "fn": "avg"}]},
+        perms={"hr.employee.read"})
+    by = {r["dept"]: r for r in rows}
+    assert by["Eng"]["net_avg"] == "1,250.00"  # (1000+1500)/2
+    assert by["Ops"]["net_avg"] == "2,000.00"

@@ -60,3 +60,33 @@ def test_run_missing_404(synced, db_tenant):
         with pytest.raises(ReportingError) as e:
             b.run_saved_report(uuid.uuid4(), perms={"*"})
         assert e.value.status == 404
+
+
+def test_update_saved_report_rename_and_respec(synced, db_tenant):
+    _register()
+    with tenant_context(db_tenant):
+        r = b.create_saved_report("Old", _SPEC, perms={"hr.employee.read"})
+        # rename
+        b.update_saved_report(r.id, {"name": "New"}, perms={"hr.employee.read"})
+        r.refresh_from_db()
+        assert r.name == "New"
+        # re-spec to a valid new column set
+        b.update_saved_report(r.id, {"spec": {"dataset": "t.saved", "columns": ["dept"]}}, perms={"hr.employee.read"})
+        r.refresh_from_db()
+        assert r.spec["columns"] == ["dept"]
+
+
+def test_update_requires_dataset_perm_and_revalidates(synced, db_tenant):
+    _register()
+    with tenant_context(db_tenant):
+        r = b.create_saved_report("R", _SPEC, perms={"hr.employee.read"})
+        # lacks the dataset perm → 403
+        with pytest.raises(ReportingError) as e1:
+            b.update_saved_report(r.id, {"name": "x"}, perms=set())
+        assert e1.value.status == 403
+        # a broken new spec → 422, not saved
+        with pytest.raises(ReportingError) as e2:
+            b.update_saved_report(r.id, {"spec": {"dataset": "t.saved", "columns": ["nope"]}}, perms={"hr.employee.read"})
+        assert e2.value.status == 422
+        r.refresh_from_db()
+        assert r.spec["columns"] == ["dept", "net"]  # unchanged

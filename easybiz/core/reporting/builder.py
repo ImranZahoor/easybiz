@@ -61,7 +61,7 @@ def run_builder(spec: dict, *, perms: set[str]) -> tuple[list[Column], list[dict
                 try:
                     value = Decimal(str(row.get(agg["column"], "0")).replace(",", "") or "0")
                 except (InvalidOperation, ValueError):
-                    value = Decimal(0)
+                    value = Decimal(0)  # a blank/non-numeric cell in a number column contributes 0
                 g["sums"][agg["column"]] = g["sums"].get(agg["column"], Decimal(0)) + value
 
     out_cols = [Column(group_by, col_by_name[group_by].type, col_by_name[group_by].label),
