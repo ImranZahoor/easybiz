@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from datetime import date
+
+from ninja import Schema
+
+
+class OperationIn(Schema):
+    code: str
+    name: str
+    rate: str
+    effective_from: date
+
+
+class OperationPatch(Schema):
+    name: str | None = None
+    rate: str | None = None
+    is_active: bool | None = None
+
+
+class OperationOut(Schema):
+    id: str
+    code: str
+    name: str
+    rate: str
+    effective_from: str
+    is_active: bool
+
+    @classmethod
+    def of(cls, o) -> OperationOut:
+        return cls(id=str(o.id), code=o.code, name=o.name, rate=str(o.rate),
+                   effective_from=o.effective_from.isoformat(), is_active=o.is_active)
+
+
+class ProductionIn(Schema):
+    employee_id: str
+    operation_code: str
+    quantity: str
+    work_date: date
+
+
+class ProductionOut(Schema):
+    id: str
+    employee_id: str
+    operation_code: str
+    quantity: str
+    work_date: str
+
+    @classmethod
+    def of(cls, e) -> ProductionOut:
+        return cls(id=str(e.id), employee_id=str(e.employee_id), operation_code=e.operation_code,
+                   quantity=str(e.quantity), work_date=e.work_date.isoformat())

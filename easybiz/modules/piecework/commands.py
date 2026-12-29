@@ -1,0 +1,62 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from easybiz.core.audit import service as audit
+from easybiz.modules.piecework import queries
+from easybiz.modules.piecework.errors import PieceworkError
+from easybiz.modules.piecework.models import Operation, ProductionEntry
+
+
+def create_operation(code: str, name: str, rate, effective_from: date, *, actor_id: UUID) -> Operation:
+    """Create an operation rate version. (code, effective_from) is unique — a same-date dupe is 409."""
+    if Operation.objects.filter(code=code, effective_from=effective_from).exists():
+        raise PieceworkError(f"operation {code!r} already has a rate effective {effective_from}", 409)
+    op = Operation.objects.create(code=code, name=name, rate=Decimal(str(rate)), effective_from=effective_from)
+    audit.record(actor_id, "piecework.operation.created", entity="operation", entity_id=str(op.id))
+    return op
+
+
+def update_operation(operation_id: UUID, changes: dict, *, actor_id: UUID) -> Operation:
+    """Edit an operation version. `code` is immutable (keyed by value in production + payroll); a new
+    rate as of a date is a new row via create_operation, not an edit."""
+    op = queries.get_operation(operation_id)
+    if op is None:
+        raise PieceworkError("operation not found", 404)
+    if "code" in changes and changes["code"] != op.code:
+        raise PieceworkError("operation code cannot be changed; add a new operation", 422)
+    fields = []
+    for field in ("name", "is_active"):
+        if field in changes:
+            setattr(op, field, changes[field])
+            fields.append(field)
+    if "rate" in changes:
+        op.rate = Decimal(str(changes["rate"]))
+        fields.append("rate")
+    if fields:
+        op.save(update_fields=fields)
+    audit.record(actor_id, "piecework.operation.updated", entity="operation", entity_id=str(op.id))
+    return op
+
+
+def log_production(employee_id: UUID, operation_code: str, quantity, work_date: date, *,
+                   actor_id: UUID, source_key: str | None = None) -> ProductionEntry:
+    """Log a production entry. `source_key` makes ingest idempotent — a replayed key is returned, not
+    duplicated. Manual entries get a generated key."""
+    key = source_key or f"manual:{uuid4()}"
+    existing = ProductionEntry.objects.filter(source_key=key).first()
+    if existing is not None:
+        return existing  # idempotent
+    entry = ProductionEntry.objects.create(
+        employee_id=employee_id, operation_code=operation_code, quantity=Decimal(str(quantity)),
+        work_date=work_date, source_key=key)
+    audit.record(actor_id, "piecework.production.logged", entity="production_entry", entity_id=str(entry.id))
+    return entry
+
+
+def delete_production(entry_id: UUID, *, actor_id: UUID) -> None:
+    entry = ProductionEntry.objects.filter(id=entry_id).first()
+    if entry is None:
+        raise PieceworkError("production entry not found", 404)
+    entry.delete()
+    audit.record(actor_id, "piecework.production.deleted", entity="production_entry", entity_id=str(entry_id))

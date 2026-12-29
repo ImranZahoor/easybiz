@@ -192,3 +192,12 @@ class LeaveValidator(Protocol):
     __contract_version__: str = "1.0.0"
 
     def validate(self, check: LeaveCheck) -> list[str]: ...
+
+
+@runtime_checkable
+class PieceworkProvider(Protocol):
+    """Piece-rate pay derived from logged production, for a date range (provided by Piecework)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def piece_pay(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
