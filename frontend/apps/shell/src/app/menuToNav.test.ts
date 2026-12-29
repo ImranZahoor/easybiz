@@ -9,6 +9,7 @@ import {
   COMPLIANCE_GROUP_LABEL,
   HR_SETTINGS_GROUP_LABEL,
   COMPANY_GROUP_LABEL,
+  PAYROLL_GROUP_LABEL,
   HOME_GROUP_LABEL,
 } from './menuToNav'
 
@@ -51,6 +52,24 @@ describe('menuToNav', () => {
 
     const company = groups.find((g) => g.label === COMPANY_GROUP_LABEL)!
     expect(company.items.map((i) => i.key)).toEqual(['/users', '/modules'])
+  })
+
+  it('buckets piecework items under PAYROLL, after the payroll items', () => {
+    const menu: MenuItemOut[] = [
+      { module: 'piecework', label: 'Operations', route: '/piecework/operations' },
+      { module: 'payroll', label: 'Pay runs', route: '/payroll/pay-runs' },
+      { module: 'piecework', label: 'Production', route: '/piecework/production' },
+    ]
+
+    const groups = menuToNav(menu)
+
+    expect(groups.map((g) => g.label)).toEqual([PAYROLL_GROUP_LABEL])
+    const payroll = groups.find((g) => g.label === PAYROLL_GROUP_LABEL)!
+    expect(payroll.items.map((i) => i.key)).toEqual([
+      '/payroll/pay-runs',
+      '/piecework/operations',
+      '/piecework/production',
+    ])
   })
 
   it('orders items per the design (My time/Timesheets before Review before Projects)', () => {
