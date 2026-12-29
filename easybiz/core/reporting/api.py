@@ -9,6 +9,7 @@ from easybiz.core.api.security import authenticated, perm
 from easybiz.core.iam import service as iam
 from easybiz.core.reporting import datasets as ds
 from easybiz.core.reporting import documents as docs
+from easybiz.core.reporting import reports as rep
 from easybiz.core.reporting.errors import ReportingError
 from easybiz.core.reporting.models import DocumentTemplate
 
@@ -155,6 +156,77 @@ def export_dataset(request, key: str, data: DatasetRunIn):
     writer.writerow([c.label for c in columns])
     for row in rows:
         writer.writerow([_csv_safe(row.get(c.name, "")) for c in columns])
+    response = HttpResponse(buf.getvalue(), content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{key}.csv"'
+    return response
+
+
+# --- standard reports --------------------------------------------------------
+
+
+class ReportOut(Schema):
+    key: str
+    label: str
+    params: list[str]
+
+
+class ReportRunIn(Schema):
+    date_from: str | None = None
+    date_to: str | None = None
+
+
+class ReportRunOut(Schema):
+    columns: list[ColumnOut]
+    rows: list[dict]
+    context: dict
+
+
+@router.get("/reports", auth=perm("core.settings.read"), response=list[ReportOut])
+def list_reports(request):
+    """Standard reports the caller may read (filtered by each report's permission)."""
+    perms = iam.permissions_for(request.auth.id)
+    return [ReportOut(key=r.key, label=r.label, params=r.params) for r in rep.readable_reports(perms)]
+
+
+def _run_report(request, key: str, data: ReportRunIn) -> dict:
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        return rep.run_report(key, data.model_dump(exclude_none=True), perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+
+
+@router.post("/reports/{key}/run", auth=authenticated, response=ReportRunOut)
+def run_report(request, key: str, data: ReportRunIn):
+    """Run a standard report → columns/rows (preview + CSV) + context (for the PDF)."""
+    out = _run_report(request, key, data)
+    return ReportRunOut(
+        columns=[ColumnOut(name=c.name, type=c.type, label=c.label) for c in out["columns"]],
+        rows=out["rows"], context=out["context"])
+
+
+@router.post("/reports/{key}/pdf", auth=authenticated)
+def report_pdf(request, key: str, data: ReportRunIn):
+    """Render a standard report to PDF (via its override-or-default template)."""
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        pdf = rep.render_report_pdf(key, data.model_dump(exclude_none=True), perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{key}.pdf"'
+    return response
+
+
+@router.post("/reports/{key}/csv", auth=authenticated)
+def report_csv(request, key: str, data: ReportRunIn):
+    """A standard report's primary table as a CSV download."""
+    out = _run_report(request, key, data)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([c.label for c in out["columns"]])
+    for row in out["rows"]:
+        writer.writerow([_csv_safe(row.get(c.name, "")) for c in out["columns"]])
     response = HttpResponse(buf.getvalue(), content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="{key}.csv"'
     return response
