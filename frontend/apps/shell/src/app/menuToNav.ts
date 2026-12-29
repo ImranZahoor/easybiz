@@ -65,6 +65,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/modules': { icon: PuzzleIcon, shortcut: 'G M', order: 140 },
   '/settings': { icon: GearIcon, shortcut: 'G S', order: 150 },
   '/notifications': { icon: BellIcon, order: 145 },
+  '/document-templates': { icon: DocCheckIcon, order: 148 },
   '/audit-log': { icon: AuditListIcon, shortcut: 'G A', order: 160 },
   '/api-keys': { icon: KeyIcon, shortcut: 'G K', order: 170 },
   '/sessions': { icon: MonitorIcon, order: 180 },

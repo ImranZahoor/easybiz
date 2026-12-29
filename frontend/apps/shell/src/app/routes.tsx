@@ -35,6 +35,7 @@ import { Roles } from '../routes/roles/Roles'
 import { Workflows } from '../routes/workflows/Workflows'
 import { WorkflowEditor } from '../routes/workflows/WorkflowEditor'
 import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
+import { DocumentTemplates } from '../routes/reporting/DocumentTemplates'
 import { Components as PayrollComponents } from '../routes/payroll/Components'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
 import { StructureEditor } from '../routes/payroll/StructureEditor'
@@ -114,6 +115,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'apikeys', element: <ApiKeys />, errorElement: <ErrorBoundary /> },
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
   { path: 'notifications', element: <NotificationsAdmin />, errorElement: <ErrorBoundary /> },
+  { path: 'document-templates', element: <DocumentTemplates />, errorElement: <ErrorBoundary /> },
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'account', element: <Account />, errorElement: <ErrorBoundary /> },

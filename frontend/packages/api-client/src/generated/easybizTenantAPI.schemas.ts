@@ -463,6 +463,18 @@ export interface WebhookIn {
   secret?: string | null;
 }
 
+export interface DocumentTemplateOut {
+  key: string;
+  label: string;
+  default_template: string;
+  body: string | null;
+  variables: string[];
+}
+
+export interface DocumentTemplateIn {
+  body: string;
+}
+
 export interface RequestTypeOut {
   request_type: string;
   context_keys: string[];

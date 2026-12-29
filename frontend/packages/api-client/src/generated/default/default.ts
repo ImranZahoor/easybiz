@@ -18281,6 +18281,111 @@ export function useEasybizModulesPayrollApiGetPayslip<TData = Awaited<ReturnType
 
 
 /**
+ * The payslip as a PDF download, same read-or-own authorization as the detail view.
+ * @summary Download Payslip Pdf
+ */
+export const easybizModulesPayrollApiDownloadPayslipPdf = (
+    payslipId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/payroll/payslips/${payslipId}/pdf`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPayrollApiDownloadPayslipPdfQueryKey = (payslipId: string,) => {
+    return [
+    `/api/payroll/payslips/${payslipId}/pdf`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPayrollApiDownloadPayslipPdfQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError = unknown>(payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPayrollApiDownloadPayslipPdfQueryKey(payslipId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>> = ({ signal }) => easybizModulesPayrollApiDownloadPayslipPdf(payslipId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: payslipId !== null && payslipId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPayrollApiDownloadPayslipPdfQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>>
+export type EasybizModulesPayrollApiDownloadPayslipPdfQueryError = unknown
+
+
+/**
+ * The payslip as a PDF download, same read-or-own authorization as the detail view.
+ * @summary Download Payslip Pdf
+ */
+export function useEasybizModulesPayrollApiDownloadPayslipPdf<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError = unknown>(
+ payslipId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The payslip as a PDF download, same read-or-own authorization as the detail view.
+ * @summary Download Payslip Pdf
+ */
+export function useEasybizModulesPayrollApiDownloadPayslipPdf<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The payslip as a PDF download, same read-or-own authorization as the detail view.
+ * @summary Download Payslip Pdf
+ */
+export function useEasybizModulesPayrollApiDownloadPayslipPdf<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The payslip as a PDF download, same read-or-own authorization as the detail view.
+ * @summary Download Payslip Pdf
+ */
+export function useEasybizModulesPayrollApiDownloadPayslipPdf<TData = Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError = unknown>(
+ payslipId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPayrollApiDownloadPayslipPdf>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPayrollApiDownloadPayslipPdfQueryOptions(payslipId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary List Tax Rule Sets
  */
 export const easybizModulesPayrollApiListTaxRuleSets = (
