@@ -189,3 +189,60 @@ def test_report_forbidden_404_422(synced, provision):
     assert _post("/api/core/reporting/reports/payroll.register/run", tok, {}, "rrc").status_code == 403
     assert _post("/api/core/reporting/reports/nope/run", owner, {}, "rrc").status_code == 404
     assert _post("/api/core/reporting/reports/payroll.register/run", owner, {"date_from": "bad"}, "rrc").status_code == 422
+
+
+# --- builder + saved reports -------------------------------------------------
+
+
+def test_builder_run_and_group(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rba")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        from easybiz.core.org import service as org
+        u = org.create_unit("Platform", kind="department")
+        Employee.objects.create(employee_no="E1", first_name="A", last_name="A", hire_date=date(2024, 1, 1), org_unit_id=u.id, status="active")
+        Employee.objects.create(employee_no="E2", first_name="B", last_name="B", hire_date=date(2024, 1, 1), org_unit_id=u.id, status="active")
+    spec = {"dataset": "hr.employees", "columns": ["department"], "group_by": "department",
+            "aggregations": []}
+    r = _post("/api/core/reporting/builder/run", owner, spec, "rba")
+    assert r.status_code == 200
+    rows = r.json()["rows"]
+    assert any(x["department"] == "Platform" and x["count"] == 2 for x in rows)
+
+
+def test_builder_run_forbidden(synced, provision):
+    tenant, _ = _setup_payroll(provision, "rbb")
+    tok = _add_user(tenant, "u@rbb.test", [])  # no hr.employee.read
+    r = _post("/api/core/reporting/builder/run", tok, {"dataset": "hr.employees", "columns": ["name"]}, "rbb")
+    assert r.status_code == 403
+
+
+def test_saved_report_crud_and_run(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rbc")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        Employee.objects.create(employee_no="E1", first_name="Ada", last_name="L", hire_date=date(2024, 1, 1))
+    created = _post("/api/core/reporting/saved-reports", owner,
+                    {"name": "Directory", "spec": {"dataset": "hr.employees", "columns": ["employee_no", "name"]}}, "rbc")
+    assert created.status_code == 201
+    rid = created.json()["id"]
+    listed = _get("/api/core/reporting/saved-reports", owner, "rbc").json()
+    assert any(r["id"] == rid and r["name"] == "Directory" for r in listed)
+    run = _post(f"/api/core/reporting/saved-reports/{rid}/run", owner, {}, "rbc")
+    assert run.status_code == 200 and run.json()["rows"][0]["name"] == "Ada L"
+    csv_r = _post(f"/api/core/reporting/saved-reports/{rid}/export", owner, {}, "rbc")
+    assert csv_r.status_code == 200 and csv_r["Content-Type"] == "text/csv"
+    dele = Client().delete(f"/api/core/reporting/saved-reports/{rid}", HTTP_HOST="rbc.localhost", HTTP_AUTHORIZATION=f"Bearer {owner}")
+    assert dele.status_code == 204
+
+
+def test_saved_report_run_requires_dataset_perm(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rbd")
+    created = _post("/api/core/reporting/saved-reports", owner,
+                    {"name": "Dir", "spec": {"dataset": "hr.employees", "columns": ["name"]}}, "rbd")
+    rid = created.json()["id"]
+    tok = _add_user(tenant, "u@rbd.test", [])  # no hr.employee.read
+    r = _post(f"/api/core/reporting/saved-reports/{rid}/run", tok, {}, "rbd")
+    assert r.status_code == 403
