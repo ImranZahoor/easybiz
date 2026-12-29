@@ -51,6 +51,7 @@ TENANT_APPS = [
     "easybiz.core.org",
     "easybiz.core.files",
     "easybiz.core.notifications",
+    "easybiz.core.reporting",
     "easybiz.core.numbering",
     "easybiz.core.workflow",
     *EASYBIZ_MODULE_PACKAGES,
