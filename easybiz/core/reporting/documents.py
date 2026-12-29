@@ -36,9 +36,15 @@ def list_document_types() -> list[DocumentType]:
 
 
 def set_template(key: str, body: str) -> DocumentTemplate:
-    """Upsert the per-tenant override for a known document type; the body must render."""
-    get_document_type(key)  # 404-ish: unknown key
-    render_html(body, _types[key].sample_context)  # validate-by-render (raises on a bad template)
+    """Upsert the per-tenant override for a known document type; the body must render (a bad template
+    raises ReportingError and nothing is saved)."""
+    doc_type = get_document_type(key)
+    try:
+        render_html(body, doc_type.sample_context)  # validate-by-render
+    except ReportingError:
+        raise
+    except Exception as exc:  # noqa: BLE001 — Django template syntax/render errors → a clean validation error
+        raise ReportingError(f"invalid template: {exc}") from exc
     row, _ = DocumentTemplate.objects.update_or_create(key=key, defaults={"body": body})
     return row
 
