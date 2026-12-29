@@ -48,3 +48,18 @@ def test_payslip_pdf_renders(synced, provision):
         assert "E-9" in html and "Sana Malik" in html and "99,500.00" in html  # net shown
         pdf = payslip_pdf(slip)
     assert pdf.startswith(b"%PDF") and len(pdf) > 500
+
+
+def test_payslip_pdf_uses_tenant_template_override(synced, provision):
+    from easybiz.core.reporting import documents as reporting
+    from easybiz.modules.payroll.documents import PAYSLIP_DOC_KEY
+    tenant = provision(slug="pdf3", modules=("hr", "payroll"))
+    _, slip = _payslip(tenant)
+    with tenant_context(tenant):
+        # default render contains the standard header; an override changes it.
+        assert reporting.get_document_type(PAYSLIP_DOC_KEY).label == "Payslip"
+        reporting.set_template(PAYSLIP_DOC_KEY, "<html><body>CUSTOM {{ employee_no }} NET {{ net }}</body></html>")
+        from easybiz.core.reporting.documents import render_document
+        html = render_document(PAYSLIP_DOC_KEY, __import__("easybiz.modules.payroll.documents", fromlist=["payslip_context"]).payslip_context(slip))
+        assert "CUSTOM E-9 NET 99,500.00" in html
+        assert payslip_pdf(slip).startswith(b"%PDF")  # still renders a PDF with the override
