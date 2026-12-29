@@ -58,6 +58,17 @@ _CLAWBACK_MARKER = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# A label-holder for engine-generated piecework earning lines (Σ qty × operation rate from the
+# piecework module); never placed in a structure. Only emitted when the PieceworkProvider is present.
+_PIECEWORK_MARKER = {
+    "code": "piecework",
+    "name": "Piecework",
+    "kind": ComponentKind.EARNING.value,
+    "method": ComponentMethod.FIXED.value,
+    "config": {"amount": "0"},
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 # Label-holders for engine-generated statutory lines; never placed in a structure. Income tax + the
 # employee ("_ee") contributions are deductions; the employer ("_er") contributions are cost lines.
@@ -114,7 +125,7 @@ def seed_defaults(component_model=None):
     component = component_model or PayComponent
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER):
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER, _PIECEWORK_MARKER):
         if not component.objects.filter(code=spec["code"]).exists():
             component.objects.create(effective_from=_MARKER_FROM, **spec)
     for code, name, kind in _STATUTORY_MARKERS:

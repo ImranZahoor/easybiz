@@ -7,7 +7,7 @@ from zlib import crc32
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 
-from easybiz.core.contracts import EmployeeProvider, LeaveProvider, WorkedTimeProvider
+from easybiz.core.contracts import EmployeeProvider, LeaveProvider, PieceworkProvider, WorkedTimeProvider
 from easybiz.core.kernel import capabilities
 from easybiz.core.numbering import service as numbering
 from easybiz.modules.payroll import formula, tax
@@ -456,8 +456,9 @@ def entitlement_of(payslip) -> Decimal:
     total = Decimal(0)
     for line in payslip.lines.all():
         code = line.component_code
-        if code in ("loan", "arrears", "carryforward", "clawback") or code == "income_tax" or code.endswith("_ee"):
-            continue  # markers, arrears and statutory employee deductions ({code}_ee) are outside the baseline
+        if code in ("loan", "arrears", "carryforward", "clawback", "piecework") or code == "income_tax" or code.endswith("_ee"):
+            continue  # markers, arrears, piecework and statutory employee deductions ({code}_ee) are outside the baseline
+            # (piecework is period-units pay the shadow recompute doesn't reproduce — excluding it avoids spurious clawbacks)
         if line.kind == ComponentKind.EARNING:
             total += line.amount
         elif line.kind == ComponentKind.DEDUCTION and not line.deferrable:
@@ -573,6 +574,22 @@ def compute_payslip(employee_id: UUID, pay_group: PayGroup, period_start: date, 
                 "inputs": {}, "formula": "", "formula_result": None,
                 "resolved_config": {"arrears": arrears_records}, "shown": True, "deferrable": False, "taxable": True,
             })
+        # Piecework (optional): when the module is enabled, add Σ(qty × operation rate) for the period
+        # as a taxable earning — like arrears, assembled before the statutory step so it's taxed. No
+        # provider / no production → nothing added, payroll unchanged.
+        piecework = capabilities.get(PieceworkProvider, optional=True)
+        if piecework is not None:
+            piece_total = piecework.piece_pay(employee_id, period_start, period_end)
+            if piece_total > Decimal(0):
+                pw_marker = effective(PayComponent.objects.filter(code="piecework"), as_of)
+                if pw_marker is None:
+                    raise PayrollError("piecework component not seeded")
+                extra_earnings.append({
+                    "code": "piecework", "version_id": pw_marker.id, "kind": ComponentKind.EARNING.value,
+                    "method": pw_marker.method, "amount": money(piece_total, pay_group.rounding), "prorated": False,
+                    "inputs": {}, "formula": "", "formula_result": None,
+                    "resolved_config": {}, "shown": True, "deferrable": False, "taxable": True,
+                })
         lines, gross, deductions, net = build_result(
             computed, order, factor, pay_group, active_loans, as_of,
             carry_lines=carry_lines, clawbacks=active_clawbacks, extra_earnings=extra_earnings, statutory=statutory)
