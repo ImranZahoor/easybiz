@@ -506,6 +506,27 @@ export interface DatasetRunIn {
   limit?: number | null;
 }
 
+export interface ReportOut {
+  key: string;
+  label: string;
+  params: string[];
+}
+
+export type ReportRunOutRowsItem = { [key: string]: unknown };
+
+export type ReportRunOutContext = { [key: string]: unknown };
+
+export interface ReportRunOut {
+  columns: ColumnOut[];
+  rows: ReportRunOutRowsItem[];
+  context: ReportRunOutContext;
+}
+
+export interface ReportRunIn {
+  date_from?: string | null;
+  date_to?: string | null;
+}
+
 export interface RequestTypeOut {
   request_type: string;
   context_keys: string[];

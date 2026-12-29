@@ -2643,6 +2643,168 @@
         ]
       }
     },
+    "/api/core/reporting/reports": {
+      "get": {
+        "operationId": "easybiz_core_reporting_api_list_reports",
+        "summary": "List Reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Standard reports the caller may read (filtered by each report's permission).",
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/reports/{key}/run": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_run_report",
+        "summary": "Run Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRunOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Run a standard report \u2192 columns/rows (preview + CSV) + context (for the PDF).",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/reports/{key}/pdf": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_report_pdf",
+        "summary": "Report Pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Render a standard report to PDF (via its override-or-default template).",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/reports/{key}/csv": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_report_csv",
+        "summary": "Report Csv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "A standard report's primary table as a CSV download.",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/request-types": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_request_types",
@@ -12092,6 +12254,91 @@
           }
         },
         "title": "DatasetRunIn",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Params",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "params"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportRunOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          }
+        },
+        "required": [
+          "columns",
+          "rows",
+          "context"
+        ],
+        "title": "ReportRunOut",
+        "type": "object"
+      },
+      "ReportRunIn": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          }
+        },
+        "title": "ReportRunIn",
         "type": "object"
       },
       "RequestTypeOut": {
