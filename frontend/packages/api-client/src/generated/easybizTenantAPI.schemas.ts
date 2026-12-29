@@ -2220,6 +2220,43 @@ export interface RegularizationIn {
   reason?: string;
 }
 
+export interface OperationOut {
+  id: string;
+  code: string;
+  name: string;
+  rate: string;
+  effective_from: string;
+  is_active: boolean;
+}
+
+export interface OperationIn {
+  code: string;
+  name: string;
+  rate: string;
+  effective_from: string;
+}
+
+export interface OperationPatch {
+  name?: string | null;
+  rate?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface ProductionOut {
+  id: string;
+  employee_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+}
+
+export interface ProductionIn {
+  employee_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -2382,4 +2419,8 @@ export type EasybizModulesAttendanceApiDecideRegularizationParams = {
 };
 
 export type EasybizModulesAttendanceApiDecideRegularization200 = { [key: string]: unknown };
+
+export type EasybizModulesPieceworkApiListProductionParams = {
+  employee_id?: string | null;
+};
 

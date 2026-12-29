@@ -1,0 +1,77 @@
+import uuid
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from django_tenants.utils import tenant_context
+
+from easybiz.core.contracts import PieceworkProvider
+from easybiz.core.errors import DomainError
+from easybiz.core.kernel import capabilities
+from easybiz.modules.piecework import commands, queries
+
+ACTOR = uuid.uuid4()
+
+
+def test_operation_effective_dated_rate(synced, provision):
+    tenant = provision(slug="pw1", modules=("piecework",))
+    with tenant_context(tenant):
+        commands.create_operation("stitch", "Stitch collar", "5.00", date(2025, 1, 1), actor_id=ACTOR)
+        commands.create_operation("stitch", "Stitch collar", "7.00", date(2025, 6, 1), actor_id=ACTOR)
+        assert queries.effective_operation("stitch", date(2025, 3, 1)).rate == Decimal("5.00")
+        assert queries.effective_operation("stitch", date(2025, 7, 1)).rate == Decimal("7.00")
+        assert queries.effective_operation("stitch", date(2024, 1, 1)) is None  # before first rate
+
+
+def test_operation_dupe_date_409_and_code_immutable(synced, provision):
+    tenant = provision(slug="pw2", modules=("piecework",))
+    with tenant_context(tenant):
+        op = commands.create_operation("hem", "Hem", "3", date(2025, 1, 1), actor_id=ACTOR)
+        with pytest.raises(DomainError):
+            commands.create_operation("hem", "Hem", "4", date(2025, 1, 1), actor_id=ACTOR)  # same date
+        with pytest.raises(DomainError):
+            commands.update_operation(op.id, {"code": "hem2"}, actor_id=ACTOR)  # code immutable
+
+
+def test_log_production_idempotent(synced, provision):
+    tenant = provision(slug="pw3", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        a = commands.log_production(emp, "stitch", "10", date(2025, 7, 1), actor_id=ACTOR, source_key="k1")
+        b = commands.log_production(emp, "stitch", "10", date(2025, 7, 1), actor_id=ACTOR, source_key="k1")
+        assert a.id == b.id and len(queries.list_production(emp)) == 1  # replayed key not double-counted
+
+
+def test_piece_pay_sums_quantity_times_effective_rate(synced, provision):
+    tenant = provision(slug="pw4", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.create_operation("stitch", "Stitch", "7", date(2025, 6, 1), actor_id=ACTOR)  # rate rise
+        commands.log_production(emp, "stitch", "10", date(2025, 3, 1), actor_id=ACTOR)  # @5 = 50
+        commands.log_production(emp, "stitch", "20", date(2025, 7, 1), actor_id=ACTOR)  # @7 = 140
+        # rate is the one effective at each entry's work_date
+        assert queries.piece_pay(emp, date(2025, 1, 1), date(2025, 12, 31)) == Decimal("190")
+        assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("140")
+        assert queries.piece_pay(uuid.uuid4(), date(2025, 1, 1), date(2025, 12, 31)) == Decimal("0")  # no production
+
+
+def test_retired_operation_still_pays_logged_work(synced, provision):
+    tenant = provision(slug="pw6", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        op = commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(emp, "stitch", "10", date(2025, 3, 1), actor_id=ACTOR)  # @5 = 50
+        commands.update_operation(op.id, {"is_active": False}, actor_id=ACTOR)  # retire the operation
+        # retiring the catalog entry must not silently zero already-logged production
+        assert queries.piece_pay(emp, date(2025, 1, 1), date(2025, 12, 31)) == Decimal("50")
+
+
+def test_piecework_provider_registered(synced, provision):
+    tenant = provision(slug="pw5", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(emp, "stitch", "4", date(2025, 7, 10), actor_id=ACTOR)
+        provider = capabilities.get(PieceworkProvider)
+        assert provider.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("20")

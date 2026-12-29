@@ -1,0 +1,31 @@
+{
+  "id": "piecework",
+  "name": "Piecework",
+  "version": "0.1.0",
+  "manifest_version": 2,
+  "requires": [],
+  "optional": [{"module": "hr"}],
+  "consumes": [
+    {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true}
+  ],
+  "provides": [
+    {"contract": "PieceworkProvider", "version": "1.0.0"}
+  ],
+  "extension_points": [
+    {"name": "piecework.ingest_adaptors", "contract": "IngestAdaptor", "version": "1.0.0"}
+  ],
+  "permissions": [
+    {"code": "piecework.operation.manage", "description": "Create and manage piece-rate operations"},
+    {"code": "piecework.production.read", "description": "View production entries and operations"},
+    {"code": "piecework.production.manage", "description": "Log and correct production entries"}
+  ],
+  "roles": [
+    {"name": "piecework_admin", "description": "Manage operations and production",
+     "permissions": ["piecework.operation.manage", "piecework.production.read", "piecework.production.manage"]}
+  ],
+  "events": {"publishes": [], "subscribes": []},
+  "menu": [
+    {"label": "Operations", "route": "/piecework/operations", "permission": "piecework.production.read"},
+    {"label": "Production", "route": "/piecework/production", "permission": "piecework.production.read"}
+  ]
+}
