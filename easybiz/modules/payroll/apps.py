@@ -7,7 +7,8 @@ class PayrollConfig(AppConfig):
     label = "payroll"
 
     def ready(self):
-        from easybiz.modules.payroll import datasets, documents
+        from easybiz.modules.payroll import datasets, documents, reports
 
         documents.register()
         datasets.register()
+        reports.register()

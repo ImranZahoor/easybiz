@@ -466,10 +466,14 @@ def get_case(case_id: UUID) -> Case | None:
 _HEADCOUNT_FIELDS = {"status": "status", "org_unit": "org_unit_id", "position": "position_id"}
 
 
-def headcount(group_by: str) -> list[dict]:
-    """Employee counts grouped by `status`, `org_unit_id`, or `position_id`; all employees."""
+def headcount(group_by: str, active_only: bool = False) -> list[dict]:
+    """Employee counts grouped by `status`, `org_unit_id`, or `position_id`. `active_only` excludes
+    terminated employees (for a current-headcount view)."""
     field = _HEADCOUNT_FIELDS[group_by]
-    rows = Employee.objects.values(field).annotate(count=Count("id")).order_by(field)
+    qs = Employee.objects.all()
+    if active_only:
+        qs = qs.filter(~Q(status=EmployeeStatus.TERMINATED.value))
+    rows = qs.values(field).annotate(count=Count("id")).order_by(field)
     return [
         {"key": str(row[field]) if row[field] is not None else None, "count": row["count"]}
         for row in rows

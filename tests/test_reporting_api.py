@@ -149,3 +149,43 @@ def test_export_neutralizes_formula_injection(synced, provision):
     r = _post("/api/core/reporting/datasets/hr.employees/export", owner, {}, "rdsg")
     text = r.content.decode()
     assert "'=cmd|calc X" in text  # leading = neutralised with a quote
+
+
+# --- standard reports --------------------------------------------------------
+
+
+def test_list_reports_includes_registered(synced, provision):
+    _, owner = _setup_payroll(provision, "rra")
+    rows = _get("/api/core/reporting/reports", owner, "rra").json()
+    keys = {r["key"] for r in rows}
+    assert {"payroll.register", "payroll.cost_by_department", "hr.headcount", "hr.turnover_tenure"} <= keys
+
+
+def test_run_report_and_pdf_and_csv(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rrb")
+    with tenant_context(tenant):
+        from datetime import date
+        from decimal import Decimal
+        from easybiz.modules.hr.models import Employee
+        from easybiz.modules.payroll.models import PayGroup, PayRun, Payslip
+        e = Employee.objects.create(employee_no="E1", first_name="Ada", last_name="L", hire_date=date(2024, 1, 1))
+        pg = PayGroup.objects.create(code="m", name="M", frequency="monthly", proration="fixed_30", hours_per_day=Decimal("8"), rounding=Decimal("1"))
+        run = PayRun.objects.create(pay_group=pg, period_start=date(2025, 7, 1), period_end=date(2025, 7, 31), number="PR-1", status="approved")
+        Payslip.objects.create(employee_id=e.id, pay_group=pg, pay_run=run, period_start=date(2025, 7, 1), period_end=date(2025, 7, 31),
+                               number="PS-1", currency="PKR", gross=Decimal("100000"), total_deductions=Decimal("500"), net=Decimal("99500"), status="paid")
+    body = {"date_from": "2025-07-01", "date_to": "2025-07-31"}
+    run = _post("/api/core/reporting/reports/payroll.register/run", owner, body, "rrb")
+    assert run.status_code == 200 and run.json()["context"]["total_net"] == "99,500.00"
+    pdf = _post("/api/core/reporting/reports/payroll.register/pdf", owner, body, "rrb")
+    assert pdf.status_code == 200 and pdf["Content-Type"] == "application/pdf" and pdf.content.startswith(b"%PDF")
+    csv_r = _post("/api/core/reporting/reports/payroll.register/csv", owner, body, "rrb")
+    assert csv_r.status_code == 200 and csv_r["Content-Type"] == "text/csv"
+    assert csv_r.content.decode().splitlines()[0].startswith("Employee no,Name")
+
+
+def test_report_forbidden_404_422(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rrc")
+    tok = _add_user(tenant, "u@rrc.test", [])  # no payslip read
+    assert _post("/api/core/reporting/reports/payroll.register/run", tok, {}, "rrc").status_code == 403
+    assert _post("/api/core/reporting/reports/nope/run", owner, {}, "rrc").status_code == 404
+    assert _post("/api/core/reporting/reports/payroll.register/run", owner, {"date_from": "bad"}, "rrc").status_code == 422
