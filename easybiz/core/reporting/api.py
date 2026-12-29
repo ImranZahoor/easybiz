@@ -109,6 +109,13 @@ class DatasetRunOut(Schema):
     rows: list[dict]
 
 
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection: a cell starting with = + - @ is prefixed with a
+    single quote so Excel/Sheets treat it as text, not a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
 def _dataset_out(d) -> DatasetOut:
     return DatasetOut(
         key=d.key, label=d.label,
@@ -147,7 +154,7 @@ def export_dataset(request, key: str, data: DatasetRunIn):
     writer = csv.writer(buf)
     writer.writerow([c.label for c in columns])
     for row in rows:
-        writer.writerow([row.get(c.name, "") for c in columns])
+        writer.writerow([_csv_safe(row.get(c.name, "")) for c in columns])
     response = HttpResponse(buf.getvalue(), content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="{key}.csv"'
     return response

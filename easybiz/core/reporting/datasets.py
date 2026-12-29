@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 
 from easybiz.core.iam.service import has_permission
 from easybiz.core.reporting.errors import ReportingError
@@ -72,11 +73,20 @@ def run_dataset(key: str, params: dict, *, perms: set[str]) -> tuple[list[Column
         raise ReportingError(f"not a filterable field: {', '.join(sorted(unknown))}", 422)
     if (params.get("date_from") or params.get("date_to")) and not dataset.date_column:
         raise ReportingError("this dataset has no date range", 422)
+    for field_name in ("date_from", "date_to"):  # parse early so a bad date is 422, not a 500 in the ORM
+        value = params.get(field_name)
+        if value:
+            try:
+                date.fromisoformat(value)
+            except (ValueError, TypeError):
+                raise ReportingError(f"{field_name} must be an ISO date (YYYY-MM-DD)", 422)
 
     limit = params.get("limit")
     if limit is not None and (not isinstance(limit, int) or limit <= 0):
         raise ReportingError("limit must be a positive integer", 422)
     cap = min(limit or MAX_ROWS, MAX_ROWS)
 
-    rows = dataset.rows(params)[:cap]
+    # Hand `rows()` the effective cap so it can bound the query (not just slice the result) — keeps a
+    # no-filter run on a large tenant from loading the whole table into memory.
+    rows = dataset.rows({**params, "limit": cap})[:cap]
     return dataset.columns, rows

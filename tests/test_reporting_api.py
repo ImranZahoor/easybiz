@@ -132,3 +132,20 @@ def test_export_dataset_csv(synced, provision):
     text = r.content.decode()
     assert text.splitlines()[0].startswith("Employee no,Name")
     assert '"Ada, ""the first"" L"' in text  # comma + quotes correctly CSV-quoted
+
+
+def test_run_dataset_bad_date_is_422(synced, provision):
+    _, owner = _setup_payroll(provision, "rdsf")
+    r = _post("/api/core/reporting/datasets/hr.employees/run", owner, {"date_from": "not-a-date"}, "rdsf")
+    assert r.status_code == 422
+
+
+def test_export_neutralizes_formula_injection(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rdsg")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        Employee.objects.create(employee_no="E1", first_name="=cmd|calc", last_name="X", hire_date=date(2024, 1, 1))
+    r = _post("/api/core/reporting/datasets/hr.employees/export", owner, {}, "rdsg")
+    text = r.content.decode()
+    assert "'=cmd|calc X" in text  # leading = neutralised with a quote

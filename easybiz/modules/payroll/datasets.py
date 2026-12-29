@@ -15,7 +15,7 @@ def _payslip_rows(params: dict) -> list[dict]:
         qs = qs.filter(period_start__gte=df)
     if dt:
         qs = qs.filter(period_start__lte=dt)
-    slips = list(qs)
+    slips = list(qs[: params.get("limit")])  # bound the query to the effective cap (also caps name resolution below)
     provider = capabilities.get(EmployeeProvider, optional=True)
     labels = {}
     if provider:

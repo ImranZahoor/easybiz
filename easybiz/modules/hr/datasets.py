@@ -1,5 +1,3 @@
-from datetime import date
-
 from easybiz.core.org import service as org
 from easybiz.core.reporting.datasets import Column, Dataset, register_dataset
 from easybiz.modules.hr.models import Employee, Position
@@ -16,7 +14,7 @@ def _employee_rows(params: dict) -> list[dict]:
         qs = qs.filter(hire_date__gte=df)
     if dt:
         qs = qs.filter(hire_date__lte=dt)
-    employees = list(qs)
+    employees = list(qs[: params.get("limit")])  # bound the query to the effective cap
     titles = {p.id: p.title for p in Position.objects.all()}
     units = {u["id"]: u["name"] for u in _flat_units()}
     return [
