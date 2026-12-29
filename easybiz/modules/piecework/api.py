@@ -44,9 +44,11 @@ def list_production(request, employee_id: UUID | None = Query(None)):
 
 @router.post("/production", auth=perm("piecework.production.manage"), response={201: ProductionOut})
 def log_production(request, data: ProductionIn):
-    """Log a production entry (employee x operation x qty x date)."""
+    """Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the
+    existing row, so a double-submit or ingest retry never duplicates (and never double-pays)."""
     entry = commands.log_production(
-        UUID(data.employee_id), data.operation_code, data.quantity, data.work_date, actor_id=request.auth.id)
+        UUID(data.employee_id), data.operation_code, data.quantity, data.work_date,
+        actor_id=request.auth.id, source_key=data.source_key)
     return Status(201, ProductionOut.of(entry))
 
 

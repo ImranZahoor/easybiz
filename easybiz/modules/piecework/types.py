@@ -37,6 +37,7 @@ class ProductionIn(Schema):
     operation_code: str
     quantity: str
     work_date: date
+    source_key: str | None = None  # idempotency key: a replayed key returns the existing row (retry/ingest safe)
 
 
 class ProductionOut(Schema):
