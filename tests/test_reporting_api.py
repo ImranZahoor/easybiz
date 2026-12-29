@@ -167,10 +167,11 @@ def test_run_report_and_pdf_and_csv(synced, provision):
         from datetime import date
         from decimal import Decimal
         from easybiz.modules.hr.models import Employee
-        from easybiz.modules.payroll.models import PayGroup, Payslip
+        from easybiz.modules.payroll.models import PayGroup, PayRun, Payslip
         e = Employee.objects.create(employee_no="E1", first_name="Ada", last_name="L", hire_date=date(2024, 1, 1))
         pg = PayGroup.objects.create(code="m", name="M", frequency="monthly", proration="fixed_30", hours_per_day=Decimal("8"), rounding=Decimal("1"))
-        Payslip.objects.create(employee_id=e.id, pay_group=pg, period_start=date(2025, 7, 1), period_end=date(2025, 7, 31),
+        run = PayRun.objects.create(pay_group=pg, period_start=date(2025, 7, 1), period_end=date(2025, 7, 31), number="PR-1", status="approved")
+        Payslip.objects.create(employee_id=e.id, pay_group=pg, pay_run=run, period_start=date(2025, 7, 1), period_end=date(2025, 7, 31),
                                number="PS-1", currency="PKR", gross=Decimal("100000"), total_deductions=Decimal("500"), net=Decimal("99500"), status="paid")
     body = {"date_from": "2025-07-01", "date_to": "2025-07-31"}
     run = _post("/api/core/reporting/reports/payroll.register/run", owner, body, "rrb")

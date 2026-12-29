@@ -57,13 +57,16 @@ def run_report(key: str, params: dict, *, perms: set[str]) -> dict:
     if not has_permission(perms, report.permission):
         raise ReportingError(f"not permitted to read report {key!r}", 403)
     params = params or {}
+    parsed: dict[str, date] = {}
     for name in ("date_from", "date_to"):
         value = params.get(name)
         if value:
             try:
-                date.fromisoformat(value)
+                parsed[name] = date.fromisoformat(value)
             except (ValueError, TypeError):
                 raise ReportingError(f"{name} must be an ISO date (YYYY-MM-DD)", 422)
+    if "date_from" in parsed and "date_to" in parsed and parsed["date_from"] > parsed["date_to"]:
+        raise ReportingError("date_from must not be after date_to", 422)
     return report.build(params)
 
 

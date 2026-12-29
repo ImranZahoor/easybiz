@@ -5,7 +5,10 @@ from easybiz.core.kernel import capabilities
 from easybiz.core.org import service as org
 from easybiz.core.reporting.datasets import Column
 from easybiz.core.reporting.reports import Report, register_report
+from easybiz.modules.payroll.enums import PayRunStatus
 from easybiz.modules.payroll.models import Payslip
+
+_FINAL_RUN_STATUSES = (PayRunStatus.APPROVED.value, PayRunStatus.PAID.value)
 
 
 def _money(amount) -> str:
@@ -13,7 +16,9 @@ def _money(amount) -> str:
 
 
 def _period_slips(params: dict):
-    qs = Payslip.objects.order_by("period_start")
+    # Only finalized payroll (approved or paid runs) belongs in a money report — never draft/pending/
+    # rejected runs or run-less preview payslips.
+    qs = Payslip.objects.filter(pay_run__status__in=_FINAL_RUN_STATUSES).order_by("period_start")
     if params.get("date_from"):
         qs = qs.filter(period_start__gte=params["date_from"])
     if params.get("date_to"):

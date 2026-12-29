@@ -22,10 +22,10 @@ def _headcount_build(params: dict) -> dict:
     units = _flat_units()
     by_dept = [
         {"group": units.get(r["key"], "—") if r["key"] else "—", "count": r["count"]}
-        for r in queries.headcount("org_unit")
+        for r in queries.headcount("org_unit", active_only=True)
     ]
     by_status = [{"group": (r["key"] or "—").title(), "count": r["count"]} for r in queries.headcount("status")]
-    total = sum(r["count"] for r in by_status)
+    total = sum(r["count"] for r in by_dept)  # active headcount (by_status shows the full status breakdown)
     # the CSV/preview table = the by-department breakdown (the primary view)
     rows = [{"department": r["group"], "count": r["count"]} for r in by_dept]
     return {
