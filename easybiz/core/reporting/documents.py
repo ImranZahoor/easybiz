@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from easybiz.core.reporting.errors import ReportingError
 from easybiz.core.reporting.models import DocumentTemplate
 from easybiz.core.reporting.renderer import html_to_pdf, render_html
+
+# Template tags a tenant document body may not use: they reach outside the body (source disclosure,
+# context/module dumps, loading tag libraries). `{% if %}`/`{% for %}` etc. remain allowed.
+_DISALLOWED_TAGS = ("extends", "include", "load", "ssi", "debug")
+_TAG_RE = re.compile(r"\{%\s*(\w+)")
 
 
 @dataclass(frozen=True)
@@ -36,11 +42,16 @@ def list_document_types() -> list[DocumentType]:
 
 
 def set_template(key: str, body: str) -> DocumentTemplate:
-    """Upsert the per-tenant override for a known document type; the body must render (a bad template
-    raises ReportingError and nothing is saved)."""
+    """Upsert the per-tenant override for a known document type. The body is validated through the
+    FULL render path (HTML + PDF) against the sample context, so a template that only fails at PDF
+    time — bad markup, or a blocked external/`file://` resource — is rejected here (ReportingError)
+    and never saved, keeping live document generation safe."""
     doc_type = get_document_type(key)
+    used = {tag for tag in _TAG_RE.findall(body) if tag in _DISALLOWED_TAGS}
+    if used:
+        raise ReportingError(f"template tag(s) not allowed: {', '.join(sorted(used))}")
     try:
-        render_html(body, doc_type.sample_context)  # validate-by-render
+        html_to_pdf(render_html(body, doc_type.sample_context))  # validate via the real render path
     except ReportingError:
         raise
     except Exception as exc:  # noqa: BLE001 — Django template syntax/render errors → a clean validation error

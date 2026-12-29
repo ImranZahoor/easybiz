@@ -20,3 +20,12 @@ def test_html_to_pdf_returns_pdf_bytes():
 def test_html_to_pdf_raises_on_bad_input():
     with pytest.raises(ReportingError):
         html_to_pdf(123)  # type: ignore[arg-type] — a non-str breaks the renderer, surfaced as ReportingError
+
+
+def test_html_to_pdf_blocks_external_file_resource():
+    # local-file-read / SSRF guard: a template that references a file:// or remote asset is refused,
+    # not silently fetched. Matters once templates are tenant-authored.
+    with pytest.raises(ReportingError):
+        html_to_pdf('<img src="file:///etc/passwd">')
+    with pytest.raises(ReportingError):
+        html_to_pdf('<img src="http://169.254.169.254/latest/meta-data/">')
