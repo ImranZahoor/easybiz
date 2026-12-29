@@ -7,6 +7,7 @@ class HrConfig(AppConfig):
     label = "hr"
 
     def ready(self):
-        from easybiz.modules.hr import datasets
+        from easybiz.modules.hr import datasets, reports
 
         datasets.register()
+        reports.register()
