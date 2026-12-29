@@ -38,6 +38,8 @@ import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
 import { DocumentTemplates } from '../routes/reporting/DocumentTemplates'
 import { Reports as ReportingReports } from '../routes/reporting/Reports'
 import { Components as PayrollComponents } from '../routes/payroll/Components'
+import { Operations as PieceworkOperations } from '../routes/piecework/Operations'
+import { Production as PieceworkProduction } from '../routes/piecework/Production'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
 import { StructureEditor } from '../routes/payroll/StructureEditor'
 import { PayGroups } from '../routes/payroll/PayGroups'
@@ -130,6 +132,8 @@ export const appChildRoutes: RouteObject[] = [
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
   // inside the shell rather than white-screening via the router's default error element.
   { path: 'payroll/pay-runs', element: <PayRuns />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/operations', element: <PieceworkOperations />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/production', element: <PieceworkProduction />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/pay-runs/:id', element: <PayRunDetail />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/approvals', element: <PayrollApprovals />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/payslips', element: <Payslips />, errorElement: <ErrorBoundary /> },
