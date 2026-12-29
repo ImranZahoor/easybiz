@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from django.db import IntegrityError
+
 from easybiz.core.audit import service as audit
 from easybiz.modules.piecework import queries
 from easybiz.modules.piecework.errors import PieceworkError
@@ -12,7 +14,10 @@ def create_operation(code: str, name: str, rate, effective_from: date, *, actor_
     """Create an operation rate version. (code, effective_from) is unique — a same-date dupe is 409."""
     if Operation.objects.filter(code=code, effective_from=effective_from).exists():
         raise PieceworkError(f"operation {code!r} already has a rate effective {effective_from}", 409)
-    op = Operation.objects.create(code=code, name=name, rate=Decimal(str(rate)), effective_from=effective_from)
+    try:
+        op = Operation.objects.create(code=code, name=name, rate=Decimal(str(rate)), effective_from=effective_from)
+    except IntegrityError:  # concurrent insert of the same (code, effective_from)
+        raise PieceworkError(f"operation {code!r} already has a rate effective {effective_from}", 409)
     audit.record(actor_id, "piecework.operation.created", entity="operation", entity_id=str(op.id))
     return op
 
@@ -47,9 +52,12 @@ def log_production(employee_id: UUID, operation_code: str, quantity, work_date: 
     existing = ProductionEntry.objects.filter(source_key=key).first()
     if existing is not None:
         return existing  # idempotent
-    entry = ProductionEntry.objects.create(
-        employee_id=employee_id, operation_code=operation_code, quantity=Decimal(str(quantity)),
-        work_date=work_date, source_key=key)
+    try:
+        entry = ProductionEntry.objects.create(
+            employee_id=employee_id, operation_code=operation_code, quantity=Decimal(str(quantity)),
+            work_date=work_date, source_key=key)
+    except IntegrityError:  # concurrent replay of the same source_key — return the winning row
+        return ProductionEntry.objects.get(source_key=key)
     audit.record(actor_id, "piecework.production.logged", entity="production_entry", entity_id=str(entry.id))
     return entry
 

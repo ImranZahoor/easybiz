@@ -35,12 +35,28 @@ def list_production(employee_id: UUID | None = None, start: date | None = None, 
     return list(qs)
 
 
+def _rate_at(versions_newest_first: list[Operation], as_of: date) -> Decimal | None:
+    """The rate effective at `as_of` from a code's versions (newest-effective first). is_active is a
+    catalog concern — whether to offer the operation for new entries — not whether already-logged work
+    is paid, so pay ignores it: retiring an operation never silently zeroes past production."""
+    for op in versions_newest_first:
+        if op.effective_from <= as_of:
+            return op.rate
+    return None
+
+
 def piece_pay(employee_id: UUID, start: date, end: date) -> Decimal:
     """Sum of quantity x (operation rate effective at the entry's work_date) over the window."""
+    entries = list(ProductionEntry.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end))
+    if not entries:
+        return Decimal(0)
+    codes = {e.operation_code for e in entries}
+    by_code: dict[str, list[Operation]] = {}
+    for op in Operation.objects.filter(code__in=codes).order_by("code", "-effective_from"):  # one query, all versions
+        by_code.setdefault(op.code, []).append(op)
     total = Decimal(0)
-    entries = ProductionEntry.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end)
     for entry in entries:
-        op = effective_operation(entry.operation_code, entry.work_date)
-        if op is not None:
-            total += entry.quantity * op.rate
+        rate = _rate_at(by_code.get(entry.operation_code, []), entry.work_date)
+        if rate is not None:
+            total += entry.quantity * rate
     return total

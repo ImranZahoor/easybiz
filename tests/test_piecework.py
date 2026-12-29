@@ -56,6 +56,17 @@ def test_piece_pay_sums_quantity_times_effective_rate(synced, provision):
         assert queries.piece_pay(uuid.uuid4(), date(2025, 1, 1), date(2025, 12, 31)) == Decimal("0")  # no production
 
 
+def test_retired_operation_still_pays_logged_work(synced, provision):
+    tenant = provision(slug="pw6", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        op = commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(emp, "stitch", "10", date(2025, 3, 1), actor_id=ACTOR)  # @5 = 50
+        commands.update_operation(op.id, {"is_active": False}, actor_id=ACTOR)  # retire the operation
+        # retiring the catalog entry must not silently zero already-logged production
+        assert queries.piece_pay(emp, date(2025, 1, 1), date(2025, 12, 31)) == Decimal("50")
+
+
 def test_piecework_provider_registered(synced, provision):
     tenant = provision(slug="pw5", modules=("piecework",))
     with tenant_context(tenant):
