@@ -47,5 +47,6 @@ def test_menu_for_filters_by_permission(synced, db_tenant):
             {"module": "core", "label": "Audit log", "route": "/audit-log"},
             {"module": "core", "label": "Notifications", "route": "/notifications"},
             {"module": "core", "label": "Document templates", "route": "/document-templates"},
+            {"module": "core", "label": "Reports", "route": "/reports"},
             {"module": "core", "label": "Settings", "route": "/settings"},
         ]

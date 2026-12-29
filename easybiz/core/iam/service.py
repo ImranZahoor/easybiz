@@ -269,6 +269,7 @@ CORE_MENU: list[dict] = [
     {"label": "Audit log", "route": "/audit-log", "permission": "core.audit.read"},
     {"label": "Notifications", "route": "/notifications", "permission": "core.notification.manage"},
     {"label": "Document templates", "route": "/document-templates", "permission": "core.settings.read"},
+    {"label": "Reports", "route": "/reports", "permission": "core.settings.read"},
     {"label": "Settings", "route": "/settings", "permission": "core.settings.read"},
 ]
 

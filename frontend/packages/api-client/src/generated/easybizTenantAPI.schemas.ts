@@ -475,6 +475,37 @@ export interface DocumentTemplateIn {
   body: string;
 }
 
+export interface ColumnOut {
+  name: string;
+  type: string;
+  label: string;
+}
+
+export interface DatasetOut {
+  key: string;
+  label: string;
+  columns: ColumnOut[];
+  filterable: string[];
+  date_column: string | null;
+  join_keys: string[];
+}
+
+export type DatasetRunOutRowsItem = { [key: string]: unknown };
+
+export interface DatasetRunOut {
+  columns: ColumnOut[];
+  rows: DatasetRunOutRowsItem[];
+}
+
+export type DatasetRunInFilters = {[key: string]: string};
+
+export interface DatasetRunIn {
+  filters?: DatasetRunInFilters;
+  date_from?: string | null;
+  date_to?: string | null;
+  limit?: number | null;
+}
+
 export interface RequestTypeOut {
   request_type: string;
   context_keys: string[];
