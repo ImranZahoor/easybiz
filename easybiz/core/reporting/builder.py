@@ -80,3 +80,74 @@ def run_builder(spec: dict, *, perms: set[str]) -> tuple[list[Column], list[dict
             out[f"{agg['column']}_{agg['fn']}"] = _money(value)
         out_rows.append(out)
     return out_cols, out_rows
+
+
+# --- saved reports -----------------------------------------------------------
+
+
+def _dataset_perm(dataset_key: str) -> str:
+    from easybiz.core.reporting.datasets import get_dataset
+    return get_dataset(dataset_key).permission  # 404 for unknown dataset
+
+
+def _require_dataset_readable(spec: dict, perms: set[str]) -> None:
+    from easybiz.core.iam.service import has_permission
+    if not has_permission(perms, _dataset_perm(spec.get("dataset", ""))):
+        raise ReportingError("not permitted to read this report's dataset", 403)
+
+
+def create_saved_report(name: str, spec: dict, *, perms: set[str], actor_id=None):
+    """Save a builder spec as a named report. Requires the spec's dataset read permission and that the
+    spec is valid (validated by running it once)."""
+    from easybiz.core.reporting.models import SavedReport
+    name = (name or "").strip()
+    if not name:
+        raise ReportingError("name is required", 422)
+    run_builder(spec, perms=perms)  # validates perm (403) + spec (422) before persisting
+    return SavedReport.objects.create(name=name, dataset_key=spec.get("dataset", ""), spec=spec, created_by=actor_id)
+
+
+def update_saved_report(report_id, changes: dict, *, perms: set[str]):
+    from easybiz.core.reporting.models import SavedReport
+    report = SavedReport.objects.filter(id=report_id).first()
+    if report is None:
+        raise ReportingError("saved report not found", 404)
+    _require_dataset_readable({"dataset": report.dataset_key}, perms)
+    if "spec" in changes:
+        run_builder(changes["spec"], perms=perms)  # re-validate the new spec
+        report.spec = changes["spec"]
+        report.dataset_key = changes["spec"].get("dataset", report.dataset_key)
+    if "name" in changes:
+        name = (changes["name"] or "").strip()
+        if not name:
+            raise ReportingError("name is required", 422)
+        report.name = name
+    report.save()
+    return report
+
+
+def delete_saved_report(report_id, *, perms: set[str]) -> None:
+    from easybiz.core.reporting.models import SavedReport
+    report = SavedReport.objects.filter(id=report_id).first()
+    if report is None:
+        raise ReportingError("saved report not found", 404)
+    _require_dataset_readable({"dataset": report.dataset_key}, perms)
+    report.delete()
+
+
+def list_saved_reports(perms: set[str]):
+    """Saved reports whose dataset the caller may read."""
+    from easybiz.core.iam.service import has_permission
+    from easybiz.core.reporting.datasets import list_datasets
+    from easybiz.core.reporting.models import SavedReport
+    readable = {d.key for d in list_datasets() if has_permission(perms, d.permission)}
+    return [r for r in SavedReport.objects.order_by("name") if r.dataset_key in readable]
+
+
+def run_saved_report(report_id, *, perms: set[str]) -> tuple[list[Column], list[dict]]:
+    """Run a saved report — the dataset permission is re-enforced at run time (via run_builder)."""
+    from easybiz.core.reporting.models import SavedReport
+    report = SavedReport.objects.filter(id=report_id).first()
+    if report is None:
+        raise ReportingError("saved report not found", 404)
+    return run_builder(report.spec, perms=perms)
