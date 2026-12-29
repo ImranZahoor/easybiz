@@ -2805,6 +2805,286 @@
         ]
       }
     },
+    "/api/core/reporting/builder/run": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_builder_run",
+        "summary": "Builder Run",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderRunOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Run an ad-hoc builder spec \u2192 columns/rows. The dataset permission is enforced.",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuilderSpecIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/builder/export": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_builder_export",
+        "summary": "Builder Export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuilderSpecIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/saved-reports": {
+      "get": {
+        "operationId": "easybiz_core_reporting_api_list_saved_reports",
+        "summary": "List Saved Reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReportOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_core_reporting_api_create_saved_report",
+        "summary": "Create Saved Report",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReportOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/saved-reports/{report_id}": {
+      "patch": {
+        "operationId": "easybiz_core_reporting_api_update_saved_report",
+        "summary": "Update Saved Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReportOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedReportPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_core_reporting_api_delete_saved_report",
+        "summary": "Delete Saved Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/saved-reports/{report_id}/run": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_run_saved_report",
+        "summary": "Run Saved Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderRunOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/saved-reports/{report_id}/export": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_export_saved_report",
+        "summary": "Export Saved Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/request-types": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_request_types",
@@ -12339,6 +12619,192 @@
           }
         },
         "title": "ReportRunIn",
+        "type": "object"
+      },
+      "BuilderRunOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "title": "BuilderRunOut",
+        "type": "object"
+      },
+      "AggregationIn": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "fn": {
+            "title": "Fn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "fn"
+        ],
+        "title": "AggregationIn",
+        "type": "object"
+      },
+      "BuilderSpecIn": {
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Filters",
+            "type": "object"
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By"
+          },
+          "aggregations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AggregationIn"
+            },
+            "title": "Aggregations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "title": "BuilderSpecIn",
+        "type": "object"
+      },
+      "SavedReportOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "dataset_key": {
+            "title": "Dataset Key",
+            "type": "string"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "title": "Spec",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "dataset_key",
+          "spec"
+        ],
+        "title": "SavedReportOut",
+        "type": "object"
+      },
+      "SavedReportIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/BuilderSpecIn"
+          }
+        },
+        "required": [
+          "name",
+          "spec"
+        ],
+        "title": "SavedReportIn",
+        "type": "object"
+      },
+      "SavedReportPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuilderSpecIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SavedReportPatch",
         "type": "object"
       },
       "RequestTypeOut": {
