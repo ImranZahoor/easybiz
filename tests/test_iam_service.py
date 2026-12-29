@@ -42,8 +42,10 @@ def test_menu_for_filters_by_permission(synced, db_tenant):
             {"module": "core", "label": "Roles", "route": "/roles"},
             {"module": "core", "label": "Org tree", "route": "/org-tree"},
             {"module": "core", "label": "Policies", "route": "/policies"},
+            {"module": "core", "label": "Workflows", "route": "/workflows"},
             {"module": "core", "label": "API keys", "route": "/apikeys"},
             {"module": "core", "label": "Audit log", "route": "/audit-log"},
             {"module": "core", "label": "Notifications", "route": "/notifications"},
+            {"module": "core", "label": "Document templates", "route": "/document-templates"},
             {"module": "core", "label": "Settings", "route": "/settings"},
         ]

@@ -2,9 +2,11 @@ from django.db import connection
 
 from easybiz.core.contracts import EmployeeProvider
 from easybiz.core.kernel import capabilities
-from easybiz.core.reporting.renderer import html_to_pdf, render_html
+from easybiz.core.reporting import documents as reporting
 from easybiz.modules.payroll.enums import ComponentKind
 from easybiz.modules.payroll.models import PayComponent
+
+PAYSLIP_DOC_KEY = "payslip"
 
 
 def _money(amount) -> str:
@@ -85,6 +87,32 @@ PAYSLIP_TEMPLATE = """
 """
 
 
+# A representative context for previewing a payslip template in the editor.
+PAYSLIP_SAMPLE_CONTEXT = {
+    "company": "Acme Pakistan (Pvt) Ltd",
+    "employee_name": "Sana Malik",
+    "employee_no": "EMP-0001",
+    "number": "PS-2026-00001",
+    "currency": "PKR",
+    "period_start": "2026-07-01",
+    "period_end": "2026-07-31",
+    "earnings": [{"label": "Basic", "amount": "100,000.00"}, {"label": "House rent", "amount": "40,000.00"}],
+    "deductions": [{"label": "Income tax", "amount": "5,000.00"}, {"label": "EOBI (employee)", "amount": "400.00"}],
+    "employer_contributions": [{"label": "EOBI (employer)", "amount": "2,000.00"}],
+    "gross": "140,000.00",
+    "total_deductions": "5,400.00",
+    "net": "134,600.00",
+}
+
+
+def register() -> None:
+    """Register the payslip as a tenant-configurable document type (default template + preview sample)."""
+    reporting.register_document_type(reporting.DocumentType(
+        key=PAYSLIP_DOC_KEY, label="Payslip", default_template=PAYSLIP_TEMPLATE,
+        sample_context=PAYSLIP_SAMPLE_CONTEXT))
+
+
 def payslip_pdf(payslip) -> bytes:
-    """A payslip's PDF bytes. Takes the payslip object (the endpoint handles 404 for a missing id)."""
-    return html_to_pdf(render_html(PAYSLIP_TEMPLATE, payslip_context(payslip)))
+    """A payslip's PDF bytes — rendered via the tenant's payslip template override, else the default.
+    Takes the payslip object (the endpoint handles 404 for a missing id)."""
+    return reporting.render_pdf_document(PAYSLIP_DOC_KEY, payslip_context(payslip))

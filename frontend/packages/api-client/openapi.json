@@ -2375,6 +2375,153 @@
         ]
       }
     },
+    "/api/core/reporting/document-templates": {
+      "get": {
+        "operationId": "easybiz_core_reporting_api_list_document_templates",
+        "summary": "List Document Templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTemplateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every registered document type with its default, the tenant override (if any), and variables.",
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/document-templates/{key}": {
+      "put": {
+        "operationId": "easybiz_core_reporting_api_set_document_template",
+        "summary": "Set Document Template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplateOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Save a per-tenant override for a known document type. Unknown key \u2192 404; a body that fails to\nrender \u2192 422 (and nothing is saved).",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "easybiz_core_reporting_api_clear_document_template",
+        "summary": "Clear Document Template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplateOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Remove the override, reverting to the code default.",
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/document-templates/{key}/preview": {
+      "get": {
+        "operationId": "easybiz_core_reporting_api_preview_document_template",
+        "summary": "Preview Document Template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Render the document's effective template against its sample context \u2192 inline PDF.",
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/request-types": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_request_types",
@@ -8060,6 +8207,35 @@
         ]
       }
     },
+    "/api/payroll/payslips/{payslip_id}/pdf": {
+      "get": {
+        "operationId": "easybiz_modules_payroll_api_download_payslip_pdf",
+        "summary": "Download Payslip Pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payslip_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Payslip Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "The payslip as a PDF download, same read-or-own authorization as the detail view.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/payroll/tax/rule-sets": {
       "get": {
         "operationId": "easybiz_modules_payroll_api_list_tax_rule_sets",
@@ -11590,6 +11766,62 @@
           "kinds"
         ],
         "title": "WebhookIn",
+        "type": "object"
+      },
+      "DocumentTemplateOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "default_template": {
+            "title": "Default Template",
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "default_template",
+          "body",
+          "variables"
+        ],
+        "title": "DocumentTemplateOut",
+        "type": "object"
+      },
+      "DocumentTemplateIn": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "DocumentTemplateIn",
         "type": "object"
       },
       "RequestTypeOut": {

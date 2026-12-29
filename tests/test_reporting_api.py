@@ -1,0 +1,78 @@
+from django.test import Client
+from django_tenants.utils import tenant_context
+
+from easybiz.core.api.security import encode_tenant_token
+from easybiz.core.iam import service as iam
+from easybiz.core.users import service as users
+from tests.test_hr_positions_api import _setup  # provisions hr tenant + owner token
+
+
+def _add_user(tenant, email, roles):
+    with tenant_context(tenant):
+        u = users.create_user(email, tenant, password="change-me-now")
+        iam.set_user_roles(u.id, roles)
+    return encode_tenant_token(u.id, tenant.schema_name)
+
+
+def _get(path, token, slug): return Client().get(path, HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+def _put(path, token, body, slug): return Client().put(path, data=body, content_type="application/json", HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+def _delete(path, token, slug): return Client().delete(path, HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+
+def _setup_payroll(provision, slug):
+    """An hr+payroll tenant so the payslip document type is registered; returns owner token."""
+    tenant = provision(slug=slug, modules=("hr", "payroll"))
+    token = (
+        Client().post("/api/auth/login", data={"email": f"owner@{slug}.test", "password": "change-me-now"},
+                      content_type="application/json", HTTP_HOST=f"{slug}.localhost").json()["access_token"]
+    )
+    return tenant, token
+
+
+def test_list_includes_payslip_type(synced, provision):
+    _, owner = _setup_payroll(provision, "rt1")
+    rows = _get("/api/core/reporting/document-templates", owner, "rt1").json()
+    payslip = next(r for r in rows if r["key"] == "payslip")
+    assert payslip["label"] == "Payslip"
+    assert payslip["body"] is None  # no override yet
+    assert "net" in payslip["variables"]
+
+
+def test_put_delete_override_roundtrip(synced, provision):
+    _, owner = _setup_payroll(provision, "rt2")
+    put = _put("/api/core/reporting/document-templates/payslip", owner, {"body": "<p>{{ net }}</p>"}, "rt2")
+    assert put.status_code == 200 and put.json()["body"] == "<p>{{ net }}</p>"
+    assert _get("/api/core/reporting/document-templates", owner, "rt2").json()
+    rows = _get("/api/core/reporting/document-templates", owner, "rt2").json()
+    assert next(r for r in rows if r["key"] == "payslip")["body"] == "<p>{{ net }}</p>"
+    dele = _delete("/api/core/reporting/document-templates/payslip", owner, "rt2")
+    assert dele.status_code == 200 and dele.json()["body"] is None
+
+
+def test_put_bad_template_is_422_and_not_saved(synced, provision):
+    _, owner = _setup_payroll(provision, "rt3")
+    r = _put("/api/core/reporting/document-templates/payslip", owner, {"body": "{% if %}broken"}, "rt3")
+    assert r.status_code == 422
+    rows = _get("/api/core/reporting/document-templates", owner, "rt3").json()
+    assert next(x for x in rows if x["key"] == "payslip")["body"] is None  # unchanged
+
+
+def test_put_unknown_key_is_404(synced, provision):
+    _, owner = _setup_payroll(provision, "rt4")
+    r = _put("/api/core/reporting/document-templates/nope", owner, {"body": "x"}, "rt4")
+    assert r.status_code == 404
+
+
+def test_preview_returns_pdf(synced, provision):
+    _, owner = _setup_payroll(provision, "rt5")
+    r = _get("/api/core/reporting/document-templates/payslip/preview", owner, "rt5")
+    assert r.status_code == 200 and r["Content-Type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF")
+
+
+def test_manage_required_to_write(synced, provision):
+    tenant, _ = _setup_payroll(provision, "rt6")
+    reader = _add_user(tenant, "r@rt6.test", ["hr_manager"])  # no core.settings.manage
+    assert _get("/api/core/reporting/document-templates", reader, "rt6").status_code in (200, 403)
+    w = _put("/api/core/reporting/document-templates/payslip", reader, {"body": "<p>x</p>"}, "rt6")
+    assert w.status_code == 403
