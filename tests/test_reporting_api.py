@@ -76,3 +76,76 @@ def test_manage_required_to_write(synced, provision):
     assert _get("/api/core/reporting/document-templates", reader, "rt6").status_code in (200, 403)
     w = _put("/api/core/reporting/document-templates/payslip", reader, {"body": "<p>x</p>"}, "rt6")
     assert w.status_code == 403
+
+
+# --- datasets ----------------------------------------------------------------
+
+
+def _post(path, token, body, slug):
+    return Client().post(path, data=body, content_type="application/json",
+                         HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+
+def test_list_datasets_includes_registered(synced, provision):
+    _, owner = _setup_payroll(provision, "rdsa")
+    rows = _get("/api/core/reporting/datasets", owner, "rdsa").json()
+    keys = {r["key"] for r in rows}
+    assert {"hr.employees", "payroll.payslips"} <= keys
+    emp = next(r for r in rows if r["key"] == "hr.employees")
+    assert "status" in emp["filterable"] and emp["date_column"] == "hire_date"
+
+
+def test_run_dataset_returns_rows(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rdsb")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        Employee.objects.create(employee_no="E1", first_name="Ada", last_name="L", hire_date=date(2024, 1, 1), status="active")
+    r = _post("/api/core/reporting/datasets/hr.employees/run", owner, {"filters": {"status": "active"}}, "rdsb")
+    assert r.status_code == 200
+    body = r.json()
+    assert [c["name"] for c in body["columns"]][:2] == ["employee_no", "name"]
+    assert body["rows"][0]["name"] == "Ada L"
+
+
+def test_run_dataset_forbidden_without_permission(synced, provision):
+    tenant, _ = _setup_payroll(provision, "rdsc")
+    tok = _add_user(tenant, "u@rdsc.test", [])  # no hr.employee.read
+    r = _post("/api/core/reporting/datasets/hr.employees/run", tok, {}, "rdsc")
+    assert r.status_code == 403
+
+
+def test_run_dataset_bad_filter_422_and_unknown_404(synced, provision):
+    _, owner = _setup_payroll(provision, "rdsd")
+    assert _post("/api/core/reporting/datasets/hr.employees/run", owner, {"filters": {"name": "x"}}, "rdsd").status_code == 422
+    assert _post("/api/core/reporting/datasets/nope/run", owner, {}, "rdsd").status_code == 404
+
+
+def test_export_dataset_csv(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rdse")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        Employee.objects.create(employee_no="E1", first_name='Ada, "the first"', last_name="L", hire_date=date(2024, 1, 1))
+    r = _post("/api/core/reporting/datasets/hr.employees/export", owner, {}, "rdse")
+    assert r.status_code == 200 and r["Content-Type"] == "text/csv"
+    text = r.content.decode()
+    assert text.splitlines()[0].startswith("Employee no,Name")
+    assert '"Ada, ""the first"" L"' in text  # comma + quotes correctly CSV-quoted
+
+
+def test_run_dataset_bad_date_is_422(synced, provision):
+    _, owner = _setup_payroll(provision, "rdsf")
+    r = _post("/api/core/reporting/datasets/hr.employees/run", owner, {"date_from": "not-a-date"}, "rdsf")
+    assert r.status_code == 422
+
+
+def test_export_neutralizes_formula_injection(synced, provision):
+    tenant, owner = _setup_payroll(provision, "rdsg")
+    with tenant_context(tenant):
+        from datetime import date
+        from easybiz.modules.hr.models import Employee
+        Employee.objects.create(employee_no="E1", first_name="=cmd|calc", last_name="X", hire_date=date(2024, 1, 1))
+    r = _post("/api/core/reporting/datasets/hr.employees/export", owner, {}, "rdsg")
+    text = r.content.decode()
+    assert "'=cmd|calc X" in text  # leading = neutralised with a quote

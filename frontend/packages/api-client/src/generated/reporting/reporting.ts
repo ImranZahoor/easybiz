@@ -24,6 +24,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DatasetOut,
+  DatasetRunIn,
+  DatasetRunOut,
   DocumentTemplateIn,
   DocumentTemplateOut
 } from '../easybizTenantAPI.schemas';
@@ -399,3 +402,248 @@ export function useEasybizCoreReportingApiPreviewDocumentTemplate<TData = Awaite
 
 
 
+/**
+ * Datasets the caller may read (filtered by each dataset's own permission).
+ * @summary List Datasets
+ */
+export const easybizCoreReportingApiListDatasets = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DatasetOut[]>(
+      {url: `/api/core/reporting/datasets`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiListDatasetsQueryKey = () => {
+    return [
+    `/api/core/reporting/datasets`
+    ] as const;
+    }
+
+
+export const getEasybizCoreReportingApiListDatasetsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreReportingApiListDatasetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>> = ({ signal }) => easybizCoreReportingApiListDatasets(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreReportingApiListDatasetsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>>
+export type EasybizCoreReportingApiListDatasetsQueryError = unknown
+
+
+/**
+ * Datasets the caller may read (filtered by each dataset's own permission).
+ * @summary List Datasets
+ */
+export function useEasybizCoreReportingApiListDatasets<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Datasets the caller may read (filtered by each dataset's own permission).
+ * @summary List Datasets
+ */
+export function useEasybizCoreReportingApiListDatasets<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Datasets the caller may read (filtered by each dataset's own permission).
+ * @summary List Datasets
+ */
+export function useEasybizCoreReportingApiListDatasets<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Datasets the caller may read (filtered by each dataset's own permission).
+ * @summary List Datasets
+ */
+export function useEasybizCoreReportingApiListDatasets<TData = Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreReportingApiListDatasets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreReportingApiListDatasetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Run a dataset with filters → typed rows. The dataset's own permission is enforced (403).
+ * @summary Run Dataset
+ */
+export const easybizCoreReportingApiRunDataset = (
+    key: string,
+    datasetRunIn: DatasetRunIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<DatasetRunOut>(
+      {url: `/api/core/reporting/datasets/${key}/run`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: datasetRunIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiRunDatasetMutationKey = () => ['easybizCoreReportingApiRunDataset'] as const;
+
+export const getEasybizCoreReportingApiRunDatasetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>, TError,EasybizCoreReportingApiRunDatasetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>, TError,EasybizCoreReportingApiRunDatasetMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiRunDatasetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>, EasybizCoreReportingApiRunDatasetMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  easybizCoreReportingApiRunDataset(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiRunDatasetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>>
+    export type EasybizCoreReportingApiRunDatasetMutationBody = DatasetRunIn
+    export type EasybizCoreReportingApiRunDatasetMutationError = unknown
+    export type EasybizCoreReportingApiRunDatasetMutationVariables = {key: string;data: DatasetRunIn}
+
+    /**
+ * Run a dataset with filters → typed rows. The dataset's own permission is enforced (403).
+ * @summary Run Dataset
+ */
+export const useEasybizCoreReportingApiRunDataset = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>, TError,EasybizCoreReportingApiRunDatasetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiRunDataset>>,
+        TError,
+        EasybizCoreReportingApiRunDatasetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiRunDatasetMutationOptions(options), queryClient);
+    }
+    /**
+ * Run a dataset and return its rows as a CSV download.
+ * @summary Export Dataset
+ */
+export const easybizCoreReportingApiExportDataset = (
+    key: string,
+    datasetRunIn: DatasetRunIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/core/reporting/datasets/${key}/export`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: datasetRunIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreReportingApiExportDatasetMutationKey = () => ['easybizCoreReportingApiExportDataset'] as const;
+
+export const getEasybizCoreReportingApiExportDatasetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>, TError,EasybizCoreReportingApiExportDatasetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>, TError,EasybizCoreReportingApiExportDatasetMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreReportingApiExportDatasetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>, EasybizCoreReportingApiExportDatasetMutationVariables> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  easybizCoreReportingApiExportDataset(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreReportingApiExportDatasetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>>
+    export type EasybizCoreReportingApiExportDatasetMutationBody = DatasetRunIn
+    export type EasybizCoreReportingApiExportDatasetMutationError = unknown
+    export type EasybizCoreReportingApiExportDatasetMutationVariables = {key: string;data: DatasetRunIn}
+
+    /**
+ * Run a dataset and return its rows as a CSV download.
+ * @summary Export Dataset
+ */
+export const useEasybizCoreReportingApiExportDataset = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>, TError,EasybizCoreReportingApiExportDatasetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>,
+        TError,
+        EasybizCoreReportingApiExportDatasetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreReportingApiExportDatasetMutationOptions(options), queryClient);
+    }

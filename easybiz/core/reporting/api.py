@@ -1,8 +1,13 @@
+import csv
+import io
+
 from django.http import HttpResponse
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
-from easybiz.core.api.security import perm
+from easybiz.core.api.security import authenticated, perm
+from easybiz.core.iam import service as iam
+from easybiz.core.reporting import datasets as ds
 from easybiz.core.reporting import documents as docs
 from easybiz.core.reporting.errors import ReportingError
 from easybiz.core.reporting.models import DocumentTemplate
@@ -71,4 +76,85 @@ def preview_document_template(request, key: str):
     pdf = docs.render_pdf_document(key, doc_type.sample_context)
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="{key}-preview.pdf"'
+    return response
+
+
+# --- datasets ----------------------------------------------------------------
+
+
+class ColumnOut(Schema):
+    name: str
+    type: str
+    label: str
+
+
+class DatasetOut(Schema):
+    key: str
+    label: str
+    columns: list[ColumnOut]
+    filterable: list[str]
+    date_column: str | None
+    join_keys: list[str]
+
+
+class DatasetRunIn(Schema):
+    filters: dict[str, str] = {}
+    date_from: str | None = None
+    date_to: str | None = None
+    limit: int | None = None
+
+
+class DatasetRunOut(Schema):
+    columns: list[ColumnOut]
+    rows: list[dict]
+
+
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection: a cell starting with = + - @ is prefixed with a
+    single quote so Excel/Sheets treat it as text, not a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
+def _dataset_out(d) -> DatasetOut:
+    return DatasetOut(
+        key=d.key, label=d.label,
+        columns=[ColumnOut(name=c.name, type=c.type, label=c.label) for c in d.columns],
+        filterable=d.filterable, date_column=d.date_column, join_keys=d.join_keys,
+    )
+
+
+@router.get("/datasets", auth=perm("core.settings.read"), response=list[DatasetOut])
+def list_datasets(request):
+    """Datasets the caller may read (filtered by each dataset's own permission)."""
+    perms = iam.permissions_for(request.auth.id)
+    return [_dataset_out(d) for d in ds.readable_datasets(perms)]
+
+
+def _run(request, key: str, data: DatasetRunIn):
+    perms = iam.permissions_for(request.auth.id)
+    try:
+        return ds.run_dataset(key, data.model_dump(exclude_none=True), perms=perms)
+    except ReportingError as exc:
+        raise HttpError(exc.status, str(exc))
+
+
+@router.post("/datasets/{key}/run", auth=authenticated, response=DatasetRunOut)
+def run_dataset(request, key: str, data: DatasetRunIn):
+    """Run a dataset with filters → typed rows. The dataset's own permission is enforced (403)."""
+    columns, rows = _run(request, key, data)
+    return DatasetRunOut(columns=[ColumnOut(name=c.name, type=c.type, label=c.label) for c in columns], rows=rows)
+
+
+@router.post("/datasets/{key}/export", auth=authenticated)
+def export_dataset(request, key: str, data: DatasetRunIn):
+    """Run a dataset and return its rows as a CSV download."""
+    columns, rows = _run(request, key, data)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([c.label for c in columns])
+    for row in rows:
+        writer.writerow([_csv_safe(row.get(c.name, "")) for c in columns])
+    response = HttpResponse(buf.getvalue(), content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="{key}.csv"'
     return response

@@ -36,6 +36,7 @@ import { Workflows } from '../routes/workflows/Workflows'
 import { WorkflowEditor } from '../routes/workflows/WorkflowEditor'
 import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
 import { DocumentTemplates } from '../routes/reporting/DocumentTemplates'
+import { Reports as ReportingReports } from '../routes/reporting/Reports'
 import { Components as PayrollComponents } from '../routes/payroll/Components'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
 import { StructureEditor } from '../routes/payroll/StructureEditor'
@@ -116,6 +117,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'settings', element: <Settings />, errorElement: <ErrorBoundary /> },
   { path: 'notifications', element: <NotificationsAdmin />, errorElement: <ErrorBoundary /> },
   { path: 'document-templates', element: <DocumentTemplates />, errorElement: <ErrorBoundary /> },
+  { path: 'reports', element: <ReportingReports />, errorElement: <ErrorBoundary /> },
   { path: 'audit-log', element: <AuditLog />, errorElement: <ErrorBoundary /> },
   { path: 'modules', element: <Modules />, errorElement: <ErrorBoundary /> },
   { path: 'account', element: <Account />, errorElement: <ErrorBoundary /> },

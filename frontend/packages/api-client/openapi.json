@@ -2522,6 +2522,127 @@
         ]
       }
     },
+    "/api/core/reporting/datasets": {
+      "get": {
+        "operationId": "easybiz_core_reporting_api_list_datasets",
+        "summary": "List Datasets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Datasets the caller may read (filtered by each dataset's own permission).",
+        "tags": [
+          "reporting"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/datasets/{key}/run": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_run_dataset",
+        "summary": "Run Dataset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetRunOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Run a dataset with filters \u2192 typed rows. The dataset's own permission is enforced (403).",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/core/reporting/datasets/{key}/export": {
+      "post": {
+        "operationId": "easybiz_core_reporting_api_export_dataset",
+        "summary": "Export Dataset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Run a dataset and return its rows as a CSV download.",
+        "tags": [
+          "reporting"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/core/workflow/request-types": {
       "get": {
         "operationId": "easybiz_core_workflow_api_list_request_types",
@@ -11822,6 +11943,155 @@
           "body"
         ],
         "title": "DocumentTemplateIn",
+        "type": "object"
+      },
+      "ColumnOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "label"
+        ],
+        "title": "ColumnOut",
+        "type": "object"
+      },
+      "DatasetOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "filterable": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Filterable",
+            "type": "array"
+          },
+          "date_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Column"
+          },
+          "join_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Join Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "columns",
+          "filterable",
+          "date_column",
+          "join_keys"
+        ],
+        "title": "DatasetOut",
+        "type": "object"
+      },
+      "DatasetRunOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "title": "DatasetRunOut",
+        "type": "object"
+      },
+      "DatasetRunIn": {
+        "properties": {
+          "filters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Filters",
+            "type": "object"
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "title": "DatasetRunIn",
         "type": "object"
       },
       "RequestTypeOut": {
