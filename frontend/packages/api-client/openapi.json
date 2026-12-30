@@ -10378,7 +10378,7 @@
             }
           }
         },
-        "description": "Log a production entry (employee x operation x qty x date).",
+        "description": "Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the\nexisting row, so a double-submit or ingest retry never duplicates (and never double-pays).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -20974,6 +20974,17 @@
             "format": "date",
             "title": "Work Date",
             "type": "string"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
           }
         },
         "required": [

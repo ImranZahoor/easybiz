@@ -2255,6 +2255,7 @@ export interface ProductionIn {
   operation_code: string;
   quantity: string;
   work_date: string;
+  source_key?: string | null;
 }
 
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {

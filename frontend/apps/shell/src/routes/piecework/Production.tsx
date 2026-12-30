@@ -37,9 +37,13 @@ export function Production() {
   const [operationCode, setOperationCode] = useState('')
   const [quantity, setQuantity] = useState('')
   const [workDate, setWorkDate] = useState<Date | null>(null)
+  // A fresh key per form open: a double-submit or retry of the same entry replays this key and the
+  // API returns the existing row (no duplicate, no double pay); the next entry gets a new key.
+  const [sourceKey, setSourceKey] = useState('')
 
   function openAdd() {
-    setEmployeeId(''); setOperationCode(''); setQuantity(''); setWorkDate(null); setOpen(true)
+    setEmployeeId(''); setOperationCode(''); setQuantity(''); setWorkDate(null)
+    setSourceKey(`ui:${crypto.randomUUID()}`); setOpen(true)
   }
 
   const canSubmit = employeeId !== '' && operationCode !== '' && quantity.trim() !== '' && workDate !== null
@@ -47,7 +51,7 @@ export function Production() {
   async function submit() {
     if (!canSubmit) return
     try {
-      await log.mutateAsync({ data: { employee_id: employeeId, operation_code: operationCode, quantity: quantity.trim(), work_date: dateToIso(workDate)! } })
+      await log.mutateAsync({ data: { employee_id: employeeId, operation_code: operationCode, quantity: quantity.trim(), work_date: dateToIso(workDate)!, source_key: sourceKey } })
     } catch (error) {
       handleMutationError(error, "Couldn't log production")
       return

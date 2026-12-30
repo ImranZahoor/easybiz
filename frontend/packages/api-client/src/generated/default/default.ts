@@ -21546,7 +21546,8 @@ export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<Retu
 
 
 /**
- * Log a production entry (employee x operation x qty x date).
+ * Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the
+ * existing row, so a double-submit or ingest retry never duplicates (and never double-pays).
  * @summary Log Production
  */
 export const easybizModulesPieceworkApiLogProduction = (
@@ -21601,7 +21602,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizModulesPieceworkApiLogProductionMutationVariables = {data: ProductionIn}
 
     /**
- * Log a production entry (employee x operation x qty x date).
+ * Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the
+ * existing row, so a double-submit or ingest retry never duplicates (and never double-pays).
  * @summary Log Production
  */
 export const useEasybizModulesPieceworkApiLogProduction = <TError = unknown,
