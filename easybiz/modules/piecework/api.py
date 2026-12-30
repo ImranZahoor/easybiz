@@ -11,6 +11,8 @@ from easybiz.modules.piecework.types import (
     OperationPatch,
     ProductionIn,
     ProductionOut,
+    WorkedHoursIn,
+    WorkedHoursOut,
 )
 
 router = Router()
@@ -55,4 +57,25 @@ def log_production(request, data: ProductionIn):
 @router.delete("/production/{entry_id}", auth=perm("piecework.production.manage"), response={204: None})
 def delete_production(request, entry_id: UUID):
     commands.delete_production(entry_id, actor_id=request.auth.id)
+    return Status(204, None)
+
+
+@router.get("/worked-hours", auth=perm("piecework.production.read"), response=list[WorkedHoursOut])
+def list_worked_hours(request, employee_id: UUID | None = Query(None)):
+    """Worked-hours entries, optionally filtered by employee."""
+    return [WorkedHoursOut.of(e) for e in queries.list_worked_hours(employee_id)]
+
+
+@router.post("/worked-hours", auth=perm("piecework.production.manage"), response={201: WorkedHoursOut})
+def log_worked_hours(request, data: WorkedHoursIn):
+    """Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate)."""
+    entry = commands.log_worked_hours(
+        UUID(data.employee_id), data.work_date, data.hours, data.overtime_hours,
+        actor_id=request.auth.id, source_key=data.source_key)
+    return Status(201, WorkedHoursOut.of(entry))
+
+
+@router.delete("/worked-hours/{entry_id}", auth=perm("piecework.production.manage"), response={204: None})
+def delete_worked_hours(request, entry_id: UUID):
+    commands.delete_worked_hours(entry_id, actor_id=request.auth.id)
     return Status(204, None)
