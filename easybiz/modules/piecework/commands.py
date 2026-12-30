@@ -18,12 +18,14 @@ from easybiz.modules.piecework.models import (
 )
 
 
-def create_operation(code: str, name: str, rate, effective_from: date, *, actor_id: UUID) -> Operation:
+def create_operation(code: str, name: str, rate, effective_from: date, unit: str = "piece",
+                     pieces_per_unit=1, *, actor_id: UUID) -> Operation:
     """Create an operation rate version. (code, effective_from) is unique — a same-date dupe is 409."""
     if Operation.objects.filter(code=code, effective_from=effective_from).exists():
         raise PieceworkError(f"operation {code!r} already has a rate effective {effective_from}", 409)
     try:
-        op = Operation.objects.create(code=code, name=name, rate=Decimal(str(rate)), effective_from=effective_from)
+        op = Operation.objects.create(code=code, name=name, rate=Decimal(str(rate)), effective_from=effective_from,
+                                      unit=unit, pieces_per_unit=Decimal(str(pieces_per_unit)))
     except IntegrityError:  # concurrent insert of the same (code, effective_from)
         raise PieceworkError(f"operation {code!r} already has a rate effective {effective_from}", 409)
     audit.record(actor_id, "piecework.operation.created", entity="operation", entity_id=str(op.id))
@@ -39,13 +41,16 @@ def update_operation(operation_id: UUID, changes: dict, *, actor_id: UUID) -> Op
     if "code" in changes and changes["code"] != op.code:
         raise PieceworkError("operation code cannot be changed; add a new operation", 422)
     fields = []
-    for field in ("name", "is_active"):
+    for field in ("name", "is_active", "unit"):
         if field in changes:
             setattr(op, field, changes[field])
             fields.append(field)
     if "rate" in changes:
         op.rate = Decimal(str(changes["rate"]))
         fields.append("rate")
+    if "pieces_per_unit" in changes:
+        op.pieces_per_unit = Decimal(str(changes["pieces_per_unit"]))
+        fields.append("pieces_per_unit")
     if fields:
         op.save(update_fields=fields)
     audit.record(actor_id, "piecework.operation.updated", entity="operation", entity_id=str(op.id))

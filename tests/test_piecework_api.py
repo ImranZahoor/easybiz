@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from django.test import Client
 from django_tenants.utils import tenant_context
@@ -53,6 +54,14 @@ def _patch(path, token, body, slug):
 
 def _delete(path, token, slug):
     return Client().delete(path, HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+
+def test_operation_unit_round_trips(synced, provision):
+    owner = _owner(provision, "pwu3")
+    op = _post("/api/piecework/operations", owner, {"code": "pack", "name": "Pack", "rate": "60", "effective_from": "2025-01-01", "unit": "dozen", "pieces_per_unit": "12"}, "pwu3")
+    assert op.status_code == 201 and op.json()["unit"] == "dozen" and Decimal(op.json()["pieces_per_unit"]) == Decimal("12")
+    patched = _patch(f"/api/piecework/operations/{op.json()['id']}", owner, {"unit": "bundle", "pieces_per_unit": "24"}, "pwu3")
+    assert patched.status_code == 200 and patched.json()["unit"] == "bundle"
 
 
 def test_operation_dupe_date_409_and_code_immutable(synced, provision):

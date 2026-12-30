@@ -29,7 +29,7 @@ vi.mock('./pieceworkAdmin', async () => {
 
 afterEach(cleanup)
 
-const op: OperationOut = { id: 'o1', code: 'stitch', name: 'Stitch collar', rate: '5.0000', effective_from: '2025-01-01', is_active: true }
+const op: OperationOut = { id: 'o1', code: 'stitch', name: 'Stitch collar', rate: '5.0000', effective_from: '2025-01-01', is_active: true, unit: 'piece', pieces_per_unit: '1' }
 const employee = { id: 'e1', first_name: 'Ada', last_name: 'L' }
 
 function setup() {

@@ -21364,6 +21364,14 @@
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "pieces_per_unit": {
+            "title": "Pieces Per Unit",
+            "type": "string"
           }
         },
         "required": [
@@ -21372,7 +21380,9 @@
           "name",
           "rate",
           "effective_from",
-          "is_active"
+          "is_active",
+          "unit",
+          "pieces_per_unit"
         ],
         "title": "OperationOut",
         "type": "object"
@@ -21394,6 +21404,16 @@
           "effective_from": {
             "format": "date",
             "title": "Effective From",
+            "type": "string"
+          },
+          "unit": {
+            "default": "piece",
+            "title": "Unit",
+            "type": "string"
+          },
+          "pieces_per_unit": {
+            "default": "1",
+            "title": "Pieces Per Unit",
             "type": "string"
           }
         },
@@ -21440,6 +21460,28 @@
               }
             ],
             "title": "Is Active"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "pieces_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pieces Per Unit"
           }
         },
         "title": "OperationPatch",

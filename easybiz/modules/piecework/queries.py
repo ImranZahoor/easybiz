@@ -57,6 +57,26 @@ def _rate_at(versions_newest_first: list[Operation], as_of: date) -> Decimal | N
     return None
 
 
+def _op_at(by_code: dict, code: str, as_of: date) -> Operation | None:
+    for op in by_code.get(code, []):  # newest-effective first
+        if op.effective_from <= as_of:
+            return op
+    return None
+
+
+def total_pieces(employee_id: UUID, start: date, end: date) -> Decimal:
+    """Normalized piece count for a worker's production over the window: Σ quantity × pieces_per_unit
+    of the operation effective on each entry's work_date. Reporting only (unaffected by pay)."""
+    entries = list(ProductionEntry.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end))
+    by_code = _rates_for({e.operation_code for e in entries})
+    total = Decimal(0)
+    for entry in entries:
+        op = _op_at(by_code, entry.operation_code, entry.work_date)
+        if op is not None:
+            total += entry.quantity * op.pieces_per_unit
+    return total
+
+
 def list_rejections(employee_id: UUID | None = None, start: date | None = None, end: date | None = None):
     qs = Rejection.objects.order_by("-work_date", "operation_code")
     if employee_id is not None:

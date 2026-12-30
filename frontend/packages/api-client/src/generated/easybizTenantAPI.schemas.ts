@@ -2227,6 +2227,8 @@ export interface OperationOut {
   rate: string;
   effective_from: string;
   is_active: boolean;
+  unit: string;
+  pieces_per_unit: string;
 }
 
 export interface OperationIn {
@@ -2234,12 +2236,16 @@ export interface OperationIn {
   name: string;
   rate: string;
   effective_from: string;
+  unit?: string;
+  pieces_per_unit?: string;
 }
 
 export interface OperationPatch {
   name?: string | null;
   rate?: string | null;
   is_active?: boolean | null;
+  unit?: string | null;
+  pieces_per_unit?: string | null;
 }
 
 export interface ProductionOut {
