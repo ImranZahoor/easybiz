@@ -7,7 +7,15 @@ from django.db import IntegrityError
 from easybiz.core.audit import service as audit
 from easybiz.modules.piecework import queries
 from easybiz.modules.piecework.errors import PieceworkError
-from easybiz.modules.piecework.models import Operation, ProductionEntry, Rejection, WorkedHours
+from easybiz.modules.piecework.models import (
+    Operation,
+    ProductionEntry,
+    Rejection,
+    Team,
+    TeamMember,
+    TeamProduction,
+    WorkedHours,
+)
 
 
 def create_operation(code: str, name: str, rate, effective_from: date, *, actor_id: UUID) -> Operation:
@@ -119,3 +127,75 @@ def delete_rejection(rejection_id: UUID, *, actor_id: UUID) -> None:
         raise PieceworkError("rejection not found", 404)
     row.delete()
     audit.record(actor_id, "piecework.rejection.deleted", entity="rejection", entity_id=str(rejection_id))
+
+
+def create_team(code: str, name: str, allocation_method: str = Team.EQUAL, *, actor_id: UUID) -> Team:
+    if Team.objects.filter(code=code).exists():
+        raise PieceworkError(f"team {code!r} already exists", 409)
+    team = Team.objects.create(code=code, name=name, allocation_method=allocation_method)
+    audit.record(actor_id, "piecework.team.created", entity="team", entity_id=str(team.id))
+    return team
+
+
+def update_team(team_id: UUID, changes: dict, *, actor_id: UUID) -> Team:
+    """Edit a team; `code` is immutable (keyed by value in team production + membership)."""
+    team = Team.objects.filter(id=team_id).first()
+    if team is None:
+        raise PieceworkError("team not found", 404)
+    if "code" in changes and changes["code"] != team.code:
+        raise PieceworkError("team code cannot be changed", 422)
+    fields = []
+    for field in ("name", "allocation_method", "is_active"):
+        if field in changes:
+            setattr(team, field, changes[field])
+            fields.append(field)
+    if fields:
+        team.save(update_fields=fields)
+    audit.record(actor_id, "piecework.team.updated", entity="team", entity_id=str(team.id))
+    return team
+
+
+def add_team_member(team_id: UUID, employee_id: UUID, effective_from: date, *, actor_id: UUID) -> TeamMember:
+    team = Team.objects.filter(id=team_id).first()
+    if team is None:
+        raise PieceworkError("team not found", 404)
+    member = TeamMember.objects.create(team=team, employee_id=employee_id, effective_from=effective_from)
+    audit.record(actor_id, "piecework.team.member_added", entity="team_member", entity_id=str(member.id))
+    return member
+
+
+def end_team_member(member_id: UUID, effective_to: date, *, actor_id: UUID) -> TeamMember:
+    member = TeamMember.objects.filter(id=member_id).first()
+    if member is None:
+        raise PieceworkError("team member not found", 404)
+    member.effective_to = effective_to
+    member.save(update_fields=["effective_to"])
+    audit.record(actor_id, "piecework.team.member_ended", entity="team_member", entity_id=str(member.id))
+    return member
+
+
+def log_team_production(team_id: UUID, operation_code: str, quantity, work_date: date, *,
+                        actor_id: UUID, source_key: str | None = None) -> TeamProduction:
+    """Log a team's collective production. Idempotent via `source_key`."""
+    team = Team.objects.filter(id=team_id).first()
+    if team is None:
+        raise PieceworkError("team not found", 404)
+    key = source_key or f"manual:{uuid4()}"
+    existing = TeamProduction.objects.filter(source_key=key).first()
+    if existing is not None:
+        return existing
+    try:
+        row = TeamProduction.objects.create(
+            team=team, operation_code=operation_code, quantity=Decimal(str(quantity)), work_date=work_date, source_key=key)
+    except IntegrityError:  # concurrent replay of the same source_key
+        return TeamProduction.objects.get(source_key=key)
+    audit.record(actor_id, "piecework.team_production.logged", entity="team_production", entity_id=str(row.id))
+    return row
+
+
+def delete_team_production(entry_id: UUID, *, actor_id: UUID) -> None:
+    row = TeamProduction.objects.filter(id=entry_id).first()
+    if row is None:
+        raise PieceworkError("team production entry not found", 404)
+    row.delete()
+    audit.record(actor_id, "piecework.team_production.deleted", entity="team_production", entity_id=str(entry_id))

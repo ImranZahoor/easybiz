@@ -168,6 +168,27 @@ def test_reject_lowers_piece_but_makeup_tops_up_to_floor(synced, provision):
         assert slip.gross == Decimal("32000")  # still the legal floor despite the scrap
 
 
+def test_team_share_flows_into_piecework_line_and_makeup(synced, provision):
+    """A team member's payslip counts their share of team output as piecework, and make-up computes
+    on that share — no payroll change needed, it rides through PieceworkProvider.piece_pay."""
+    tenant = provision(slug="pwhe9", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # floor 200/hr → 160h = 32000
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        team = pw.create_team("line1", "Line 1", actor_id=ACTOR)  # equal; emp is the sole member
+        pw.add_team_member(team.id, emp.id, date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_team_production(team.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # team 20000, 1 member
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        assert slip.lines.get(component_code="piecework").amount == Decimal("20000")  # full team share
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("12000")  # 32000 - 20000
+        assert slip.gross == Decimal("32000")
+
+
 def test_high_output_keeps_piece_pay_no_makeup(synced, provision):
     tenant = provision(slug="pwhe4", modules=("hr", "payroll", "piecework"))
     emp, pg = _basic_setup(tenant)
