@@ -7,7 +7,7 @@ from django.db import IntegrityError
 from easybiz.core.audit import service as audit
 from easybiz.modules.piecework import queries
 from easybiz.modules.piecework.errors import PieceworkError
-from easybiz.modules.piecework.models import Operation, ProductionEntry, WorkedHours
+from easybiz.modules.piecework.models import Operation, ProductionEntry, Rejection, WorkedHours
 
 
 def create_operation(code: str, name: str, rate, effective_from: date, *, actor_id: UUID) -> Operation:
@@ -93,3 +93,29 @@ def delete_worked_hours(entry_id: UUID, *, actor_id: UUID) -> None:
         raise PieceworkError("worked-hours entry not found", 404)
     entry.delete()
     audit.record(actor_id, "piecework.worked_hours.deleted", entity="worked_hours", entity_id=str(entry_id))
+
+
+def log_rejection(employee_id: UUID, operation_code: str, quantity, work_date: date, reason: str = "", *,
+                  actor_id: UUID, source_key: str | None = None) -> Rejection:
+    """Log rejected pieces for a worker + operation on a production day. Idempotent via `source_key`."""
+    key = source_key or f"manual:{uuid4()}"
+    existing = Rejection.objects.filter(source_key=key).first()
+    if existing is not None:
+        return existing
+    try:
+        row = Rejection.objects.create(
+            employee_id=employee_id, operation_code=operation_code, quantity=Decimal(str(quantity)),
+            work_date=work_date, reason=reason, source_key=key)
+    except IntegrityError:  # concurrent replay of the same source_key — return the winning row
+        return Rejection.objects.get(source_key=key)
+    audit.record(actor_id, "piecework.rejection.logged", entity="rejection", entity_id=str(row.id))
+    return row
+
+
+def delete_rejection(rejection_id: UUID, *, actor_id: UUID) -> None:
+    """Un-reject (e.g. reworked and passed) by removing the rejection."""
+    row = Rejection.objects.filter(id=rejection_id).first()
+    if row is None:
+        raise PieceworkError("rejection not found", 404)
+    row.delete()
+    audit.record(actor_id, "piecework.rejection.deleted", entity="rejection", entity_id=str(rejection_id))

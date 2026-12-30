@@ -148,6 +148,26 @@ def test_piecework_hours_used_when_attendance_enabled_but_empty(synced, provisio
         assert slip.lines.get(component_code="piece_makeup").amount == Decimal("12000")  # fallback hours used
 
 
+def test_reject_lowers_piece_but_makeup_tops_up_to_floor(synced, provision):
+    """Rejecting pieces cuts piece pay but not hours, so the make-up floor absorbs it — the worker
+    still reaches the minimum wage for hours worked."""
+    tenant = provision(slug="pwhe8", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # floor 200/hr → 160h = 32000
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "10", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "3500", date(2025, 7, 10), actor_id=ACTOR)  # 35000 produced
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)
+        pw.log_rejection(emp.id, "stitch", "1500", date(2025, 7, 10), "defects", actor_id=ACTOR)  # -15000 → net 20000
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        assert slip.lines.get(component_code="piecework").amount == Decimal("20000")  # paid on accepted output
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("12000")  # 32000 - 20000
+        assert slip.gross == Decimal("32000")  # still the legal floor despite the scrap
+
+
 def test_high_output_keeps_piece_pay_no_makeup(synced, provision):
     tenant = provision(slug="pwhe4", modules=("hr", "payroll", "piecework"))
     emp, pg = _basic_setup(tenant)
