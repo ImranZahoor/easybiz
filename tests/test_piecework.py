@@ -191,6 +191,17 @@ def test_team_member_outside_period_excluded(synced, provision):
         assert queries.piece_pay(b, PS, PE) == Decimal("0")
 
 
+def test_end_team_member_rejects_date_before_start(synced, provision):
+    import pytest
+    from easybiz.core.errors import DomainError
+    tenant = provision(slug="pwt6", modules=("piecework",))
+    with tenant_context(tenant):
+        team = commands.create_team("line6", "Line 6", actor_id=ACTOR)
+        m = commands.add_team_member(team.id, uuid.uuid4(), date(2025, 3, 1), actor_id=ACTOR)
+        with pytest.raises(DomainError):
+            commands.end_team_member(m.id, date(2025, 1, 1), actor_id=ACTOR)  # before start
+
+
 def test_piecework_provider_registered(synced, provision):
     tenant = provision(slug="pw5", modules=("piecework",))
     with tenant_context(tenant):

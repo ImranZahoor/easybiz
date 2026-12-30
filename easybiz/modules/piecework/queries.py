@@ -141,7 +141,7 @@ def member_share(employee_id: UUID, team: Team, start: date, end: date) -> Decim
         hours = {m: member_hours(m, start, end) for m in members}
         denom = sum(hours.values(), Decimal(0))
         if denom > 0:
-            return total * hours[employee_id] / denom
+            return total * hours.get(employee_id, Decimal(0)) / denom  # non-member → 0 (safe if called standalone)
         # no logged hours for anyone → fall back to an equal split
     return total / len(members)
 
@@ -153,6 +153,8 @@ def piece_pay(employee_id: UUID, start: date, end: date) -> Decimal:
     team_ids = {m.team_id for m in TeamMember.objects.filter(
         employee_id=employee_id, effective_from__lte=end
     ).filter(Q(effective_to__isnull=True) | Q(effective_to__gte=start))}  # distinct teams (dedupe rejoins)
+    # is_active is not filtered here on purpose: deactivating a team must not zero pay for production
+    # already logged under it (same principle as a retired operation still paying past work).
     for team in Team.objects.filter(id__in=team_ids):
         total += member_share(employee_id, team, start, end)
     return total

@@ -132,7 +132,10 @@ def delete_rejection(rejection_id: UUID, *, actor_id: UUID) -> None:
 def create_team(code: str, name: str, allocation_method: str = Team.EQUAL, *, actor_id: UUID) -> Team:
     if Team.objects.filter(code=code).exists():
         raise PieceworkError(f"team {code!r} already exists", 409)
-    team = Team.objects.create(code=code, name=name, allocation_method=allocation_method)
+    try:
+        team = Team.objects.create(code=code, name=name, allocation_method=allocation_method)
+    except IntegrityError:  # concurrent create of the same code
+        raise PieceworkError(f"team {code!r} already exists", 409)
     audit.record(actor_id, "piecework.team.created", entity="team", entity_id=str(team.id))
     return team
 
@@ -168,6 +171,8 @@ def end_team_member(member_id: UUID, effective_to: date, *, actor_id: UUID) -> T
     member = TeamMember.objects.filter(id=member_id).first()
     if member is None:
         raise PieceworkError("team member not found", 404)
+    if effective_to < member.effective_from:
+        raise PieceworkError("end date cannot precede the member's start date", 422)
     member.effective_to = effective_to
     member.save(update_fields=["effective_to"])
     audit.record(actor_id, "piecework.team.member_ended", entity="team_member", entity_id=str(member.id))
