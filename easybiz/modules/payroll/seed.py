@@ -69,6 +69,29 @@ _PIECEWORK_MARKER = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+# Editable FORMULA earnings a piece-worker structure includes (unlike the markers above). They read
+# engine-injected inputs (piece_pay, worked_hours, ot_hours, min_wage_hourly, piece_hourly). Defaults
+# are the Pakistan practice; an admin tunes the formulas (e.g. the `2` OT multiplier) per jurisdiction.
+_PIECE_MAKEUP = {
+    "code": "piece_makeup",
+    "name": "Minimum-wage make-up",
+    "kind": ComponentKind.EARNING.value,
+    "method": ComponentMethod.FORMULA.value,
+    "config": {"formula": "max(0, min_wage_hourly * worked_hours - piece_pay)"},
+    "taxable": True,
+    "prorated": False,
+    "shown_on_payslip": True,
+}
+_PIECE_OT_PREMIUM = {
+    "code": "piece_ot_premium",
+    "name": "Piecework overtime premium",
+    "kind": ComponentKind.EARNING.value,
+    "method": ComponentMethod.FORMULA.value,
+    "config": {"formula": "max(piece_hourly, min_wage_hourly) * (2 - 1) * ot_hours"},
+    "taxable": True,
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 # Label-holders for engine-generated statutory lines; never placed in a structure. Income tax + the
 # employee ("_ee") contributions are deductions; the employer ("_er") contributions are cost lines.
@@ -125,7 +148,8 @@ def seed_defaults(component_model=None):
     component = component_model or PayComponent
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
-    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER, _PIECEWORK_MARKER):
+    for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER,
+                 _PIECEWORK_MARKER, _PIECE_MAKEUP, _PIECE_OT_PREMIUM):
         if not component.objects.filter(code=spec["code"]).exists():
             component.objects.create(effective_from=_MARKER_FROM, **spec)
     for code, name, kind in _STATUTORY_MARKERS:

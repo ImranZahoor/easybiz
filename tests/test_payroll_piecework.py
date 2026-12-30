@@ -65,9 +65,12 @@ def test_payslip_unchanged_without_piecework_module(synced, provision):
 
 # --- hours-aware pay: engine injection + entitlement exclusion ----------------------------------
 def _add_formula_component(structure, code, formula_str, order):
+    """Attach `code` to the structure. Uses the seeded PayComponent if present (piece_makeup /
+    piece_ot_premium are seeded on payroll enable), else creates it for an ad-hoc test code."""
     from easybiz.modules.payroll.models import PayComponent, StructureComponent
-    PayComponent.objects.create(code=code, name=code, kind="earning", method="formula",
-                                config={"formula": formula_str}, taxable=True, effective_from=date(2020, 1, 1))
+    PayComponent.objects.get_or_create(
+        code=code, effective_from=date(2020, 1, 1),
+        defaults=dict(name=code, kind="earning", method="formula", config={"formula": formula_str}, taxable=True))
     StructureComponent.objects.create(structure=structure, component_code=code, order=order)
 
 
@@ -126,3 +129,35 @@ def test_no_hours_skips_makeup_without_crash(synced, provision):
         assert slip.lines.get(component_code="piece_makeup").amount == Decimal("0")  # max(0, 0 - 20000)
         assert slip.lines.get(component_code="piece_ot_premium").amount == Decimal("0")  # ot_hours 0
         assert slip.gross == Decimal("20000")  # just the piecework line
+
+
+def test_high_output_keeps_piece_pay_no_makeup(synced, provision):
+    tenant = provision(slug="pwhe4", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # floor 200/hr
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "10", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "5000", date(2025, 7, 10), actor_id=ACTOR)  # 50000 > floor 32000
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("0")  # high performer keeps piece pay
+        assert slip.gross == Decimal("50000")
+
+
+def test_ot_premium_paid_at_double_rate(synced, provision):
+    tenant = provision(slug="pwhe5", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # floor 200/hr
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_ot_premium",
+                               "max(piece_hourly, min_wage_hourly) * (2 - 1) * ot_hours", 0)
+        pw.create_operation("stitch", "Stitch", "10", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "3400", date(2025, 7, 10), actor_id=ACTOR)  # 34000 over 170h → 200/hr
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", "10", actor_id=ACTOR)  # 160 reg + 10 OT
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        # piece_hourly = 34000/170 = 200 = floor; premium = 200 × (2-1) × 10 = 2000
+        assert slip.lines.get(component_code="piece_ot_premium").amount == Decimal("2000")

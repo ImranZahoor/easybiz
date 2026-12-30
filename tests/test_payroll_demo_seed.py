@@ -10,7 +10,7 @@ from easybiz.modules.payroll.models import ClawbackObligation, DeductionCarryFor
 
 # 5 demo components (make_components, incl. the deferrable garnishment) + the seeded
 # `lop`, `loan`, `arrears`, `carryforward`, `clawback` marker components.
-EXPECTED_COMPONENTS = 16  # 5 demo + 6 lifecycle markers (lop/loan/arrears/carryforward/clawback/piecework) + 5 statutory
+EXPECTED_COMPONENTS = 18  # 5 demo + 6 lifecycle markers + 2 piece floor components (make-up/OT) + 5 statutory
 
 
 def test_seed_creates_demo_and_is_idempotent(synced, provision):
