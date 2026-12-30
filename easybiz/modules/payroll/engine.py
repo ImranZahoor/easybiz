@@ -226,15 +226,13 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
     from easybiz.modules.payroll import queries  # local: queries imports engine at module load
     piecework = capabilities.get(PieceworkProvider, range=">=1.1.0", optional=True)
     piece_pay = piecework.piece_pay(employee_id, window_start, window_end) if piecework else Decimal(0)
-    if attendance is not None:
-        reg_hours = attendance.worked_hours(employee_id, window_start, window_end)
-        ot_hours = inputs.get("ot_hours", Decimal(0))  # already set from approved OT above
-    elif piecework is not None:
+    # Attendance is the hours source when it has hours for this worker; otherwise fall back to the
+    # piecework-captured log (a piece worker may be on an attendance-enabled tenant yet not clock in).
+    reg_hours = attendance.worked_hours(employee_id, window_start, window_end) if attendance is not None else Decimal(0)
+    ot_hours = inputs.get("ot_hours", Decimal(0))  # approved OT from attendance, when present
+    if reg_hours == 0 and piecework is not None:
         reg_hours = piecework.worked_hours(employee_id, window_start, window_end)
-        ot_hours = piecework.overtime_hours(employee_id, window_start, window_end)
-    else:
-        reg_hours = Decimal(0)
-        ot_hours = inputs.get("ot_hours", Decimal(0))
+        ot_hours = piecework.overtime_hours(employee_id, window_start, window_end) or ot_hours
     if piece_pay > 0 and reg_hours == 0 and ot_hours == 0:
         logger.warning("payroll: piece pay but no worked hours for %s — make-up/OT skipped", employee_id)
     total_hours = reg_hours + ot_hours
