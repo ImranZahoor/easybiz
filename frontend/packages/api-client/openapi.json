@@ -10423,6 +10423,114 @@
           }
         ]
       }
+    },
+    "/api/piecework/worked-hours": {
+      "get": {
+        "operationId": "easybiz_modules_piecework_api_list_worked_hours",
+        "summary": "List Worked Hours",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkedHoursOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Worked-hours entries, optionally filtered by employee.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_piecework_api_log_worked_hours",
+        "summary": "Log Worked Hours",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkedHoursOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkedHoursIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/piecework/worked-hours/{entry_id}": {
+      "delete": {
+        "operationId": "easybiz_modules_piecework_api_delete_worked_hours",
+        "summary": "Delete Worked Hours",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -20994,6 +21102,79 @@
           "work_date"
         ],
         "title": "ProductionIn",
+        "type": "object"
+      },
+      "WorkedHoursOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "work_date": {
+            "title": "Work Date",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "overtime_hours": {
+            "title": "Overtime Hours",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "work_date",
+          "hours",
+          "overtime_hours"
+        ],
+        "title": "WorkedHoursOut",
+        "type": "object"
+      },
+      "WorkedHoursIn": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "work_date": {
+            "format": "date",
+            "title": "Work Date",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "overtime_hours": {
+            "default": "0",
+            "title": "Overtime Hours",
+            "type": "string"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
+          }
+        },
+        "required": [
+          "employee_id",
+          "work_date",
+          "hours"
+        ],
+        "title": "WorkedHoursIn",
         "type": "object"
       }
     },

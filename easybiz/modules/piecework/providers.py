@@ -8,10 +8,16 @@ from easybiz.modules.piecework import queries
 
 
 class PieceworkPay:
-    """Capability impl: piece pay for a worker over a window (provided to payroll)."""
+    """Capability impl: piece pay + captured worked hours for a worker over a window (to payroll)."""
 
     def piece_pay(self, employee_id: UUID, start: date, end: date) -> Decimal:
         return queries.piece_pay(employee_id, start, end)
 
+    def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.worked_hours(employee_id, start, end)
 
-capabilities.register(PieceworkProvider, PieceworkPay(), "piecework", version="1.0.0")
+    def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.overtime_hours(employee_id, start, end)
+
+
+capabilities.register(PieceworkProvider, PieceworkPay(), "piecework", version="1.1.0")

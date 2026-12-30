@@ -67,6 +67,27 @@ def test_retired_operation_still_pays_logged_work(synced, provision):
         assert queries.piece_pay(emp, date(2025, 1, 1), date(2025, 12, 31)) == Decimal("50")
 
 
+def test_worked_hours_sums_over_window(synced, provision):
+    tenant = provision(slug="pw7", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.log_worked_hours(emp, date(2025, 7, 1), "8", "2", actor_id=ACTOR)
+        commands.log_worked_hours(emp, date(2025, 7, 2), "7.5", "0", actor_id=ACTOR)
+        commands.log_worked_hours(uuid.uuid4(), date(2025, 7, 2), "8", "3", actor_id=ACTOR)  # other worker
+        assert queries.worked_hours(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("15.50")
+        assert queries.overtime_hours(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("2.00")
+        assert queries.worked_hours(emp, date(2025, 7, 2), date(2025, 7, 2)) == Decimal("7.50")  # date filter
+
+
+def test_log_worked_hours_idempotent(synced, provision):
+    tenant = provision(slug="pw8", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        a = commands.log_worked_hours(emp, date(2025, 7, 1), "8", "1", actor_id=ACTOR, source_key="wh1")
+        b = commands.log_worked_hours(emp, date(2025, 7, 1), "8", "1", actor_id=ACTOR, source_key="wh1")
+        assert a.id == b.id and len(queries.list_worked_hours(emp)) == 1
+
+
 def test_piecework_provider_registered(synced, provision):
     tenant = provision(slug="pw5", modules=("piecework",))
     with tenant_context(tenant):

@@ -2,7 +2,9 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from easybiz.modules.piecework.models import Operation, ProductionEntry
+from django.db.models import Sum
+
+from easybiz.modules.piecework.models import Operation, ProductionEntry, WorkedHours
 
 
 def effective(qs, as_of: date):
@@ -60,3 +62,30 @@ def piece_pay(employee_id: UUID, start: date, end: date) -> Decimal:
         if rate is not None:
             total += entry.quantity * rate
     return total
+
+
+def list_worked_hours(employee_id: UUID | None = None, start: date | None = None, end: date | None = None):
+    qs = WorkedHours.objects.order_by("-work_date")
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if start is not None:
+        qs = qs.filter(work_date__gte=start)
+    if end is not None:
+        qs = qs.filter(work_date__lte=end)
+    return list(qs)
+
+
+def _hours_sum(employee_id: UUID, start: date, end: date, field: str) -> Decimal:
+    total = WorkedHours.objects.filter(
+        employee_id=employee_id, work_date__gte=start, work_date__lte=end
+    ).aggregate(total=Sum(field))["total"]
+    return total or Decimal(0)
+
+
+def worked_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    """Regular hours captured for the worker in the window (excludes overtime)."""
+    return _hours_sum(employee_id, start, end, "hours")
+
+
+def overtime_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    return _hours_sum(employee_id, start, end, "overtime_hours")

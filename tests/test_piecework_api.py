@@ -66,6 +66,37 @@ def test_operation_dupe_date_409_and_code_immutable(synced, provision):
     assert patched.status_code == 200 and patched.json()["code"] == "stitch" and patched.json()["name"] == "Renamed"
 
 
+def test_worked_hours_api(synced, provision):
+    import uuid
+    owner = _owner(provision, "pwh1")
+    emp = str(uuid.uuid4())
+    r = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "source_key": "wh-9"}, "pwh1")
+    assert r.status_code == 201 and r.json()["hours"] == "8.00" and r.json()["overtime_hours"] == "2.00"
+    replay = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "source_key": "wh-9"}, "pwh1")
+    assert replay.status_code == 201 and replay.json()["id"] == r.json()["id"]  # idempotent
+    mine = _get(f"/api/piecework/worked-hours?employee_id={emp}", owner, "pwh1").json()
+    assert len(mine) == 1
+
+
+def test_worked_hours_delete_and_404(synced, provision):
+    import uuid
+    owner = _owner(provision, "pwh2")
+    pid = _post("/api/piecework/worked-hours", owner, {"employee_id": str(uuid.uuid4()), "work_date": "2025-07-01", "hours": "8"}, "pwh2").json()["id"]
+    assert _delete(f"/api/piecework/worked-hours/{pid}", owner, "pwh2").status_code == 204
+    assert _delete(f"/api/piecework/worked-hours/{uuid.uuid4()}", owner, "pwh2").status_code == 404
+
+
+def test_worked_hours_read_perm_required(synced, provision):
+    provision(slug="pwh3", modules=("piecework",))
+    from easybiz.core.tenancy.models import Tenant
+    tenant = Tenant.objects.get(slug="pwh3")
+    with tenant_context(tenant):
+        u = users.create_user("u@pwh3.test", tenant, password="change-me-now")
+        iam.set_user_roles(u.id, [])
+        tok = encode_tenant_token(u.id, tenant.schema_name)
+    assert _get("/api/piecework/worked-hours", tok, "pwh3").status_code == 403
+
+
 def test_production_delete_and_missing_404(synced, provision):
     import uuid
     owner = _owner(provision, "pwa4")

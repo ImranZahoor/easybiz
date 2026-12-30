@@ -2258,6 +2258,22 @@ export interface ProductionIn {
   source_key?: string | null;
 }
 
+export interface WorkedHoursOut {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  hours: string;
+  overtime_hours: string;
+}
+
+export interface WorkedHoursIn {
+  employee_id: string;
+  work_date: string;
+  hours: string;
+  overtime_hours?: string;
+  source_key?: string | null;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -2422,6 +2438,10 @@ export type EasybizModulesAttendanceApiDecideRegularizationParams = {
 export type EasybizModulesAttendanceApiDecideRegularization200 = { [key: string]: unknown };
 
 export type EasybizModulesPieceworkApiListProductionParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesPieceworkApiListWorkedHoursParams = {
   employee_id?: string | null;
 };
 

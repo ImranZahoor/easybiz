@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 from ninja import Schema
 
@@ -51,3 +52,25 @@ class ProductionOut(Schema):
     def of(cls, e) -> ProductionOut:
         return cls(id=str(e.id), employee_id=str(e.employee_id), operation_code=e.operation_code,
                    quantity=str(e.quantity), work_date=e.work_date.isoformat())
+
+
+class WorkedHoursIn(Schema):
+    employee_id: str
+    work_date: date
+    hours: str
+    overtime_hours: str = "0"
+    source_key: str | None = None  # idempotency key: a replayed key returns the existing row
+
+
+class WorkedHoursOut(Schema):
+    id: str
+    employee_id: str
+    work_date: str
+    hours: str
+    overtime_hours: str
+
+    @classmethod
+    def of(cls, e) -> WorkedHoursOut:
+        q = Decimal("0.01")  # normalize to the field's 2dp so create and GET agree
+        return cls(id=str(e.id), employee_id=str(e.employee_id), work_date=e.work_date.isoformat(),
+                   hours=str(Decimal(e.hours).quantize(q)), overtime_hours=str(Decimal(e.overtime_hours).quantize(q)))

@@ -77,6 +77,15 @@ def active_schemes(period_end):
     return out
 
 
+def minimum_wage(as_of) -> Decimal | None:
+    """The monthly statutory minimum wage in force on `as_of`: the `base_amount` of the active
+    `minimum_wage`-based scheme(s). None when no such scheme is enabled; the max if several differ
+    (most protective). Single source of truth — the same value EOBI and the piece make-up floor use."""
+    from easybiz.modules.payroll.enums import StatutoryBase
+    amounts = [s.base_amount for s in active_schemes(as_of) if s.base == StatutoryBase.MINIMUM_WAGE.value]
+    return max(amounts) if amounts else None
+
+
 def all_tax_rule_sets() -> list[TaxRuleSet]:
     return list(TaxRuleSet.objects.order_by("-tax_year_start", "country"))
 
