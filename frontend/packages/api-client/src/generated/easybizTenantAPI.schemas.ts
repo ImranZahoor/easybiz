@@ -2292,6 +2292,59 @@ export interface RejectionIn {
   source_key?: string | null;
 }
 
+export interface PieceTeamMemberOut {
+  id: string;
+  employee_id: string;
+  effective_from: string;
+  effective_to: string | null;
+}
+
+export interface PieceTeamOut {
+  id: string;
+  code: string;
+  name: string;
+  allocation_method: string;
+  is_active: boolean;
+  members: PieceTeamMemberOut[];
+}
+
+export interface PieceTeamIn {
+  code: string;
+  name: string;
+  allocation_method?: string;
+}
+
+export interface PieceTeamPatch {
+  name?: string | null;
+  allocation_method?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface PieceTeamMemberIn {
+  employee_id: string;
+  effective_from: string;
+}
+
+export interface PieceTeamMemberEnd {
+  effective_to: string;
+}
+
+export interface PieceTeamProductionOut {
+  id: string;
+  team_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+}
+
+export interface PieceTeamProductionIn {
+  team_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+  source_key?: string | null;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -2465,5 +2518,9 @@ export type EasybizModulesPieceworkApiListWorkedHoursParams = {
 
 export type EasybizModulesPieceworkApiListRejectionsParams = {
   employee_id?: string | null;
+};
+
+export type EasybizModulesPieceworkApiListTeamProductionParams = {
+  team_id?: string | null;
 };
 

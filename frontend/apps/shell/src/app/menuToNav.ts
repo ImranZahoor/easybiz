@@ -107,6 +107,8 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/piecework/production': { icon: ListIcon, order: 270 },
   '/piecework/worked-hours': { icon: ClockIcon, order: 272 },
   '/piecework/rejections': { icon: ShieldIcon, order: 274 },
+  '/piecework/teams': { icon: UsersIcon, order: 276 },
+  '/piecework/team-production': { icon: OrgTreeIcon, order: 278 },
   // Attendance (module "attendance")
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },

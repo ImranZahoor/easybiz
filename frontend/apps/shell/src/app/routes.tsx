@@ -42,6 +42,8 @@ import { Operations as PieceworkOperations } from '../routes/piecework/Operation
 import { Production as PieceworkProduction } from '../routes/piecework/Production'
 import { WorkedHours as PieceworkWorkedHours } from '../routes/piecework/WorkedHours'
 import { Rejections as PieceworkRejections } from '../routes/piecework/Rejections'
+import { Teams as PieceworkTeams } from '../routes/piecework/Teams'
+import { TeamProduction as PieceworkTeamProduction } from '../routes/piecework/TeamProduction'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
 import { StructureEditor } from '../routes/payroll/StructureEditor'
 import { PayGroups } from '../routes/payroll/PayGroups'
@@ -138,6 +140,8 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'piecework/production', element: <PieceworkProduction />, errorElement: <ErrorBoundary /> },
   { path: 'piecework/worked-hours', element: <PieceworkWorkedHours />, errorElement: <ErrorBoundary /> },
   { path: 'piecework/rejections', element: <PieceworkRejections />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/teams', element: <PieceworkTeams />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/team-production', element: <PieceworkTeamProduction />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/pay-runs/:id', element: <PayRunDetail />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/approvals', element: <PayrollApprovals />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/payslips', element: <Payslips />, errorElement: <ErrorBoundary /> },
