@@ -97,6 +97,36 @@ def test_worked_hours_read_perm_required(synced, provision):
     assert _get("/api/piecework/worked-hours", tok, "pwh3").status_code == 403
 
 
+def test_rejection_api(synced, provision):
+    import uuid
+    owner = _owner(provision, "pwr1")
+    emp = str(uuid.uuid4())
+    r = _post("/api/piecework/rejections", owner, {"employee_id": emp, "operation_code": "stitch", "quantity": "30", "work_date": "2025-07-01", "reason": "holes", "source_key": "rj-1"}, "pwr1")
+    assert r.status_code == 201 and r.json()["quantity"] == "30" and r.json()["reason"] == "holes"
+    replay = _post("/api/piecework/rejections", owner, {"employee_id": emp, "operation_code": "stitch", "quantity": "30", "work_date": "2025-07-01", "source_key": "rj-1"}, "pwr1")
+    assert replay.status_code == 201 and replay.json()["id"] == r.json()["id"]  # idempotent
+    assert len(_get(f"/api/piecework/rejections?employee_id={emp}", owner, "pwr1").json()) == 1
+
+
+def test_rejection_delete_and_404(synced, provision):
+    import uuid
+    owner = _owner(provision, "pwr2")
+    rid = _post("/api/piecework/rejections", owner, {"employee_id": str(uuid.uuid4()), "operation_code": "stitch", "quantity": "5", "work_date": "2025-07-01"}, "pwr2").json()["id"]
+    assert _delete(f"/api/piecework/rejections/{rid}", owner, "pwr2").status_code == 204
+    assert _delete(f"/api/piecework/rejections/{uuid.uuid4()}", owner, "pwr2").status_code == 404
+
+
+def test_rejection_read_perm_required(synced, provision):
+    provision(slug="pwr3", modules=("piecework",))
+    from easybiz.core.tenancy.models import Tenant
+    tenant = Tenant.objects.get(slug="pwr3")
+    with tenant_context(tenant):
+        u = users.create_user("u@pwr3.test", tenant, password="change-me-now")
+        iam.set_user_roles(u.id, [])
+        tok = encode_tenant_token(u.id, tenant.schema_name)
+    assert _get("/api/piecework/rejections", tok, "pwr3").status_code == 403
+
+
 def test_production_delete_and_missing_404(synced, provision):
     import uuid
     owner = _owner(provision, "pwa4")

@@ -40,6 +40,24 @@ class ProductionEntry(models.Model):
         db_table = "piecework_production_entry"
 
 
+class Rejection(models.Model):
+    """Pieces rejected at QC for a worker + operation on a production day — netted out of piece pay
+    (pay on accepted output). `work_date` is the production day so the rejected count is valued at the
+    same effective rate as the pieces it cancels. Deleting a row un-rejects it (passed rework)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    operation_code = models.CharField(max_length=40)
+    quantity = models.DecimalField(**MONEY)
+    work_date = models.DateField(db_index=True)
+    reason = models.CharField(max_length=200, blank=True, default="")
+    source_key = models.CharField(max_length=200, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "piecework_rejection"
+
+
 class WorkedHours(models.Model):
     """Worked hours logged for a piece worker on a date — the minimum-wage/OT hours source when the
     worker isn't on the attendance module. Same idempotent shape as ProductionEntry."""

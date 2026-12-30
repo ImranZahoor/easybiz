@@ -10531,6 +10531,114 @@
           }
         ]
       }
+    },
+    "/api/piecework/rejections": {
+      "get": {
+        "operationId": "easybiz_modules_piecework_api_list_rejections",
+        "summary": "List Rejections",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employee_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Employee Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RejectionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rejected-piece entries, optionally filtered by employee.",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_piecework_api_log_rejection",
+        "summary": "Log Rejection",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectionOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Log rejected pieces (netted out of piece pay). A repeated `source_key` returns the existing row.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/piecework/rejections/{rejection_id}": {
+      "delete": {
+        "operationId": "easybiz_modules_piecework_api_delete_rejection",
+        "summary": "Delete Rejection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rejection_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Rejection Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -21175,6 +21283,89 @@
           "hours"
         ],
         "title": "WorkedHoursIn",
+        "type": "object"
+      },
+      "RejectionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "work_date": {
+            "title": "Work Date",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employee_id",
+          "operation_code",
+          "quantity",
+          "work_date",
+          "reason"
+        ],
+        "title": "RejectionOut",
+        "type": "object"
+      },
+      "RejectionIn": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "work_date": {
+            "format": "date",
+            "title": "Work Date",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
+          }
+        },
+        "required": [
+          "employee_id",
+          "operation_code",
+          "quantity",
+          "work_date"
+        ],
+        "title": "RejectionIn",
         "type": "object"
       }
     },

@@ -88,6 +88,41 @@ def test_log_worked_hours_idempotent(synced, provision):
         assert a.id == b.id and len(queries.list_worked_hours(emp)) == 1
 
 
+def test_piece_pay_nets_rejections(synced, provision):
+    tenant = provision(slug="pw9", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.create_operation("stitch", "Stitch", "7", date(2025, 6, 1), actor_id=ACTOR)  # rate rise
+        commands.log_production(emp, "stitch", "100", date(2025, 3, 1), actor_id=ACTOR)  # @5 = 500
+        commands.log_production(emp, "stitch", "100", date(2025, 7, 1), actor_id=ACTOR)  # @7 = 700
+        commands.log_rejection(emp, "stitch", "30", date(2025, 3, 1), "holes", actor_id=ACTOR)  # -30@5 = -150
+        commands.log_rejection(emp, "stitch", "10", date(2025, 7, 1), actor_id=ACTOR)  # -10@7 = -70
+        assert queries.piece_pay(emp, date(2025, 1, 1), date(2025, 12, 31)) == Decimal("980")  # 1200 - 220
+
+
+def test_piece_pay_clamps_at_zero_when_rejects_exceed_production(synced, provision):
+    tenant = provision(slug="pw10", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(emp, "stitch", "10", date(2025, 7, 1), actor_id=ACTOR)
+        commands.log_rejection(emp, "stitch", "50", date(2025, 7, 1), actor_id=ACTOR)  # absurd, but must not go negative
+        assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("0")
+
+
+def test_delete_rejection_restores_pay(synced, provision):
+    tenant = provision(slug="pw11", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(emp, "stitch", "100", date(2025, 7, 1), actor_id=ACTOR)
+        r = commands.log_rejection(emp, "stitch", "30", date(2025, 7, 1), actor_id=ACTOR)
+        assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("350")
+        commands.delete_rejection(r.id, actor_id=ACTOR)  # rework passed
+        assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("500")
+
+
 def test_piecework_provider_registered(synced, provision):
     tenant = provision(slug="pw5", modules=("piecework",))
     with tenant_context(tenant):

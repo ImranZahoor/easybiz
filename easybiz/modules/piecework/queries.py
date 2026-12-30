@@ -4,7 +4,7 @@ from uuid import UUID
 
 from django.db.models import Sum
 
-from easybiz.modules.piecework.models import Operation, ProductionEntry, WorkedHours
+from easybiz.modules.piecework.models import Operation, ProductionEntry, Rejection, WorkedHours
 
 
 def effective(qs, as_of: date):
@@ -47,21 +47,40 @@ def _rate_at(versions_newest_first: list[Operation], as_of: date) -> Decimal | N
     return None
 
 
+def list_rejections(employee_id: UUID | None = None, start: date | None = None, end: date | None = None):
+    qs = Rejection.objects.order_by("-work_date", "operation_code")
+    if employee_id is not None:
+        qs = qs.filter(employee_id=employee_id)
+    if start is not None:
+        qs = qs.filter(work_date__gte=start)
+    if end is not None:
+        qs = qs.filter(work_date__lte=end)
+    return list(qs)
+
+
+def _valued(rows, by_code: dict) -> Decimal:
+    """Σ row.quantity × (operation rate effective at the row's work_date)."""
+    total = Decimal(0)
+    for row in rows:
+        rate = _rate_at(by_code.get(row.operation_code, []), row.work_date)
+        if rate is not None:
+            total += row.quantity * rate
+    return total
+
+
 def piece_pay(employee_id: UUID, start: date, end: date) -> Decimal:
-    """Sum of quantity x (operation rate effective at the entry's work_date) over the window."""
-    entries = list(ProductionEntry.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end))
-    if not entries:
+    """Pay on accepted output: Σ produced×rate − Σ rejected×rate over the window, each valued at the
+    operation rate effective on the row's work_date. Clamped at zero (rejects can't drive pay negative)."""
+    produced = list(ProductionEntry.objects.filter(employee_id=employee_id, work_date__gte=start, work_date__lte=end))
+    rejected = list_rejections(employee_id, start, end)
+    if not produced:
         return Decimal(0)
-    codes = {e.operation_code for e in entries}
+    codes = {r.operation_code for r in produced} | {r.operation_code for r in rejected}
     by_code: dict[str, list[Operation]] = {}
     for op in Operation.objects.filter(code__in=codes).order_by("code", "-effective_from"):  # one query, all versions
         by_code.setdefault(op.code, []).append(op)
-    total = Decimal(0)
-    for entry in entries:
-        rate = _rate_at(by_code.get(entry.operation_code, []), entry.work_date)
-        if rate is not None:
-            total += entry.quantity * rate
-    return total
+    net = _valued(produced, by_code) - _valued(rejected, by_code)
+    return max(net, Decimal(0))
 
 
 def list_worked_hours(employee_id: UUID | None = None, start: date | None = None, end: date | None = None):

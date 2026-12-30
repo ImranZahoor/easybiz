@@ -11,6 +11,8 @@ from easybiz.modules.piecework.types import (
     OperationPatch,
     ProductionIn,
     ProductionOut,
+    RejectionIn,
+    RejectionOut,
     WorkedHoursIn,
     WorkedHoursOut,
 )
@@ -78,4 +80,25 @@ def log_worked_hours(request, data: WorkedHoursIn):
 @router.delete("/worked-hours/{entry_id}", auth=perm("piecework.production.manage"), response={204: None})
 def delete_worked_hours(request, entry_id: UUID):
     commands.delete_worked_hours(entry_id, actor_id=request.auth.id)
+    return Status(204, None)
+
+
+@router.get("/rejections", auth=perm("piecework.production.read"), response=list[RejectionOut])
+def list_rejections(request, employee_id: UUID | None = Query(None)):
+    """Rejected-piece entries, optionally filtered by employee."""
+    return [RejectionOut.of(e) for e in queries.list_rejections(employee_id)]
+
+
+@router.post("/rejections", auth=perm("piecework.production.manage"), response={201: RejectionOut})
+def log_rejection(request, data: RejectionIn):
+    """Log rejected pieces (netted out of piece pay). A repeated `source_key` returns the existing row."""
+    row = commands.log_rejection(
+        UUID(data.employee_id), data.operation_code, data.quantity, data.work_date, data.reason,
+        actor_id=request.auth.id, source_key=data.source_key)
+    return Status(201, RejectionOut.of(row))
+
+
+@router.delete("/rejections/{rejection_id}", auth=perm("piecework.production.manage"), response={204: None})
+def delete_rejection(request, rejection_id: UUID):
+    commands.delete_rejection(rejection_id, actor_id=request.auth.id)
     return Status(204, None)

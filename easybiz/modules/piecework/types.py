@@ -74,3 +74,26 @@ class WorkedHoursOut(Schema):
         q = Decimal("0.01")  # normalize to the field's 2dp so create and GET agree
         return cls(id=str(e.id), employee_id=str(e.employee_id), work_date=e.work_date.isoformat(),
                    hours=str(Decimal(e.hours).quantize(q)), overtime_hours=str(Decimal(e.overtime_hours).quantize(q)))
+
+
+class RejectionIn(Schema):
+    employee_id: str
+    operation_code: str
+    quantity: str
+    work_date: date
+    reason: str = ""
+    source_key: str | None = None  # idempotency key: a replayed key returns the existing row
+
+
+class RejectionOut(Schema):
+    id: str
+    employee_id: str
+    operation_code: str
+    quantity: str
+    work_date: str
+    reason: str
+
+    @classmethod
+    def of(cls, e) -> RejectionOut:
+        return cls(id=str(e.id), employee_id=str(e.employee_id), operation_code=e.operation_code,
+                   quantity=str(e.quantity), work_date=e.work_date.isoformat(), reason=e.reason)
