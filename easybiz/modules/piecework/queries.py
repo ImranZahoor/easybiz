@@ -205,3 +205,8 @@ def worked_hours(employee_id: UUID, start: date, end: date) -> Decimal:
 
 def overtime_hours(employee_id: UUID, start: date, end: date) -> Decimal:
     return _hours_sum(employee_id, start, end, "overtime_hours")
+
+
+def idle_hours(employee_id: UUID, start: date, end: date) -> Decimal:
+    """Non-productive hours captured for the worker in the window (paid separately at >= min wage)."""
+    return _hours_sum(employee_id, start, end, "idle_hours")

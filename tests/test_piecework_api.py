@@ -79,9 +79,9 @@ def test_worked_hours_api(synced, provision):
     import uuid
     owner = _owner(provision, "pwh1")
     emp = str(uuid.uuid4())
-    r = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "source_key": "wh-9"}, "pwh1")
-    assert r.status_code == 201 and r.json()["hours"] == "8.00" and r.json()["overtime_hours"] == "2.00"
-    replay = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "source_key": "wh-9"}, "pwh1")
+    r = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "idle_hours": "1", "source_key": "wh-9"}, "pwh1")
+    assert r.status_code == 201 and r.json()["hours"] == "8.00" and r.json()["overtime_hours"] == "2.00" and r.json()["idle_hours"] == "1.00"
+    replay = _post("/api/piecework/worked-hours", owner, {"employee_id": emp, "work_date": "2025-07-01", "hours": "8", "overtime_hours": "2", "idle_hours": "1", "source_key": "wh-9"}, "pwh1")
     assert replay.status_code == 201 and replay.json()["id"] == r.json()["id"]  # idempotent
     mine = _get(f"/api/piecework/worked-hours?employee_id={emp}", owner, "pwh1").json()
     assert len(mine) == 1

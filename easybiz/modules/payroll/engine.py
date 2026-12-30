@@ -49,7 +49,8 @@ LOAN_DEFER_PRIORITY = 9000
 # tax are also outside it. Excluding them keeps entitlement invariant so recompute raises no spurious
 # clawback/arrears. Applied in BOTH entitlement_of (stored) and build_result's for_entitlement sum (shadow).
 EXCLUDED_FROM_ENTITLEMENT = frozenset(
-    {"loan", "arrears", "carryforward", "clawback", "piecework", "piece_makeup", "piece_ot_premium", "income_tax"}
+    {"loan", "arrears", "carryforward", "clawback", "piecework", "piece_makeup", "piece_ot_premium",
+     "idle_pay", "income_tax"}
 )
 
 
@@ -224,8 +225,9 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
     # components. Must be in the namespace BEFORE components evaluate below. Hours come from attendance
     # when present, else the piecework-captured fallback; the minimum wage is the single statutory source.
     from easybiz.modules.payroll import queries  # local: queries imports engine at module load
-    piecework = capabilities.get(PieceworkProvider, range=">=1.1.0", optional=True)
+    piecework = capabilities.get(PieceworkProvider, range=">=1.2.0", optional=True)
     piece_pay = piecework.piece_pay(employee_id, window_start, window_end) if piecework else Decimal(0)
+    idle_hours = piecework.idle_hours(employee_id, window_start, window_end) if piecework else Decimal(0)
     # Attendance is the hours source when it has hours for this worker; otherwise fall back to the
     # piecework-captured log (a piece worker may be on an attendance-enabled tenant yet not clock in).
     reg_hours = attendance.worked_hours(employee_id, window_start, window_end) if attendance is not None else Decimal(0)
@@ -261,6 +263,7 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
         "min_wage_period": min_wage_period or Decimal(0),
         "min_wage_hourly": min_wage_hourly,
         "piece_hourly": piece_hourly,
+        "idle_hours": idle_hours,  # non-productive time, paid separately by the idle_pay component
     }
     order = formula.topological_order(
         {code: component_deps(s["method"], s["config"], set(by_code)) for code, s in by_code.items()}

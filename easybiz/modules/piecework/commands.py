@@ -83,7 +83,7 @@ def delete_production(entry_id: UUID, *, actor_id: UUID) -> None:
     audit.record(actor_id, "piecework.production.deleted", entity="production_entry", entity_id=str(entry_id))
 
 
-def log_worked_hours(employee_id: UUID, work_date: date, hours, overtime_hours=0, *,
+def log_worked_hours(employee_id: UUID, work_date: date, hours, overtime_hours=0, idle_hours=0, *,
                      actor_id: UUID, source_key: str | None = None) -> WorkedHours:
     """Log a worker's hours for a day. Idempotent via `source_key` (replay returns the existing row)."""
     key = source_key or f"manual:{uuid4()}"
@@ -93,7 +93,7 @@ def log_worked_hours(employee_id: UUID, work_date: date, hours, overtime_hours=0
     try:
         entry = WorkedHours.objects.create(
             employee_id=employee_id, work_date=work_date, hours=Decimal(str(hours)),
-            overtime_hours=Decimal(str(overtime_hours)), source_key=key)
+            overtime_hours=Decimal(str(overtime_hours)), idle_hours=Decimal(str(idle_hours)), source_key=key)
     except IntegrityError:  # concurrent replay of the same source_key — return the winning row
         return WorkedHours.objects.get(source_key=key)
     audit.record(actor_id, "piecework.worked_hours.logged", entity="worked_hours", entity_id=str(entry.id))
