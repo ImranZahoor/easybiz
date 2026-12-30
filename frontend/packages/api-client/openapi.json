@@ -21581,6 +21581,10 @@
           "overtime_hours": {
             "title": "Overtime Hours",
             "type": "string"
+          },
+          "idle_hours": {
+            "title": "Idle Hours",
+            "type": "string"
           }
         },
         "required": [
@@ -21588,7 +21592,8 @@
           "employee_id",
           "work_date",
           "hours",
-          "overtime_hours"
+          "overtime_hours",
+          "idle_hours"
         ],
         "title": "WorkedHoursOut",
         "type": "object"
@@ -21611,6 +21616,11 @@
           "overtime_hours": {
             "default": "0",
             "title": "Overtime Hours",
+            "type": "string"
+          },
+          "idle_hours": {
+            "default": "0",
+            "title": "Idle Hours",
             "type": "string"
           },
           "source_key": {

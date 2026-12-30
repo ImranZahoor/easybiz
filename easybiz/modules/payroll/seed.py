@@ -92,6 +92,16 @@ _PIECE_OT_PREMIUM = {
     "prorated": False,
     "shown_on_payslip": True,
 }
+_IDLE_PAY = {
+    "code": "idle_pay",
+    "name": "Idle / rest-break pay",
+    "kind": ComponentKind.EARNING.value,
+    "method": ComponentMethod.FORMULA.value,
+    "config": {"formula": "idle_hours * min_wage_hourly"},  # non-productive time at >= minimum wage; editable
+    "taxable": True,
+    "prorated": False,
+    "shown_on_payslip": True,
+}
 
 # Label-holders for engine-generated statutory lines; never placed in a structure. Income tax + the
 # employee ("_ee") contributions are deductions; the employer ("_er") contributions are cost lines.
@@ -149,7 +159,7 @@ def seed_defaults(component_model=None):
     numbering.register_defaults(_NUMBER_SEQUENCES)
     workflow_commands.register_default_definitions([_RUN_WORKFLOW])
     for spec in (_LOP_COMPONENT, _LOAN_MARKER, _ARREARS_MARKER, _CARRYFORWARD_MARKER, _CLAWBACK_MARKER,
-                 _PIECEWORK_MARKER, _PIECE_MAKEUP, _PIECE_OT_PREMIUM):
+                 _PIECEWORK_MARKER, _PIECE_MAKEUP, _PIECE_OT_PREMIUM, _IDLE_PAY):
         if not component.objects.filter(code=spec["code"]).exists():
             component.objects.create(effective_from=_MARKER_FROM, **spec)
     for code, name, kind in _STATUTORY_MARKERS:

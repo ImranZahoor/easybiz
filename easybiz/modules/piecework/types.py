@@ -66,6 +66,7 @@ class WorkedHoursIn(Schema):
     work_date: date
     hours: str
     overtime_hours: str = "0"
+    idle_hours: str = "0"
     source_key: str | None = None  # idempotency key: a replayed key returns the existing row
 
 
@@ -75,12 +76,14 @@ class WorkedHoursOut(Schema):
     work_date: str
     hours: str
     overtime_hours: str
+    idle_hours: str
 
     @classmethod
     def of(cls, e) -> WorkedHoursOut:
         q = Decimal("0.01")  # normalize to the field's 2dp so create and GET agree
         return cls(id=str(e.id), employee_id=str(e.employee_id), work_date=e.work_date.isoformat(),
-                   hours=str(Decimal(e.hours).quantize(q)), overtime_hours=str(Decimal(e.overtime_hours).quantize(q)))
+                   hours=str(Decimal(e.hours).quantize(q)), overtime_hours=str(Decimal(e.overtime_hours).quantize(q)),
+                   idle_hours=str(Decimal(e.idle_hours).quantize(q)))
 
 
 class RejectionIn(Schema):

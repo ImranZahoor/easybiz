@@ -2270,6 +2270,7 @@ export interface WorkedHoursOut {
   work_date: string;
   hours: string;
   overtime_hours: string;
+  idle_hours: string;
 }
 
 export interface WorkedHoursIn {
@@ -2277,6 +2278,7 @@ export interface WorkedHoursIn {
   work_date: string;
   hours: string;
   overtime_hours?: string;
+  idle_hours?: string;
   source_key?: string | null;
 }
 

@@ -189,6 +189,26 @@ def test_team_share_flows_into_piecework_line_and_makeup(synced, provision):
         assert slip.gross == Decimal("32000")
 
 
+def test_idle_pay_paid_at_minimum_wage(synced, provision):
+    """Non-productive (idle) time is paid separately at >= minimum wage, on top of piece/make-up."""
+    tenant = provision(slug="pwhe10", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # 200/hr
+        structure = SalaryStructure.objects.get(code="piece")
+        _add_formula_component(structure, "piece_makeup", "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        _add_formula_component(structure, "idle_pay", "idle_hours * min_wage_hourly", 1)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # 20000
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "150", "0", "10", actor_id=ACTOR)  # 150 productive + 10 idle
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        assert slip.lines.get(component_code="idle_pay").amount == Decimal("2000")  # 10 × 200
+        # make-up floors productive hours only: 200×150 - 20000 = 10000
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("10000")
+        assert slip.gross == Decimal("32000")  # 20000 piece + 10000 make-up + 2000 idle
+
+
 def test_high_output_keeps_piece_pay_no_makeup(synced, provision):
     tenant = provision(slug="pwhe4", modules=("hr", "payroll", "piecework"))
     emp, pg = _basic_setup(tenant)

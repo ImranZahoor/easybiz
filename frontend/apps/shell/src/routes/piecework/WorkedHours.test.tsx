@@ -52,6 +52,7 @@ it('submits worked hours with an idempotency source_key so a retry cannot double
   await userEvent.click(day15!)
   await userEvent.type(screen.getByLabelText('Hours'), '8')
   await userEvent.type(screen.getByLabelText('Overtime hours'), '2')
+  await userEvent.type(screen.getByLabelText('Idle hours'), '1')
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
@@ -59,5 +60,6 @@ it('submits worked hours with an idempotency source_key so a retry cannot double
   expect(data.employee_id).toBe('e1')
   expect(data.hours).toBe('8')
   expect(data.overtime_hours).toBe('2')
+  expect(data.idle_hours).toBe('1')
   expect(data.source_key).toMatch(/^ui:/)
 })

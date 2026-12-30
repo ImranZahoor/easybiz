@@ -19,5 +19,8 @@ class PieceworkPay:
     def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
         return queries.overtime_hours(employee_id, start, end)
 
+    def idle_hours(self, employee_id: UUID, start: date, end: date) -> Decimal:
+        return queries.idle_hours(employee_id, start, end)
 
-capabilities.register(PieceworkProvider, PieceworkPay(), "piecework", version="1.1.0")
+
+capabilities.register(PieceworkProvider, PieceworkPay(), "piecework", version="1.2.0")

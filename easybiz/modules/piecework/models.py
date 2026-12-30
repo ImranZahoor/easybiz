@@ -117,8 +117,9 @@ class WorkedHours(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     employee_id = models.UUIDField(db_index=True)
     work_date = models.DateField(db_index=True)
-    hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)  # regular hours (excludes OT)
+    hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)  # regular productive hours (excludes OT)
     overtime_hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    idle_hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)  # non-productive (rest/wait/setup)
     source_key = models.CharField(max_length=200, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

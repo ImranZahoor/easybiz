@@ -81,7 +81,7 @@ def list_worked_hours(request, employee_id: UUID | None = Query(None)):
 def log_worked_hours(request, data: WorkedHoursIn):
     """Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate)."""
     entry = commands.log_worked_hours(
-        UUID(data.employee_id), data.work_date, data.hours, data.overtime_hours,
+        UUID(data.employee_id), data.work_date, data.hours, data.overtime_hours, data.idle_hours,
         actor_id=request.auth.id, source_key=data.source_key)
     return Status(201, WorkedHoursOut.of(entry))
 

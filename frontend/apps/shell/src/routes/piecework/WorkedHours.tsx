@@ -30,12 +30,13 @@ export function WorkedHours() {
   const [employeeId, setEmployeeId] = useState('')
   const [hours, setHours] = useState('')
   const [overtimeHours, setOvertimeHours] = useState('')
+  const [idleHours, setIdleHours] = useState('')
   const [workDate, setWorkDate] = useState<Date | null>(null)
   // A fresh key per form open: a double-submit or retry replays it and the API returns the existing row.
   const [sourceKey, setSourceKey] = useState('')
 
   function openAdd() {
-    setEmployeeId(''); setHours(''); setOvertimeHours(''); setWorkDate(null)
+    setEmployeeId(''); setHours(''); setOvertimeHours(''); setIdleHours(''); setWorkDate(null)
     setSourceKey(`ui:${crypto.randomUUID()}`); setOpen(true)
   }
 
@@ -44,7 +45,7 @@ export function WorkedHours() {
   async function submit() {
     if (!canSubmit) return
     try {
-      await log.mutateAsync({ data: { employee_id: employeeId, hours: hours.trim(), overtime_hours: overtimeHours.trim() || '0', work_date: dateToIso(workDate)!, source_key: sourceKey } })
+      await log.mutateAsync({ data: { employee_id: employeeId, hours: hours.trim(), overtime_hours: overtimeHours.trim() || '0', idle_hours: idleHours.trim() || '0', work_date: dateToIso(workDate)!, source_key: sourceKey } })
     } catch (error) {
       handleMutationError(error, "Couldn't log worked hours")
       return
@@ -59,6 +60,7 @@ export function WorkedHours() {
     { id: 'employee', header: 'Employee', cell: (e) => empName.get(e.employee_id) ?? e.employee_id },
     { id: 'hours', header: 'Hours', align: 'right', mono: true, cell: (e) => e.hours },
     { id: 'overtime_hours', header: 'Overtime', align: 'right', mono: true, cell: (e) => e.overtime_hours },
+    { id: 'idle_hours', header: 'Idle', align: 'right', mono: true, cell: (e) => e.idle_hours },
   ], [empName])
 
   return (
@@ -76,6 +78,7 @@ export function WorkedHours() {
           <Field label="Work date"><DateField value={workDate} onChange={setWorkDate} aria-label="Work date" /></Field>
           <Field label="Hours"><Input value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
           <Field label="Overtime hours"><Input value={overtimeHours} onChange={(e) => setOvertimeHours(e.target.value)} /></Field>
+          <Field label="Idle hours" help="non-productive time, paid at min wage"><Input value={idleHours} onChange={(e) => setIdleHours(e.target.value)} /></Field>
         </div>
       </SidePanel>
     </PageLayout>
