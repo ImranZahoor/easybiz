@@ -102,6 +102,9 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/payroll/clawbacks': { icon: FolderIcon, order: 250 },
   '/payroll/tax': { icon: ChartIcon, order: 255 },
   '/payroll/statutory': { icon: ShieldIcon, order: 260 },
+  // Piecework (module "piecework") — grouped under Payroll; piece pay feeds pay runs.
+  '/piecework/operations': { icon: TagIcon, order: 265 },
+  '/piecework/production': { icon: ListIcon, order: 270 },
   // Attendance (module "attendance")
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },
@@ -112,8 +115,6 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/attendance/regularizations': { icon: InboxIcon, order: 325 },
   '/attendance/overtime': { icon: DocCheckIcon, order: 330 },
   '/attendance/overtime-eligibility': { icon: ShieldIcon, order: 335 },
-  '/piecework/operations': { icon: TagIcon, order: 340 },
-  '/piecework/production': { icon: ListIcon, order: 345 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
@@ -143,8 +144,9 @@ function metaFor(item: MenuItemOut): NavMeta {
  * `module`/`route` → group label. Any `timesheets*` module goes under TIMESHEETS. The `hr`
  * module's flat item list is split by route prefix into four sidebar sections — PEOPLE, LEAVE,
  * LIFECYCLE & COMPLIANCE, HR SETTINGS (see `HR_PEOPLE_ROUTES`/`HR_LEAVE_ROUTES`/
- * `HR_COMPLIANCE_ROUTES`/`HR_SETTINGS_ROUTES` above). Everything else (`core.*` and any other
- * module) goes under COMPANY.
+ * `HR_COMPLIANCE_ROUTES`/`HR_SETTINGS_ROUTES` above). The `piecework` module buckets under
+ * PAYROLL (piece pay feeds pay runs). Everything else (`core.*` and any other module) goes
+ * under COMPANY.
  */
 function groupLabelFor(item: MenuItemOut): string {
   if (item.route === '/') return HOME_GROUP_LABEL
@@ -154,7 +156,9 @@ function groupLabelFor(item: MenuItemOut): string {
   if (HR_COMPLIANCE_ROUTES.has(item.route)) return COMPLIANCE_GROUP_LABEL
   if (HR_REPORTS_ROUTES.has(item.route)) return REPORTS_GROUP_LABEL
   if (HR_SETTINGS_ROUTES.has(item.route)) return HR_SETTINGS_GROUP_LABEL
-  if (item.module === 'payroll') return PAYROLL_GROUP_LABEL
+  // Piecework is its own module but feeds payroll (piece pay flows into pay runs), so it
+  // lives under PAYROLL rather than the catch-all COMPANY group.
+  if (item.module === 'payroll' || item.module === 'piecework') return PAYROLL_GROUP_LABEL
   if (item.module === 'attendance') return ATTENDANCE_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
