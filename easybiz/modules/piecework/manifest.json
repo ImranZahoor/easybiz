@@ -26,6 +26,7 @@
   "events": {"publishes": [], "subscribes": []},
   "menu": [
     {"label": "Operations", "route": "/piecework/operations", "permission": "piecework.production.read"},
-    {"label": "Production", "route": "/piecework/production", "permission": "piecework.production.read"}
+    {"label": "Production", "route": "/piecework/production", "permission": "piecework.production.read"},
+    {"label": "Worked hours", "route": "/piecework/worked-hours", "permission": "piecework.production.read"}
   ]
 }

@@ -2,9 +2,12 @@
 import {
   useEasybizModulesPieceworkApiCreateOperation,
   useEasybizModulesPieceworkApiDeleteProduction,
+  useEasybizModulesPieceworkApiDeleteWorkedHours,
   useEasybizModulesPieceworkApiListOperations,
   useEasybizModulesPieceworkApiListProduction,
+  useEasybizModulesPieceworkApiListWorkedHours,
   useEasybizModulesPieceworkApiLogProduction,
+  useEasybizModulesPieceworkApiLogWorkedHours,
   useEasybizModulesPieceworkApiUpdateOperation,
 } from '@easybiz/api-client'
 
@@ -14,3 +17,6 @@ export const useUpdateOperation = useEasybizModulesPieceworkApiUpdateOperation
 export const useProduction = useEasybizModulesPieceworkApiListProduction
 export const useLogProduction = useEasybizModulesPieceworkApiLogProduction
 export const useDeleteProduction = useEasybizModulesPieceworkApiDeleteProduction
+export const useWorkedHours = useEasybizModulesPieceworkApiListWorkedHours
+export const useLogWorkedHours = useEasybizModulesPieceworkApiLogWorkedHours
+export const useDeleteWorkedHours = useEasybizModulesPieceworkApiDeleteWorkedHours
