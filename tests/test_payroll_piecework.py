@@ -61,3 +61,68 @@ def test_payslip_unchanged_without_piecework_module(synced, provision):
         slip = compute_payslip(emp.id, pg, PS, PE)
         assert not slip.lines.filter(component_code="piecework").exists()
         assert slip.gross == Decimal("0")
+
+
+# --- hours-aware pay: engine injection + entitlement exclusion ----------------------------------
+def _add_formula_component(structure, code, formula_str, order):
+    from easybiz.modules.payroll.models import PayComponent, StructureComponent
+    PayComponent.objects.create(code=code, name=code, kind="earning", method="formula",
+                                config={"formula": formula_str}, taxable=True, effective_from=date(2020, 1, 1))
+    StructureComponent.objects.create(structure=structure, component_code=code, order=order)
+
+
+def _enable_min_wage(amount="48000"):
+    from easybiz.modules.payroll.models import StatutoryScheme
+    StatutoryScheme.objects.filter(base="minimum_wage").update(enabled=True, base_amount=Decimal(amount))
+
+
+def test_makeup_from_injected_namespace_inputs(synced, provision):
+    tenant = provision(slug="pwhe1", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # /240 monthly hours = Rs 200/hr
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # 4000 × 5 = 20000
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)  # floor = 200 × 160 = 32000
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        makeup = slip.lines.get(component_code="piece_makeup")
+        assert makeup.amount == Decimal("12000") and makeup.taxable is True  # 32000 - 20000
+        assert slip.gross == Decimal("32000")  # piecework 20000 + make-up 12000
+
+
+def test_makeup_excluded_from_entitlement_no_clawback(synced, provision):
+    from easybiz.modules.payroll.models import ClawbackObligation, SalaryStructure
+    tenant = provision(slug="pwhe2", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        _enable_min_wage("48000")
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        slip.status = "paid"; slip.save(update_fields=["status"])
+        assert entitlement_of(slip) == Decimal("0")  # make-up + piecework both outside the baseline
+        compute_payslip(emp.id, pg, date(2025, 8, 1), date(2025, 8, 31))  # recompute a later period
+        assert ClawbackObligation.objects.count() == 0  # no spurious clawback from the period-actuals
+
+
+def test_no_hours_skips_makeup_without_crash(synced, provision):
+    tenant = provision(slug="pwhe3", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")
+        structure = SalaryStructure.objects.get(code="piece")
+        _add_formula_component(structure, "piece_makeup", "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        _add_formula_component(structure, "piece_ot_premium", "max(piece_hourly, min_wage_hourly) * (2 - 1) * ot_hours", 1)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # 20000, but NO hours logged
+        slip = compute_payslip(emp.id, pg, PS, PE)  # worked_hours=0, piece_hourly guarded — must not raise
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("0")  # max(0, 0 - 20000)
+        assert slip.lines.get(component_code="piece_ot_premium").amount == Decimal("0")  # ot_hours 0
+        assert slip.gross == Decimal("20000")  # just the piecework line

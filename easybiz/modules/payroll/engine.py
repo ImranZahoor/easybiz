@@ -43,6 +43,19 @@ CARRYFORWARD_DEFER_PRIORITY = 9999
 CLAWBACK_DEFER_PRIORITY = 9500
 LOAN_DEFER_PRIORITY = 9000
 
+# Earning/marker codes outside the entitlement baseline: lifecycle markers, and period-actuals the
+# shadow recompute can't reproduce — piece pay, make-up, OT premium (pay for this period's logged
+# units/hours, not a back-datable entitlement). Statutory employee deductions ({code}_ee) and income
+# tax are also outside it. Excluding them keeps entitlement invariant so recompute raises no spurious
+# clawback/arrears. Applied in BOTH entitlement_of (stored) and build_result's for_entitlement sum (shadow).
+EXCLUDED_FROM_ENTITLEMENT = frozenset(
+    {"loan", "arrears", "carryforward", "clawback", "piecework", "piece_makeup", "piece_ot_premium", "income_tax"}
+)
+
+
+def _excluded_from_entitlement(code: str) -> bool:
+    return code in EXCLUDED_FROM_ENTITLEMENT or code.endswith("_ee")
+
 
 def money(amount: Decimal, quantum: Decimal = CENTS) -> Decimal:
     """Quantize to the given currency step with payroll's ROUND_HALF_UP convention (never banker's)."""
@@ -207,6 +220,29 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
 
     lop_days = min(lop_days, period_working_days)
 
+    # Piece-rate inputs (optional): piece pay + worked hours feed the make-up / OT-premium FORMULA
+    # components. Must be in the namespace BEFORE components evaluate below. Hours come from attendance
+    # when present, else the piecework-captured fallback; the minimum wage is the single statutory source.
+    from easybiz.modules.payroll import queries  # local: queries imports engine at module load
+    piecework = capabilities.get(PieceworkProvider, range=">=1.1.0", optional=True)
+    piece_pay = piecework.piece_pay(employee_id, window_start, window_end) if piecework else Decimal(0)
+    if attendance is not None:
+        reg_hours = attendance.worked_hours(employee_id, window_start, window_end)
+        ot_hours = inputs.get("ot_hours", Decimal(0))  # already set from approved OT above
+    elif piecework is not None:
+        reg_hours = piecework.worked_hours(employee_id, window_start, window_end)
+        ot_hours = piecework.overtime_hours(employee_id, window_start, window_end)
+    else:
+        reg_hours = Decimal(0)
+        ot_hours = inputs.get("ot_hours", Decimal(0))
+    if piece_pay > 0 and reg_hours == 0 and ot_hours == 0:
+        logger.warning("payroll: piece pay but no worked hours for %s — make-up/OT skipped", employee_id)
+    total_hours = reg_hours + ot_hours
+    min_wage_period = queries.minimum_wage(as_of)
+    denom = pay_group.hours_per_day * divisor
+    min_wage_hourly = min_wage_period / denom if (min_wage_period and denom) else Decimal(0)
+    piece_hourly = piece_pay / total_hours if total_hours else Decimal(0)
+
     namespace: dict = {
         "days_in_service": Decimal(worked),
         "grade": emp.grade or "",
@@ -219,6 +255,12 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
         "lop_days": lop_days,
         "period_working_days": period_working_days,
         **inputs,
+        "piece_pay": piece_pay,
+        "worked_hours": reg_hours,
+        "ot_hours": ot_hours,  # guaranteed present (default 0) so the seeded OT formula never errors
+        "min_wage_period": min_wage_period or Decimal(0),
+        "min_wage_hourly": min_wage_hourly,
+        "piece_hourly": piece_hourly,
     }
     order = formula.topological_order(
         {code: component_deps(s["method"], s["config"], set(by_code)) for code, s in by_code.items()}
@@ -259,7 +301,11 @@ def build_result(computed: dict, order: list, factor: Decimal, pay_group: PayGro
     for extra in extra_earnings:
         lines.append({**extra, "seq": len(lines)})
 
-    gross = sum((l["amount"] for l in lines if l["kind"] == ComponentKind.EARNING), Decimal(0))
+    # Entitlement (shadow) earnings exclude period-actuals (piece/make-up/OT) so the baseline is
+    # reproducible; the real payslip's gross counts every earning.
+    earnings = (l for l in lines if l["kind"] == ComponentKind.EARNING
+                and not (for_entitlement and _excluded_from_entitlement(l["code"])))
+    gross = sum((l["amount"] for l in earnings), Decimal(0))
     # Non-deferrable deductions are taken first, each capped at the earnings still available (net never
     # negative); deferrable ones are left for the floor pass. Entitlement is these only.
     taken_nondef = Decimal(0)
@@ -455,10 +501,8 @@ def entitlement_of(payslip) -> Decimal:
     the arrears diff's 'what was paid', invariant to deferral timing."""
     total = Decimal(0)
     for line in payslip.lines.all():
-        code = line.component_code
-        if code in ("loan", "arrears", "carryforward", "clawback", "piecework") or code == "income_tax" or code.endswith("_ee"):
-            continue  # markers, arrears, piecework and statutory employee deductions ({code}_ee) are outside the baseline
-            # (piecework is period-units pay the shadow recompute doesn't reproduce — excluding it avoids spurious clawbacks)
+        if _excluded_from_entitlement(line.component_code):
+            continue  # markers, period-actuals (piece/make-up/OT) and statutory EE deductions are outside the baseline
         if line.kind == ComponentKind.EARNING:
             total += line.amount
         elif line.kind == ComponentKind.DEDUCTION and not line.deferrable:
