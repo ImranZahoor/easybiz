@@ -96,6 +96,17 @@ def _individual_pay(employee_id: UUID, start: date, end: date) -> Decimal:
     return max(_valued(produced, by_code) - _valued(rejected, by_code), Decimal(0))
 
 
+def list_teams() -> list[Team]:
+    return list(Team.objects.order_by("code").prefetch_related("members"))
+
+
+def list_team_production(team_id: UUID | None = None):
+    qs = TeamProduction.objects.order_by("-work_date", "operation_code")
+    if team_id is not None:
+        qs = qs.filter(team_id=team_id)
+    return list(qs)
+
+
 def team_piece_pay(team: Team, start: date, end: date) -> Decimal:
     """A team's collective piece pay for the window: Σ team production × rate-at-work_date."""
     rows = list(TeamProduction.objects.filter(team=team, work_date__gte=start, work_date__lte=end))

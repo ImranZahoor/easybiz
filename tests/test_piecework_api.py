@@ -127,6 +127,43 @@ def test_rejection_read_perm_required(synced, provision):
     assert _get("/api/piecework/rejections", tok, "pwr3").status_code == 403
 
 
+def test_team_api_create_members_and_production(synced, provision):
+    import uuid
+    owner = _owner(provision, "pwtm1")
+    t = _post("/api/piecework/teams", owner, {"code": "line1", "name": "Line 1", "allocation_method": "equal"}, "pwtm1")
+    assert t.status_code == 201 and t.json()["code"] == "line1"
+    tid = t.json()["id"]
+    assert _post("/api/piecework/teams", owner, {"code": "line1", "name": "Dup"}, "pwtm1").status_code == 409  # dup code
+    # code immutable on patch; rule editable
+    patched = _patch(f"/api/piecework/teams/{tid}", owner, {"code": "other", "allocation_method": "hours_weighted"}, "pwtm1")
+    assert patched.status_code == 200 and patched.json()["code"] == "line1" and patched.json()["allocation_method"] == "hours_weighted"
+    # add + end a member
+    emp = str(uuid.uuid4())
+    m = _post(f"/api/piecework/teams/{tid}/members", owner, {"employee_id": emp, "effective_from": "2025-01-01"}, "pwtm1")
+    assert m.status_code == 201
+    ended = _patch(f"/api/piecework/teams/members/{m.json()['id']}", owner, {"effective_to": "2025-06-30"}, "pwtm1")
+    assert ended.status_code == 200 and ended.json()["effective_to"] == "2025-06-30"
+    assert len(_get("/api/piecework/teams", owner, "pwtm1").json()[0]["members"]) == 1
+    # team production idempotent
+    p = _post("/api/piecework/team-production", owner, {"team_id": tid, "operation_code": "stitch", "quantity": "300", "work_date": "2025-07-10", "source_key": "tp-1"}, "pwtm1")
+    assert p.status_code == 201
+    replay = _post("/api/piecework/team-production", owner, {"team_id": tid, "operation_code": "stitch", "quantity": "300", "work_date": "2025-07-10", "source_key": "tp-1"}, "pwtm1")
+    assert replay.json()["id"] == p.json()["id"]  # idempotent
+    assert _delete(f"/api/piecework/team-production/{p.json()['id']}", owner, "pwtm1").status_code == 204
+    assert _delete(f"/api/piecework/team-production/{uuid.uuid4()}", owner, "pwtm1").status_code == 404
+
+
+def test_team_read_perm_required(synced, provision):
+    provision(slug="pwtm2", modules=("piecework",))
+    from easybiz.core.tenancy.models import Tenant
+    tenant = Tenant.objects.get(slug="pwtm2")
+    with tenant_context(tenant):
+        u = users.create_user("u@pwtm2.test", tenant, password="change-me-now")
+        iam.set_user_roles(u.id, [])
+        tok = encode_tenant_token(u.id, tenant.schema_name)
+    assert _get("/api/piecework/teams", tok, "pwtm2").status_code == 403
+
+
 def test_production_delete_and_missing_404(synced, provision):
     import uuid
     owner = _owner(provision, "pwa4")

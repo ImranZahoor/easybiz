@@ -97,3 +97,71 @@ class RejectionOut(Schema):
     def of(cls, e) -> RejectionOut:
         return cls(id=str(e.id), employee_id=str(e.employee_id), operation_code=e.operation_code,
                    quantity=str(e.quantity), work_date=e.work_date.isoformat(), reason=e.reason)
+
+
+class TeamMemberIn(Schema):
+    employee_id: str
+    effective_from: date
+
+
+class TeamMemberEnd(Schema):
+    effective_to: date
+
+
+class TeamMemberOut(Schema):
+    id: str
+    employee_id: str
+    effective_from: str
+    effective_to: str | None
+
+    @classmethod
+    def of(cls, m) -> TeamMemberOut:
+        return cls(id=str(m.id), employee_id=str(m.employee_id), effective_from=m.effective_from.isoformat(),
+                   effective_to=m.effective_to.isoformat() if m.effective_to else None)
+
+
+class TeamIn(Schema):
+    code: str
+    name: str
+    allocation_method: str = "equal"
+
+
+class TeamPatch(Schema):
+    name: str | None = None
+    allocation_method: str | None = None
+    is_active: bool | None = None
+
+
+class TeamOut(Schema):
+    id: str
+    code: str
+    name: str
+    allocation_method: str
+    is_active: bool
+    members: list[TeamMemberOut]
+
+    @classmethod
+    def of(cls, t) -> TeamOut:
+        return cls(id=str(t.id), code=t.code, name=t.name, allocation_method=t.allocation_method,
+                   is_active=t.is_active, members=[TeamMemberOut.of(m) for m in t.members.all()])
+
+
+class TeamProductionIn(Schema):
+    team_id: str
+    operation_code: str
+    quantity: str
+    work_date: date
+    source_key: str | None = None
+
+
+class TeamProductionOut(Schema):
+    id: str
+    team_id: str
+    operation_code: str
+    quantity: str
+    work_date: str
+
+    @classmethod
+    def of(cls, e) -> TeamProductionOut:
+        return cls(id=str(e.id), team_id=str(e.team_id), operation_code=e.operation_code,
+                   quantity=str(e.quantity), work_date=e.work_date.isoformat())
