@@ -5,7 +5,7 @@ from decimal import Decimal
 from django_tenants.utils import tenant_context
 
 from easybiz.modules.hr.models import Employee
-from easybiz.modules.payroll.engine import compute_payslip, entitlement_of
+from easybiz.modules.payroll.engine import compute_payslip, entitlement_of, shadow_entitlement
 from easybiz.modules.payroll.models import PayGroup, Payslip
 from easybiz.modules.piecework import commands as pw
 
@@ -161,3 +161,24 @@ def test_ot_premium_paid_at_double_rate(synced, provision):
         slip = compute_payslip(emp.id, pg, PS, PE)
         # piece_hourly = 34000/170 = 200 = floor; premium = 200 × (2-1) × 10 = 2000
         assert slip.lines.get(component_code="piece_ot_premium").amount == Decimal("2000")
+
+
+def test_nondeferrable_deduction_on_piece_worker_no_spurious_arrears(synced, provision):
+    """A piece worker whose only earnings are piece/make-up (excluded) plus a non-deferrable deduction:
+    the stored entitlement baseline must equal the shadow recompute, or the gap drives false arrears."""
+    from easybiz.modules.payroll.models import PayComponent, SalaryStructure, StructureComponent
+    tenant = provision(slug="pwhe6", modules=("hr", "payroll", "piecework"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        _enable_min_wage("48000")
+        structure = SalaryStructure.objects.get(code="piece")
+        _add_formula_component(structure, "piece_makeup", "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        PayComponent.objects.create(code="advance", name="Advance", kind="deduction", method="fixed",
+                                    config={"amount": "3000"}, deferrable=False, effective_from=date(2020, 1, 1))
+        StructureComponent.objects.create(structure=structure, component_code="advance", order=1)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # 20000 piece
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        # the 3000 advance is paid out of piece money; neither baseline should count it as a shortfall
+        assert entitlement_of(slip) == shadow_entitlement(emp.id, pg, PS, PE) == Decimal("0")

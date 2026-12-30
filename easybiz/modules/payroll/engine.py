@@ -239,6 +239,8 @@ def prepare_calc(employee_id: UUID, pay_group: PayGroup, period_start: date, per
         logger.warning("payroll: piece pay but no worked hours for %s — make-up/OT skipped", employee_id)
     total_hours = reg_hours + ot_hours
     min_wage_period = queries.minimum_wage(as_of)
+    if piece_pay > 0 and min_wage_period is None:
+        logger.warning("payroll: piece pay for %s but no minimum-wage scheme — make-up skipped", employee_id)
     denom = pay_group.hours_per_day * divisor
     min_wage_hourly = min_wage_period / denom if (min_wage_period and denom) else Decimal(0)
     piece_hourly = piece_pay / total_hours if total_hours else Decimal(0)
@@ -499,15 +501,20 @@ def entitlement_of(payslip) -> Decimal:
     """The entitlement a stored payslip recorded: lines excluding the loan/arrears/carry-forward
     markers and any deferrable deduction (earnings positive, non-deferrable deductions negative) —
     the arrears diff's 'what was paid', invariant to deferral timing."""
-    total = Decimal(0)
+    earnings = Decimal(0)
+    deductions = Decimal(0)
     for line in payslip.lines.all():
         if _excluded_from_entitlement(line.component_code):
             continue  # markers, period-actuals (piece/make-up/OT) and statutory EE deductions are outside the baseline
         if line.kind == ComponentKind.EARNING:
-            total += line.amount
+            earnings += line.amount
         elif line.kind == ComponentKind.DEDUCTION and not line.deferrable:
-            total -= line.amount
-    return total
+            deductions += line.amount
+    # Cap deductions at the included earnings, matching the shadow (build_result's for_entitlement path
+    # caps non-deferrable deductions against the same piece-excluded gross). Otherwise a deduction paid
+    # out of excluded piece money shows as negative entitlement here but zero in the shadow, and the
+    # gap drives spurious arrears on every recompute.
+    return earnings - min(deductions, earnings)
 
 
 def arrears_for(employee_id: UUID, period_start: date, as_of: date):
