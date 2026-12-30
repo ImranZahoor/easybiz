@@ -11,6 +11,7 @@ from easybiz.core.kernel import capabilities
 from easybiz.modules.piecework import commands, queries
 
 ACTOR = uuid.uuid4()
+PS, PE = date(2025, 7, 1), date(2025, 7, 31)
 
 
 def test_operation_effective_dated_rate(synced, provision):
@@ -121,6 +122,84 @@ def test_delete_rejection_restores_pay(synced, provision):
         assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("350")
         commands.delete_rejection(r.id, actor_id=ACTOR)  # rework passed
         assert queries.piece_pay(emp, date(2025, 7, 1), date(2025, 7, 31)) == Decimal("500")
+
+
+def test_team_equal_split_includes_team_only_member(synced, provision):
+    tenant = provision(slug="pwt1", modules=("piecework",))
+    with tenant_context(tenant):
+        a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "3", date(2025, 1, 1), actor_id=ACTOR)
+        team = commands.create_team("line1", "Line 1", actor_id=ACTOR)  # equal by default
+        for emp in (a, b, c):
+            commands.add_team_member(team.id, emp, date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_team_production(team.id, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 300×3 = 900
+        # c has no individual production at all — must still get an equal share
+        assert queries.piece_pay(a, PS, PE) == Decimal("300")
+        assert queries.piece_pay(c, PS, PE) == Decimal("300")
+
+
+def test_team_hours_weighted_split(synced, provision):
+    tenant = provision(slug="pwt2", modules=("piecework",))
+    with tenant_context(tenant):
+        a, b = uuid.uuid4(), uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "3", date(2025, 1, 1), actor_id=ACTOR)
+        team = commands.create_team("line2", "Line 2", "hours_weighted", actor_id=ACTOR)
+        commands.add_team_member(team.id, a, date(2025, 1, 1), actor_id=ACTOR)
+        commands.add_team_member(team.id, b, date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_team_production(team.id, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 900 total
+        commands.log_worked_hours(a, date(2025, 7, 10), "120", actor_id=ACTOR)  # 3/4
+        commands.log_worked_hours(b, date(2025, 7, 10), "40", actor_id=ACTOR)   # 1/4
+        assert queries.piece_pay(a, PS, PE) == Decimal("675")  # 900 × 120/160
+        assert queries.piece_pay(b, PS, PE) == Decimal("225")  # 900 × 40/160
+
+
+def test_team_hours_weighted_falls_back_to_equal_when_no_hours(synced, provision):
+    tenant = provision(slug="pwt3", modules=("piecework",))
+    with tenant_context(tenant):
+        a, b = uuid.uuid4(), uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "3", date(2025, 1, 1), actor_id=ACTOR)
+        team = commands.create_team("line3", "Line 3", "hours_weighted", actor_id=ACTOR)
+        commands.add_team_member(team.id, a, date(2025, 1, 1), actor_id=ACTOR)
+        commands.add_team_member(team.id, b, date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_team_production(team.id, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 900, no hours logged
+        assert queries.piece_pay(a, PS, PE) == Decimal("450") == queries.piece_pay(b, PS, PE)  # equal fallback
+
+
+def test_team_share_adds_to_own_production(synced, provision):
+    tenant = provision(slug="pwt4", modules=("piecework",))
+    with tenant_context(tenant):
+        a = uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_production(a, "stitch", "100", date(2025, 7, 10), actor_id=ACTOR)  # own 500
+        team = commands.create_team("line4", "Line 4", actor_id=ACTOR)
+        commands.add_team_member(team.id, a, date(2025, 1, 1), actor_id=ACTOR)
+        commands.log_team_production(team.id, "stitch", "100", date(2025, 7, 11), actor_id=ACTOR)  # team 500, 1 member
+        assert queries.piece_pay(a, PS, PE) == Decimal("1000")  # 500 own + 500 team
+
+
+def test_team_member_outside_period_excluded(synced, provision):
+    tenant = provision(slug="pwt5", modules=("piecework",))
+    with tenant_context(tenant):
+        a, b = uuid.uuid4(), uuid.uuid4()
+        commands.create_operation("stitch", "Stitch", "3", date(2025, 1, 1), actor_id=ACTOR)
+        team = commands.create_team("line5", "Line 5", actor_id=ACTOR)
+        commands.add_team_member(team.id, a, date(2025, 1, 1), actor_id=ACTOR)
+        m = commands.add_team_member(team.id, b, date(2025, 1, 1), actor_id=ACTOR)
+        commands.end_team_member(m.id, date(2025, 6, 30), actor_id=ACTOR)  # b left before July
+        commands.log_team_production(team.id, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 900
+        assert queries.piece_pay(a, PS, PE) == Decimal("900")  # only a is a member in July
+        assert queries.piece_pay(b, PS, PE) == Decimal("0")
+
+
+def test_end_team_member_rejects_date_before_start(synced, provision):
+    import pytest
+    from easybiz.core.errors import DomainError
+    tenant = provision(slug="pwt6", modules=("piecework",))
+    with tenant_context(tenant):
+        team = commands.create_team("line6", "Line 6", actor_id=ACTOR)
+        m = commands.add_team_member(team.id, uuid.uuid4(), date(2025, 3, 1), actor_id=ACTOR)
+        with pytest.raises(DomainError):
+            commands.end_team_member(m.id, date(2025, 1, 1), actor_id=ACTOR)  # before start
 
 
 def test_piecework_provider_registered(synced, provision):

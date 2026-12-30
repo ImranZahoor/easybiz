@@ -40,6 +40,56 @@ class ProductionEntry(models.Model):
         db_table = "piecework_production_entry"
 
 
+class Team(models.Model):
+    """A group of workers paid on collective output (a line/bundle). The team's piece pay is split
+    among its members by `allocation_method`. `code` is the stable key."""
+
+    EQUAL = "equal"
+    HOURS_WEIGHTED = "hours_weighted"
+    ALLOCATION = [(EQUAL, "Equal"), (HOURS_WEIGHTED, "Hours-weighted")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=200)
+    allocation_method = models.CharField(max_length=20, choices=ALLOCATION, default=EQUAL)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "piecework_team"
+
+
+class TeamMember(models.Model):
+    """Effective-dated membership of a worker in a team. A member counts for a period when their
+    window overlaps it; `effective_to` null = open-ended."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="members")
+    employee_id = models.UUIDField(db_index=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "piecework_team_member"
+
+
+class TeamProduction(models.Model):
+    """Collective production logged against a team (team x operation x qty x day). Same idempotent
+    shape as ProductionEntry; split among members at pay time."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="production")
+    operation_code = models.CharField(max_length=40)
+    quantity = models.DecimalField(**MONEY)
+    work_date = models.DateField(db_index=True)
+    source_key = models.CharField(max_length=200, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "piecework_team_production"
+
+
 class Rejection(models.Model):
     """Pieces rejected at QC for a worker + operation on a production day — netted out of piece pay
     (pay on accepted output). `work_date` is the production day so the rejected count is valued at the

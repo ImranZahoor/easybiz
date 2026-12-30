@@ -7,11 +7,19 @@ import {
   useEasybizModulesPieceworkApiListOperations,
   useEasybizModulesPieceworkApiListProduction,
   useEasybizModulesPieceworkApiListRejections,
+  useEasybizModulesPieceworkApiListTeamProduction,
+  useEasybizModulesPieceworkApiListTeams,
   useEasybizModulesPieceworkApiListWorkedHours,
   useEasybizModulesPieceworkApiLogProduction,
   useEasybizModulesPieceworkApiLogRejection,
+  useEasybizModulesPieceworkApiLogTeamProduction,
   useEasybizModulesPieceworkApiLogWorkedHours,
+  useEasybizModulesPieceworkApiAddTeamMember,
+  useEasybizModulesPieceworkApiCreateTeam,
+  useEasybizModulesPieceworkApiDeleteTeamProduction,
+  useEasybizModulesPieceworkApiEndTeamMember,
   useEasybizModulesPieceworkApiUpdateOperation,
+  useEasybizModulesPieceworkApiUpdateTeam,
 } from '@easybiz/api-client'
 
 export const useOperations = useEasybizModulesPieceworkApiListOperations
@@ -26,3 +34,11 @@ export const useDeleteWorkedHours = useEasybizModulesPieceworkApiDeleteWorkedHou
 export const useRejections = useEasybizModulesPieceworkApiListRejections
 export const useLogRejection = useEasybizModulesPieceworkApiLogRejection
 export const useDeleteRejection = useEasybizModulesPieceworkApiDeleteRejection
+export const useTeams = useEasybizModulesPieceworkApiListTeams
+export const useCreateTeam = useEasybizModulesPieceworkApiCreateTeam
+export const useUpdateTeam = useEasybizModulesPieceworkApiUpdateTeam
+export const useAddTeamMember = useEasybizModulesPieceworkApiAddTeamMember
+export const useEndTeamMember = useEasybizModulesPieceworkApiEndTeamMember
+export const useTeamProduction = useEasybizModulesPieceworkApiListTeamProduction
+export const useLogTeamProduction = useEasybizModulesPieceworkApiLogTeamProduction
+export const useDeleteTeamProduction = useEasybizModulesPieceworkApiDeleteTeamProduction

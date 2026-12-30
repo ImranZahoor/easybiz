@@ -13,6 +13,14 @@ from easybiz.modules.piecework.types import (
     ProductionOut,
     RejectionIn,
     RejectionOut,
+    PieceTeamIn,
+    PieceTeamMemberEnd,
+    PieceTeamMemberIn,
+    PieceTeamMemberOut,
+    PieceTeamOut,
+    PieceTeamPatch,
+    PieceTeamProductionIn,
+    PieceTeamProductionOut,
     WorkedHoursIn,
     WorkedHoursOut,
 )
@@ -101,4 +109,56 @@ def log_rejection(request, data: RejectionIn):
 @router.delete("/rejections/{rejection_id}", auth=perm("piecework.production.manage"), response={204: None})
 def delete_rejection(request, rejection_id: UUID):
     commands.delete_rejection(rejection_id, actor_id=request.auth.id)
+    return Status(204, None)
+
+
+@router.get("/teams", auth=perm("piecework.production.read"), response=list[PieceTeamOut])
+def list_teams(request):
+    """Every team with its members."""
+    return [PieceTeamOut.of(t) for t in queries.list_teams()]
+
+
+@router.post("/teams", auth=perm("piecework.operation.manage"), response={201: PieceTeamOut})
+def create_team(request, data: PieceTeamIn):
+    """Create a team; `code` must be unique (409)."""
+    team = commands.create_team(data.code, data.name, data.allocation_method, actor_id=request.auth.id)
+    return Status(201, PieceTeamOut.of(team))
+
+
+@router.patch("/teams/{team_id}", auth=perm("piecework.operation.manage"), response=PieceTeamOut)
+def update_team(request, team_id: UUID, data: PieceTeamPatch):
+    """Edit a team; `code` is immutable."""
+    changes = data.model_dump(exclude_unset=True)
+    return PieceTeamOut.of(commands.update_team(team_id, changes, actor_id=request.auth.id))
+
+
+@router.post("/teams/{team_id}/members", auth=perm("piecework.operation.manage"), response={201: PieceTeamMemberOut})
+def add_team_member(request, team_id: UUID, data: PieceTeamMemberIn):
+    member = commands.add_team_member(team_id, UUID(data.employee_id), data.effective_from, actor_id=request.auth.id)
+    return Status(201, PieceTeamMemberOut.of(member))
+
+
+@router.patch("/teams/members/{member_id}", auth=perm("piecework.operation.manage"), response=PieceTeamMemberOut)
+def end_team_member(request, member_id: UUID, data: PieceTeamMemberEnd):
+    """End a membership on a date (effective-dated leave; keeps history)."""
+    return PieceTeamMemberOut.of(commands.end_team_member(member_id, data.effective_to, actor_id=request.auth.id))
+
+
+@router.get("/team-production", auth=perm("piecework.production.read"), response=list[PieceTeamProductionOut])
+def list_team_production(request, team_id: UUID | None = Query(None)):
+    return [PieceTeamProductionOut.of(e) for e in queries.list_team_production(team_id)]
+
+
+@router.post("/team-production", auth=perm("piecework.production.manage"), response={201: PieceTeamProductionOut})
+def log_team_production(request, data: PieceTeamProductionIn):
+    """Log a team's collective production. A repeated `source_key` returns the existing row."""
+    row = commands.log_team_production(
+        UUID(data.team_id), data.operation_code, data.quantity, data.work_date,
+        actor_id=request.auth.id, source_key=data.source_key)
+    return Status(201, PieceTeamProductionOut.of(row))
+
+
+@router.delete("/team-production/{entry_id}", auth=perm("piecework.production.manage"), response={204: None})
+def delete_team_production(request, entry_id: UUID):
+    commands.delete_team_production(entry_id, actor_id=request.auth.id)
     return Status(204, None)

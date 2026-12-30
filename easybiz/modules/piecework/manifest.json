@@ -6,7 +6,8 @@
   "requires": [],
   "optional": [{"module": "hr"}],
   "consumes": [
-    {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true}
+    {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true},
+    {"contract": "WorkedTimeProvider", "version": "1.2.0", "optional": true}
   ],
   "provides": [
     {"contract": "PieceworkProvider", "version": "1.1.0"}
@@ -28,6 +29,8 @@
     {"label": "Operations", "route": "/piecework/operations", "permission": "piecework.production.read"},
     {"label": "Production", "route": "/piecework/production", "permission": "piecework.production.read"},
     {"label": "Worked hours", "route": "/piecework/worked-hours", "permission": "piecework.production.read"},
-    {"label": "Rejections", "route": "/piecework/rejections", "permission": "piecework.production.read"}
+    {"label": "Rejections", "route": "/piecework/rejections", "permission": "piecework.production.read"},
+    {"label": "Teams", "route": "/piecework/teams", "permission": "piecework.production.read"},
+    {"label": "Team production", "route": "/piecework/team-production", "permission": "piecework.production.read"}
   ]
 }
