@@ -38,12 +38,13 @@ import { NotificationsAdmin } from '../routes/notifications/NotificationsAdmin'
 import { DocumentTemplates } from '../routes/reporting/DocumentTemplates'
 import { Reports as ReportingReports } from '../routes/reporting/Reports'
 import { Components as PayrollComponents } from '../routes/payroll/Components'
-import { Operations as PieceworkOperations } from '../routes/piecework/Operations'
-import { Production as PieceworkProduction } from '../routes/piecework/Production'
-import { WorkedHours as PieceworkWorkedHours } from '../routes/piecework/WorkedHours'
-import { Rejections as PieceworkRejections } from '../routes/piecework/Rejections'
-import { Teams as PieceworkTeams } from '../routes/piecework/Teams'
-import { TeamProduction as PieceworkTeamProduction } from '../routes/piecework/TeamProduction'
+import { Operations as ProductionOperations } from '../routes/production/Operations'
+import { ProductionEntries } from '../routes/production/ProductionEntries'
+import { WorkedHours as ProductionWorkedHours } from '../routes/production/WorkedHours'
+import { Rejections as ProductionRejections } from '../routes/production/Rejections'
+import { TeamProduction as ProductionTeamProduction } from '../routes/production/TeamProduction'
+import { Rates as PieceworkRates } from '../routes/piecework/Rates'
+import { LineSplits as PieceworkLineSplits } from '../routes/piecework/LineSplits'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
 import { StructureEditor } from '../routes/payroll/StructureEditor'
 import { PayGroups } from '../routes/payroll/PayGroups'
@@ -136,12 +137,13 @@ export const appChildRoutes: RouteObject[] = [
   // Any unmatched path (e.g. a menu route with no built screen yet) renders NotFound
   // inside the shell rather than white-screening via the router's default error element.
   { path: 'payroll/pay-runs', element: <PayRuns />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/operations', element: <PieceworkOperations />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/production', element: <PieceworkProduction />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/worked-hours', element: <PieceworkWorkedHours />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/rejections', element: <PieceworkRejections />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/teams', element: <PieceworkTeams />, errorElement: <ErrorBoundary /> },
-  { path: 'piecework/team-production', element: <PieceworkTeamProduction />, errorElement: <ErrorBoundary /> },
+  { path: 'production/operations', element: <ProductionOperations />, errorElement: <ErrorBoundary /> },
+  { path: 'production/entries', element: <ProductionEntries />, errorElement: <ErrorBoundary /> },
+  { path: 'production/worked-hours', element: <ProductionWorkedHours />, errorElement: <ErrorBoundary /> },
+  { path: 'production/rejections', element: <ProductionRejections />, errorElement: <ErrorBoundary /> },
+  { path: 'production/team-production', element: <ProductionTeamProduction />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/rates', element: <PieceworkRates />, errorElement: <ErrorBoundary /> },
+  { path: 'piecework/line-splits', element: <PieceworkLineSplits />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/pay-runs/:id', element: <PayRunDetail />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/approvals', element: <PayrollApprovals />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/payslips', element: <Payslips />, errorElement: <ErrorBoundary /> },

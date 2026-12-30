@@ -2220,32 +2220,55 @@ export interface RegularizationIn {
   reason?: string;
 }
 
+export interface RateOut {
+  id: string;
+  operation_code: string;
+  rate: string;
+  effective_from: string;
+}
+
+export interface RateIn {
+  operation_code: string;
+  rate: string;
+  effective_from: string;
+}
+
+export interface RatePatch {
+  rate: string;
+}
+
+export interface LineSplitOut {
+  id: string;
+  org_unit_id: string;
+  allocation_method: string;
+}
+
+export interface LineSplitIn {
+  org_unit_id: string;
+  allocation_method?: string;
+}
+
 export interface OperationOut {
   id: string;
   code: string;
   name: string;
-  rate: string;
-  effective_from: string;
-  is_active: boolean;
   unit: string;
   pieces_per_unit: string;
+  is_active: boolean;
 }
 
 export interface OperationIn {
   code: string;
   name: string;
-  rate: string;
-  effective_from: string;
   unit?: string;
   pieces_per_unit?: string;
 }
 
 export interface OperationPatch {
   name?: string | null;
-  rate?: string | null;
-  is_active?: boolean | null;
   unit?: string | null;
   pieces_per_unit?: string | null;
+  is_active?: boolean | null;
 }
 
 export interface ProductionOut {
@@ -2264,21 +2287,19 @@ export interface ProductionIn {
   source_key?: string | null;
 }
 
-export interface WorkedHoursOut {
+export interface TeamProductionOut {
   id: string;
-  employee_id: string;
+  org_unit_id: string;
+  operation_code: string;
+  quantity: string;
   work_date: string;
-  hours: string;
-  overtime_hours: string;
-  idle_hours: string;
 }
 
-export interface WorkedHoursIn {
-  employee_id: string;
+export interface TeamProductionIn {
+  org_unit_id: string;
+  operation_code: string;
+  quantity: string;
   work_date: string;
-  hours: string;
-  overtime_hours?: string;
-  idle_hours?: string;
   source_key?: string | null;
 }
 
@@ -2300,56 +2321,21 @@ export interface RejectionIn {
   source_key?: string | null;
 }
 
-export interface PieceTeamMemberOut {
+export interface WorkedHoursOut {
   id: string;
   employee_id: string;
-  effective_from: string;
-  effective_to: string | null;
+  work_date: string;
+  hours: string;
+  overtime_hours: string;
+  idle_hours: string;
 }
 
-export interface PieceTeamOut {
-  id: string;
-  code: string;
-  name: string;
-  allocation_method: string;
-  is_active: boolean;
-  members: PieceTeamMemberOut[];
-}
-
-export interface PieceTeamIn {
-  code: string;
-  name: string;
-  allocation_method?: string;
-}
-
-export interface PieceTeamPatch {
-  name?: string | null;
-  allocation_method?: string | null;
-  is_active?: boolean | null;
-}
-
-export interface PieceTeamMemberIn {
+export interface WorkedHoursIn {
   employee_id: string;
-  effective_from: string;
-}
-
-export interface PieceTeamMemberEnd {
-  effective_to: string;
-}
-
-export interface PieceTeamProductionOut {
-  id: string;
-  team_id: string;
-  operation_code: string;
-  quantity: string;
   work_date: string;
-}
-
-export interface PieceTeamProductionIn {
-  team_id: string;
-  operation_code: string;
-  quantity: string;
-  work_date: string;
+  hours: string;
+  overtime_hours?: string;
+  idle_hours?: string;
   source_key?: string | null;
 }
 
@@ -2516,19 +2502,19 @@ export type EasybizModulesAttendanceApiDecideRegularizationParams = {
 
 export type EasybizModulesAttendanceApiDecideRegularization200 = { [key: string]: unknown };
 
-export type EasybizModulesPieceworkApiListProductionParams = {
+export type EasybizModulesProductionApiListProductionParams = {
   employee_id?: string | null;
 };
 
-export type EasybizModulesPieceworkApiListWorkedHoursParams = {
+export type EasybizModulesProductionApiListTeamProductionParams = {
+  org_unit_id?: string | null;
+};
+
+export type EasybizModulesProductionApiListRejectionsParams = {
   employee_id?: string | null;
 };
 
-export type EasybizModulesPieceworkApiListRejectionsParams = {
+export type EasybizModulesProductionApiListWorkedHoursParams = {
   employee_id?: string | null;
-};
-
-export type EasybizModulesPieceworkApiListTeamProductionParams = {
-  team_id?: string | null;
 };
 

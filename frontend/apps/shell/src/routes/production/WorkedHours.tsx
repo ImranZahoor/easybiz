@@ -8,22 +8,21 @@ import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { dateToIso } from '../hrms/employeeForm'
 import { useEmployees } from '../hrms/employeeAdmin'
-import { useLogWorkedHours, useWorkedHours } from './pieceworkAdmin'
+import { useLogWorkedHours, useWorkedHours } from './productionAdmin'
 
-/** Piecework → Worked hours: log a worker's hours for a day (the minimum-wage / overtime hours source
- * when the worker isn't on the attendance module). Manual entry now; the ingest seam feeds the same rows. */
+/** Production → Worked hours: regular / overtime / idle hours per worker per day — the hours source for
+ * the minimum-wage make-up, OT premium and idle pay when a worker isn't on the attendance module. */
 export function WorkedHours() {
   const toast = useToast()
   const handleMutationError = useMutationErrorHandler()
   const { hasPermission } = useAuth()
-  const canManage = hasPermission('piecework.production.manage')
+  const canManage = hasPermission('production.manage')
 
   const { data, isLoading, refetch } = useWorkedHours()
   const { data: employeesData } = useEmployees()
   const entries = useMemo(() => data ?? [], [data])
   const employees = employeesData ?? []
   const log = useLogWorkedHours()
-
   const empName = useMemo(() => new Map(employees.map((e) => [e.id, `${e.first_name} ${e.last_name}`])), [employees])
 
   const [open, setOpen] = useState(false)
@@ -32,7 +31,6 @@ export function WorkedHours() {
   const [overtimeHours, setOvertimeHours] = useState('')
   const [idleHours, setIdleHours] = useState('')
   const [workDate, setWorkDate] = useState<Date | null>(null)
-  // A fresh key per form open: a double-submit or retry replays it and the API returns the existing row.
   const [sourceKey, setSourceKey] = useState('')
 
   function openAdd() {
@@ -64,7 +62,7 @@ export function WorkedHours() {
   ], [empName])
 
   return (
-    <PageLayout breadcrumb={['Piecework', 'Worked hours']} title="Worked hours" count={entries.length}>
+    <PageLayout breadcrumb={['Production', 'Worked hours']} title="Worked hours" count={entries.length}>
       <DataGrid columns={columns} rows={entries} rowKey={(e) => e.id} loading={isLoading}
         actions={canManage ? <Button onClick={openAdd}>Log worked hours</Button> : undefined}
         pageSize={15} emptyLabel="No worked hours logged yet" />

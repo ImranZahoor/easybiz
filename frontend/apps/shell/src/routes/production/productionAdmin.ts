@@ -1,0 +1,34 @@
+// Intent-named wrappers over the generated production hooks.
+import {
+  useEasybizModulesProductionApiCreateOperation,
+  useEasybizModulesProductionApiDeleteProduction,
+  useEasybizModulesProductionApiDeleteRejection,
+  useEasybizModulesProductionApiDeleteTeamProduction,
+  useEasybizModulesProductionApiDeleteWorkedHours,
+  useEasybizModulesProductionApiListOperations,
+  useEasybizModulesProductionApiListProduction,
+  useEasybizModulesProductionApiListRejections,
+  useEasybizModulesProductionApiListTeamProduction,
+  useEasybizModulesProductionApiListWorkedHours,
+  useEasybizModulesProductionApiLogProduction,
+  useEasybizModulesProductionApiLogRejection,
+  useEasybizModulesProductionApiLogTeamProduction,
+  useEasybizModulesProductionApiLogWorkedHours,
+  useEasybizModulesProductionApiUpdateOperation,
+} from '@easybiz/api-client'
+
+export const useOperations = useEasybizModulesProductionApiListOperations
+export const useCreateOperation = useEasybizModulesProductionApiCreateOperation
+export const useUpdateOperation = useEasybizModulesProductionApiUpdateOperation
+export const useProduction = useEasybizModulesProductionApiListProduction
+export const useLogProduction = useEasybizModulesProductionApiLogProduction
+export const useDeleteProduction = useEasybizModulesProductionApiDeleteProduction
+export const useWorkedHours = useEasybizModulesProductionApiListWorkedHours
+export const useLogWorkedHours = useEasybizModulesProductionApiLogWorkedHours
+export const useDeleteWorkedHours = useEasybizModulesProductionApiDeleteWorkedHours
+export const useRejections = useEasybizModulesProductionApiListRejections
+export const useLogRejection = useEasybizModulesProductionApiLogRejection
+export const useDeleteRejection = useEasybizModulesProductionApiDeleteRejection
+export const useTeamProduction = useEasybizModulesProductionApiListTeamProduction
+export const useLogTeamProduction = useEasybizModulesProductionApiLogTeamProduction
+export const useDeleteTeamProduction = useEasybizModulesProductionApiDeleteTeamProduction
