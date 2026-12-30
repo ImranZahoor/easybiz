@@ -11,12 +11,16 @@ class OperationIn(Schema):
     name: str
     rate: str
     effective_from: date
+    unit: str = "piece"
+    pieces_per_unit: str = "1"
 
 
 class OperationPatch(Schema):
     name: str | None = None
     rate: str | None = None
     is_active: bool | None = None
+    unit: str | None = None
+    pieces_per_unit: str | None = None
 
 
 class OperationOut(Schema):
@@ -26,11 +30,14 @@ class OperationOut(Schema):
     rate: str
     effective_from: str
     is_active: bool
+    unit: str
+    pieces_per_unit: str
 
     @classmethod
     def of(cls, o) -> OperationOut:
         return cls(id=str(o.id), code=o.code, name=o.name, rate=str(o.rate),
-                   effective_from=o.effective_from.isoformat(), is_active=o.is_active)
+                   effective_from=o.effective_from.isoformat(), is_active=o.is_active,
+                   unit=o.unit, pieces_per_unit=str(o.pieces_per_unit))
 
 
 class ProductionIn(Schema):

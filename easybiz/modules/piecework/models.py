@@ -12,7 +12,9 @@ class Operation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=40)
     name = models.CharField(max_length=200)
-    rate = models.DecimalField(**MONEY)
+    rate = models.DecimalField(**MONEY)  # per one `unit`
+    unit = models.CharField(max_length=20, default="piece")  # piece / dozen / bundle …
+    pieces_per_unit = models.DecimalField(max_digits=10, decimal_places=2, default=1)  # for normalized-pieces reporting
     effective_from = models.DateField()
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

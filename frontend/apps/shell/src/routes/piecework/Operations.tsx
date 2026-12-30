@@ -28,18 +28,20 @@ export function Operations() {
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [rate, setRate] = useState('')
+  const [unit, setUnit] = useState('piece')
+  const [piecesPerUnit, setPiecesPerUnit] = useState('1')
   const [effectiveFrom, setEffectiveFrom] = useState<Date | null>(null)
   const [isActive, setIsActive] = useState(true)
   const [codeError, setCodeError] = useState<string | null>(null)
   const isEdit = panel?.mode === 'edit'
 
   function openAdd() {
-    setCode(''); setName(''); setRate(''); setEffectiveFrom(null); setIsActive(true); setCodeError(null)
+    setCode(''); setName(''); setRate(''); setUnit('piece'); setPiecesPerUnit('1'); setEffectiveFrom(null); setIsActive(true); setCodeError(null)
     setPanel({ mode: 'add' })
   }
   function openEdit(op: OperationOut) {
-    setCode(op.code); setName(op.name); setRate(op.rate); setEffectiveFrom(new Date(op.effective_from))
-    setIsActive(op.is_active); setCodeError(null); setPanel({ mode: 'edit', op })
+    setCode(op.code); setName(op.name); setRate(op.rate); setUnit(op.unit); setPiecesPerUnit(op.pieces_per_unit)
+    setEffectiveFrom(new Date(op.effective_from)); setIsActive(op.is_active); setCodeError(null); setPanel({ mode: 'edit', op })
   }
 
   const canSubmit = isEdit
@@ -51,9 +53,9 @@ export function Operations() {
     setCodeError(null)
     try {
       if (panel.mode === 'edit') {
-        await update.mutateAsync({ operationId: panel.op.id, data: { name: name.trim(), rate: rate.trim(), is_active: isActive } })
+        await update.mutateAsync({ operationId: panel.op.id, data: { name: name.trim(), rate: rate.trim(), is_active: isActive, unit: unit.trim() || 'piece', pieces_per_unit: piecesPerUnit.trim() || '1' } })
       } else {
-        await create.mutateAsync({ data: { code: code.trim(), name: name.trim(), rate: rate.trim(), effective_from: dateToIso(effectiveFrom)! } })
+        await create.mutateAsync({ data: { code: code.trim(), name: name.trim(), rate: rate.trim(), effective_from: dateToIso(effectiveFrom)!, unit: unit.trim() || 'piece', pieces_per_unit: piecesPerUnit.trim() || '1' } })
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) { setCodeError(error.detail); return }
@@ -69,6 +71,7 @@ export function Operations() {
     { id: 'code', header: 'Code', mono: true, filter: 'text', filterValue: (o) => o.code, cell: (o) => <span className="font-semibold text-ink">{o.code}</span> },
     { id: 'name', header: 'Name', filter: 'text', filterValue: (o) => o.name, cell: (o) => o.name },
     { id: 'rate', header: 'Rate', align: 'right', mono: true, cell: (o) => o.rate },
+    { id: 'unit', header: 'Unit', cell: (o) => o.unit },
     { id: 'effective_from', header: 'Effective from', cell: (o) => o.effective_from },
     { id: 'status', header: 'Status', filter: 'select', filterValue: (o) => (o.is_active ? 'Active' : 'Inactive'), cell: (o) => <StatusChip status={o.is_active ? 'active' : 'inactive'} /> },
   ], [])
@@ -89,6 +92,8 @@ export function Operations() {
           </Field>
           <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Rate per unit"><Input value={rate} onChange={(e) => setRate(e.target.value)} /></Field>
+          <Field label="Unit" help="e.g. piece, dozen, bundle"><Input value={unit} onChange={(e) => setUnit(e.target.value)} /></Field>
+          <Field label="Pieces per unit" help="for reporting total pieces"><Input value={piecesPerUnit} onChange={(e) => setPiecesPerUnit(e.target.value)} /></Field>
           {!isEdit && <Field label="Effective from"><DateField value={effectiveFrom} onChange={setEffectiveFrom} aria-label="Effective from" /></Field>}
           {isEdit && <Checkbox label="Active" checked={isActive} onCheckedChange={(c) => setIsActive(c === true)} />}
         </div>

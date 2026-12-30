@@ -37,7 +37,8 @@ def list_operations(request):
 @router.post("/operations", auth=perm("piecework.operation.manage"), response={201: OperationOut})
 def create_operation(request, data: OperationIn):
     """Add an operation rate version; (code, effective_from) must be unique (409)."""
-    op = commands.create_operation(data.code, data.name, data.rate, data.effective_from, actor_id=request.auth.id)
+    op = commands.create_operation(data.code, data.name, data.rate, data.effective_from,
+                                   data.unit, data.pieces_per_unit, actor_id=request.auth.id)
     return Status(201, OperationOut.of(op))
 
 

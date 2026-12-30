@@ -202,6 +202,23 @@ def test_end_team_member_rejects_date_before_start(synced, provision):
             commands.end_team_member(m.id, date(2025, 1, 1), actor_id=ACTOR)  # before start
 
 
+def test_unit_of_measure_pay_and_total_pieces(synced, provision):
+    tenant = provision(slug="pwu1", modules=("piecework",))
+    with tenant_context(tenant):
+        emp = uuid.uuid4()
+        commands.create_operation("pack", "Pack", "60", date(2025, 1, 1), unit="dozen", pieces_per_unit="12", actor_id=ACTOR)
+        commands.log_production(emp, "pack", "5", date(2025, 7, 10), actor_id=ACTOR)  # 5 dozen × 60
+        assert queries.piece_pay(emp, PS, PE) == Decimal("300")  # rate × qty, unchanged
+        assert queries.total_pieces(emp, PS, PE) == Decimal("60")  # 5 × 12 pieces
+
+
+def test_operation_defaults_to_piece_unit(synced, provision):
+    tenant = provision(slug="pwu2", modules=("piecework",))
+    with tenant_context(tenant):
+        op = commands.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        assert op.unit == "piece" and op.pieces_per_unit == Decimal("1")
+
+
 def test_piecework_provider_registered(synced, provision):
     tenant = provision(slug="pw5", modules=("piecework",))
     with tenant_context(tenant):

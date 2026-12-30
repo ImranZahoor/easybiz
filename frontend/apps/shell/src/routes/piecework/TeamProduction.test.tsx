@@ -24,7 +24,7 @@ vi.mock('./pieceworkAdmin', async () => {
 
 afterEach(cleanup)
 
-const op: OperationOut = { id: 'o1', code: 'stitch', name: 'Stitch collar', rate: '5.0000', effective_from: '2025-01-01', is_active: true }
+const op: OperationOut = { id: 'o1', code: 'stitch', name: 'Stitch collar', rate: '5.0000', effective_from: '2025-01-01', is_active: true, unit: 'piece', pieces_per_unit: '1' }
 const team: PieceTeamOut = { id: 't1', code: 'line1', name: 'Line 1', allocation_method: 'equal', is_active: true, members: [] }
 
 function setup() {
