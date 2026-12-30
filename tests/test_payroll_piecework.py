@@ -131,6 +131,23 @@ def test_no_hours_skips_makeup_without_crash(synced, provision):
         assert slip.gross == Decimal("20000")  # just the piecework line
 
 
+def test_piecework_hours_used_when_attendance_enabled_but_empty(synced, provision):
+    """A piece worker on an attendance-enabled tenant who doesn't clock in: attendance has no hours,
+    so the engine must fall back to the piecework WorkedHours log — not treat hours as zero."""
+    tenant = provision(slug="pwhe7", modules=("hr", "payroll", "piecework", "attendance"))
+    emp, pg = _basic_setup(tenant)
+    with tenant_context(tenant):
+        from easybiz.modules.payroll.models import SalaryStructure
+        _enable_min_wage("48000")  # floor 200/hr
+        _add_formula_component(SalaryStructure.objects.get(code="piece"), "piece_makeup",
+                               "max(0, min_wage_hourly * worked_hours - piece_pay)", 0)
+        pw.create_operation("stitch", "Stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        pw.log_production(emp.id, "stitch", "4000", date(2025, 7, 10), actor_id=ACTOR)  # 20000
+        pw.log_worked_hours(emp.id, date(2025, 7, 10), "160", actor_id=ACTOR)  # floor 32000; no attendance punches
+        slip = compute_payslip(emp.id, pg, PS, PE)
+        assert slip.lines.get(component_code="piece_makeup").amount == Decimal("12000")  # fallback hours used
+
+
 def test_high_output_keeps_piece_pay_no_makeup(synced, provision):
     tenant = provision(slug="pwhe4", modules=("hr", "payroll", "piecework"))
     emp, pg = _basic_setup(tenant)
