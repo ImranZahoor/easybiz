@@ -2274,6 +2274,24 @@ export interface WorkedHoursIn {
   source_key?: string | null;
 }
 
+export interface RejectionOut {
+  id: string;
+  employee_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+  reason: string;
+}
+
+export interface RejectionIn {
+  employee_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+  reason?: string;
+  source_key?: string | null;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -2442,6 +2460,10 @@ export type EasybizModulesPieceworkApiListProductionParams = {
 };
 
 export type EasybizModulesPieceworkApiListWorkedHoursParams = {
+  employee_id?: string | null;
+};
+
+export type EasybizModulesPieceworkApiListRejectionsParams = {
   employee_id?: string | null;
 };
 
