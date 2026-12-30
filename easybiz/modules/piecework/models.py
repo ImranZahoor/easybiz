@@ -38,3 +38,19 @@ class ProductionEntry(models.Model):
 
     class Meta:
         db_table = "piecework_production_entry"
+
+
+class WorkedHours(models.Model):
+    """Worked hours logged for a piece worker on a date — the minimum-wage/OT hours source when the
+    worker isn't on the attendance module. Same idempotent shape as ProductionEntry."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    employee_id = models.UUIDField(db_index=True)
+    work_date = models.DateField(db_index=True)
+    hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)  # regular hours (excludes OT)
+    overtime_hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    source_key = models.CharField(max_length=200, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "piecework_worked_hours"

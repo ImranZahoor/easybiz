@@ -7,7 +7,7 @@ from django.db import IntegrityError
 from easybiz.core.audit import service as audit
 from easybiz.modules.piecework import queries
 from easybiz.modules.piecework.errors import PieceworkError
-from easybiz.modules.piecework.models import Operation, ProductionEntry
+from easybiz.modules.piecework.models import Operation, ProductionEntry, WorkedHours
 
 
 def create_operation(code: str, name: str, rate, effective_from: date, *, actor_id: UUID) -> Operation:
@@ -68,3 +68,28 @@ def delete_production(entry_id: UUID, *, actor_id: UUID) -> None:
         raise PieceworkError("production entry not found", 404)
     entry.delete()
     audit.record(actor_id, "piecework.production.deleted", entity="production_entry", entity_id=str(entry_id))
+
+
+def log_worked_hours(employee_id: UUID, work_date: date, hours, overtime_hours=0, *,
+                     actor_id: UUID, source_key: str | None = None) -> WorkedHours:
+    """Log a worker's hours for a day. Idempotent via `source_key` (replay returns the existing row)."""
+    key = source_key or f"manual:{uuid4()}"
+    existing = WorkedHours.objects.filter(source_key=key).first()
+    if existing is not None:
+        return existing
+    try:
+        entry = WorkedHours.objects.create(
+            employee_id=employee_id, work_date=work_date, hours=Decimal(str(hours)),
+            overtime_hours=Decimal(str(overtime_hours)), source_key=key)
+    except IntegrityError:  # concurrent replay of the same source_key — return the winning row
+        return WorkedHours.objects.get(source_key=key)
+    audit.record(actor_id, "piecework.worked_hours.logged", entity="worked_hours", entity_id=str(entry.id))
+    return entry
+
+
+def delete_worked_hours(entry_id: UUID, *, actor_id: UUID) -> None:
+    entry = WorkedHours.objects.filter(id=entry_id).first()
+    if entry is None:
+        raise PieceworkError("worked-hours entry not found", 404)
+    entry.delete()
+    audit.record(actor_id, "piecework.worked_hours.deleted", entity="worked_hours", entity_id=str(entry_id))

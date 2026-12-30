@@ -196,8 +196,10 @@ class LeaveValidator(Protocol):
 
 @runtime_checkable
 class PieceworkProvider(Protocol):
-    """Piece-rate pay derived from logged production, for a date range (provided by Piecework)."""
+    """Piece-rate pay and captured worked hours for a date range (provided by Piecework)."""
 
-    __contract_version__: str = "1.0.0"
+    __contract_version__: str = "1.1.0"
 
     def piece_pay(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+    def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+    def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...

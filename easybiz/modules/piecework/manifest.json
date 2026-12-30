@@ -9,7 +9,7 @@
     {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true}
   ],
   "provides": [
-    {"contract": "PieceworkProvider", "version": "1.0.0"}
+    {"contract": "PieceworkProvider", "version": "1.1.0"}
   ],
   "extension_points": [
     {"name": "piecework.ingest_adaptors", "contract": "IngestAdaptor", "version": "1.0.0"}
