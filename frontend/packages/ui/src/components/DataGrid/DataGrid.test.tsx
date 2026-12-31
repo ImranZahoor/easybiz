@@ -374,6 +374,8 @@ describe('DataGrid', () => {
       await user.click(screen.getByRole('button', { name: 'Filter Name' }))
       const input = screen.getByRole('textbox', { name: 'Filter Name' })
       await user.type(input, 'Alp')
+      expect(bodyRows()).toHaveLength(3)  // typing alone does not filter
+      await user.type(input, '{Enter}')  // applies on Enter
       expect(screen.getByText('Alpha')).toBeInTheDocument()
       expect(screen.queryByText('Beta')).not.toBeInTheDocument()
       expect(screen.queryByText('Gamma')).not.toBeInTheDocument()
@@ -404,7 +406,7 @@ describe('DataGrid', () => {
       expect(funnel).toHaveAttribute('aria-pressed', 'false')
 
       await user.click(funnel)
-      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Alp')
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Alp{Enter}')
       expect(funnel).toHaveAttribute('aria-pressed', 'true')
       expect(bodyRows()).toHaveLength(1)
 
@@ -440,7 +442,7 @@ describe('DataGrid', () => {
 
       // Target a row far beyond the rendered window to prove the filter spans the full model.
       await user.click(screen.getByRole('button', { name: 'Filter Name' }))
-      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Name 4999')
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Name 4999{Enter}')
       expect(within(screen.getAllByTestId('datagrid-row')[0]!).getByText('Name 4999')).toBeInTheDocument()
       expect(screen.getAllByTestId('datagrid-row')).toHaveLength(1)
     })
@@ -532,7 +534,7 @@ describe('DataGrid', () => {
       expect(screen.getByText('Row 10')).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Filter Name' }))
-      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Row 12')
+      await user.type(screen.getByRole('textbox', { name: 'Filter Name' }), 'Row 12{Enter}')
       // Narrowed to one row → the page index reset to 1 (that row shows, no out-of-range empty page).
       expect(screen.getByText('Row 12')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Prev' })).not.toBeInTheDocument()

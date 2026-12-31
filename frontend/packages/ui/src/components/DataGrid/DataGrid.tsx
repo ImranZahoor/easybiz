@@ -840,6 +840,12 @@ function ColumnFilterControl<T>({ kind, label, column }: ColumnFilterControlProp
   const current = typeof raw === 'string' ? raw : ''
   const isActive = current !== ''
 
+  // Text filters apply on Enter/blur, not on every keystroke: `draft` holds what's typed; it commits
+  // to the column (and re-syncs when the filter is cleared/changed elsewhere).
+  const [draft, setDraft] = useState(current)
+  useEffect(() => setDraft(current), [current])
+  const commitText = () => column.setFilterValue(draft.trim() === '' ? undefined : draft)
+
   const options = useMemo<SelectOption[]>(() => {
     if (kind !== 'select') return []
     const values = Array.from(column.getFacetedUniqueValues().keys())
@@ -877,9 +883,16 @@ function ColumnFilterControl<T>({ kind, label, column }: ColumnFilterControlProp
         {kind === 'text' ? (
           <Input
             aria-label={`Filter ${label}`}
-            placeholder={`Filter ${label}…`}
-            value={current}
-            onChange={(event) => column.setFilterValue(event.target.value || undefined)}
+            placeholder={`Filter ${label}… (Enter)`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                commitText()
+              }
+            }}
+            onBlur={commitText}
             className="h-[var(--size-control-sm)]"
           />
         ) : (
