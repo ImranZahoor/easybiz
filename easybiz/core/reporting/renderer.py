@@ -1,9 +1,38 @@
 from io import BytesIO
 
 from django.template import Context, Template
+from openpyxl import Workbook
 from xhtml2pdf import pisa
 
 from easybiz.core.reporting.errors import ReportingError
+
+_FORMULA_PREFIXES = ("=", "+", "-", "@")
+
+
+def rows_to_xlsx(columns, rows: list[dict], *, sheet_name: str = "Report") -> bytes:
+    """Dataset columns + rows to an .xlsx workbook. Text cells starting with a formula character are
+    quote-prefixed (the same injection guard as the CSV export)."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = sheet_name[:31]  # Excel caps sheet names at 31 chars
+    ws.append([c.label for c in columns])
+    for row in rows:
+        ws.append([_xlsx_safe(row.get(c.name, ""), c.type) for c in columns])
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _xlsx_safe(value, column_type: str):
+    if value is None or value == "":
+        return ""
+    if column_type == "number":
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            pass
+    text = str(value)
+    return "'" + text if text[:1] in _FORMULA_PREFIXES else text
 
 
 def render_html(template: str, context: dict) -> str:

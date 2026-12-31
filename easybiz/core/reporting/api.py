@@ -12,6 +12,7 @@ from easybiz.core.iam import service as iam
 from easybiz.core.reporting import builder as bld
 from easybiz.core.reporting import datasets as ds
 from easybiz.core.reporting import documents as docs
+from easybiz.core.reporting import renderer
 from easybiz.core.reporting import reports as rep
 from easybiz.core.reporting.errors import ReportingError
 from easybiz.core.reporting.models import DocumentTemplate
@@ -151,9 +152,15 @@ def run_dataset(request, key: str, data: DatasetRunIn):
 
 
 @router.post("/datasets/{key}/export", auth=authenticated)
-def export_dataset(request, key: str, data: DatasetRunIn):
-    """Run a dataset and return its rows as a CSV download."""
+def export_dataset(request, key: str, data: DatasetRunIn, fmt: str = "csv"):
+    """Run a dataset and return its rows as a CSV (default) or XLSX download."""
     columns, rows = _run(request, key, data)
+    if fmt == "xlsx":
+        content = renderer.rows_to_xlsx(columns, rows, sheet_name=key.split(".")[-1])
+        response = HttpResponse(
+            content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = f'attachment; filename="{key}.xlsx"'
+        return response
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow([c.label for c in columns])
