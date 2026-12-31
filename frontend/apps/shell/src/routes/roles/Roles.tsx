@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthContext'
 import {
   Alert,
   Button,
+  Checkbox,
   DialogFooter,
   Field,
   Input,
@@ -65,6 +66,9 @@ export function Roles() {
   const [toggles, setToggles] = useState<Record<string, boolean>>({})
   const [saving, setSaving] = useState(false)
 
+  // The matrix defaults to only the modules this role actually has permissions in (so a role doesn't
+  // read as "has everything"); toggling on reveals the full grantable catalog for adding permissions.
+  const [showAllModules, setShowAllModules] = useState(false)
   const [cloneOpen, setCloneOpen] = useState(false)
   const [cloneName, setCloneName] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -86,6 +90,7 @@ export function Roles() {
     setParentInput(role.parent ?? NONE_VALUE)
     setLoadedParent(role.parent ?? NONE_VALUE)
     setToggles({})
+    setShowAllModules(false)  // each role opens showing only the modules it grants
   }, [role])
 
   function selectRole(id: string) {
@@ -207,6 +212,16 @@ export function Roles() {
 
   const columns = catalogQuery.data ? deriveColumns(catalogQuery.data) : []
   const groups = catalogQuery.data && role ? buildMatrix(catalogQuery.data, role, toggles) : []
+  // A module group is "granted" if any of its cells is checked (own or inherited).
+  const grantedGroups = useMemo(
+    () => groups.filter((g) => g.resources.some((r) => Object.values(r.cells).some((c) => c?.checked))),
+    [groups],
+  )
+  // A wildcard/system role (owner, permissions ['*']) grants everything but the matrix can't match '*'
+  // to individual codes, so always show the full catalog for it rather than "no permissions".
+  const grantsEverything =
+    role !== null && (role.is_system || role.permissions.includes('*') || role.effective_permissions.includes('*'))
+  const visibleGroups = showAllModules || grantsEverything ? groups : grantedGroups
 
   const parentOptions = [
     { value: NONE_VALUE, label: 'None' },
@@ -216,7 +231,7 @@ export function Roles() {
   return (
     <PageLayout breadcrumb={['Company', 'Roles']} title="Roles" count={roles.length}>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
-        <div className="flex w-full flex-col gap-1 border-b border-line pb-4 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
+        <div className="flex w-full flex-col gap-1 rounded-lg border border-line bg-surface p-3 lg:w-64 lg:shrink-0">
           {roles.map((r, index) => (
             <button
               key={r.id}
@@ -314,12 +329,33 @@ export function Roles() {
                 </Field>
               </div>
 
-              <PermissionMatrix
-                groups={groups}
-                actions={columns}
-                onChange={handleCellChange}
-                readOnly={role.is_system || !canManage}
-              />
+              {!grantsEverything && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-small text-muted">
+                    {showAllModules
+                      ? 'Showing all modules — check a box to grant a permission'
+                      : `Showing the ${grantedGroups.length} module${grantedGroups.length === 1 ? '' : 's'} this role has permissions in`}
+                  </span>
+                  <Checkbox
+                    label="Show all modules"
+                    checked={showAllModules}
+                    onCheckedChange={(c) => setShowAllModules(c === true)}
+                  />
+                </div>
+              )}
+
+              {visibleGroups.length === 0 ? (
+                <p className="text-body text-muted">
+                  This role has no permissions. Turn on “Show all modules” to grant some.
+                </p>
+              ) : (
+                <PermissionMatrix
+                  groups={visibleGroups}
+                  actions={columns}
+                  onChange={handleCellChange}
+                  readOnly={role.is_system || !canManage}
+                />
+              )}
 
               {isDirty && canManage && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-ink px-4 py-3 text-on-ink">
