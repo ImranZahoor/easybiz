@@ -193,7 +193,20 @@ def _dim_key(dimensions: dict) -> str:
     return json.dumps(dimensions, sort_keys=True) if dimensions else ""
 
 
+def rollup_balances(entry: JournalEntry) -> None:
+    """Add a posted entry's lines into the per-account/period/dimension running Balance rows."""
+    _apply_balances(
+        entry.period,
+        [{"account": ln.account, "debit": ln.base_debit, "credit": ln.base_credit, "dimensions": ln.dimensions}
+         for ln in entry.lines.all()],
+    )
+
+
 def _update_balances(entry: JournalEntry, period: Period, lines: list[dict]) -> None:
+    _apply_balances(period, lines)
+
+
+def _apply_balances(period: Period, lines: list[dict]) -> None:
     agg: dict[tuple, list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0)])
     for ln in lines:
         bucket = agg[(ln["account"].id, _dim_key(ln["dimensions"]))]
