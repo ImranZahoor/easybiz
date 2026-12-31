@@ -121,10 +121,10 @@ import type {
   EasybizModulesPayrollApiListLoansParams,
   EasybizModulesPayrollApiListPayslipsParams,
   EasybizModulesPayrollApiListSalariesParams,
-  EasybizModulesPieceworkApiListProductionParams,
-  EasybizModulesPieceworkApiListRejectionsParams,
-  EasybizModulesPieceworkApiListTeamProductionParams,
-  EasybizModulesPieceworkApiListWorkedHoursParams,
+  EasybizModulesProductionApiListProductionParams,
+  EasybizModulesProductionApiListRejectionsParams,
+  EasybizModulesProductionApiListTeamProductionParams,
+  EasybizModulesProductionApiListWorkedHoursParams,
   EasybizModulesTimesheetsApiListEntriesParams,
   EducationIn,
   EducationOut,
@@ -164,6 +164,8 @@ import type {
   LeaveTypeOut,
   LeaveTypePatch,
   LeaveUtilizationRowOut,
+  LineSplitIn,
+  LineSplitOut,
   LoanIn,
   LoanOut,
   LoginIn,
@@ -192,14 +194,6 @@ import type {
   PayslipDetailOut,
   PayslipOut,
   PermissionGroupOut,
-  PieceTeamIn,
-  PieceTeamMemberEnd,
-  PieceTeamMemberIn,
-  PieceTeamMemberOut,
-  PieceTeamOut,
-  PieceTeamPatch,
-  PieceTeamProductionIn,
-  PieceTeamProductionOut,
   PolicyAckOut,
   PolicyIn,
   PolicyOut,
@@ -216,6 +210,9 @@ import type {
   ProjectOut,
   PunchIn,
   PunchOut,
+  RateIn,
+  RateOut,
+  RatePatch,
   ReadAllOut,
   RegularizationIn,
   RegularizationOut,
@@ -250,6 +247,8 @@ import type {
   TaxRuleSetIn,
   TaxRuleSetOut,
   TeamMemberOut,
+  TeamProductionIn,
+  TeamProductionOut,
   TemplateIn,
   TemplateOut,
   TenureOut,
@@ -21211,17 +21210,17 @@ export const useEasybizModulesAttendanceApiDecideRegularization = <TError = unkn
       return useMutation(getEasybizModulesAttendanceApiDecideRegularizationMutationOptions(options), queryClient);
     }
     /**
- * Every operation rate version (newest-effective first per code).
- * @summary List Operations
+ * Every piece-rate version (newest-effective first per operation code).
+ * @summary List Rates
  */
-export const easybizModulesPieceworkApiListOperations = (
+export const easybizModulesPieceworkApiListRates = (
 
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
-      return customFetch<OperationOut[]>(
-      {url: `/api/piecework/operations`, method: 'GET', signal
+      return customFetch<RateOut[]>(
+      {url: `/api/piecework/rates`, method: 'GET', signal
     },
       options);
     }
@@ -21229,81 +21228,81 @@ export const easybizModulesPieceworkApiListOperations = (
 
 
 
-export const getEasybizModulesPieceworkApiListOperationsQueryKey = () => {
+export const getEasybizModulesPieceworkApiListRatesQueryKey = () => {
     return [
-    `/api/piecework/operations`
+    `/api/piecework/rates`
     ] as const;
     }
 
 
-export const getEasybizModulesPieceworkApiListOperationsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesPieceworkApiListRatesQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListOperationsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListRatesQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>> = ({ signal }) => easybizModulesPieceworkApiListOperations(requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>> = ({ signal }) => easybizModulesPieceworkApiListRates(requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type EasybizModulesPieceworkApiListOperationsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>>
-export type EasybizModulesPieceworkApiListOperationsQueryError = unknown
+export type EasybizModulesPieceworkApiListRatesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>>
+export type EasybizModulesPieceworkApiListRatesQueryError = unknown
 
 
 /**
- * Every operation rate version (newest-effective first per code).
- * @summary List Operations
+ * Every piece-rate version (newest-effective first per operation code).
+ * @summary List Rates
  */
-export function useEasybizModulesPieceworkApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData>> & Pick<
+export function useEasybizModulesPieceworkApiListRates<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>,
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every operation rate version (newest-effective first per code).
- * @summary List Operations
+ * Every piece-rate version (newest-effective first per operation code).
+ * @summary List Rates
  */
-export function useEasybizModulesPieceworkApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData>> & Pick<
+export function useEasybizModulesPieceworkApiListRates<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>,
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every operation rate version (newest-effective first per code).
- * @summary List Operations
+ * Every piece-rate version (newest-effective first per operation code).
+ * @summary List Rates
  */
-export function useEasybizModulesPieceworkApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useEasybizModulesPieceworkApiListRates<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every operation rate version (newest-effective first per code).
- * @summary List Operations
+ * Every piece-rate version (newest-effective first per operation code).
+ * @summary List Rates
  */
-export function useEasybizModulesPieceworkApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useEasybizModulesPieceworkApiListRates<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizModulesPieceworkApiListOperationsQueryOptions(options)
+  const queryOptions = getEasybizModulesPieceworkApiListRatesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -21316,17 +21315,404 @@ export function useEasybizModulesPieceworkApiListOperations<TData = Awaited<Retu
 
 
 /**
- * Add an operation rate version; (code, effective_from) must be unique (409).
+ * Add a rate version; (operation_code, effective_from) must be unique (409).
+ * @summary Create Rate
+ */
+export const easybizModulesPieceworkApiCreateRate = (
+    rateIn: RateIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RateOut>(
+      {url: `/api/piecework/rates`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: rateIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPieceworkApiCreateRateMutationKey = () => ['easybizModulesPieceworkApiCreateRate'] as const;
+
+export const getEasybizModulesPieceworkApiCreateRateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>, TError,EasybizModulesPieceworkApiCreateRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>, TError,EasybizModulesPieceworkApiCreateRateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPieceworkApiCreateRateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>, EasybizModulesPieceworkApiCreateRateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPieceworkApiCreateRate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPieceworkApiCreateRateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>>
+    export type EasybizModulesPieceworkApiCreateRateMutationBody = RateIn
+    export type EasybizModulesPieceworkApiCreateRateMutationError = unknown
+    export type EasybizModulesPieceworkApiCreateRateMutationVariables = {data: RateIn}
+
+    /**
+ * Add a rate version; (operation_code, effective_from) must be unique (409).
+ * @summary Create Rate
+ */
+export const useEasybizModulesPieceworkApiCreateRate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>, TError,EasybizModulesPieceworkApiCreateRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateRate>>,
+        TError,
+        EasybizModulesPieceworkApiCreateRateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPieceworkApiCreateRateMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Rate
+ */
+export const easybizModulesPieceworkApiUpdateRate = (
+    rateId: string,
+    ratePatch: RatePatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<RateOut>(
+      {url: `/api/piecework/rates/${rateId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: ratePatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPieceworkApiUpdateRateMutationKey = () => ['easybizModulesPieceworkApiUpdateRate'] as const;
+
+export const getEasybizModulesPieceworkApiUpdateRateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>, TError,EasybizModulesPieceworkApiUpdateRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>, TError,EasybizModulesPieceworkApiUpdateRateMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPieceworkApiUpdateRateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>, EasybizModulesPieceworkApiUpdateRateMutationVariables> = (props) => {
+          const {rateId,data} = props ?? {};
+
+          return  easybizModulesPieceworkApiUpdateRate(rateId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPieceworkApiUpdateRateMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>>
+    export type EasybizModulesPieceworkApiUpdateRateMutationBody = RatePatch
+    export type EasybizModulesPieceworkApiUpdateRateMutationError = unknown
+    export type EasybizModulesPieceworkApiUpdateRateMutationVariables = {rateId: string;data: RatePatch}
+
+    /** @summary Update Rate */
+export const useEasybizModulesPieceworkApiUpdateRate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>, TError,EasybizModulesPieceworkApiUpdateRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateRate>>,
+        TError,
+        EasybizModulesPieceworkApiUpdateRateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPieceworkApiUpdateRateMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Line Splits
+ */
+export const easybizModulesPieceworkApiListLineSplits = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LineSplitOut[]>(
+      {url: `/api/piecework/line-splits`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPieceworkApiListLineSplitsQueryKey = () => {
+    return [
+    `/api/piecework/line-splits`
+    ] as const;
+    }
+
+
+export const getEasybizModulesPieceworkApiListLineSplitsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListLineSplitsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>> = ({ signal }) => easybizModulesPieceworkApiListLineSplits(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesPieceworkApiListLineSplitsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>>
+export type EasybizModulesPieceworkApiListLineSplitsQueryError = unknown
+
+
+/** @summary List Line Splits */
+export function useEasybizModulesPieceworkApiListLineSplits<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Line Splits */
+export function useEasybizModulesPieceworkApiListLineSplits<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Line Splits */
+export function useEasybizModulesPieceworkApiListLineSplits<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Line Splits */
+export function useEasybizModulesPieceworkApiListLineSplits<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListLineSplits>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesPieceworkApiListLineSplitsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Upsert a line's split rule (equal | hours_weighted).
+ * @summary Set Line Split
+ */
+export const easybizModulesPieceworkApiSetLineSplit = (
+    lineSplitIn: LineSplitIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<LineSplitOut>(
+      {url: `/api/piecework/line-splits`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: lineSplitIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesPieceworkApiSetLineSplitMutationKey = () => ['easybizModulesPieceworkApiSetLineSplit'] as const;
+
+export const getEasybizModulesPieceworkApiSetLineSplitMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>, TError,EasybizModulesPieceworkApiSetLineSplitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>, TError,EasybizModulesPieceworkApiSetLineSplitMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesPieceworkApiSetLineSplitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>, EasybizModulesPieceworkApiSetLineSplitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesPieceworkApiSetLineSplit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesPieceworkApiSetLineSplitMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>>
+    export type EasybizModulesPieceworkApiSetLineSplitMutationBody = LineSplitIn
+    export type EasybizModulesPieceworkApiSetLineSplitMutationError = unknown
+    export type EasybizModulesPieceworkApiSetLineSplitMutationVariables = {data: LineSplitIn}
+
+    /**
+ * Upsert a line's split rule (equal | hours_weighted).
+ * @summary Set Line Split
+ */
+export const useEasybizModulesPieceworkApiSetLineSplit = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>, TError,EasybizModulesPieceworkApiSetLineSplitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesPieceworkApiSetLineSplit>>,
+        TError,
+        EasybizModulesPieceworkApiSetLineSplitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesPieceworkApiSetLineSplitMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Operations
+ */
+export const easybizModulesProductionApiListOperations = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<OperationOut[]>(
+      {url: `/api/production/operations`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesProductionApiListOperationsQueryKey = () => {
+    return [
+    `/api/production/operations`
+    ] as const;
+    }
+
+
+export const getEasybizModulesProductionApiListOperationsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListOperationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>> = ({ signal }) => easybizModulesProductionApiListOperations(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesProductionApiListOperationsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>>
+export type EasybizModulesProductionApiListOperationsQueryError = unknown
+
+
+/** @summary List Operations */
+export function useEasybizModulesProductionApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Operations */
+export function useEasybizModulesProductionApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Operations */
+export function useEasybizModulesProductionApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Operations */
+export function useEasybizModulesProductionApiListOperations<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListOperations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesProductionApiListOperationsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Create Operation
  */
-export const easybizModulesPieceworkApiCreateOperation = (
+export const easybizModulesProductionApiCreateOperation = (
     operationIn: OperationIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<OperationOut>(
-      {url: `/api/piecework/operations`, method: 'POST',
+      {url: `/api/production/operations`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: operationIn, signal
     },
@@ -21336,13 +21722,13 @@ export const easybizModulesPieceworkApiCreateOperation = (
 
 
 
-export const getEasybizModulesPieceworkApiCreateOperationMutationKey = () => ['easybizModulesPieceworkApiCreateOperation'] as const;
+export const getEasybizModulesProductionApiCreateOperationMutationKey = () => ['easybizModulesProductionApiCreateOperation'] as const;
 
-export const getEasybizModulesPieceworkApiCreateOperationMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>, TError,EasybizModulesPieceworkApiCreateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>, TError,EasybizModulesPieceworkApiCreateOperationMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiCreateOperationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>, TError,EasybizModulesProductionApiCreateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>, TError,EasybizModulesProductionApiCreateOperationMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiCreateOperationMutationKey();
+const mutationKey = getEasybizModulesProductionApiCreateOperationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21352,10 +21738,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>, EasybizModulesPieceworkApiCreateOperationMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>, EasybizModulesProductionApiCreateOperationMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPieceworkApiCreateOperation(data,requestOptions)
+          return  easybizModulesProductionApiCreateOperation(data,requestOptions)
         }
 
 
@@ -21365,30 +21751,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiCreateOperationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>>
-    export type EasybizModulesPieceworkApiCreateOperationMutationBody = OperationIn
-    export type EasybizModulesPieceworkApiCreateOperationMutationError = unknown
-    export type EasybizModulesPieceworkApiCreateOperationMutationVariables = {data: OperationIn}
+    export type EasybizModulesProductionApiCreateOperationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>>
+    export type EasybizModulesProductionApiCreateOperationMutationBody = OperationIn
+    export type EasybizModulesProductionApiCreateOperationMutationError = unknown
+    export type EasybizModulesProductionApiCreateOperationMutationVariables = {data: OperationIn}
 
-    /**
- * Add an operation rate version; (code, effective_from) must be unique (409).
- * @summary Create Operation
- */
-export const useEasybizModulesPieceworkApiCreateOperation = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>, TError,EasybizModulesPieceworkApiCreateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Create Operation */
+export const useEasybizModulesProductionApiCreateOperation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>, TError,EasybizModulesProductionApiCreateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateOperation>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiCreateOperation>>,
         TError,
-        EasybizModulesPieceworkApiCreateOperationMutationVariables,
+        EasybizModulesProductionApiCreateOperationMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiCreateOperationMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiCreateOperationMutationOptions(options), queryClient);
     }
     /**
- * Edit an operation version; `code` is immutable (422).
  * @summary Update Operation
  */
-export const easybizModulesPieceworkApiUpdateOperation = (
+export const easybizModulesProductionApiUpdateOperation = (
     operationId: string,
     operationPatch: OperationPatch,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
@@ -21396,7 +21778,7 @@ export const easybizModulesPieceworkApiUpdateOperation = (
 
 
       return customFetch<OperationOut>(
-      {url: `/api/piecework/operations/${operationId}`, method: 'PATCH',
+      {url: `/api/production/operations/${operationId}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: operationPatch, signal
     },
@@ -21406,13 +21788,13 @@ export const easybizModulesPieceworkApiUpdateOperation = (
 
 
 
-export const getEasybizModulesPieceworkApiUpdateOperationMutationKey = () => ['easybizModulesPieceworkApiUpdateOperation'] as const;
+export const getEasybizModulesProductionApiUpdateOperationMutationKey = () => ['easybizModulesProductionApiUpdateOperation'] as const;
 
-export const getEasybizModulesPieceworkApiUpdateOperationMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>, TError,EasybizModulesPieceworkApiUpdateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>, TError,EasybizModulesPieceworkApiUpdateOperationMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiUpdateOperationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>, TError,EasybizModulesProductionApiUpdateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>, TError,EasybizModulesProductionApiUpdateOperationMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiUpdateOperationMutationKey();
+const mutationKey = getEasybizModulesProductionApiUpdateOperationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21422,10 +21804,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>, EasybizModulesPieceworkApiUpdateOperationMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>, EasybizModulesProductionApiUpdateOperationMutationVariables> = (props) => {
           const {operationId,data} = props ?? {};
 
-          return  easybizModulesPieceworkApiUpdateOperation(operationId,data,requestOptions)
+          return  easybizModulesProductionApiUpdateOperation(operationId,data,requestOptions)
         }
 
 
@@ -21435,37 +21817,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiUpdateOperationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>>
-    export type EasybizModulesPieceworkApiUpdateOperationMutationBody = OperationPatch
-    export type EasybizModulesPieceworkApiUpdateOperationMutationError = unknown
-    export type EasybizModulesPieceworkApiUpdateOperationMutationVariables = {operationId: string;data: OperationPatch}
+    export type EasybizModulesProductionApiUpdateOperationMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>>
+    export type EasybizModulesProductionApiUpdateOperationMutationBody = OperationPatch
+    export type EasybizModulesProductionApiUpdateOperationMutationError = unknown
+    export type EasybizModulesProductionApiUpdateOperationMutationVariables = {operationId: string;data: OperationPatch}
 
-    /**
- * Edit an operation version; `code` is immutable (422).
- * @summary Update Operation
- */
-export const useEasybizModulesPieceworkApiUpdateOperation = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>, TError,EasybizModulesPieceworkApiUpdateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Update Operation */
+export const useEasybizModulesProductionApiUpdateOperation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>, TError,EasybizModulesProductionApiUpdateOperationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateOperation>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiUpdateOperation>>,
         TError,
-        EasybizModulesPieceworkApiUpdateOperationMutationVariables,
+        EasybizModulesProductionApiUpdateOperationMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiUpdateOperationMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiUpdateOperationMutationOptions(options), queryClient);
     }
     /**
- * Production entries, optionally filtered by employee.
  * @summary List Production
  */
-export const easybizModulesPieceworkApiListProduction = (
-    params?: EasybizModulesPieceworkApiListProductionParams,
+export const easybizModulesProductionApiListProduction = (
+    params?: EasybizModulesProductionApiListProductionParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<ProductionOut[]>(
-      {url: `/api/piecework/production`, method: 'GET',
+      {url: `/api/production/entries`, method: 'GET',
         params, signal
     },
       options);
@@ -21474,81 +21852,69 @@ export const easybizModulesPieceworkApiListProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiListProductionQueryKey = (params?: EasybizModulesPieceworkApiListProductionParams,) => {
+export const getEasybizModulesProductionApiListProductionQueryKey = (params?: EasybizModulesProductionApiListProductionParams,) => {
     return [
-    `/api/piecework/production`, ...(params ? [params] : [])
+    `/api/production/entries`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEasybizModulesPieceworkApiListProductionQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError = unknown>(params?: EasybizModulesPieceworkApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesProductionApiListProductionQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError = unknown>(params?: EasybizModulesProductionApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListProductionQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListProductionQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>> = ({ signal }) => easybizModulesPieceworkApiListProduction(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>> = ({ signal }) => easybizModulesProductionApiListProduction(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type EasybizModulesPieceworkApiListProductionQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>>
-export type EasybizModulesPieceworkApiListProductionQueryError = unknown
+export type EasybizModulesProductionApiListProductionQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>>
+export type EasybizModulesProductionApiListProductionQueryError = unknown
 
 
-/**
- * Production entries, optionally filtered by employee.
- * @summary List Production
- */
-export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError = unknown>(
- params: undefined |  EasybizModulesPieceworkApiListProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData>> & Pick<
+/** @summary List Production */
+export function useEasybizModulesProductionApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError = unknown>(
+ params: undefined |  EasybizModulesProductionApiListProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Production entries, optionally filtered by employee.
- * @summary List Production
- */
-export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData>> & Pick<
+/** @summary List Production */
+export function useEasybizModulesProductionApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Production entries, optionally filtered by employee.
- * @summary List Production
- */
-export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Production */
+export function useEasybizModulesProductionApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Production entries, optionally filtered by employee.
- * @summary List Production
- */
-export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Production */
+export function useEasybizModulesProductionApiListProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizModulesPieceworkApiListProductionQueryOptions(params,options)
+  const queryOptions = getEasybizModulesProductionApiListProductionQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -21561,18 +21927,16 @@ export function useEasybizModulesPieceworkApiListProduction<TData = Awaited<Retu
 
 
 /**
- * Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the
- * existing row, so a double-submit or ingest retry never duplicates (and never double-pays).
  * @summary Log Production
  */
-export const easybizModulesPieceworkApiLogProduction = (
+export const easybizModulesProductionApiLogProduction = (
     productionIn: ProductionIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<ProductionOut>(
-      {url: `/api/piecework/production`, method: 'POST',
+      {url: `/api/production/entries`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: productionIn, signal
     },
@@ -21582,13 +21946,13 @@ export const easybizModulesPieceworkApiLogProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiLogProductionMutationKey = () => ['easybizModulesPieceworkApiLogProduction'] as const;
+export const getEasybizModulesProductionApiLogProductionMutationKey = () => ['easybizModulesProductionApiLogProduction'] as const;
 
-export const getEasybizModulesPieceworkApiLogProductionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>, TError,EasybizModulesPieceworkApiLogProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>, TError,EasybizModulesPieceworkApiLogProductionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiLogProductionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>, TError,EasybizModulesProductionApiLogProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>, TError,EasybizModulesProductionApiLogProductionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiLogProductionMutationKey();
+const mutationKey = getEasybizModulesProductionApiLogProductionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21598,10 +21962,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>, EasybizModulesPieceworkApiLogProductionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>, EasybizModulesProductionApiLogProductionMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPieceworkApiLogProduction(data,requestOptions)
+          return  easybizModulesProductionApiLogProduction(data,requestOptions)
         }
 
 
@@ -21611,37 +21975,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiLogProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>>
-    export type EasybizModulesPieceworkApiLogProductionMutationBody = ProductionIn
-    export type EasybizModulesPieceworkApiLogProductionMutationError = unknown
-    export type EasybizModulesPieceworkApiLogProductionMutationVariables = {data: ProductionIn}
+    export type EasybizModulesProductionApiLogProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>>
+    export type EasybizModulesProductionApiLogProductionMutationBody = ProductionIn
+    export type EasybizModulesProductionApiLogProductionMutationError = unknown
+    export type EasybizModulesProductionApiLogProductionMutationVariables = {data: ProductionIn}
 
-    /**
- * Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the
- * existing row, so a double-submit or ingest retry never duplicates (and never double-pays).
- * @summary Log Production
- */
-export const useEasybizModulesPieceworkApiLogProduction = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>, TError,EasybizModulesPieceworkApiLogProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Log Production */
+export const useEasybizModulesProductionApiLogProduction = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>, TError,EasybizModulesProductionApiLogProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiLogProduction>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiLogProduction>>,
         TError,
-        EasybizModulesPieceworkApiLogProductionMutationVariables,
+        EasybizModulesProductionApiLogProductionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiLogProductionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiLogProductionMutationOptions(options), queryClient);
     }
     /**
  * @summary Delete Production
  */
-export const easybizModulesPieceworkApiDeleteProduction = (
+export const easybizModulesProductionApiDeleteProduction = (
     entryId: string,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<void>(
-      {url: `/api/piecework/production/${entryId}`, method: 'DELETE', signal
+      {url: `/api/production/entries/${entryId}`, method: 'DELETE', signal
     },
       options);
     }
@@ -21649,13 +22009,13 @@ export const easybizModulesPieceworkApiDeleteProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiDeleteProductionMutationKey = () => ['easybizModulesPieceworkApiDeleteProduction'] as const;
+export const getEasybizModulesProductionApiDeleteProductionMutationKey = () => ['easybizModulesProductionApiDeleteProduction'] as const;
 
-export const getEasybizModulesPieceworkApiDeleteProductionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>, TError,EasybizModulesPieceworkApiDeleteProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>, TError,EasybizModulesPieceworkApiDeleteProductionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiDeleteProductionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>, TError,EasybizModulesProductionApiDeleteProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>, TError,EasybizModulesProductionApiDeleteProductionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiDeleteProductionMutationKey();
+const mutationKey = getEasybizModulesProductionApiDeleteProductionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21665,10 +22025,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>, EasybizModulesPieceworkApiDeleteProductionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>, EasybizModulesProductionApiDeleteProductionMutationVariables> = (props) => {
           const {entryId} = props ?? {};
 
-          return  easybizModulesPieceworkApiDeleteProduction(entryId,requestOptions)
+          return  easybizModulesProductionApiDeleteProduction(entryId,requestOptions)
         }
 
 
@@ -21678,34 +22038,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiDeleteProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>>
+    export type EasybizModulesProductionApiDeleteProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>>
 
-    export type EasybizModulesPieceworkApiDeleteProductionMutationError = unknown
-    export type EasybizModulesPieceworkApiDeleteProductionMutationVariables = {entryId: string}
+    export type EasybizModulesProductionApiDeleteProductionMutationError = unknown
+    export type EasybizModulesProductionApiDeleteProductionMutationVariables = {entryId: string}
 
     /** @summary Delete Production */
-export const useEasybizModulesPieceworkApiDeleteProduction = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>, TError,EasybizModulesPieceworkApiDeleteProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useEasybizModulesProductionApiDeleteProduction = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>, TError,EasybizModulesProductionApiDeleteProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteProduction>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiDeleteProduction>>,
         TError,
-        EasybizModulesPieceworkApiDeleteProductionMutationVariables,
+        EasybizModulesProductionApiDeleteProductionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiDeleteProductionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiDeleteProductionMutationOptions(options), queryClient);
     }
     /**
- * Worked-hours entries, optionally filtered by employee.
- * @summary List Worked Hours
+ * @summary List Team Production
  */
-export const easybizModulesPieceworkApiListWorkedHours = (
-    params?: EasybizModulesPieceworkApiListWorkedHoursParams,
+export const easybizModulesProductionApiListTeamProduction = (
+    params?: EasybizModulesProductionApiListTeamProductionParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
-      return customFetch<WorkedHoursOut[]>(
-      {url: `/api/piecework/worked-hours`, method: 'GET',
+      return customFetch<TeamProductionOut[]>(
+      {url: `/api/production/team-production`, method: 'GET',
         params, signal
     },
       options);
@@ -21714,81 +22073,69 @@ export const easybizModulesPieceworkApiListWorkedHours = (
 
 
 
-export const getEasybizModulesPieceworkApiListWorkedHoursQueryKey = (params?: EasybizModulesPieceworkApiListWorkedHoursParams,) => {
+export const getEasybizModulesProductionApiListTeamProductionQueryKey = (params?: EasybizModulesProductionApiListTeamProductionParams,) => {
     return [
-    `/api/piecework/worked-hours`, ...(params ? [params] : [])
+    `/api/production/team-production`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEasybizModulesPieceworkApiListWorkedHoursQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError = unknown>(params?: EasybizModulesPieceworkApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesProductionApiListTeamProductionQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError = unknown>(params?: EasybizModulesProductionApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListWorkedHoursQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListTeamProductionQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>> = ({ signal }) => easybizModulesPieceworkApiListWorkedHours(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>> = ({ signal }) => easybizModulesProductionApiListTeamProduction(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type EasybizModulesPieceworkApiListWorkedHoursQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>>
-export type EasybizModulesPieceworkApiListWorkedHoursQueryError = unknown
+export type EasybizModulesProductionApiListTeamProductionQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>>
+export type EasybizModulesProductionApiListTeamProductionQueryError = unknown
 
 
-/**
- * Worked-hours entries, optionally filtered by employee.
- * @summary List Worked Hours
- */
-export function useEasybizModulesPieceworkApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError = unknown>(
- params: undefined |  EasybizModulesPieceworkApiListWorkedHoursParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData>> & Pick<
+/** @summary List Team Production */
+export function useEasybizModulesProductionApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError = unknown>(
+ params: undefined |  EasybizModulesProductionApiListTeamProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Worked-hours entries, optionally filtered by employee.
- * @summary List Worked Hours
- */
-export function useEasybizModulesPieceworkApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData>> & Pick<
+/** @summary List Team Production */
+export function useEasybizModulesProductionApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Worked-hours entries, optionally filtered by employee.
- * @summary List Worked Hours
- */
-export function useEasybizModulesPieceworkApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Team Production */
+export function useEasybizModulesProductionApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Worked-hours entries, optionally filtered by employee.
- * @summary List Worked Hours
- */
-export function useEasybizModulesPieceworkApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Team Production */
+export function useEasybizModulesProductionApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizModulesPieceworkApiListWorkedHoursQueryOptions(params,options)
+  const queryOptions = getEasybizModulesProductionApiListTeamProductionQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -21801,19 +22148,18 @@ export function useEasybizModulesPieceworkApiListWorkedHours<TData = Awaited<Ret
 
 
 /**
- * Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate).
- * @summary Log Worked Hours
+ * @summary Log Team Production
  */
-export const easybizModulesPieceworkApiLogWorkedHours = (
-    workedHoursIn: WorkedHoursIn,
+export const easybizModulesProductionApiLogTeamProduction = (
+    teamProductionIn: TeamProductionIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
-      return customFetch<WorkedHoursOut>(
-      {url: `/api/piecework/worked-hours`, method: 'POST',
+      return customFetch<TeamProductionOut>(
+      {url: `/api/production/team-production`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: workedHoursIn, signal
+      data: teamProductionIn, signal
     },
       options);
     }
@@ -21821,13 +22167,13 @@ export const easybizModulesPieceworkApiLogWorkedHours = (
 
 
 
-export const getEasybizModulesPieceworkApiLogWorkedHoursMutationKey = () => ['easybizModulesPieceworkApiLogWorkedHours'] as const;
+export const getEasybizModulesProductionApiLogTeamProductionMutationKey = () => ['easybizModulesProductionApiLogTeamProduction'] as const;
 
-export const getEasybizModulesPieceworkApiLogWorkedHoursMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>, TError,EasybizModulesPieceworkApiLogWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>, TError,EasybizModulesPieceworkApiLogWorkedHoursMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiLogTeamProductionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>, TError,EasybizModulesProductionApiLogTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>, TError,EasybizModulesProductionApiLogTeamProductionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiLogWorkedHoursMutationKey();
+const mutationKey = getEasybizModulesProductionApiLogTeamProductionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21837,10 +22183,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>, EasybizModulesPieceworkApiLogWorkedHoursMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>, EasybizModulesProductionApiLogTeamProductionMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPieceworkApiLogWorkedHours(data,requestOptions)
+          return  easybizModulesProductionApiLogTeamProduction(data,requestOptions)
         }
 
 
@@ -21850,36 +22196,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiLogWorkedHoursMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>>
-    export type EasybizModulesPieceworkApiLogWorkedHoursMutationBody = WorkedHoursIn
-    export type EasybizModulesPieceworkApiLogWorkedHoursMutationError = unknown
-    export type EasybizModulesPieceworkApiLogWorkedHoursMutationVariables = {data: WorkedHoursIn}
+    export type EasybizModulesProductionApiLogTeamProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>>
+    export type EasybizModulesProductionApiLogTeamProductionMutationBody = TeamProductionIn
+    export type EasybizModulesProductionApiLogTeamProductionMutationError = unknown
+    export type EasybizModulesProductionApiLogTeamProductionMutationVariables = {data: TeamProductionIn}
 
-    /**
- * Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate).
- * @summary Log Worked Hours
- */
-export const useEasybizModulesPieceworkApiLogWorkedHours = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>, TError,EasybizModulesPieceworkApiLogWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Log Team Production */
+export const useEasybizModulesProductionApiLogTeamProduction = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>, TError,EasybizModulesProductionApiLogTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiLogWorkedHours>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamProduction>>,
         TError,
-        EasybizModulesPieceworkApiLogWorkedHoursMutationVariables,
+        EasybizModulesProductionApiLogTeamProductionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiLogWorkedHoursMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiLogTeamProductionMutationOptions(options), queryClient);
     }
     /**
- * @summary Delete Worked Hours
+ * @summary Delete Team Production
  */
-export const easybizModulesPieceworkApiDeleteWorkedHours = (
+export const easybizModulesProductionApiDeleteTeamProduction = (
     entryId: string,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<void>(
-      {url: `/api/piecework/worked-hours/${entryId}`, method: 'DELETE', signal
+      {url: `/api/production/team-production/${entryId}`, method: 'DELETE', signal
     },
       options);
     }
@@ -21887,13 +22230,13 @@ export const easybizModulesPieceworkApiDeleteWorkedHours = (
 
 
 
-export const getEasybizModulesPieceworkApiDeleteWorkedHoursMutationKey = () => ['easybizModulesPieceworkApiDeleteWorkedHours'] as const;
+export const getEasybizModulesProductionApiDeleteTeamProductionMutationKey = () => ['easybizModulesProductionApiDeleteTeamProduction'] as const;
 
-export const getEasybizModulesPieceworkApiDeleteWorkedHoursMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>, TError,EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>, TError,EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiDeleteTeamProductionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>, TError,EasybizModulesProductionApiDeleteTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>, TError,EasybizModulesProductionApiDeleteTeamProductionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiDeleteWorkedHoursMutationKey();
+const mutationKey = getEasybizModulesProductionApiDeleteTeamProductionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -21903,10 +22246,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>, EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>, EasybizModulesProductionApiDeleteTeamProductionMutationVariables> = (props) => {
           const {entryId} = props ?? {};
 
-          return  easybizModulesPieceworkApiDeleteWorkedHours(entryId,requestOptions)
+          return  easybizModulesProductionApiDeleteTeamProduction(entryId,requestOptions)
         }
 
 
@@ -21916,34 +22259,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiDeleteWorkedHoursMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>>
+    export type EasybizModulesProductionApiDeleteTeamProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>>
 
-    export type EasybizModulesPieceworkApiDeleteWorkedHoursMutationError = unknown
-    export type EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables = {entryId: string}
+    export type EasybizModulesProductionApiDeleteTeamProductionMutationError = unknown
+    export type EasybizModulesProductionApiDeleteTeamProductionMutationVariables = {entryId: string}
 
-    /** @summary Delete Worked Hours */
-export const useEasybizModulesPieceworkApiDeleteWorkedHours = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>, TError,EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Delete Team Production */
+export const useEasybizModulesProductionApiDeleteTeamProduction = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>, TError,EasybizModulesProductionApiDeleteTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteWorkedHours>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamProduction>>,
         TError,
-        EasybizModulesPieceworkApiDeleteWorkedHoursMutationVariables,
+        EasybizModulesProductionApiDeleteTeamProductionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiDeleteWorkedHoursMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiDeleteTeamProductionMutationOptions(options), queryClient);
     }
     /**
- * Rejected-piece entries, optionally filtered by employee.
  * @summary List Rejections
  */
-export const easybizModulesPieceworkApiListRejections = (
-    params?: EasybizModulesPieceworkApiListRejectionsParams,
+export const easybizModulesProductionApiListRejections = (
+    params?: EasybizModulesProductionApiListRejectionsParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<RejectionOut[]>(
-      {url: `/api/piecework/rejections`, method: 'GET',
+      {url: `/api/production/rejections`, method: 'GET',
         params, signal
     },
       options);
@@ -21952,81 +22294,69 @@ export const easybizModulesPieceworkApiListRejections = (
 
 
 
-export const getEasybizModulesPieceworkApiListRejectionsQueryKey = (params?: EasybizModulesPieceworkApiListRejectionsParams,) => {
+export const getEasybizModulesProductionApiListRejectionsQueryKey = (params?: EasybizModulesProductionApiListRejectionsParams,) => {
     return [
-    `/api/piecework/rejections`, ...(params ? [params] : [])
+    `/api/production/rejections`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEasybizModulesPieceworkApiListRejectionsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError = unknown>(params?: EasybizModulesPieceworkApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesProductionApiListRejectionsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError = unknown>(params?: EasybizModulesProductionApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListRejectionsQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListRejectionsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>> = ({ signal }) => easybizModulesPieceworkApiListRejections(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>> = ({ signal }) => easybizModulesProductionApiListRejections(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type EasybizModulesPieceworkApiListRejectionsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>>
-export type EasybizModulesPieceworkApiListRejectionsQueryError = unknown
+export type EasybizModulesProductionApiListRejectionsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>>
+export type EasybizModulesProductionApiListRejectionsQueryError = unknown
 
 
-/**
- * Rejected-piece entries, optionally filtered by employee.
- * @summary List Rejections
- */
-export function useEasybizModulesPieceworkApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError = unknown>(
- params: undefined |  EasybizModulesPieceworkApiListRejectionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData>> & Pick<
+/** @summary List Rejections */
+export function useEasybizModulesProductionApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError = unknown>(
+ params: undefined |  EasybizModulesProductionApiListRejectionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Rejected-piece entries, optionally filtered by employee.
- * @summary List Rejections
- */
-export function useEasybizModulesPieceworkApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData>> & Pick<
+/** @summary List Rejections */
+export function useEasybizModulesProductionApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Rejected-piece entries, optionally filtered by employee.
- * @summary List Rejections
- */
-export function useEasybizModulesPieceworkApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Rejections */
+export function useEasybizModulesProductionApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Rejected-piece entries, optionally filtered by employee.
- * @summary List Rejections
- */
-export function useEasybizModulesPieceworkApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Rejections */
+export function useEasybizModulesProductionApiListRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizModulesPieceworkApiListRejectionsQueryOptions(params,options)
+  const queryOptions = getEasybizModulesProductionApiListRejectionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -22039,17 +22369,16 @@ export function useEasybizModulesPieceworkApiListRejections<TData = Awaited<Retu
 
 
 /**
- * Log rejected pieces (netted out of piece pay). A repeated `source_key` returns the existing row.
  * @summary Log Rejection
  */
-export const easybizModulesPieceworkApiLogRejection = (
+export const easybizModulesProductionApiLogRejection = (
     rejectionIn: RejectionIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<RejectionOut>(
-      {url: `/api/piecework/rejections`, method: 'POST',
+      {url: `/api/production/rejections`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: rejectionIn, signal
     },
@@ -22059,13 +22388,13 @@ export const easybizModulesPieceworkApiLogRejection = (
 
 
 
-export const getEasybizModulesPieceworkApiLogRejectionMutationKey = () => ['easybizModulesPieceworkApiLogRejection'] as const;
+export const getEasybizModulesProductionApiLogRejectionMutationKey = () => ['easybizModulesProductionApiLogRejection'] as const;
 
-export const getEasybizModulesPieceworkApiLogRejectionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>, TError,EasybizModulesPieceworkApiLogRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>, TError,EasybizModulesPieceworkApiLogRejectionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiLogRejectionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>, TError,EasybizModulesProductionApiLogRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>, TError,EasybizModulesProductionApiLogRejectionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiLogRejectionMutationKey();
+const mutationKey = getEasybizModulesProductionApiLogRejectionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -22075,10 +22404,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>, EasybizModulesPieceworkApiLogRejectionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>, EasybizModulesProductionApiLogRejectionMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPieceworkApiLogRejection(data,requestOptions)
+          return  easybizModulesProductionApiLogRejection(data,requestOptions)
         }
 
 
@@ -22088,36 +22417,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiLogRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>>
-    export type EasybizModulesPieceworkApiLogRejectionMutationBody = RejectionIn
-    export type EasybizModulesPieceworkApiLogRejectionMutationError = unknown
-    export type EasybizModulesPieceworkApiLogRejectionMutationVariables = {data: RejectionIn}
+    export type EasybizModulesProductionApiLogRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>>
+    export type EasybizModulesProductionApiLogRejectionMutationBody = RejectionIn
+    export type EasybizModulesProductionApiLogRejectionMutationError = unknown
+    export type EasybizModulesProductionApiLogRejectionMutationVariables = {data: RejectionIn}
 
-    /**
- * Log rejected pieces (netted out of piece pay). A repeated `source_key` returns the existing row.
- * @summary Log Rejection
- */
-export const useEasybizModulesPieceworkApiLogRejection = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>, TError,EasybizModulesPieceworkApiLogRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Log Rejection */
+export const useEasybizModulesProductionApiLogRejection = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>, TError,EasybizModulesProductionApiLogRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiLogRejection>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiLogRejection>>,
         TError,
-        EasybizModulesPieceworkApiLogRejectionMutationVariables,
+        EasybizModulesProductionApiLogRejectionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiLogRejectionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiLogRejectionMutationOptions(options), queryClient);
     }
     /**
  * @summary Delete Rejection
  */
-export const easybizModulesPieceworkApiDeleteRejection = (
+export const easybizModulesProductionApiDeleteRejection = (
     rejectionId: string,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<void>(
-      {url: `/api/piecework/rejections/${rejectionId}`, method: 'DELETE', signal
+      {url: `/api/production/rejections/${rejectionId}`, method: 'DELETE', signal
     },
       options);
     }
@@ -22125,13 +22451,13 @@ export const easybizModulesPieceworkApiDeleteRejection = (
 
 
 
-export const getEasybizModulesPieceworkApiDeleteRejectionMutationKey = () => ['easybizModulesPieceworkApiDeleteRejection'] as const;
+export const getEasybizModulesProductionApiDeleteRejectionMutationKey = () => ['easybizModulesProductionApiDeleteRejection'] as const;
 
-export const getEasybizModulesPieceworkApiDeleteRejectionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>, TError,EasybizModulesPieceworkApiDeleteRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>, TError,EasybizModulesPieceworkApiDeleteRejectionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiDeleteRejectionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>, TError,EasybizModulesProductionApiDeleteRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>, TError,EasybizModulesProductionApiDeleteRejectionMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiDeleteRejectionMutationKey();
+const mutationKey = getEasybizModulesProductionApiDeleteRejectionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -22141,10 +22467,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>, EasybizModulesPieceworkApiDeleteRejectionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>, EasybizModulesProductionApiDeleteRejectionMutationVariables> = (props) => {
           const {rejectionId} = props ?? {};
 
-          return  easybizModulesPieceworkApiDeleteRejection(rejectionId,requestOptions)
+          return  easybizModulesProductionApiDeleteRejection(rejectionId,requestOptions)
         }
 
 
@@ -22154,413 +22480,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiDeleteRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>>
+    export type EasybizModulesProductionApiDeleteRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>>
 
-    export type EasybizModulesPieceworkApiDeleteRejectionMutationError = unknown
-    export type EasybizModulesPieceworkApiDeleteRejectionMutationVariables = {rejectionId: string}
+    export type EasybizModulesProductionApiDeleteRejectionMutationError = unknown
+    export type EasybizModulesProductionApiDeleteRejectionMutationVariables = {rejectionId: string}
 
     /** @summary Delete Rejection */
-export const useEasybizModulesPieceworkApiDeleteRejection = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>, TError,EasybizModulesPieceworkApiDeleteRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useEasybizModulesProductionApiDeleteRejection = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>, TError,EasybizModulesProductionApiDeleteRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteRejection>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiDeleteRejection>>,
         TError,
-        EasybizModulesPieceworkApiDeleteRejectionMutationVariables,
+        EasybizModulesProductionApiDeleteRejectionMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiDeleteRejectionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiDeleteRejectionMutationOptions(options), queryClient);
     }
     /**
- * Every team with its members.
- * @summary List Teams
+ * @summary List Worked Hours
  */
-export const easybizModulesPieceworkApiListTeams = (
-
+export const easybizModulesProductionApiListWorkedHours = (
+    params?: EasybizModulesProductionApiListWorkedHoursParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
-      return customFetch<PieceTeamOut[]>(
-      {url: `/api/piecework/teams`, method: 'GET', signal
-    },
-      options);
-    }
-
-
-
-
-export const getEasybizModulesPieceworkApiListTeamsQueryKey = () => {
-    return [
-    `/api/piecework/teams`
-    ] as const;
-    }
-
-
-export const getEasybizModulesPieceworkApiListTeamsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListTeamsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>> = ({ signal }) => easybizModulesPieceworkApiListTeams(requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type EasybizModulesPieceworkApiListTeamsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>>
-export type EasybizModulesPieceworkApiListTeamsQueryError = unknown
-
-
-/**
- * Every team with its members.
- * @summary List Teams
- */
-export function useEasybizModulesPieceworkApiListTeams<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>,
-          TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Every team with its members.
- * @summary List Teams
- */
-export function useEasybizModulesPieceworkApiListTeams<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>,
-          TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Every team with its members.
- * @summary List Teams
- */
-export function useEasybizModulesPieceworkApiListTeams<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * Every team with its members.
- * @summary List Teams
- */
-export function useEasybizModulesPieceworkApiListTeams<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getEasybizModulesPieceworkApiListTeamsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * Create a team; `code` must be unique (409).
- * @summary Create Team
- */
-export const easybizModulesPieceworkApiCreateTeam = (
-    pieceTeamIn: PieceTeamIn,
- options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
-) => {
-
-
-      return customFetch<PieceTeamOut>(
-      {url: `/api/piecework/teams`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: pieceTeamIn, signal
-    },
-      options);
-    }
-
-
-
-
-export const getEasybizModulesPieceworkApiCreateTeamMutationKey = () => ['easybizModulesPieceworkApiCreateTeam'] as const;
-
-export const getEasybizModulesPieceworkApiCreateTeamMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>, TError,EasybizModulesPieceworkApiCreateTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>, TError,EasybizModulesPieceworkApiCreateTeamMutationVariables, TContext> => {
-
-const mutationKey = getEasybizModulesPieceworkApiCreateTeamMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>, EasybizModulesPieceworkApiCreateTeamMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  easybizModulesPieceworkApiCreateTeam(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type EasybizModulesPieceworkApiCreateTeamMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>>
-    export type EasybizModulesPieceworkApiCreateTeamMutationBody = PieceTeamIn
-    export type EasybizModulesPieceworkApiCreateTeamMutationError = unknown
-    export type EasybizModulesPieceworkApiCreateTeamMutationVariables = {data: PieceTeamIn}
-
-    /**
- * Create a team; `code` must be unique (409).
- * @summary Create Team
- */
-export const useEasybizModulesPieceworkApiCreateTeam = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>, TError,EasybizModulesPieceworkApiCreateTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiCreateTeam>>,
-        TError,
-        EasybizModulesPieceworkApiCreateTeamMutationVariables,
-        TContext
-      > => {
-      return useMutation(getEasybizModulesPieceworkApiCreateTeamMutationOptions(options), queryClient);
-    }
-    /**
- * Edit a team; `code` is immutable.
- * @summary Update Team
- */
-export const easybizModulesPieceworkApiUpdateTeam = (
-    teamId: string,
-    pieceTeamPatch: PieceTeamPatch,
- options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
-) => {
-
-
-      return customFetch<PieceTeamOut>(
-      {url: `/api/piecework/teams/${teamId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: pieceTeamPatch, signal
-    },
-      options);
-    }
-
-
-
-
-export const getEasybizModulesPieceworkApiUpdateTeamMutationKey = () => ['easybizModulesPieceworkApiUpdateTeam'] as const;
-
-export const getEasybizModulesPieceworkApiUpdateTeamMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>, TError,EasybizModulesPieceworkApiUpdateTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>, TError,EasybizModulesPieceworkApiUpdateTeamMutationVariables, TContext> => {
-
-const mutationKey = getEasybizModulesPieceworkApiUpdateTeamMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>, EasybizModulesPieceworkApiUpdateTeamMutationVariables> = (props) => {
-          const {teamId,data} = props ?? {};
-
-          return  easybizModulesPieceworkApiUpdateTeam(teamId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type EasybizModulesPieceworkApiUpdateTeamMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>>
-    export type EasybizModulesPieceworkApiUpdateTeamMutationBody = PieceTeamPatch
-    export type EasybizModulesPieceworkApiUpdateTeamMutationError = unknown
-    export type EasybizModulesPieceworkApiUpdateTeamMutationVariables = {teamId: string;data: PieceTeamPatch}
-
-    /**
- * Edit a team; `code` is immutable.
- * @summary Update Team
- */
-export const useEasybizModulesPieceworkApiUpdateTeam = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>, TError,EasybizModulesPieceworkApiUpdateTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiUpdateTeam>>,
-        TError,
-        EasybizModulesPieceworkApiUpdateTeamMutationVariables,
-        TContext
-      > => {
-      return useMutation(getEasybizModulesPieceworkApiUpdateTeamMutationOptions(options), queryClient);
-    }
-    /**
- * @summary Add Team Member
- */
-export const easybizModulesPieceworkApiAddTeamMember = (
-    teamId: string,
-    pieceTeamMemberIn: PieceTeamMemberIn,
- options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
-) => {
-
-
-      return customFetch<PieceTeamMemberOut>(
-      {url: `/api/piecework/teams/${teamId}/members`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: pieceTeamMemberIn, signal
-    },
-      options);
-    }
-
-
-
-
-export const getEasybizModulesPieceworkApiAddTeamMemberMutationKey = () => ['easybizModulesPieceworkApiAddTeamMember'] as const;
-
-export const getEasybizModulesPieceworkApiAddTeamMemberMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>, TError,EasybizModulesPieceworkApiAddTeamMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>, TError,EasybizModulesPieceworkApiAddTeamMemberMutationVariables, TContext> => {
-
-const mutationKey = getEasybizModulesPieceworkApiAddTeamMemberMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>, EasybizModulesPieceworkApiAddTeamMemberMutationVariables> = (props) => {
-          const {teamId,data} = props ?? {};
-
-          return  easybizModulesPieceworkApiAddTeamMember(teamId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type EasybizModulesPieceworkApiAddTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>>
-    export type EasybizModulesPieceworkApiAddTeamMemberMutationBody = PieceTeamMemberIn
-    export type EasybizModulesPieceworkApiAddTeamMemberMutationError = unknown
-    export type EasybizModulesPieceworkApiAddTeamMemberMutationVariables = {teamId: string;data: PieceTeamMemberIn}
-
-    /** @summary Add Team Member */
-export const useEasybizModulesPieceworkApiAddTeamMember = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>, TError,EasybizModulesPieceworkApiAddTeamMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiAddTeamMember>>,
-        TError,
-        EasybizModulesPieceworkApiAddTeamMemberMutationVariables,
-        TContext
-      > => {
-      return useMutation(getEasybizModulesPieceworkApiAddTeamMemberMutationOptions(options), queryClient);
-    }
-    /**
- * End a membership on a date (effective-dated leave; keeps history).
- * @summary End Team Member
- */
-export const easybizModulesPieceworkApiEndTeamMember = (
-    memberId: string,
-    pieceTeamMemberEnd: PieceTeamMemberEnd,
- options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
-) => {
-
-
-      return customFetch<PieceTeamMemberOut>(
-      {url: `/api/piecework/teams/members/${memberId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: pieceTeamMemberEnd, signal
-    },
-      options);
-    }
-
-
-
-
-export const getEasybizModulesPieceworkApiEndTeamMemberMutationKey = () => ['easybizModulesPieceworkApiEndTeamMember'] as const;
-
-export const getEasybizModulesPieceworkApiEndTeamMemberMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>, TError,EasybizModulesPieceworkApiEndTeamMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>, TError,EasybizModulesPieceworkApiEndTeamMemberMutationVariables, TContext> => {
-
-const mutationKey = getEasybizModulesPieceworkApiEndTeamMemberMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>, EasybizModulesPieceworkApiEndTeamMemberMutationVariables> = (props) => {
-          const {memberId,data} = props ?? {};
-
-          return  easybizModulesPieceworkApiEndTeamMember(memberId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type EasybizModulesPieceworkApiEndTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>>
-    export type EasybizModulesPieceworkApiEndTeamMemberMutationBody = PieceTeamMemberEnd
-    export type EasybizModulesPieceworkApiEndTeamMemberMutationError = unknown
-    export type EasybizModulesPieceworkApiEndTeamMemberMutationVariables = {memberId: string;data: PieceTeamMemberEnd}
-
-    /**
- * End a membership on a date (effective-dated leave; keeps history).
- * @summary End Team Member
- */
-export const useEasybizModulesPieceworkApiEndTeamMember = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>, TError,EasybizModulesPieceworkApiEndTeamMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiEndTeamMember>>,
-        TError,
-        EasybizModulesPieceworkApiEndTeamMemberMutationVariables,
-        TContext
-      > => {
-      return useMutation(getEasybizModulesPieceworkApiEndTeamMemberMutationOptions(options), queryClient);
-    }
-    /**
- * @summary List Team Production
- */
-export const easybizModulesPieceworkApiListTeamProduction = (
-    params?: EasybizModulesPieceworkApiListTeamProductionParams,
- options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
-) => {
-
-
-      return customFetch<PieceTeamProductionOut[]>(
-      {url: `/api/piecework/team-production`, method: 'GET',
+      return customFetch<WorkedHoursOut[]>(
+      {url: `/api/production/worked-hours`, method: 'GET',
         params, signal
     },
       options);
@@ -22569,69 +22515,69 @@ export const easybizModulesPieceworkApiListTeamProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiListTeamProductionQueryKey = (params?: EasybizModulesPieceworkApiListTeamProductionParams,) => {
+export const getEasybizModulesProductionApiListWorkedHoursQueryKey = (params?: EasybizModulesProductionApiListWorkedHoursParams,) => {
     return [
-    `/api/piecework/team-production`, ...(params ? [params] : [])
+    `/api/production/worked-hours`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEasybizModulesPieceworkApiListTeamProductionQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError = unknown>(params?: EasybizModulesPieceworkApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getEasybizModulesProductionApiListWorkedHoursQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError = unknown>(params?: EasybizModulesProductionApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesPieceworkApiListTeamProductionQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListWorkedHoursQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>> = ({ signal }) => easybizModulesPieceworkApiListTeamProduction(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>> = ({ signal }) => easybizModulesProductionApiListWorkedHours(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type EasybizModulesPieceworkApiListTeamProductionQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>>
-export type EasybizModulesPieceworkApiListTeamProductionQueryError = unknown
+export type EasybizModulesProductionApiListWorkedHoursQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>>
+export type EasybizModulesProductionApiListWorkedHoursQueryError = unknown
 
 
-/** @summary List Team Production */
-export function useEasybizModulesPieceworkApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError = unknown>(
- params: undefined |  EasybizModulesPieceworkApiListTeamProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData>> & Pick<
+/** @summary List Worked Hours */
+export function useEasybizModulesProductionApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError = unknown>(
+ params: undefined |  EasybizModulesProductionApiListWorkedHoursParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List Team Production */
-export function useEasybizModulesPieceworkApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData>> & Pick<
+/** @summary List Worked Hours */
+export function useEasybizModulesProductionApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>,
           TError,
-          Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>
+          Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List Team Production */
-export function useEasybizModulesPieceworkApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Worked Hours */
+export function useEasybizModulesProductionApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List Team Production */
-export function useEasybizModulesPieceworkApiListTeamProduction<TData = Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError = unknown>(
- params?: EasybizModulesPieceworkApiListTeamProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiListTeamProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary List Worked Hours */
+export function useEasybizModulesProductionApiListWorkedHours<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListWorkedHoursParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListWorkedHours>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEasybizModulesPieceworkApiListTeamProductionQueryOptions(params,options)
+  const queryOptions = getEasybizModulesProductionApiListWorkedHoursQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -22644,19 +22590,18 @@ export function useEasybizModulesPieceworkApiListTeamProduction<TData = Awaited<
 
 
 /**
- * Log a team's collective production. A repeated `source_key` returns the existing row.
- * @summary Log Team Production
+ * @summary Log Worked Hours
  */
-export const easybizModulesPieceworkApiLogTeamProduction = (
-    pieceTeamProductionIn: PieceTeamProductionIn,
+export const easybizModulesProductionApiLogWorkedHours = (
+    workedHoursIn: WorkedHoursIn,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
-      return customFetch<PieceTeamProductionOut>(
-      {url: `/api/piecework/team-production`, method: 'POST',
+      return customFetch<WorkedHoursOut>(
+      {url: `/api/production/worked-hours`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: pieceTeamProductionIn, signal
+      data: workedHoursIn, signal
     },
       options);
     }
@@ -22664,13 +22609,13 @@ export const easybizModulesPieceworkApiLogTeamProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiLogTeamProductionMutationKey = () => ['easybizModulesPieceworkApiLogTeamProduction'] as const;
+export const getEasybizModulesProductionApiLogWorkedHoursMutationKey = () => ['easybizModulesProductionApiLogWorkedHours'] as const;
 
-export const getEasybizModulesPieceworkApiLogTeamProductionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>, TError,EasybizModulesPieceworkApiLogTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>, TError,EasybizModulesPieceworkApiLogTeamProductionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiLogWorkedHoursMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>, TError,EasybizModulesProductionApiLogWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>, TError,EasybizModulesProductionApiLogWorkedHoursMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiLogTeamProductionMutationKey();
+const mutationKey = getEasybizModulesProductionApiLogWorkedHoursMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -22680,10 +22625,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>, EasybizModulesPieceworkApiLogTeamProductionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>, EasybizModulesProductionApiLogWorkedHoursMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  easybizModulesPieceworkApiLogTeamProduction(data,requestOptions)
+          return  easybizModulesProductionApiLogWorkedHours(data,requestOptions)
         }
 
 
@@ -22693,36 +22638,33 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiLogTeamProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>>
-    export type EasybizModulesPieceworkApiLogTeamProductionMutationBody = PieceTeamProductionIn
-    export type EasybizModulesPieceworkApiLogTeamProductionMutationError = unknown
-    export type EasybizModulesPieceworkApiLogTeamProductionMutationVariables = {data: PieceTeamProductionIn}
+    export type EasybizModulesProductionApiLogWorkedHoursMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>>
+    export type EasybizModulesProductionApiLogWorkedHoursMutationBody = WorkedHoursIn
+    export type EasybizModulesProductionApiLogWorkedHoursMutationError = unknown
+    export type EasybizModulesProductionApiLogWorkedHoursMutationVariables = {data: WorkedHoursIn}
 
-    /**
- * Log a team's collective production. A repeated `source_key` returns the existing row.
- * @summary Log Team Production
- */
-export const useEasybizModulesPieceworkApiLogTeamProduction = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>, TError,EasybizModulesPieceworkApiLogTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Log Worked Hours */
+export const useEasybizModulesProductionApiLogWorkedHours = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>, TError,EasybizModulesProductionApiLogWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiLogTeamProduction>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiLogWorkedHours>>,
         TError,
-        EasybizModulesPieceworkApiLogTeamProductionMutationVariables,
+        EasybizModulesProductionApiLogWorkedHoursMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiLogTeamProductionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiLogWorkedHoursMutationOptions(options), queryClient);
     }
     /**
- * @summary Delete Team Production
+ * @summary Delete Worked Hours
  */
-export const easybizModulesPieceworkApiDeleteTeamProduction = (
+export const easybizModulesProductionApiDeleteWorkedHours = (
     entryId: string,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
 
       return customFetch<void>(
-      {url: `/api/piecework/team-production/${entryId}`, method: 'DELETE', signal
+      {url: `/api/production/worked-hours/${entryId}`, method: 'DELETE', signal
     },
       options);
     }
@@ -22730,13 +22672,13 @@ export const easybizModulesPieceworkApiDeleteTeamProduction = (
 
 
 
-export const getEasybizModulesPieceworkApiDeleteTeamProductionMutationKey = () => ['easybizModulesPieceworkApiDeleteTeamProduction'] as const;
+export const getEasybizModulesProductionApiDeleteWorkedHoursMutationKey = () => ['easybizModulesProductionApiDeleteWorkedHours'] as const;
 
-export const getEasybizModulesPieceworkApiDeleteTeamProductionMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>, TError,EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>, TError,EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables, TContext> => {
+export const getEasybizModulesProductionApiDeleteWorkedHoursMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>, TError,EasybizModulesProductionApiDeleteWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>, TError,EasybizModulesProductionApiDeleteWorkedHoursMutationVariables, TContext> => {
 
-const mutationKey = getEasybizModulesPieceworkApiDeleteTeamProductionMutationKey();
+const mutationKey = getEasybizModulesProductionApiDeleteWorkedHoursMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -22746,10 +22688,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>, EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>, EasybizModulesProductionApiDeleteWorkedHoursMutationVariables> = (props) => {
           const {entryId} = props ?? {};
 
-          return  easybizModulesPieceworkApiDeleteTeamProduction(entryId,requestOptions)
+          return  easybizModulesProductionApiDeleteWorkedHours(entryId,requestOptions)
         }
 
 
@@ -22759,19 +22701,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type EasybizModulesPieceworkApiDeleteTeamProductionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>>
+    export type EasybizModulesProductionApiDeleteWorkedHoursMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>>
 
-    export type EasybizModulesPieceworkApiDeleteTeamProductionMutationError = unknown
-    export type EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables = {entryId: string}
+    export type EasybizModulesProductionApiDeleteWorkedHoursMutationError = unknown
+    export type EasybizModulesProductionApiDeleteWorkedHoursMutationVariables = {entryId: string}
 
-    /** @summary Delete Team Production */
-export const useEasybizModulesPieceworkApiDeleteTeamProduction = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>, TError,EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Delete Worked Hours */
+export const useEasybizModulesProductionApiDeleteWorkedHours = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>, TError,EasybizModulesProductionApiDeleteWorkedHoursMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof easybizModulesPieceworkApiDeleteTeamProduction>>,
+        Awaited<ReturnType<typeof easybizModulesProductionApiDeleteWorkedHours>>,
         TError,
-        EasybizModulesPieceworkApiDeleteTeamProductionMutationVariables,
+        EasybizModulesProductionApiDeleteWorkedHoursMutationVariables,
         TContext
       > => {
-      return useMutation(getEasybizModulesPieceworkApiDeleteTeamProductionMutationOptions(options), queryClient);
+      return useMutation(getEasybizModulesProductionApiDeleteWorkedHoursMutationOptions(options), queryClient);
     }

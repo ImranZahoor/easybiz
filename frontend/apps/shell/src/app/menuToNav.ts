@@ -32,6 +32,7 @@ export const REPORTS_GROUP_LABEL = 'REPORTS'
 export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
 export const PAYROLL_GROUP_LABEL = 'PAYROLL'
 export const ATTENDANCE_GROUP_LABEL = 'ATTENDANCE'
+export const PRODUCTION_GROUP_LABEL = 'PRODUCTION'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
 export const HOME_GROUP_LABEL = ''
@@ -102,13 +103,15 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/payroll/clawbacks': { icon: FolderIcon, order: 250 },
   '/payroll/tax': { icon: ChartIcon, order: 255 },
   '/payroll/statutory': { icon: ShieldIcon, order: 260 },
-  // Piecework (module "piecework") — grouped under Payroll; piece pay feeds pay runs.
-  '/piecework/operations': { icon: TagIcon, order: 265 },
-  '/piecework/production': { icon: ListIcon, order: 270 },
-  '/piecework/worked-hours': { icon: ClockIcon, order: 272 },
-  '/piecework/rejections': { icon: ShieldIcon, order: 274 },
-  '/piecework/teams': { icon: UsersIcon, order: 276 },
-  '/piecework/team-production': { icon: OrgTreeIcon, order: 278 },
+  // Piecework pay (module "piecework") — grouped under Payroll; piece pay feeds pay runs.
+  '/piecework/rates': { icon: TagIcon, order: 265 },
+  '/piecework/line-splits': { icon: OrgTreeIcon, order: 267 },
+  // Production (module "production") — shop-floor facts; its own sidebar group.
+  '/production/operations': { icon: TagIcon, order: 360 },
+  '/production/entries': { icon: ListIcon, order: 362 },
+  '/production/worked-hours': { icon: ClockIcon, order: 364 },
+  '/production/rejections': { icon: ShieldIcon, order: 366 },
+  '/production/team-production': { icon: UsersIcon, order: 368 },
   // Attendance (module "attendance")
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },
@@ -164,6 +167,7 @@ function groupLabelFor(item: MenuItemOut): string {
   // lives under PAYROLL rather than the catch-all COMPANY group.
   if (item.module === 'payroll' || item.module === 'piecework') return PAYROLL_GROUP_LABEL
   if (item.module === 'attendance') return ATTENDANCE_GROUP_LABEL
+  if (item.module === 'production') return PRODUCTION_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
 
@@ -214,6 +218,7 @@ export function menuToNav(
     REPORTS_GROUP_LABEL,
     HR_SETTINGS_GROUP_LABEL,
     PAYROLL_GROUP_LABEL,
+    PRODUCTION_GROUP_LABEL,
     COMPANY_GROUP_LABEL,
   ]
   const labels = [...buckets.keys()].sort((a, b) => {

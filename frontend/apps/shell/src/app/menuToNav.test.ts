@@ -10,6 +10,7 @@ import {
   HR_SETTINGS_GROUP_LABEL,
   COMPANY_GROUP_LABEL,
   PAYROLL_GROUP_LABEL,
+  PRODUCTION_GROUP_LABEL,
   HOME_GROUP_LABEL,
 } from './menuToNav'
 
@@ -54,22 +55,23 @@ describe('menuToNav', () => {
     expect(company.items.map((i) => i.key)).toEqual(['/users', '/modules'])
   })
 
-  it('buckets piecework items under PAYROLL, after the payroll items', () => {
+  it('buckets piecework (pay) items under PAYROLL and production under its own group', () => {
     const menu: MenuItemOut[] = [
-      { module: 'piecework', label: 'Operations', route: '/piecework/operations' },
+      { module: 'piecework', label: 'Piece rates', route: '/piecework/rates' },
       { module: 'payroll', label: 'Pay runs', route: '/payroll/pay-runs' },
-      { module: 'piecework', label: 'Production', route: '/piecework/production' },
+      { module: 'production', label: 'Operations', route: '/production/operations' },
     ]
 
     const groups = menuToNav(menu)
 
-    expect(groups.map((g) => g.label)).toEqual([PAYROLL_GROUP_LABEL])
+    expect(groups.map((g) => g.label)).toEqual([PAYROLL_GROUP_LABEL, PRODUCTION_GROUP_LABEL])
     const payroll = groups.find((g) => g.label === PAYROLL_GROUP_LABEL)!
     expect(payroll.items.map((i) => i.key)).toEqual([
       '/payroll/pay-runs',
-      '/piecework/operations',
-      '/piecework/production',
+      '/piecework/rates',
     ])
+    const production = groups.find((g) => g.label === PRODUCTION_GROUP_LABEL)!
+    expect(production.items.map((i) => i.key)).toEqual(['/production/operations'])
   })
 
   it('orders items per the design (My time/Timesheets before Review before Projects)', () => {

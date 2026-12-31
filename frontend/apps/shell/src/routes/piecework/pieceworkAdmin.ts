@@ -1,44 +1,14 @@
-// Intent-named wrappers over the generated piecework hooks.
+// Intent-named wrappers over the generated piecework (pay) hooks.
 import {
-  useEasybizModulesPieceworkApiCreateOperation,
-  useEasybizModulesPieceworkApiDeleteProduction,
-  useEasybizModulesPieceworkApiDeleteRejection,
-  useEasybizModulesPieceworkApiDeleteWorkedHours,
-  useEasybizModulesPieceworkApiListOperations,
-  useEasybizModulesPieceworkApiListProduction,
-  useEasybizModulesPieceworkApiListRejections,
-  useEasybizModulesPieceworkApiListTeamProduction,
-  useEasybizModulesPieceworkApiListTeams,
-  useEasybizModulesPieceworkApiListWorkedHours,
-  useEasybizModulesPieceworkApiLogProduction,
-  useEasybizModulesPieceworkApiLogRejection,
-  useEasybizModulesPieceworkApiLogTeamProduction,
-  useEasybizModulesPieceworkApiLogWorkedHours,
-  useEasybizModulesPieceworkApiAddTeamMember,
-  useEasybizModulesPieceworkApiCreateTeam,
-  useEasybizModulesPieceworkApiDeleteTeamProduction,
-  useEasybizModulesPieceworkApiEndTeamMember,
-  useEasybizModulesPieceworkApiUpdateOperation,
-  useEasybizModulesPieceworkApiUpdateTeam,
+  useEasybizModulesPieceworkApiCreateRate,
+  useEasybizModulesPieceworkApiListLineSplits,
+  useEasybizModulesPieceworkApiListRates,
+  useEasybizModulesPieceworkApiSetLineSplit,
+  useEasybizModulesPieceworkApiUpdateRate,
 } from '@easybiz/api-client'
 
-export const useOperations = useEasybizModulesPieceworkApiListOperations
-export const useCreateOperation = useEasybizModulesPieceworkApiCreateOperation
-export const useUpdateOperation = useEasybizModulesPieceworkApiUpdateOperation
-export const useProduction = useEasybizModulesPieceworkApiListProduction
-export const useLogProduction = useEasybizModulesPieceworkApiLogProduction
-export const useDeleteProduction = useEasybizModulesPieceworkApiDeleteProduction
-export const useWorkedHours = useEasybizModulesPieceworkApiListWorkedHours
-export const useLogWorkedHours = useEasybizModulesPieceworkApiLogWorkedHours
-export const useDeleteWorkedHours = useEasybizModulesPieceworkApiDeleteWorkedHours
-export const useRejections = useEasybizModulesPieceworkApiListRejections
-export const useLogRejection = useEasybizModulesPieceworkApiLogRejection
-export const useDeleteRejection = useEasybizModulesPieceworkApiDeleteRejection
-export const useTeams = useEasybizModulesPieceworkApiListTeams
-export const useCreateTeam = useEasybizModulesPieceworkApiCreateTeam
-export const useUpdateTeam = useEasybizModulesPieceworkApiUpdateTeam
-export const useAddTeamMember = useEasybizModulesPieceworkApiAddTeamMember
-export const useEndTeamMember = useEasybizModulesPieceworkApiEndTeamMember
-export const useTeamProduction = useEasybizModulesPieceworkApiListTeamProduction
-export const useLogTeamProduction = useEasybizModulesPieceworkApiLogTeamProduction
-export const useDeleteTeamProduction = useEasybizModulesPieceworkApiDeleteTeamProduction
+export const useRates = useEasybizModulesPieceworkApiListRates
+export const useCreateRate = useEasybizModulesPieceworkApiCreateRate
+export const useUpdateRate = useEasybizModulesPieceworkApiUpdateRate
+export const useLineSplits = useEasybizModulesPieceworkApiListLineSplits
+export const useSetLineSplit = useEasybizModulesPieceworkApiSetLineSplit

@@ -10208,9 +10208,177 @@
         ]
       }
     },
-    "/api/piecework/operations": {
+    "/api/piecework/rates": {
       "get": {
-        "operationId": "easybiz_modules_piecework_api_list_operations",
+        "operationId": "easybiz_modules_piecework_api_list_rates",
+        "summary": "List Rates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every piece-rate version (newest-effective first per operation code).",
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_piecework_api_create_rate",
+        "summary": "Create Rate",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Add a rate version; (operation_code, effective_from) must be unique (409).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/piecework/rates/{rate_id}": {
+      "patch": {
+        "operationId": "easybiz_modules_piecework_api_update_rate",
+        "summary": "Update Rate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rate_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Rate Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/piecework/line-splits": {
+      "get": {
+        "operationId": "easybiz_modules_piecework_api_list_line_splits",
+        "summary": "List Line Splits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LineSplitOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "easybiz_modules_piecework_api_set_line_split",
+        "summary": "Set Line Split",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineSplitOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Upsert a line's split rule (equal | hours_weighted).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineSplitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/production/operations": {
+      "get": {
+        "operationId": "easybiz_modules_production_api_list_operations",
         "summary": "List Operations",
         "parameters": [],
         "responses": {
@@ -10229,7 +10397,6 @@
             }
           }
         },
-        "description": "Every operation rate version (newest-effective first per code).",
         "security": [
           {
             "TenantJWTAuth": []
@@ -10237,7 +10404,7 @@
         ]
       },
       "post": {
-        "operationId": "easybiz_modules_piecework_api_create_operation",
+        "operationId": "easybiz_modules_production_api_create_operation",
         "summary": "Create Operation",
         "parameters": [],
         "responses": {
@@ -10252,7 +10419,6 @@
             }
           }
         },
-        "description": "Add an operation rate version; (code, effective_from) must be unique (409).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10270,9 +10436,9 @@
         ]
       }
     },
-    "/api/piecework/operations/{operation_id}": {
+    "/api/production/operations/{operation_id}": {
       "patch": {
-        "operationId": "easybiz_modules_piecework_api_update_operation",
+        "operationId": "easybiz_modules_production_api_update_operation",
         "summary": "Update Operation",
         "parameters": [
           {
@@ -10298,7 +10464,6 @@
             }
           }
         },
-        "description": "Edit an operation version; `code` is immutable (422).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10316,9 +10481,9 @@
         ]
       }
     },
-    "/api/piecework/production": {
+    "/api/production/entries": {
       "get": {
-        "operationId": "easybiz_modules_piecework_api_list_production",
+        "operationId": "easybiz_modules_production_api_list_production",
         "summary": "List Production",
         "parameters": [
           {
@@ -10355,7 +10520,6 @@
             }
           }
         },
-        "description": "Production entries, optionally filtered by employee.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -10363,7 +10527,7 @@
         ]
       },
       "post": {
-        "operationId": "easybiz_modules_piecework_api_log_production",
+        "operationId": "easybiz_modules_production_api_log_production",
         "summary": "Log Production",
         "parameters": [],
         "responses": {
@@ -10378,7 +10542,6 @@
             }
           }
         },
-        "description": "Log a production entry (employee x operation x qty x date). A repeated `source_key` returns the\nexisting row, so a double-submit or ingest retry never duplicates (and never double-pays).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10396,9 +10559,9 @@
         ]
       }
     },
-    "/api/piecework/production/{entry_id}": {
+    "/api/production/entries/{entry_id}": {
       "delete": {
-        "operationId": "easybiz_modules_piecework_api_delete_production",
+        "operationId": "easybiz_modules_production_api_delete_production",
         "summary": "Delete Production",
         "parameters": [
           {
@@ -10424,14 +10587,14 @@
         ]
       }
     },
-    "/api/piecework/worked-hours": {
+    "/api/production/team-production": {
       "get": {
-        "operationId": "easybiz_modules_piecework_api_list_worked_hours",
-        "summary": "List Worked Hours",
+        "operationId": "easybiz_modules_production_api_list_team_production",
+        "summary": "List Team Production",
         "parameters": [
           {
             "in": "query",
-            "name": "employee_id",
+            "name": "org_unit_id",
             "schema": {
               "anyOf": [
                 {
@@ -10442,7 +10605,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Employee Id"
+              "title": "Org Unit Id"
             },
             "required": false
           }
@@ -10454,7 +10617,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/WorkedHoursOut"
+                    "$ref": "#/components/schemas/TeamProductionOut"
                   },
                   "title": "Response",
                   "type": "array"
@@ -10463,7 +10626,6 @@
             }
           }
         },
-        "description": "Worked-hours entries, optionally filtered by employee.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -10471,8 +10633,8 @@
         ]
       },
       "post": {
-        "operationId": "easybiz_modules_piecework_api_log_worked_hours",
-        "summary": "Log Worked Hours",
+        "operationId": "easybiz_modules_production_api_log_team_production",
+        "summary": "Log Team Production",
         "parameters": [],
         "responses": {
           "201": {
@@ -10480,18 +10642,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkedHoursOut"
+                  "$ref": "#/components/schemas/TeamProductionOut"
                 }
               }
             }
           }
         },
-        "description": "Log a worker's hours for a day. A repeated `source_key` returns the existing row (no duplicate).",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WorkedHoursIn"
+                "$ref": "#/components/schemas/TeamProductionIn"
               }
             }
           },
@@ -10504,10 +10665,10 @@
         ]
       }
     },
-    "/api/piecework/worked-hours/{entry_id}": {
+    "/api/production/team-production/{entry_id}": {
       "delete": {
-        "operationId": "easybiz_modules_piecework_api_delete_worked_hours",
-        "summary": "Delete Worked Hours",
+        "operationId": "easybiz_modules_production_api_delete_team_production",
+        "summary": "Delete Team Production",
         "parameters": [
           {
             "in": "path",
@@ -10532,9 +10693,9 @@
         ]
       }
     },
-    "/api/piecework/rejections": {
+    "/api/production/rejections": {
       "get": {
-        "operationId": "easybiz_modules_piecework_api_list_rejections",
+        "operationId": "easybiz_modules_production_api_list_rejections",
         "summary": "List Rejections",
         "parameters": [
           {
@@ -10571,7 +10732,6 @@
             }
           }
         },
-        "description": "Rejected-piece entries, optionally filtered by employee.",
         "security": [
           {
             "TenantJWTAuth": []
@@ -10579,7 +10739,7 @@
         ]
       },
       "post": {
-        "operationId": "easybiz_modules_piecework_api_log_rejection",
+        "operationId": "easybiz_modules_production_api_log_rejection",
         "summary": "Log Rejection",
         "parameters": [],
         "responses": {
@@ -10594,7 +10754,6 @@
             }
           }
         },
-        "description": "Log rejected pieces (netted out of piece pay). A repeated `source_key` returns the existing row.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10612,9 +10771,9 @@
         ]
       }
     },
-    "/api/piecework/rejections/{rejection_id}": {
+    "/api/production/rejections/{rejection_id}": {
       "delete": {
-        "operationId": "easybiz_modules_piecework_api_delete_rejection",
+        "operationId": "easybiz_modules_production_api_delete_rejection",
         "summary": "Delete Rejection",
         "parameters": [
           {
@@ -10640,213 +10799,14 @@
         ]
       }
     },
-    "/api/piecework/teams": {
+    "/api/production/worked-hours": {
       "get": {
-        "operationId": "easybiz_modules_piecework_api_list_teams",
-        "summary": "List Teams",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/PieceTeamOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
-                }
-              }
-            }
-          }
-        },
-        "description": "Every team with its members.",
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      },
-      "post": {
-        "operationId": "easybiz_modules_piecework_api_create_team",
-        "summary": "Create Team",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PieceTeamOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Create a team; `code` must be unique (409).",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PieceTeamIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/piecework/teams/{team_id}": {
-      "patch": {
-        "operationId": "easybiz_modules_piecework_api_update_team",
-        "summary": "Update Team",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "team_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Team Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PieceTeamOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "Edit a team; `code` is immutable.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PieceTeamPatch"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/piecework/teams/{team_id}/members": {
-      "post": {
-        "operationId": "easybiz_modules_piecework_api_add_team_member",
-        "summary": "Add Team Member",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "team_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Team Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PieceTeamMemberOut"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PieceTeamMemberIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/piecework/teams/members/{member_id}": {
-      "patch": {
-        "operationId": "easybiz_modules_piecework_api_end_team_member",
-        "summary": "End Team Member",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "member_id",
-            "schema": {
-              "format": "uuid",
-              "title": "Member Id",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PieceTeamMemberOut"
-                }
-              }
-            }
-          }
-        },
-        "description": "End a membership on a date (effective-dated leave; keeps history).",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PieceTeamMemberEnd"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "TenantJWTAuth": []
-          }
-        ]
-      }
-    },
-    "/api/piecework/team-production": {
-      "get": {
-        "operationId": "easybiz_modules_piecework_api_list_team_production",
-        "summary": "List Team Production",
+        "operationId": "easybiz_modules_production_api_list_worked_hours",
+        "summary": "List Worked Hours",
         "parameters": [
           {
             "in": "query",
-            "name": "team_id",
+            "name": "employee_id",
             "schema": {
               "anyOf": [
                 {
@@ -10857,7 +10817,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Team Id"
+              "title": "Employee Id"
             },
             "required": false
           }
@@ -10869,7 +10829,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PieceTeamProductionOut"
+                    "$ref": "#/components/schemas/WorkedHoursOut"
                   },
                   "title": "Response",
                   "type": "array"
@@ -10885,8 +10845,8 @@
         ]
       },
       "post": {
-        "operationId": "easybiz_modules_piecework_api_log_team_production",
-        "summary": "Log Team Production",
+        "operationId": "easybiz_modules_production_api_log_worked_hours",
+        "summary": "Log Worked Hours",
         "parameters": [],
         "responses": {
           "201": {
@@ -10894,18 +10854,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PieceTeamProductionOut"
+                  "$ref": "#/components/schemas/WorkedHoursOut"
                 }
               }
             }
           }
         },
-        "description": "Log a team's collective production. A repeated `source_key` returns the existing row.",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PieceTeamProductionIn"
+                "$ref": "#/components/schemas/WorkedHoursIn"
               }
             }
           },
@@ -10918,10 +10877,10 @@
         ]
       }
     },
-    "/api/piecework/team-production/{entry_id}": {
+    "/api/production/worked-hours/{entry_id}": {
       "delete": {
-        "operationId": "easybiz_modules_piecework_api_delete_team_production",
-        "summary": "Delete Team Production",
+        "operationId": "easybiz_modules_production_api_delete_worked_hours",
+        "summary": "Delete Worked Hours",
         "parameters": [
           {
             "in": "path",
@@ -21339,6 +21298,112 @@
         "title": "RegularizationIn",
         "type": "object"
       },
+      "RateOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "effective_from": {
+            "title": "Effective From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "operation_code",
+          "rate",
+          "effective_from"
+        ],
+        "title": "RateOut",
+        "type": "object"
+      },
+      "RateIn": {
+        "properties": {
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_code",
+          "rate",
+          "effective_from"
+        ],
+        "title": "RateIn",
+        "type": "object"
+      },
+      "RatePatch": {
+        "properties": {
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rate"
+        ],
+        "title": "RatePatch",
+        "type": "object"
+      },
+      "LineSplitOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "org_unit_id": {
+            "title": "Org Unit Id",
+            "type": "string"
+          },
+          "allocation_method": {
+            "title": "Allocation Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "org_unit_id",
+          "allocation_method"
+        ],
+        "title": "LineSplitOut",
+        "type": "object"
+      },
+      "LineSplitIn": {
+        "properties": {
+          "org_unit_id": {
+            "title": "Org Unit Id",
+            "type": "string"
+          },
+          "allocation_method": {
+            "default": "equal",
+            "title": "Allocation Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "org_unit_id"
+        ],
+        "title": "LineSplitIn",
+        "type": "object"
+      },
       "OperationOut": {
         "properties": {
           "id": {
@@ -21353,18 +21418,6 @@
             "title": "Name",
             "type": "string"
           },
-          "rate": {
-            "title": "Rate",
-            "type": "string"
-          },
-          "effective_from": {
-            "title": "Effective From",
-            "type": "string"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
           "unit": {
             "title": "Unit",
             "type": "string"
@@ -21372,17 +21425,19 @@
           "pieces_per_unit": {
             "title": "Pieces Per Unit",
             "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "code",
           "name",
-          "rate",
-          "effective_from",
-          "is_active",
           "unit",
-          "pieces_per_unit"
+          "pieces_per_unit",
+          "is_active"
         ],
         "title": "OperationOut",
         "type": "object"
@@ -21395,15 +21450,6 @@
           },
           "name": {
             "title": "Name",
-            "type": "string"
-          },
-          "rate": {
-            "title": "Rate",
-            "type": "string"
-          },
-          "effective_from": {
-            "format": "date",
-            "title": "Effective From",
             "type": "string"
           },
           "unit": {
@@ -21419,9 +21465,7 @@
         },
         "required": [
           "code",
-          "name",
-          "rate",
-          "effective_from"
+          "name"
         ],
         "title": "OperationIn",
         "type": "object"
@@ -21438,28 +21482,6 @@
               }
             ],
             "title": "Name"
-          },
-          "rate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rate"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
           },
           "unit": {
             "anyOf": [
@@ -21482,6 +21504,17 @@
               }
             ],
             "title": "Pieces Per Unit"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
           }
         },
         "title": "OperationPatch",
@@ -21560,67 +21593,56 @@
         "title": "ProductionIn",
         "type": "object"
       },
-      "WorkedHoursOut": {
+      "TeamProductionOut": {
         "properties": {
           "id": {
             "title": "Id",
             "type": "string"
           },
-          "employee_id": {
-            "title": "Employee Id",
+          "org_unit_id": {
+            "title": "Org Unit Id",
+            "type": "string"
+          },
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
             "type": "string"
           },
           "work_date": {
             "title": "Work Date",
-            "type": "string"
-          },
-          "hours": {
-            "title": "Hours",
-            "type": "string"
-          },
-          "overtime_hours": {
-            "title": "Overtime Hours",
-            "type": "string"
-          },
-          "idle_hours": {
-            "title": "Idle Hours",
             "type": "string"
           }
         },
         "required": [
           "id",
-          "employee_id",
-          "work_date",
-          "hours",
-          "overtime_hours",
-          "idle_hours"
+          "org_unit_id",
+          "operation_code",
+          "quantity",
+          "work_date"
         ],
-        "title": "WorkedHoursOut",
+        "title": "TeamProductionOut",
         "type": "object"
       },
-      "WorkedHoursIn": {
+      "TeamProductionIn": {
         "properties": {
-          "employee_id": {
-            "title": "Employee Id",
+          "org_unit_id": {
+            "title": "Org Unit Id",
+            "type": "string"
+          },
+          "operation_code": {
+            "title": "Operation Code",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
             "type": "string"
           },
           "work_date": {
             "format": "date",
             "title": "Work Date",
-            "type": "string"
-          },
-          "hours": {
-            "title": "Hours",
-            "type": "string"
-          },
-          "overtime_hours": {
-            "default": "0",
-            "title": "Overtime Hours",
-            "type": "string"
-          },
-          "idle_hours": {
-            "default": "0",
-            "title": "Idle Hours",
             "type": "string"
           },
           "source_key": {
@@ -21636,11 +21658,12 @@
           }
         },
         "required": [
-          "employee_id",
-          "work_date",
-          "hours"
+          "org_unit_id",
+          "operation_code",
+          "quantity",
+          "work_date"
         ],
-        "title": "WorkedHoursIn",
+        "title": "TeamProductionIn",
         "type": "object"
       },
       "RejectionOut": {
@@ -21726,7 +21749,7 @@
         "title": "RejectionIn",
         "type": "object"
       },
-      "PieceTeamMemberOut": {
+      "WorkedHoursOut": {
         "properties": {
           "id": {
             "title": "Id",
@@ -21736,217 +21759,57 @@
             "title": "Employee Id",
             "type": "string"
           },
-          "effective_from": {
-            "title": "Effective From",
+          "work_date": {
+            "title": "Work Date",
             "type": "string"
           },
-          "effective_to": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective To"
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "overtime_hours": {
+            "title": "Overtime Hours",
+            "type": "string"
+          },
+          "idle_hours": {
+            "title": "Idle Hours",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "employee_id",
-          "effective_from",
-          "effective_to"
+          "work_date",
+          "hours",
+          "overtime_hours",
+          "idle_hours"
         ],
-        "title": "PieceTeamMemberOut",
+        "title": "WorkedHoursOut",
         "type": "object"
       },
-      "PieceTeamOut": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "allocation_method": {
-            "title": "Allocation Method",
-            "type": "string"
-          },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "members": {
-            "items": {
-              "$ref": "#/components/schemas/PieceTeamMemberOut"
-            },
-            "title": "Members",
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name",
-          "allocation_method",
-          "is_active",
-          "members"
-        ],
-        "title": "PieceTeamOut",
-        "type": "object"
-      },
-      "PieceTeamIn": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "allocation_method": {
-            "default": "equal",
-            "title": "Allocation Method",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name"
-        ],
-        "title": "PieceTeamIn",
-        "type": "object"
-      },
-      "PieceTeamPatch": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "allocation_method": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Allocation Method"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          }
-        },
-        "title": "PieceTeamPatch",
-        "type": "object"
-      },
-      "PieceTeamMemberIn": {
+      "WorkedHoursIn": {
         "properties": {
           "employee_id": {
             "title": "Employee Id",
             "type": "string"
           },
-          "effective_from": {
-            "format": "date",
-            "title": "Effective From",
-            "type": "string"
-          }
-        },
-        "required": [
-          "employee_id",
-          "effective_from"
-        ],
-        "title": "PieceTeamMemberIn",
-        "type": "object"
-      },
-      "PieceTeamMemberEnd": {
-        "properties": {
-          "effective_to": {
-            "format": "date",
-            "title": "Effective To",
-            "type": "string"
-          }
-        },
-        "required": [
-          "effective_to"
-        ],
-        "title": "PieceTeamMemberEnd",
-        "type": "object"
-      },
-      "PieceTeamProductionOut": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "team_id": {
-            "title": "Team Id",
-            "type": "string"
-          },
-          "operation_code": {
-            "title": "Operation Code",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "string"
-          },
-          "work_date": {
-            "title": "Work Date",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "team_id",
-          "operation_code",
-          "quantity",
-          "work_date"
-        ],
-        "title": "PieceTeamProductionOut",
-        "type": "object"
-      },
-      "PieceTeamProductionIn": {
-        "properties": {
-          "team_id": {
-            "title": "Team Id",
-            "type": "string"
-          },
-          "operation_code": {
-            "title": "Operation Code",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "string"
-          },
           "work_date": {
             "format": "date",
             "title": "Work Date",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "string"
+          },
+          "overtime_hours": {
+            "default": "0",
+            "title": "Overtime Hours",
+            "type": "string"
+          },
+          "idle_hours": {
+            "default": "0",
+            "title": "Idle Hours",
             "type": "string"
           },
           "source_key": {
@@ -21962,12 +21825,11 @@
           }
         },
         "required": [
-          "team_id",
-          "operation_code",
-          "quantity",
-          "work_date"
+          "employee_id",
+          "work_date",
+          "hours"
         ],
-        "title": "PieceTeamProductionIn",
+        "title": "WorkedHoursIn",
         "type": "object"
       }
     },

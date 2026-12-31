@@ -1,36 +1,29 @@
 {
   "id": "piecework",
-  "name": "Piecework",
-  "version": "0.1.0",
+  "name": "Piecework pay",
+  "version": "0.2.0",
   "manifest_version": 2,
-  "requires": [],
+  "requires": [{"module": "production"}],
   "optional": [{"module": "hr"}],
   "consumes": [
+    {"contract": "ProductionProvider", "version": "1.0.0"},
     {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true},
     {"contract": "WorkedTimeProvider", "version": "1.2.0", "optional": true}
   ],
   "provides": [
     {"contract": "PieceworkProvider", "version": "1.2.0"}
   ],
-  "extension_points": [
-    {"name": "piecework.ingest_adaptors", "contract": "IngestAdaptor", "version": "1.0.0"}
-  ],
   "permissions": [
-    {"code": "piecework.operation.manage", "description": "Create and manage piece-rate operations"},
-    {"code": "piecework.production.read", "description": "View production entries and operations"},
-    {"code": "piecework.production.manage", "description": "Log and correct production entries"}
+    {"code": "piecework.rate.manage", "description": "Create and manage piece rates and line split rules"},
+    {"code": "piecework.read", "description": "View piece rates and line split rules"}
   ],
   "roles": [
-    {"name": "piecework_admin", "description": "Manage operations and production",
-     "permissions": ["piecework.operation.manage", "piecework.production.read", "piecework.production.manage"]}
+    {"name": "piecework_admin", "description": "Manage piece rates and line splits",
+     "permissions": ["piecework.rate.manage", "piecework.read"]}
   ],
   "events": {"publishes": [], "subscribes": []},
   "menu": [
-    {"label": "Operations", "route": "/piecework/operations", "permission": "piecework.production.read"},
-    {"label": "Production", "route": "/piecework/production", "permission": "piecework.production.read"},
-    {"label": "Worked hours", "route": "/piecework/worked-hours", "permission": "piecework.production.read"},
-    {"label": "Rejections", "route": "/piecework/rejections", "permission": "piecework.production.read"},
-    {"label": "Teams", "route": "/piecework/teams", "permission": "piecework.production.read"},
-    {"label": "Team production", "route": "/piecework/team-production", "permission": "piecework.production.read"}
+    {"label": "Piece rates", "route": "/piecework/rates", "permission": "piecework.read"},
+    {"label": "Line splits", "route": "/piecework/line-splits", "permission": "piecework.read"}
   ]
 }
