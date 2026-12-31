@@ -51,6 +51,10 @@ const catalog: PermissionGroupOut[] = [
       { code: 'core.role.manage', description: 'Manage roles' },
     ],
   },
+  {
+    module: 'hr',
+    permissions: [{ code: 'hr.employee.read', description: 'See employees' }],
+  },
 ]
 
 const ownerRole: RoleOut = { id: 'role-owner', name: 'owner', description: 'Owner', is_system: true, permissions: ['*'] }
@@ -194,6 +198,20 @@ describe('Roles', () => {
     expect(screen.getByText('core.user')).toBeInTheDocument()
   })
 
+  it('shows only the modules a role has permissions in by default, and "Show all modules" reveals the rest', async () => {
+    mockDefaults()
+    mockRole(adminDetail) // admin only has core.* permissions, none in hr
+
+    renderRoles()
+    await userEvent.click(screen.getByText('admin'))
+
+    expect(screen.getByText('core')).toBeInTheDocument()
+    expect(screen.queryByText('hr')).not.toBeInTheDocument() // the empty hr module is hidden
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show all modules' }))
+    expect(screen.getByText('hr')).toBeInTheDocument() // now the full catalog is shown for granting
+  })
+
   it('toggling an OWN cell shows the unsaved bar and Save PATCHes exactly the own codes', async () => {
     mockDefaults()
     mockRole(adminDetail)
@@ -244,6 +262,7 @@ describe('Roles', () => {
     renderRoles()
     await userEvent.click(screen.getByText('owner'))
 
+    // owner is a system (wildcard) role — no view toggle — so every checkbox is a read-only cell.
     expect(screen.queryAllByRole('checkbox').every((checkbox) => checkbox.hasAttribute('disabled'))).toBe(true)
 
     const descriptionInput = screen.getByLabelText('Description')
@@ -420,7 +439,9 @@ describe('Roles', () => {
     await userEvent.click(screen.getByText('admin'))
 
     // Matrix read-only: every cell checkbox is disabled (so onChange — hence any dirty state — can't fire).
-    expect(screen.getAllByRole('checkbox').every((checkbox) => checkbox.hasAttribute('disabled'))).toBe(true)
+    // The "Show all modules" view toggle is a non-mutating filter, so it stays enabled — exclude it.
+    const viewToggle = screen.getByRole('checkbox', { name: 'Show all modules' })
+    expect(screen.getAllByRole('checkbox').filter((c) => c !== viewToggle).every((c) => c.hasAttribute('disabled'))).toBe(true)
 
     // Description + Inherits-from are locked.
     expect(screen.getByLabelText('Description')).toBeDisabled()
