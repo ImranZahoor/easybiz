@@ -95,7 +95,7 @@ def test_missing_required_dimension_queues_then_replay_posts(synced, provision):
         q = ExceptionQueue.objects.get()
         assert "dept" in q.reason
         # fix the rule to tag the dimension, then replay the same parked payload
-        rule = PostingRule.objects.get()
+        rule = PostingRule.objects.get(event=EVENT)
         rule.line_templates = [
             {"account": "6000", "side": "debit", "amount": "amount", "dimensions": {"dept": "dept_id"}},
             {"account": "2000", "side": "credit", "amount": "amount"},
