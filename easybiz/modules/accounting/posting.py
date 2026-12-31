@@ -10,7 +10,7 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from easybiz.core.numbering import service as numbering
-from easybiz.modules.accounting.enums import EntryStatus, ExceptionStatus, PeriodStatus
+from easybiz.modules.accounting.enums import ControlType, EntryStatus, ExceptionStatus, PeriodStatus
 from easybiz.modules.accounting.errors import AccountingError
 from easybiz.modules.accounting.models import (
     Account,
@@ -149,6 +149,12 @@ def _build_lines(rule: PostingRule, payload: dict, company: Company) -> list[dic
             if amount == 0:
                 continue
             account = _account(company, tpl["account"])
+            # A subledger control account is posted to only by that subledger; an event rule must opt
+            # in explicitly (allow_control) so a careless mapping can't corrupt control-vs-subledger.
+            if account.control_type != ControlType.NONE and not tpl.get("allow_control"):
+                raise AccountingError(
+                    f"account {account.code} is a {account.control_type} control account — "
+                    f"the rule must set allow_control to post it", 422)
             dimensions = {
                 name: str(_lookup(src, scope, payload))
                 for name, src in tpl.get("dimensions", {}).items()

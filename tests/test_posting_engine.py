@@ -83,6 +83,19 @@ def test_unbalanced_rule_queues(synced, provision):
         assert "unbalanced" in ExceptionQueue.objects.get().reason
 
 
+def test_rule_posting_to_control_account_is_blocked(synced, provision):
+    tenant = provision(slug="pee", modules=("accounting",))
+    with tenant_context(tenant):
+        co = _chart()
+        Account.objects.create(company=co, code="1200", name="AR", type=AccountType.ASSET.value,
+                               control_type="receivable")
+        _rule(co, [{"account": "6000", "side": "debit", "amount": "amount"},
+                   {"account": "1200", "side": "credit", "amount": "amount"}])  # control account
+        assert posting.post(EVENT, _payload(key="kc"), actor_id=ACTOR) is None
+        assert JournalEntry.objects.count() == 0
+        assert "control account" in ExceptionQueue.objects.get().reason
+
+
 def test_missing_required_dimension_queues_then_replay_posts(synced, provision):
     tenant = provision(slug="ped", modules=("accounting",))
     with tenant_context(tenant):
