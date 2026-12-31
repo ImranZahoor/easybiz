@@ -155,7 +155,7 @@ describe('AccountSessions', () => {
     renderAccountSessions()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter Device' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Device' }), 'iPhone')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Device' }), 'iPhone{Enter}')
 
     expect(screen.getByText(otherSession.user_agent)).toBeInTheDocument()
     expect(screen.queryByText(currentSession.user_agent)).not.toBeInTheDocument()

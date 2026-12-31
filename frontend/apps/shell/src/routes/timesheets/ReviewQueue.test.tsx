@@ -217,7 +217,7 @@ describe('ReviewQueue', () => {
     renderQueue()
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter Project' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Project' }), 'OPS-2027')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Filter Project' }), 'OPS-2027{Enter}')
 
     expect(screen.getByText('Fixed the pipeline')).toBeInTheDocument()
     expect(screen.queryByText('Worked on the release')).not.toBeInTheDocument()
