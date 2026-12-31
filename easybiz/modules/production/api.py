@@ -15,6 +15,8 @@ from easybiz.modules.production.types import (
     RejectionOut,
     TeamProductionIn,
     TeamProductionOut,
+    TeamRejectionIn,
+    TeamRejectionOut,
     WorkedHoursIn,
     WorkedHoursOut,
 )
@@ -71,6 +73,24 @@ def log_team_production(request, data: TeamProductionIn):
 @router.delete("/team-production/{entry_id}", auth=perm("production.manage"), response={204: None})
 def delete_team_production(request, entry_id: UUID):
     commands.delete_team_production(entry_id, actor_id=request.auth.id)
+    return Status(204, None)
+
+
+@router.get("/team-rejections", auth=perm("production.read"), response=list[TeamRejectionOut])
+def list_team_rejections(request, org_unit_id: UUID | None = Query(None)):
+    return [TeamRejectionOut.of(e) for e in queries.list_team_rejections(org_unit_id)]
+
+
+@router.post("/team-rejections", auth=perm("production.manage"), response={201: TeamRejectionOut})
+def log_team_rejection(request, data: TeamRejectionIn):
+    row = commands.log_team_rejection(UUID(data.org_unit_id), data.operation_code, data.quantity, data.work_date, data.reason,
+                                      actor_id=request.auth.id, source_key=data.source_key)
+    return Status(201, TeamRejectionOut.of(row))
+
+
+@router.delete("/team-rejections/{rejection_id}", auth=perm("production.manage"), response={204: None})
+def delete_team_rejection(request, rejection_id: UUID):
+    commands.delete_team_rejection(rejection_id, actor_id=request.auth.id)
     return Status(204, None)
 
 

@@ -124,6 +124,7 @@ import type {
   EasybizModulesProductionApiListProductionParams,
   EasybizModulesProductionApiListRejectionsParams,
   EasybizModulesProductionApiListTeamProductionParams,
+  EasybizModulesProductionApiListTeamRejectionsParams,
   EasybizModulesProductionApiListWorkedHoursParams,
   EasybizModulesTimesheetsApiListEntriesParams,
   EducationIn,
@@ -249,6 +250,8 @@ import type {
   TeamMemberOut,
   TeamProductionIn,
   TeamProductionOut,
+  TeamRejectionIn,
+  TeamRejectionOut,
   TemplateIn,
   TemplateOut,
   TenureOut,
@@ -22274,6 +22277,227 @@ export const useEasybizModulesProductionApiDeleteTeamProduction = <TError = unkn
         TContext
       > => {
       return useMutation(getEasybizModulesProductionApiDeleteTeamProductionMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Team Rejections
+ */
+export const easybizModulesProductionApiListTeamRejections = (
+    params?: EasybizModulesProductionApiListTeamRejectionsParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TeamRejectionOut[]>(
+      {url: `/api/production/team-rejections`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesProductionApiListTeamRejectionsQueryKey = (params?: EasybizModulesProductionApiListTeamRejectionsParams,) => {
+    return [
+    `/api/production/team-rejections`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizModulesProductionApiListTeamRejectionsQueryOptions = <TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError = unknown>(params?: EasybizModulesProductionApiListTeamRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizModulesProductionApiListTeamRejectionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>> = ({ signal }) => easybizModulesProductionApiListTeamRejections(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizModulesProductionApiListTeamRejectionsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>>
+export type EasybizModulesProductionApiListTeamRejectionsQueryError = unknown
+
+
+/** @summary List Team Rejections */
+export function useEasybizModulesProductionApiListTeamRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError = unknown>(
+ params: undefined |  EasybizModulesProductionApiListTeamRejectionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Team Rejections */
+export function useEasybizModulesProductionApiListTeamRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>,
+          TError,
+          Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Team Rejections */
+export function useEasybizModulesProductionApiListTeamRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Team Rejections */
+export function useEasybizModulesProductionApiListTeamRejections<TData = Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError = unknown>(
+ params?: EasybizModulesProductionApiListTeamRejectionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizModulesProductionApiListTeamRejections>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizModulesProductionApiListTeamRejectionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Log Team Rejection
+ */
+export const easybizModulesProductionApiLogTeamRejection = (
+    teamRejectionIn: TeamRejectionIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<TeamRejectionOut>(
+      {url: `/api/production/team-rejections`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: teamRejectionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesProductionApiLogTeamRejectionMutationKey = () => ['easybizModulesProductionApiLogTeamRejection'] as const;
+
+export const getEasybizModulesProductionApiLogTeamRejectionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>, TError,EasybizModulesProductionApiLogTeamRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>, TError,EasybizModulesProductionApiLogTeamRejectionMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesProductionApiLogTeamRejectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>, EasybizModulesProductionApiLogTeamRejectionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizModulesProductionApiLogTeamRejection(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesProductionApiLogTeamRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>>
+    export type EasybizModulesProductionApiLogTeamRejectionMutationBody = TeamRejectionIn
+    export type EasybizModulesProductionApiLogTeamRejectionMutationError = unknown
+    export type EasybizModulesProductionApiLogTeamRejectionMutationVariables = {data: TeamRejectionIn}
+
+    /** @summary Log Team Rejection */
+export const useEasybizModulesProductionApiLogTeamRejection = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>, TError,EasybizModulesProductionApiLogTeamRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesProductionApiLogTeamRejection>>,
+        TError,
+        EasybizModulesProductionApiLogTeamRejectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesProductionApiLogTeamRejectionMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete Team Rejection
+ */
+export const easybizModulesProductionApiDeleteTeamRejection = (
+    rejectionId: string,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<void>(
+      {url: `/api/production/team-rejections/${rejectionId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizModulesProductionApiDeleteTeamRejectionMutationKey = () => ['easybizModulesProductionApiDeleteTeamRejection'] as const;
+
+export const getEasybizModulesProductionApiDeleteTeamRejectionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>, TError,EasybizModulesProductionApiDeleteTeamRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>, TError,EasybizModulesProductionApiDeleteTeamRejectionMutationVariables, TContext> => {
+
+const mutationKey = getEasybizModulesProductionApiDeleteTeamRejectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>, EasybizModulesProductionApiDeleteTeamRejectionMutationVariables> = (props) => {
+          const {rejectionId} = props ?? {};
+
+          return  easybizModulesProductionApiDeleteTeamRejection(rejectionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizModulesProductionApiDeleteTeamRejectionMutationResult = NonNullable<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>>
+
+    export type EasybizModulesProductionApiDeleteTeamRejectionMutationError = unknown
+    export type EasybizModulesProductionApiDeleteTeamRejectionMutationVariables = {rejectionId: string}
+
+    /** @summary Delete Team Rejection */
+export const useEasybizModulesProductionApiDeleteTeamRejection = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>, TError,EasybizModulesProductionApiDeleteTeamRejectionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizModulesProductionApiDeleteTeamRejection>>,
+        TError,
+        EasybizModulesProductionApiDeleteTeamRejectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizModulesProductionApiDeleteTeamRejectionMutationOptions(options), queryClient);
     }
     /**
  * @summary List Rejections

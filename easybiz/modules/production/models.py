@@ -53,6 +53,23 @@ class TeamProduction(models.Model):
         db_table = "production_team_production"
 
 
+class TeamRejection(models.Model):
+    """Pieces rejected at QC from a line's (org unit's) collective output — netted out of team output,
+    so it lowers the line pool and every member's share. Deleting a row un-rejects it."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    org_unit_id = models.UUIDField(db_index=True)
+    operation_code = models.CharField(max_length=40)
+    quantity = models.DecimalField(**MONEY)
+    work_date = models.DateField(db_index=True)
+    reason = models.CharField(max_length=200, blank=True, default="")
+    source_key = models.CharField(max_length=200, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "production_team_rejection"
+
+
 class Rejection(models.Model):
     """Pieces rejected at QC for a worker + operation on a production day — netted out of accepted
     output. Deleting a row un-rejects it (passed rework)."""

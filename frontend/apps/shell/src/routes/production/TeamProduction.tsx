@@ -7,6 +7,7 @@ import { type TeamProductionOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
 import { dateToIso } from '../hrms/employeeForm'
+import { OrgUnitSelect, useOrgUnitNames } from '../org/OrgUnitSelect'
 import { useLogTeamProduction, useOperations, useTeamProduction } from './productionAdmin'
 
 /** Production → Team production: a line's collective output, attributed to its org unit. The piecework
@@ -22,6 +23,7 @@ export function TeamProduction() {
   const entries = useMemo(() => data ?? [], [data])
   const operations = operationsData ?? []
   const log = useLogTeamProduction()
+  const orgUnitNames = useOrgUnitNames()
   const activeOps = useMemo(() => operations.filter((o) => o.is_active), [operations])
 
   const [open, setOpen] = useState(false)
@@ -53,10 +55,10 @@ export function TeamProduction() {
 
   const columns = useMemo<DataGridColumn<TeamProductionOut>[]>(() => [
     { id: 'work_date', header: 'Date', cell: (e) => e.work_date },
-    { id: 'org_unit', header: 'Line (org unit)', mono: true, cell: (e) => e.org_unit_id },
+    { id: 'org_unit', header: 'Line (org unit)', cell: (e) => orgUnitNames.get(e.org_unit_id) ?? e.org_unit_id },
     { id: 'operation', header: 'Operation', filter: 'text', filterValue: (e) => e.operation_code, cell: (e) => e.operation_code },
     { id: 'quantity', header: 'Quantity', align: 'right', mono: true, cell: (e) => e.quantity },
-  ], [])
+  ], [orgUnitNames])
 
   return (
     <PageLayout breadcrumb={['Production', 'Team production']} title="Team production" count={entries.length}>
@@ -68,7 +70,7 @@ export function TeamProduction() {
       <SidePanel open={open} onOpenChange={setOpen} title="Log team production"
         footer={<DialogFooter primaryLabel="Save" onCancel={() => setOpen(false)} onPrimary={() => void submit()} primaryLoading={log.isPending} primaryDisabled={!canSubmit} />}>
         <div className="flex flex-col gap-4">
-          <Field label="Line (org unit ID)" help="the org-tree unit the line maps to"><Input value={orgUnitId} onChange={(e) => setOrgUnitId(e.target.value)} /></Field>
+          <Field label="Line (org unit)"><OrgUnitSelect value={orgUnitId} onValueChange={setOrgUnitId} /></Field>
           <Field label="Operation">
             <Select aria-label="Operation" options={[{ value: '', label: 'Select an operation' }, ...activeOps.map((o) => ({ value: o.code, label: `${o.code} — ${o.name}` }))]} value={operationCode} onValueChange={setOperationCode} />
           </Field>

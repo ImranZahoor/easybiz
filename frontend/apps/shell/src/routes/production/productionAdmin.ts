@@ -1,6 +1,10 @@
 // Intent-named wrappers over the generated production hooks.
 import {
+  useEasybizCoreApiCoreRoutesListOrgUnits,
   useEasybizModulesProductionApiCreateOperation,
+  useEasybizModulesProductionApiDeleteTeamRejection,
+  useEasybizModulesProductionApiListTeamRejections,
+  useEasybizModulesProductionApiLogTeamRejection,
   useEasybizModulesProductionApiDeleteProduction,
   useEasybizModulesProductionApiDeleteRejection,
   useEasybizModulesProductionApiDeleteTeamProduction,
@@ -32,3 +36,7 @@ export const useDeleteRejection = useEasybizModulesProductionApiDeleteRejection
 export const useTeamProduction = useEasybizModulesProductionApiListTeamProduction
 export const useLogTeamProduction = useEasybizModulesProductionApiLogTeamProduction
 export const useDeleteTeamProduction = useEasybizModulesProductionApiDeleteTeamProduction
+export const useTeamRejections = useEasybizModulesProductionApiListTeamRejections
+export const useLogTeamRejection = useEasybizModulesProductionApiLogTeamRejection
+export const useDeleteTeamRejection = useEasybizModulesProductionApiDeleteTeamRejection
+export const useOrgUnits = useEasybizCoreApiCoreRoutesListOrgUnits

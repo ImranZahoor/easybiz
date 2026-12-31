@@ -34,6 +34,16 @@ def test_team_production_by_org_unit(synced, provision):
         assert queries.team_production(uuid.uuid4(), PS, PE) == []  # other line
 
 
+def test_team_production_nets_team_rejections(synced, provision):
+    tenant = provision(slug="prd6", modules=("production",))
+    with tenant_context(tenant):
+        ou = uuid.uuid4()
+        commands.log_team_production(ou, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)
+        commands.log_team_rejection(ou, "stitch", "50", date(2025, 7, 10), "defects", actor_id=ACTOR)
+        lines = queries.team_production(ou, PS, PE)
+        assert sum(l.quantity for l in lines) == Decimal("250")  # 300 − 50
+
+
 def test_worked_hours_sums(synced, provision):
     tenant = provision(slug="prd3", modules=("production",))
     with tenant_context(tenant):

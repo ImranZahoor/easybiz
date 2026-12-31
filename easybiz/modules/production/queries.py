@@ -11,6 +11,7 @@ from easybiz.modules.production.models import (
     ProductionEntry,
     Rejection,
     TeamProduction,
+    TeamRejection,
     WorkedHours,
 )
 
@@ -73,10 +74,19 @@ def accepted_production(employee_id: UUID, start: date, end: date) -> list[Produ
     return _net_lines(produced, rejected)
 
 
+def list_team_rejections(org_unit_id: UUID | None = None):
+    qs = TeamRejection.objects.order_by("-work_date", "operation_code")
+    if org_unit_id is not None:
+        qs = qs.filter(org_unit_id=org_unit_id)
+    return list(qs)
+
+
 def team_production(org_unit_id: UUID, start: date, end: date) -> list[ProducedLine]:
-    """A line's collective output per operation per day in the window (no team-level rejections yet)."""
-    rows = TeamProduction.objects.filter(org_unit_id=org_unit_id, work_date__gte=start, work_date__lte=end)
-    return _net_lines(rows, [])
+    """A line's collective accepted output per operation per day: team production net of team rejections."""
+    window = {"work_date__gte": start, "work_date__lte": end}
+    produced = TeamProduction.objects.filter(org_unit_id=org_unit_id, **window)
+    rejected = TeamRejection.objects.filter(org_unit_id=org_unit_id, **window)
+    return _net_lines(produced, rejected)
 
 
 def _hours_sum(employee_id: UUID, start: date, end: date, field: str) -> Decimal:
