@@ -55,12 +55,15 @@ def _member_hours(production, worked_time, employee_id: UUID, start: date, end: 
 
 
 def _team_share(employee_id: UUID, org_unit_id: UUID, start: date, end: date, production, employees, worked_time) -> Decimal:
+    # The member set is the line's active members as of period end — the SAME set for every member, so
+    # shares reconcile to exactly the team pool. A worker not in that set (e.g. left before period end)
+    # gets no team share; their own production still pays via the individual path.
+    members = [m.id for m in employees.list_active(end, org_unit_id)]
+    if not members or employee_id not in members:
+        return Decimal(0)
     team_total = _value(production.team_production(org_unit_id, start, end))
     if team_total == 0:
         return Decimal(0)
-    members = [m.id for m in employees.list_active(end, org_unit_id)]
-    if employee_id not in members:
-        members.append(employee_id)  # the worker is in this line for the period even if inactive on the as-of date
     split = LineSplit.objects.filter(org_unit_id=org_unit_id).first()
     if split is not None and split.allocation_method == LineSplit.HOURS_WEIGHTED:
         hours = {m: _member_hours(production, worked_time, m, start, end) for m in members}
@@ -77,11 +80,11 @@ def piece_pay(employee_id: UUID, start: date, end: date) -> Decimal:
     production = capabilities.get(ProductionProvider, range=">=1.0.0", optional=True)
     if production is None:
         return Decimal(0)
-    total = _value(production.accepted_production(employee_id, start, end))
+    own = max(_value(production.accepted_production(employee_id, start, end)), Decimal(0))  # clamp own; team can't be negative
     employees = capabilities.get(EmployeeProvider, optional=True)
     emp = employees.get(employee_id) if employees is not None else None
     org_unit_id = emp.org_unit_id if emp is not None else None
-    if org_unit_id is not None:
-        worked_time = capabilities.get(WorkedTimeProvider, range=">=1.2.0", optional=True)
-        total += _team_share(employee_id, org_unit_id, start, end, production, employees, worked_time)
-    return max(total, Decimal(0))
+    if org_unit_id is None:
+        return own
+    worked_time = capabilities.get(WorkedTimeProvider, range=">=1.2.0", optional=True)
+    return own + _team_share(employee_id, org_unit_id, start, end, production, employees, worked_time)

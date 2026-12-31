@@ -99,6 +99,25 @@ def test_own_plus_team_additive(synced, provision):
         assert queries.piece_pay(a.id, PS, PE) == Decimal("1000")
 
 
+def test_team_shares_reconcile_when_a_member_left_mid_period(synced, provision):
+    """A member terminated before period end drops out of the split; the remaining members' shares
+    still sum to exactly the team pool (no over-allocation)."""
+    tenant = provision(slug="pw9", modules=("production", "piecework", "hr"))
+    with tenant_context(tenant):
+        ou = uuid.uuid4()
+        a, b = _employee(ou, "A"), _employee(ou, "B")
+        left = _employee(ou, "C")
+        left.termination_date = date(2025, 6, 15); left.status = "terminated"; left.save()
+        pw.create_rate("stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        prod.log_team_production(ou, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 1500 pool
+        # active members at period end are A and B → 750 each; the leaver gets nothing
+        assert queries.piece_pay(a.id, PS, PE) == Decimal("750")
+        assert queries.piece_pay(b.id, PS, PE) == Decimal("750")
+        assert queries.piece_pay(left.id, PS, PE) == Decimal("0")
+        # shares reconcile to the pool, not 3 × 500 = 1500 + an extra 500
+        assert queries.piece_pay(a.id, PS, PE) + queries.piece_pay(b.id, PS, PE) == Decimal("1500")
+
+
 def test_provider_registered(synced, provision):
     tenant = provision(slug="pw8", modules=("production", "piecework"))
     with tenant_context(tenant):
