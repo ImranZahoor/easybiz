@@ -29,6 +29,7 @@
     {"label": "Production", "route": "/production/entries", "permission": "production.read"},
     {"label": "Worked hours", "route": "/production/worked-hours", "permission": "production.read"},
     {"label": "Rejections", "route": "/production/rejections", "permission": "production.read"},
-    {"label": "Team production", "route": "/production/team-production", "permission": "production.read"}
+    {"label": "Team production", "route": "/production/team-production", "permission": "production.read"},
+    {"label": "Team rejections", "route": "/production/team-rejections", "permission": "production.read"}
   ]
 }

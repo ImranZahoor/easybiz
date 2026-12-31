@@ -43,6 +43,7 @@ import { ProductionEntries } from '../routes/production/ProductionEntries'
 import { WorkedHours as ProductionWorkedHours } from '../routes/production/WorkedHours'
 import { Rejections as ProductionRejections } from '../routes/production/Rejections'
 import { TeamProduction as ProductionTeamProduction } from '../routes/production/TeamProduction'
+import { TeamRejections as ProductionTeamRejections } from '../routes/production/TeamRejections'
 import { Rates as PieceworkRates } from '../routes/piecework/Rates'
 import { LineSplits as PieceworkLineSplits } from '../routes/piecework/LineSplits'
 import { Structures as PayrollStructures } from '../routes/payroll/Structures'
@@ -142,6 +143,7 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'production/worked-hours', element: <ProductionWorkedHours />, errorElement: <ErrorBoundary /> },
   { path: 'production/rejections', element: <ProductionRejections />, errorElement: <ErrorBoundary /> },
   { path: 'production/team-production', element: <ProductionTeamProduction />, errorElement: <ErrorBoundary /> },
+  { path: 'production/team-rejections', element: <ProductionTeamRejections />, errorElement: <ErrorBoundary /> },
   { path: 'piecework/rates', element: <PieceworkRates />, errorElement: <ErrorBoundary /> },
   { path: 'piecework/line-splits', element: <PieceworkLineSplits />, errorElement: <ErrorBoundary /> },
   { path: 'payroll/pay-runs/:id', element: <PayRunDetail />, errorElement: <ErrorBoundary /> },

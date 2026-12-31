@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import {
-  Button, DataGrid, DialogFooter, Field, Input, PageLayout, Select, SidePanel,
+  Button, DataGrid, DialogFooter, Field, PageLayout, Select, SidePanel,
   useToast, type DataGridColumn,
 } from '@easybiz/ui'
 import { type LineSplitOut } from '@easybiz/api-client'
 import { useAuth } from '../../auth/AuthContext'
 import { useMutationErrorHandler } from '../../app/useMutationErrorHandler'
+import { OrgUnitSelect, useOrgUnitNames } from '../org/OrgUnitSelect'
 import { useLineSplits, useSetLineSplit } from './pieceworkAdmin'
 
 const ALLOCATION = [
@@ -24,6 +25,7 @@ export function LineSplits() {
   const { data, isLoading, refetch } = useLineSplits()
   const set = useSetLineSplit()
   const splits = useMemo(() => data ?? [], [data])
+  const orgUnitNames = useOrgUnitNames()
 
   const [open, setOpen] = useState(false)
   const [orgUnitId, setOrgUnitId] = useState('')
@@ -49,9 +51,9 @@ export function LineSplits() {
   }
 
   const columns = useMemo<DataGridColumn<LineSplitOut>[]>(() => [
-    { id: 'org_unit_id', header: 'Line (org unit)', mono: true, cell: (s) => s.org_unit_id },
+    { id: 'org_unit_id', header: 'Line (org unit)', cell: (s) => orgUnitNames.get(s.org_unit_id) ?? s.org_unit_id },
     { id: 'allocation', header: 'Split rule', cell: (s) => (s.allocation_method === 'equal' ? 'Equal' : 'Hours-weighted') },
-  ], [])
+  ], [orgUnitNames])
 
   return (
     <PageLayout breadcrumb={['Piecework', 'Line splits']} title="Line splits" count={splits.length}>
@@ -62,7 +64,7 @@ export function LineSplits() {
       <SidePanel open={open} onOpenChange={setOpen} title="Set line split"
         footer={<DialogFooter primaryLabel="Save" onCancel={() => setOpen(false)} onPrimary={() => void submit()} primaryLoading={set.isPending} primaryDisabled={!canSubmit} />}>
         <div className="flex flex-col gap-4">
-          <Field label="Line (org unit ID)"><Input value={orgUnitId} onChange={(e) => setOrgUnitId(e.target.value)} /></Field>
+          <Field label="Line (org unit)"><OrgUnitSelect value={orgUnitId} onValueChange={setOrgUnitId} /></Field>
           <Field label="Split rule">
             <Select aria-label="Split rule" options={ALLOCATION} value={allocation} onValueChange={setAllocation} />
           </Field>

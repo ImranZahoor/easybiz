@@ -63,6 +63,17 @@ def test_team_production_rejections_worked_hours(synced, provision):
     assert wh.status_code == 201 and wh.json()["idle_hours"] == "1.00"
 
 
+def test_team_rejection_api_idempotent_and_delete(synced, provision):
+    owner = _owner(provision, "pra5")
+    ou = str(uuid.uuid4())
+    r = _post("/api/production/team-rejections", owner, {"org_unit_id": ou, "operation_code": "stitch", "quantity": "50", "work_date": "2025-07-01", "reason": "defects", "source_key": "tr1"}, "pra5")
+    assert r.status_code == 201 and r.json()["org_unit_id"] == ou
+    assert _post("/api/production/team-rejections", owner, {"org_unit_id": ou, "operation_code": "stitch", "quantity": "50", "work_date": "2025-07-01", "source_key": "tr1"}, "pra5").json()["id"] == r.json()["id"]
+    assert len(_get(f"/api/production/team-rejections?org_unit_id={ou}", owner, "pra5").json()) == 1
+    assert _delete(f"/api/production/team-rejections/{r.json()['id']}", owner, "pra5").status_code == 204
+    assert _delete(f"/api/production/team-rejections/{uuid.uuid4()}", owner, "pra5").status_code == 404
+
+
 def test_production_read_perm_required(synced, provision):
     provision(slug="pra4", modules=("production",))
     from easybiz.core.tenancy.models import Tenant

@@ -78,6 +78,29 @@ class TeamProductionOut(Schema):
                    quantity=str(e.quantity), work_date=e.work_date.isoformat())
 
 
+class TeamRejectionIn(Schema):
+    org_unit_id: str
+    operation_code: str
+    quantity: str
+    work_date: date
+    reason: str = ""
+    source_key: str | None = None
+
+
+class TeamRejectionOut(Schema):
+    id: str
+    org_unit_id: str
+    operation_code: str
+    quantity: str
+    work_date: str
+    reason: str
+
+    @classmethod
+    def of(cls, e) -> TeamRejectionOut:
+        return cls(id=str(e.id), org_unit_id=str(e.org_unit_id), operation_code=e.operation_code,
+                   quantity=str(e.quantity), work_date=e.work_date.isoformat(), reason=e.reason)
+
+
 class RejectionIn(Schema):
     employee_id: str
     operation_code: str

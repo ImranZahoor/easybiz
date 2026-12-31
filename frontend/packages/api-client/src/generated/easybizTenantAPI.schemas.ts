@@ -2303,6 +2303,24 @@ export interface TeamProductionIn {
   source_key?: string | null;
 }
 
+export interface TeamRejectionOut {
+  id: string;
+  org_unit_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+  reason: string;
+}
+
+export interface TeamRejectionIn {
+  org_unit_id: string;
+  operation_code: string;
+  quantity: string;
+  work_date: string;
+  reason?: string;
+  source_key?: string | null;
+}
+
 export interface RejectionOut {
   id: string;
   employee_id: string;
@@ -2507,6 +2525,10 @@ export type EasybizModulesProductionApiListProductionParams = {
 };
 
 export type EasybizModulesProductionApiListTeamProductionParams = {
+  org_unit_id?: string | null;
+};
+
+export type EasybizModulesProductionApiListTeamRejectionsParams = {
   org_unit_id?: string | null;
 };
 

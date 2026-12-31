@@ -12,6 +12,7 @@ from easybiz.modules.production.models import (
     ProductionEntry,
     Rejection,
     TeamProduction,
+    TeamRejection,
     WorkedHours,
 )
 
@@ -95,6 +96,25 @@ def delete_team_production(entry_id: UUID, *, actor_id: UUID) -> None:
         raise ProductionError("team production entry not found", 404)
     row.delete()
     audit.record(actor_id, "production.team_production.deleted", entity="team_production", entity_id=str(entry_id))
+
+
+def log_team_rejection(org_unit_id: UUID, operation_code: str, quantity, work_date: date, reason: str = "", *,
+                       actor_id: UUID, source_key: str | None = None) -> TeamRejection:
+    key = source_key or f"manual:{uuid4()}"
+    row, created = _idempotent(TeamRejection, key, lambda: TeamRejection.objects.create(
+        org_unit_id=org_unit_id, operation_code=operation_code, quantity=Decimal(str(quantity)),
+        work_date=work_date, reason=reason, source_key=key), "logged", "team_rejection")
+    if created:
+        audit.record(actor_id, "production.team_rejection.logged", entity="team_rejection", entity_id=str(row.id))
+    return row
+
+
+def delete_team_rejection(rejection_id: UUID, *, actor_id: UUID) -> None:
+    row = TeamRejection.objects.filter(id=rejection_id).first()
+    if row is None:
+        raise ProductionError("team rejection not found", 404)
+    row.delete()
+    audit.record(actor_id, "production.team_rejection.deleted", entity="team_rejection", entity_id=str(rejection_id))
 
 
 def log_rejection(employee_id: UUID, operation_code: str, quantity, work_date: date, reason: str = "", *,

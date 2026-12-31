@@ -88,6 +88,18 @@ def test_team_share_hours_weighted(synced, provision):
         assert queries.piece_pay(b.id, PS, PE) == Decimal("375")
 
 
+def test_team_rejection_lowers_member_shares(synced, provision):
+    tenant = provision(slug="pw10", modules=("production", "piecework", "hr"))
+    with tenant_context(tenant):
+        ou = uuid.uuid4()
+        a, b = _employee(ou, "A"), _employee(ou, "B")
+        pw.create_rate("stitch", "5", date(2025, 1, 1), actor_id=ACTOR)
+        prod.log_team_production(ou, "stitch", "300", date(2025, 7, 10), actor_id=ACTOR)  # 1500
+        prod.log_team_rejection(ou, "stitch", "100", date(2025, 7, 10), actor_id=ACTOR)   # -500 → net 1000
+        assert queries.piece_pay(a.id, PS, PE) == Decimal("500")  # 1000 / 2
+        assert queries.piece_pay(b.id, PS, PE) == Decimal("500")
+
+
 def test_own_plus_team_additive(synced, provision):
     tenant = provision(slug="pw7", modules=("production", "piecework", "hr"))
     with tenant_context(tenant):

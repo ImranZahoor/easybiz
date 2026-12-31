@@ -112,6 +112,7 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/production/worked-hours': { icon: ClockIcon, order: 364 },
   '/production/rejections': { icon: ShieldIcon, order: 366 },
   '/production/team-production': { icon: UsersIcon, order: 368 },
+  '/production/team-rejections': { icon: ShieldIcon, order: 370 },
   // Attendance (module "attendance")
   '/attendance/days': { icon: ClockIcon, order: 300 },
   '/attendance/devices': { icon: MonitorIcon, order: 305 },
