@@ -17,6 +17,9 @@ from easybiz.core.api.types import (
     PartyIn,
     PartyOut,
     PartyPatch,
+    ItemIn,
+    ItemOut,
+    ItemPatch,
     ApiKeyCreatedOut,
     ApiKeyIn,
     ApiKeyOut,
@@ -653,3 +656,23 @@ def add_party_bank(request, party_id: UUID, data: PartyBankAccountIn):
     from easybiz.core.parties import service as parties
     b = parties.add_bank_account(party_id, data.title, data.bank, data.number, data.iban, actor_id=request.auth.id)
     return Status(201, PartyBankAccountOut.of(b))
+
+
+@router.get("/items", auth=perm("core.item.read"), response=list[ItemOut])
+def list_items(request):
+    from easybiz.core.items import service as items
+    return [ItemOut.of(i) for i in items.list_items()]
+
+
+@router.post("/items", auth=perm("core.item.manage"), response={201: ItemOut})
+def create_item(request, data: ItemIn):
+    from easybiz.core.items import service as items
+    i = items.create_item(data.code, data.name, unit=data.unit, hs_code=data.hs_code,
+                          tax_category=data.tax_category, sale_type=data.sale_type, actor_id=request.auth.id)
+    return Status(201, ItemOut.of(i))
+
+
+@router.patch("/items/{item_id}", auth=perm("core.item.manage"), response=ItemOut)
+def update_item(request, item_id: UUID, data: ItemPatch):
+    from easybiz.core.items import service as items
+    return ItemOut.of(items.update_item(item_id, data.dict(exclude_unset=True), actor_id=request.auth.id))

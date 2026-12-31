@@ -374,3 +374,37 @@ class PartyOut(Schema):
                    email=p.email, phone=p.phone, address=p.address, tax_status=p.tax_status, tax_number=p.tax_number,
                    currency=p.currency, is_active=p.is_active,
                    bank_accounts=[PartyBankAccountOut.of(b) for b in p.bank_accounts.all()])
+
+
+class ItemIn(Schema):
+    code: str
+    name: str
+    unit: str = "piece"
+    hs_code: str = ""
+    tax_category: str = ""
+    sale_type: str = ""
+
+
+class ItemPatch(Schema):
+    name: str | None = None
+    unit: str | None = None
+    hs_code: str | None = None
+    tax_category: str | None = None
+    sale_type: str | None = None
+    is_active: bool | None = None
+
+
+class ItemOut(Schema):
+    id: str
+    code: str
+    name: str
+    unit: str
+    hs_code: str
+    tax_category: str
+    sale_type: str
+    is_active: bool
+
+    @classmethod
+    def of(cls, i) -> "ItemOut":
+        return cls(id=str(i.id), code=i.code, name=i.name, unit=i.unit, hs_code=i.hs_code,
+                   tax_category=i.tax_category, sale_type=i.sale_type, is_active=i.is_active)
