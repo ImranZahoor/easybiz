@@ -10,7 +10,7 @@ from django.utils import timezone
 from easybiz.core.audit import service as audit
 from easybiz.core.numbering import service as numbering
 from easybiz.modules.accounting import posting
-from easybiz.modules.accounting.enums import ControlType, EntryStatus, PeriodStatus
+from easybiz.modules.accounting.enums import AccountType, ControlType, EntryStatus, PeriodStatus
 from easybiz.modules.accounting.errors import AccountingError
 from easybiz.modules.accounting.models import Account, Company, JournalEntry, JournalLine, Period
 from easybiz.modules.accounting.posting import post, replay  # noqa: F401 (re-export the engine)
@@ -40,6 +40,10 @@ def create_company(code: str, name: str, *, base_currency: str = "PKR", actor_id
 def create_account(company_id: UUID, code: str, name: str, type: str, *, control_type: str = "none",
                    parent_id: UUID | None = None, currency: str = "", required_dimensions=None,
                    actor_id: UUID) -> Account:
+    if type not in {t.value for t in AccountType}:
+        raise AccountingError(f"unknown account type {type!r}", 422)
+    if control_type not in {c.value for c in ControlType}:
+        raise AccountingError(f"unknown control type {control_type!r}", 422)
     if Account.objects.filter(company_id=company_id, code=code).exists():
         raise AccountingError(f"account {code!r} already exists", 409)
     account = Account.objects.create(
@@ -133,6 +137,8 @@ def approve_journal(entry_id: UUID, *, actor_id: UUID) -> JournalEntry:
     entry = _get_entry(entry_id)
     if entry.status != EntryStatus.PENDING_APPROVAL:
         raise AccountingError("only a submitted journal can be approved", 409)
+    if actor_id is None:
+        raise AccountingError("an identified actor is required to approve", 422)  # SoD can't rest on NULL
     if entry.created_by == actor_id:
         raise AccountingError("the creator cannot approve their own journal", 422)  # SoD
     entry.status = EntryStatus.APPROVED.value
@@ -146,6 +152,8 @@ def post_journal(entry_id: UUID, *, actor_id: UUID) -> JournalEntry:
     entry = _get_entry(entry_id)
     if entry.status != EntryStatus.APPROVED:
         raise AccountingError("only an approved journal can be posted", 409)
+    if actor_id is None:
+        raise AccountingError("an identified actor is required to post", 422)  # SoD can't rest on NULL
     if actor_id in (entry.created_by, entry.approved_by):
         raise AccountingError("the creator and approver cannot post the journal", 422)  # SoD
     if entry.period.status != PeriodStatus.OPEN:

@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
+from easybiz.core.events import service as events
 from easybiz.core.numbering import service as numbering
 from easybiz.modules.accounting.enums import ControlType, EntryStatus, ExceptionStatus, PeriodStatus
 from easybiz.modules.accounting.errors import AccountingError
@@ -25,21 +27,39 @@ from easybiz.modules.accounting.models import (
 
 _DATE_KEYS = ("date", "pay_date")
 
+logger = logging.getLogger(__name__)
+
 
 def post(event: str, payload: dict, *, actor_id: UUID | None) -> str | None:
     """Post the journal a PostingRule maps `event`/`payload` to. Returns the entry number, or parks
     the whole attempt in the exception queue and returns None if any business check fails (no partial
     write). Replay-once: a payload idempotency_key that already posted returns that entry's number.
     """
+    key = payload.get("idempotency_key")
     try:
         return _post_core(event, payload, actor_id=actor_id)
     except AccountingError as exc:
-        # Every check raises before the insert txn opens, so nothing to roll back — the queue row sticks.
-        ExceptionQueue.objects.create(
-            event=event, payload=payload, reason=str(exc),
-            idempotency_key=payload.get("idempotency_key") or "",
-        )
-        return None
+        return _park(event, payload, str(exc), key)
+    except IntegrityError:
+        # Lost an idempotency-key race (another delivery inserted first): the ledger already holds the
+        # entry, so collapse to its number rather than surfacing a 500. Replay-once still holds.
+        existing = JournalEntry.objects.filter(idempotency_key=key).first() if key else None
+        if existing is not None:
+            return existing.number
+        raise
+
+
+def _park(event: str, payload: dict, reason: str, key: str | None) -> None:
+    """Record a failed posting attempt and announce it, so a parked journal is never silent."""
+    # Every check raises before the insert txn opens, so nothing to roll back — the queue row sticks.
+    ExceptionQueue.objects.create(event=event, payload=payload, reason=reason, idempotency_key=key or "")
+    logger.warning("accounting posting parked for %s: %s", event, reason)
+    events.publish(
+        "accounting.posting.failed",
+        {"event": event, "reason": reason, "idempotency_key": key or ""},
+        producer="accounting",
+    )
+    return None
 
 
 def replay(exception_id: UUID, *, actor_id: UUID | None) -> str | None:
@@ -104,6 +124,8 @@ def _resolve_company(payload: dict) -> Company:
         if co is None:
             raise AccountingError(f"company {cid} not found", 404)
         return co
+    # Single-company tenants (the launch assumption) resolve implicitly. A multi-company tenant must
+    # carry company_id in the payload; until producers emit it (Phase 2) the attempt parks visibly.
     active = list(Company.objects.filter(is_active=True)[:2])
     if len(active) != 1:
         raise AccountingError("no company_id in payload and no single default company", 422)
@@ -139,6 +161,17 @@ def _lookup(key: str, scope: dict, payload: dict):
 
 
 def _build_lines(rule: PostingRule, payload: dict, company: Company) -> list[dict]:
+    try:
+        return _build_lines_inner(rule, payload, company)
+    except AccountingError:
+        raise
+    except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+        # A malformed rule template (missing side/amount/account, non-numeric amount) parks the whole
+        # attempt like any other check failure, instead of escaping as a raw 500.
+        raise AccountingError(f"malformed posting rule for {rule.event!r}: {exc}", 422) from exc
+
+
+def _build_lines_inner(rule: PostingRule, payload: dict, company: Company) -> list[dict]:
     built: list[dict] = []
     seq = 0
     for tpl in rule.line_templates:

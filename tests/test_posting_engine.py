@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django_tenants.utils import tenant_context
 
+from easybiz.core.events.models import OutboxEvent
 from easybiz.modules.accounting import posting
 from easybiz.modules.accounting.enums import AccountType, ExceptionStatus, PeriodStatus
 from easybiz.modules.accounting.models import (
@@ -71,6 +72,37 @@ def test_closed_period_goes_to_exception_queue_no_write(synced, provision):
         assert JournalEntry.objects.count() == 0
         q = ExceptionQueue.objects.get()
         assert q.status == ExceptionStatus.OPEN and "blocked" in q.reason
+
+
+def test_parked_posting_announces_failure_event(synced, provision):
+    tenant = provision(slug="pef", modules=("accounting",))
+    with tenant_context(tenant):
+        _chart(open_period=False)  # closed period -> parks
+        co = Company.objects.get()
+        _rule(co, _BALANCED)
+        assert posting.post(EVENT, _payload(key="kf"), actor_id=ACTOR) is None
+        failed = OutboxEvent.objects.filter(name="accounting.posting.failed")
+        assert failed.count() == 1 and failed.first().payload["event"] == EVENT
+
+
+def test_multi_company_without_company_id_parks(synced, provision):
+    tenant = provision(slug="pem", modules=("accounting",))
+    with tenant_context(tenant):
+        co = _chart()
+        Company.objects.create(code="C2", name="Second", base_currency="PKR")  # now ambiguous
+        _rule(co, _BALANCED)
+        assert posting.post(EVENT, _payload(key="km"), actor_id=ACTOR) is None
+        assert "single default company" in ExceptionQueue.objects.get().reason
+        assert OutboxEvent.objects.filter(name="accounting.posting.failed").count() == 1
+
+
+def test_malformed_rule_template_parks_not_500(synced, provision):
+    tenant = provision(slug="pemal", modules=("accounting",))
+    with tenant_context(tenant):
+        co = _chart()
+        _rule(co, [{"account": "6000", "side": "debit"}])  # missing "amount"
+        assert posting.post(EVENT, _payload(key="kmal"), actor_id=ACTOR) is None
+        assert "malformed" in ExceptionQueue.objects.get().reason
 
 
 def test_unbalanced_rule_queues(synced, provision):

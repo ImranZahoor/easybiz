@@ -96,6 +96,42 @@ def test_reversal_creates_a_mirror_entry(synced, provision):
         assert bal.debit == Decimal("1000") and bal.credit == Decimal("1000")
 
 
+def test_create_account_rejects_bad_enum_values(synced, provision):
+    tenant = provision(slug="acx6", modules=("accounting",))
+    with tenant_context(tenant):
+        co = commands.create_company("MAIN", "Main Co", actor_id=ALICE)
+        with pytest.raises(AccountingError):
+            commands.create_account(co.id, "9000", "Bad", "liabilty", actor_id=ALICE)  # typo'd type
+        with pytest.raises(AccountingError):
+            commands.create_account(co.id, "9001", "Bad", "asset", control_type="wallet", actor_id=ALICE)
+
+
+def test_sod_transitions_require_an_identified_actor(synced, provision):
+    tenant = provision(slug="acx7", modules=("accounting",))
+    with tenant_context(tenant):
+        co = _setup("acx7")
+        entry = commands.create_journal(co.id, ON, _balanced_lines(), actor_id=ALICE)
+        commands.submit_journal(entry.id, actor_id=ALICE)
+        with pytest.raises(AccountingError):  # a NULL actor can't satisfy SoD
+            commands.approve_journal(entry.id, actor_id=None)
+        commands.approve_journal(entry.id, actor_id=BOB)
+        with pytest.raises(AccountingError):
+            commands.post_journal(entry.id, actor_id=None)
+
+
+def test_read_route_forbidden_without_permission(synced, provision):
+    slug = "acx8"
+    tenant = provision(slug=slug, modules=("accounting",))
+    from easybiz.core.api.security import encode_tenant_token
+    from easybiz.core.users import service as users
+    with tenant_context(tenant):
+        u = users.create_user(f"noperm@{slug}.test", tenant, password="change-me-now")  # no roles
+        token = encode_tenant_token(u.id, tenant.schema_name)
+    r = Client().get("/api/accounting/companies",
+                     HTTP_HOST=f"{slug}.localhost", HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert r.status_code == 403
+
+
 def test_http_company_create_and_list(synced, provision):
     slug = "acx5"
     provision(slug=slug, modules=("accounting",))
