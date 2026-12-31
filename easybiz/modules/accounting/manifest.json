@@ -33,7 +33,7 @@
   ],
   "events": {
     "publishes": ["accounting.invoice.posted", "accounting.payment.posted", "accounting.period.closed", "accounting.posting.failed"],
-    "subscribes": []
+    "subscribes": ["payroll.run.completed", "payroll.run.reversed"]
   },
   "menu": [
     {"label": "Chart of accounts", "route": "/accounting/chart", "permission": "accounting.read"},
