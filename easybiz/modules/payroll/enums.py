@@ -68,6 +68,7 @@ class PayRunStatus(_Choices):
     APPROVED = "approved"
     PAID = "paid"
     REJECTED = "rejected"
+    REVERSED = "reversed"
 
 
 class PaymentMethod(_Choices):

@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from easybiz.core.audit import service as audit
-from easybiz.core.contracts import EmployeePayDetails
+from easybiz.core.contracts import EmployeePayDetails, EmployeeProvider
 from easybiz.core.errors import DomainError
 from easybiz.core.events import service as events
 from easybiz.core.kernel import capabilities
@@ -575,19 +575,79 @@ def mark_paid(run: PayRun, actor_id) -> PayRun:
         run.status = PayRunStatus.PAID.value
         run.paid_at = timezone.now()
         run.save(update_fields=["status", "paid_at", "gross", "total_deductions", "net"])
+    events.publish("payroll.run.completed", _run_completed_payload(run), producer="payroll")
+    audit.record(actor_id, "payroll.run.paid", entity="payrun", entity_id=str(run.id))
+    return run
+
+
+def _run_completed_payload(run: PayRun) -> dict:
+    """Dept-totals accrual payload (spec p12): the ledger consumer posts the salary journal from this.
+
+    Debits (Σdept gross + Σemployer_contributions) equal credits (Σemployee deductions +
+    Σemployer_liabilities + net_pay) by construction, since net = gross − deductions per slip and
+    employer_liabilities mirror the contribution lines.
+    """
+    provider = capabilities.get(EmployeeProvider, optional=True)
+    dept: dict[str, dict] = {}
+    deductions: dict[str, Decimal] = {}
+    employer: dict[str, Decimal] = {}
+    net_pay = Decimal(0)
+    currency = "PKR"
+    for slip in run.payslips.prefetch_related("lines"):
+        currency = slip.currency
+        info = provider.get(slip.employee_id) if provider else None
+        key = str(info.org_unit_id) if info and info.org_unit_id else ""
+        emp_contrib = sum(
+            (ln.amount for ln in slip.lines.all() if ln.kind == ComponentKind.EMPLOYER_CONTRIBUTION.value),
+            Decimal(0),
+        )
+        bucket = dept.setdefault(key, {"gross": Decimal(0), "employer_contributions": Decimal(0)})
+        bucket["gross"] += slip.gross
+        bucket["employer_contributions"] += emp_contrib
+        net_pay += slip.net
+        for ln in slip.lines.all():
+            if ln.kind == ComponentKind.DEDUCTION.value:
+                deductions[ln.component_code] = deductions.get(ln.component_code, Decimal(0)) + ln.amount
+            elif ln.kind == ComponentKind.EMPLOYER_CONTRIBUTION.value:
+                employer[ln.component_code] = employer.get(ln.component_code, Decimal(0)) + ln.amount
+    return {
+        "version": 2,
+        "company_id": None,
+        "run_id": str(run.id),
+        "pay_group_id": str(run.pay_group_id),
+        "period": {"start": run.period_start.isoformat(), "end": run.period_end.isoformat()},
+        "pay_date": run.paid_at.date().isoformat() if run.paid_at else None,
+        "currency": currency,
+        "departments": [
+            {"department_id": k or None, "gross": str(v["gross"]),
+             "employer_contributions": str(v["employer_contributions"])}
+            for k, v in sorted(dept.items())
+        ],
+        "deductions": [{"code": c, "amount": str(a)} for c, a in sorted(deductions.items())],
+        "employer_liabilities": [{"code": c, "amount": str(a)} for c, a in sorted(employer.items())],
+        "net_pay": str(net_pay),
+    }
+
+
+def reverse_run(run: PayRun, actor_id) -> PayRun:
+    """Void a paid run and emit payroll.run.reversed so the ledger reverses its salary journal.
+    Locks the run row so concurrent calls can't double-emit."""
+    if run.status == PayRunStatus.REVERSED:
+        return run
+    with transaction.atomic():
+        run = PayRun.objects.select_for_update().get(id=run.id)
+        if run.status == PayRunStatus.REVERSED:
+            return run
+        if run.status != PayRunStatus.PAID:
+            raise PayrollError("only a paid run can be reversed", 409)
+        run.status = PayRunStatus.REVERSED.value
+        run.save(update_fields=["status"])
     events.publish(
-        "payroll.run.completed",
-        {
-            "run_id": str(run.id),
-            "pay_group_id": str(run.pay_group_id),
-            "period_start": run.period_start.isoformat(),
-            "period_end": run.period_end.isoformat(),
-            "employee_count": run.employee_count,
-            "status": run.status,
-        },
+        "payroll.run.reversed",
+        {"version": 2, "run_id": str(run.id), "pay_group_id": str(run.pay_group_id)},
         producer="payroll",
     )
-    audit.record(actor_id, "payroll.run.paid", entity="payrun", entity_id=str(run.id))
+    audit.record(actor_id, "payroll.run.reversed", entity="payrun", entity_id=str(run.id))
     return run
 
 
