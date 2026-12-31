@@ -226,3 +226,65 @@ class ProductionProvider(Protocol):
     def worked_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
     def overtime_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
     def idle_hours(self, employee_id: UUID, start: date, end: date) -> Decimal: ...
+
+
+@runtime_checkable
+class LedgerPosting(Protocol):
+    """Post a balanced journal from a domain event/payload (provided by accounting).
+
+    Returns the posted entry's number, or None when the attempt was parked in the exception queue
+    (no partial write). At-least-once callers pass payload["idempotency_key"] to make it replay-once.
+    """
+
+    __contract_version__: str = "1.0.0"
+
+    def post(self, event: str, payload: dict, *, actor_id: UUID) -> str | None: ...
+
+
+# --- Stubs declared now, implemented with their owning phase (tax/receivables/budgeting/treasury). ---
+
+
+@runtime_checkable
+class TaxCalculator(Protocol):
+    """Tax lines + accounts for a taxable amount (provided by tax)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def tax_lines(self, company_id: UUID, party_status: str, item_code: str, place: str,
+                  on: date, amount: Decimal) -> list[dict]: ...
+
+
+@runtime_checkable
+class CreditCheck(Protocol):
+    """Credit decision for a party taking on more exposure (provided by receivables)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def check(self, party_id: UUID, amount: Decimal) -> str: ...  # "allow" | "warn" | "block"
+
+
+@runtime_checkable
+class BudgetCheck(Protocol):
+    """Remaining budget for an account + dimensions (provided by budgeting)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def available(self, account_code: str, dimensions: dict, amount: Decimal) -> Decimal: ...
+
+
+@runtime_checkable
+class PaymentStatus(Protocol):
+    """Settlement state of a document (provided by treasury, shared)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def status(self, document_ref: str) -> str: ...  # "paid" | "part" | "open"
+
+
+@runtime_checkable
+class EInvoiceProvider(Protocol):
+    """Validate/submit an invoice to the tax authority via a licensed integrator (provided by tax)."""
+
+    __contract_version__: str = "1.0.0"
+
+    def submit(self, invoice: dict) -> dict: ...

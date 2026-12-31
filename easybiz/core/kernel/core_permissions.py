@@ -12,6 +12,10 @@ CORE_PERMISSIONS: list[tuple[str, str]] = [
     ("core.settings.manage", "Change settings"),
     ("core.org.read", "See the org tree"),
     ("core.org.manage", "Create and edit org units"),
+    ("core.party.read", "See customers and suppliers"),
+    ("core.party.manage", "Create and edit customers and suppliers"),
+    ("core.item.read", "See the item catalog"),
+    ("core.item.manage", "Create and edit items"),
     ("core.notification.manage", "Configure notification channels and templates"),
     ("core.workflow.manage", "Define and manage approval workflows"),
 ]

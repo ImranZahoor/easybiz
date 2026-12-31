@@ -54,7 +54,7 @@
       "permissions": ["payroll.run.read", "payroll.run.approve", "payroll.payslip.read"]
     }
   ],
-  "events": {"publishes": ["payroll.run.completed"], "subscribes": []},
+  "events": {"publishes": ["payroll.run.completed", "payroll.run.reversed"], "subscribes": []},
   "menu": [
     {"label": "Pay runs", "route": "/payroll/pay-runs", "permission": "payroll.run.read"},
     {"label": "Approvals", "route": "/payroll/approvals", "permission": "payroll.run.approve"},

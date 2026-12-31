@@ -1,0 +1,44 @@
+{
+  "id": "accounting",
+  "name": "Accounting",
+  "version": "0.1.0",
+  "manifest_version": 2,
+  "requires": [],
+  "optional": [
+    {"module": "payroll"}
+  ],
+  "consumes": [
+    {"contract": "EmployeeProvider", "version": "1.2.0", "optional": true}
+  ],
+  "provides": [
+    {"contract": "LedgerPosting", "version": "1.0.0"}
+  ],
+  "permissions": [
+    {"code": "accounting.read", "description": "View the chart, journals, periods, and statements"},
+    {"code": "accounting.account.manage", "description": "Create and edit chart-of-accounts accounts"},
+    {"code": "accounting.journal.create", "description": "Create and submit manual journals"},
+    {"code": "accounting.journal.approve", "description": "Approve submitted journals"},
+    {"code": "accounting.journal.post", "description": "Post approved journals to the ledger"},
+    {"code": "accounting.period.close", "description": "Open and close fiscal periods"}
+  ],
+  "roles": [
+    {
+      "name": "accounting_admin",
+      "description": "Chart, journals, periods, and statements",
+      "permissions": [
+        "accounting.read", "accounting.account.manage", "accounting.journal.create",
+        "accounting.journal.approve", "accounting.journal.post", "accounting.period.close"
+      ]
+    }
+  ],
+  "events": {
+    "publishes": ["accounting.invoice.posted", "accounting.payment.posted", "accounting.period.closed", "accounting.posting.failed"],
+    "subscribes": ["payroll.run.completed", "payroll.run.reversed"]
+  },
+  "menu": [
+    {"label": "Chart of accounts", "route": "/accounting/chart", "permission": "accounting.read"},
+    {"label": "Journals", "route": "/accounting/journals", "permission": "accounting.read"},
+    {"label": "Periods", "route": "/accounting/periods", "permission": "accounting.read"},
+    {"label": "Trial balance", "route": "/accounting/trial-balance", "permission": "accounting.read"}
+  ]
+}

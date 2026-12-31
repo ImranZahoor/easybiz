@@ -104,7 +104,8 @@ def test_full_lifecycle_draft_to_paid(synced, provision):
         assert slip.status == PayslipStatus.PAID and slip.number
         events = OutboxEvent.objects.filter(name="payroll.run.completed", payload__run_id=str(run.id))
         assert events.count() == 1
-        assert "gross" not in events.first().payload and "net" not in events.first().payload
+        p = events.first().payload
+        assert p["version"] == 2 and p["departments"] and p["net_pay"] == "50000.0000"
 
 
 def test_sod_submitter_cannot_approve(synced, provision):

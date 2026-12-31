@@ -25,7 +25,7 @@ EASYBIZ_MODULE_PACKAGES = discover_module_packages(
         p
         for p in os.environ.get(
             "EASYBIZ_MODULES",
-            "easybiz.modules.timesheets,easybiz.modules.demo,easybiz.modules.hr,easybiz.modules.payroll,easybiz.modules.attendance,easybiz.modules.piecework,easybiz.modules.production",
+            "easybiz.modules.timesheets,easybiz.modules.demo,easybiz.modules.hr,easybiz.modules.payroll,easybiz.modules.attendance,easybiz.modules.piecework,easybiz.modules.production,easybiz.modules.accounting",
         ).split(",")
         if p
     ]
@@ -49,6 +49,9 @@ TENANT_APPS = [
     "easybiz.core.idempotency",
     "easybiz.core.settings",
     "easybiz.core.org",
+    "easybiz.core.parties",
+    "easybiz.core.items",
+    "easybiz.core.jobs",
     "easybiz.core.files",
     "easybiz.core.notifications",
     "easybiz.core.reporting",

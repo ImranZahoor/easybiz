@@ -328,6 +328,92 @@ export interface OrgMembersIn {
   user_ids: string[];
 }
 
+export interface PartyBankAccountOut {
+  id: string;
+  title: string;
+  bank: string;
+  number: string;
+  iban: string;
+}
+
+export interface PartyOut {
+  id: string;
+  code: string;
+  name: string;
+  is_customer: boolean;
+  is_supplier: boolean;
+  email: string;
+  phone: string;
+  address: string;
+  tax_status: string;
+  tax_number: string;
+  currency: string;
+  is_active: boolean;
+  bank_accounts: PartyBankAccountOut[];
+}
+
+export interface PartyIn {
+  code: string;
+  name: string;
+  is_customer?: boolean;
+  is_supplier?: boolean;
+  email?: string;
+  phone?: string;
+  address?: string;
+  tax_status?: string;
+  tax_number?: string;
+  currency?: string;
+}
+
+export interface PartyPatch {
+  name?: string | null;
+  is_customer?: boolean | null;
+  is_supplier?: boolean | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  tax_status?: string | null;
+  tax_number?: string | null;
+  currency?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface PartyBankAccountIn {
+  title: string;
+  bank?: string;
+  number?: string;
+  iban?: string;
+}
+
+export interface ItemOut {
+  id: string;
+  code: string;
+  name: string;
+  unit: string;
+  hs_code: string;
+  tax_category: string;
+  sale_type: string;
+  is_active: boolean;
+}
+
+export interface ItemIn {
+  code: string;
+  name: string;
+  unit?: string;
+  hs_code?: string;
+  tax_category?: string;
+  sale_type?: string;
+}
+
+export interface ItemPatch {
+  name?: string | null;
+  unit?: string | null;
+  hs_code?: string | null;
+  tax_category?: string | null;
+  sale_type?: string | null;
+  is_active?: boolean | null;
+}
+
 export type NotificationOutData = { [key: string]: unknown };
 
 export interface NotificationOut {
@@ -2357,6 +2443,112 @@ export interface WorkedHoursIn {
   source_key?: string | null;
 }
 
+export interface CompanyOut {
+  id: string;
+  code: string;
+  name: string;
+  base_currency: string;
+  is_active: boolean;
+}
+
+export interface CompanyIn {
+  code: string;
+  name: string;
+  base_currency?: string;
+}
+
+export interface AccountOut {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  control_type: string;
+  parent_id: string | null;
+  currency: string;
+  required_dimensions: string[];
+  is_active: boolean;
+}
+
+export interface AccountIn {
+  code: string;
+  name: string;
+  type: string;
+  control_type?: string;
+  parent_id?: string | null;
+  currency?: string;
+  required_dimensions?: string[];
+}
+
+export interface AccountPatch {
+  name?: string | null;
+  control_type?: string | null;
+  currency?: string | null;
+  required_dimensions?: string[] | null;
+  parent_id?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface PeriodOut {
+  id: string;
+  fiscal_year: number;
+  start: string;
+  end: string;
+  status: string;
+}
+
+export interface PeriodIn {
+  fiscal_year: number;
+  start: string;
+  end: string;
+}
+
+export interface PeriodStatusIn {
+  status: string;
+}
+
+export type JournalLineOutDimensions = { [key: string]: unknown };
+
+export interface JournalLineOut {
+  account_code: string;
+  debit: string;
+  credit: string;
+  dimensions: JournalLineOutDimensions;
+  memo: string;
+}
+
+export interface JournalOut {
+  id: string;
+  number: string;
+  date: string;
+  status: string;
+  memo: string;
+  lines: JournalLineOut[];
+}
+
+export type JournalLineInDimensions = { [key: string]: unknown };
+
+export interface JournalLineIn {
+  account_code: string;
+  debit?: number | string;
+  credit?: number | string;
+  party_id?: string | null;
+  dimensions?: JournalLineInDimensions;
+  memo?: string;
+}
+
+export interface JournalIn {
+  date: string;
+  memo?: string;
+  lines: JournalLineIn[];
+}
+
+export interface ExceptionOut {
+  id: string;
+  event: string;
+  reason: string;
+  status: string;
+}
+
 export type EasybizCoreApiCoreRoutesRemoveDataParams = {
   confirm?: boolean;
 };
@@ -2377,9 +2569,17 @@ export type EasybizCoreApiCoreRoutesPutSettingsParams = {
   org_unit?: string | null;
 };
 
+export type EasybizCoreApiCoreRoutesListPartiesParams = {
+  role?: string | null;
+};
+
 export type EasybizCoreNotificationsApiListNotificationsParams = {
   limit?: number;
   cursor?: string | null;
+};
+
+export type EasybizCoreReportingApiExportDatasetParams = {
+  fmt?: string;
 };
 
 export type EasybizCoreWorkflowApiMyTasksParams = {

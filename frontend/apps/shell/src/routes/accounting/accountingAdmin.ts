@@ -1,0 +1,32 @@
+// Intent-named wrappers over the generated accounting hooks.
+import {
+  useEasybizModulesAccountingApiApproveJournal,
+  useEasybizModulesAccountingApiCreateAccount,
+  useEasybizModulesAccountingApiCreateCompany,
+  useEasybizModulesAccountingApiCreateJournal,
+  useEasybizModulesAccountingApiCreatePeriod,
+  useEasybizModulesAccountingApiListAccounts,
+  useEasybizModulesAccountingApiListCompanies,
+  useEasybizModulesAccountingApiListJournals,
+  useEasybizModulesAccountingApiListPeriods,
+  useEasybizModulesAccountingApiPostJournal,
+  useEasybizModulesAccountingApiReverseJournal,
+  useEasybizModulesAccountingApiSetPeriodStatus,
+  useEasybizModulesAccountingApiSubmitJournal,
+  useEasybizModulesAccountingApiUpdateAccount,
+} from '@easybiz/api-client'
+
+export const useCompanies = useEasybizModulesAccountingApiListCompanies
+export const useCreateCompany = useEasybizModulesAccountingApiCreateCompany
+export const useAccounts = useEasybizModulesAccountingApiListAccounts
+export const useCreateAccount = useEasybizModulesAccountingApiCreateAccount
+export const useUpdateAccount = useEasybizModulesAccountingApiUpdateAccount
+export const usePeriods = useEasybizModulesAccountingApiListPeriods
+export const useCreatePeriod = useEasybizModulesAccountingApiCreatePeriod
+export const useSetPeriodStatus = useEasybizModulesAccountingApiSetPeriodStatus
+export const useJournals = useEasybizModulesAccountingApiListJournals
+export const useCreateJournal = useEasybizModulesAccountingApiCreateJournal
+export const useSubmitJournal = useEasybizModulesAccountingApiSubmitJournal
+export const useApproveJournal = useEasybizModulesAccountingApiApproveJournal
+export const usePostJournal = useEasybizModulesAccountingApiPostJournal
+export const useReverseJournal = useEasybizModulesAccountingApiReverseJournal

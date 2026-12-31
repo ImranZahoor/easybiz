@@ -33,6 +33,8 @@ export const HR_SETTINGS_GROUP_LABEL = 'HR SETTINGS'
 export const PAYROLL_GROUP_LABEL = 'PAYROLL'
 export const ATTENDANCE_GROUP_LABEL = 'ATTENDANCE'
 export const PRODUCTION_GROUP_LABEL = 'PRODUCTION'
+export const MASTERS_GROUP_LABEL = 'MASTERS'
+export const ACCOUNTING_GROUP_LABEL = 'ACCOUNTING'
 export const COMPANY_GROUP_LABEL = 'COMPANY'
 // Home sits above the labelled sections as a standalone item — an empty label renders no heading.
 export const HOME_GROUP_LABEL = ''
@@ -123,6 +125,14 @@ const ROUTE_META: Record<string, NavMeta> = {
   '/attendance/regularizations': { icon: InboxIcon, order: 325 },
   '/attendance/overtime': { icon: DocCheckIcon, order: 330 },
   '/attendance/overtime-eligibility': { icon: ShieldIcon, order: 335 },
+  // Core shared masters (parties + items) — injected client-side in AppLayout.
+  '/parties': { icon: UsersIcon, order: 400 },
+  '/items': { icon: TagIcon, order: 405 },
+  // Accounting (module "accounting")
+  '/accounting/chart': { icon: ListIcon, order: 410 },
+  '/accounting/journals': { icon: AuditListIcon, order: 415 },
+  '/accounting/periods': { icon: CalendarIcon, order: 420 },
+  '/accounting/trial-balance': { icon: ChartIcon, order: 425 },
 }
 
 /** `/hrms/*` routes that bucket into the sidebar's PEOPLE group. */
@@ -169,6 +179,9 @@ function groupLabelFor(item: MenuItemOut): string {
   if (item.module === 'payroll' || item.module === 'piecework') return PAYROLL_GROUP_LABEL
   if (item.module === 'attendance') return ATTENDANCE_GROUP_LABEL
   if (item.module === 'production') return PRODUCTION_GROUP_LABEL
+  // Parties + items are core shared masters; they get their own MASTERS section.
+  if (item.route === '/parties' || item.route === '/items') return MASTERS_GROUP_LABEL
+  if (item.module === 'accounting') return ACCOUNTING_GROUP_LABEL
   return COMPANY_GROUP_LABEL
 }
 
@@ -220,6 +233,8 @@ export function menuToNav(
     HR_SETTINGS_GROUP_LABEL,
     PAYROLL_GROUP_LABEL,
     PRODUCTION_GROUP_LABEL,
+    MASTERS_GROUP_LABEL,
+    ACCOUNTING_GROUP_LABEL,
     COMPANY_GROUP_LABEL,
   ]
   const labels = [...buckets.keys()].sort((a, b) => {

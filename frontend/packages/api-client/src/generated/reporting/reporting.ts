@@ -31,6 +31,7 @@ import type {
   DatasetRunOut,
   DocumentTemplateIn,
   DocumentTemplateOut,
+  EasybizCoreReportingApiExportDatasetParams,
   ReportOut,
   ReportRunIn,
   ReportRunOut,
@@ -586,12 +587,13 @@ export const useEasybizCoreReportingApiRunDataset = <TError = unknown,
       return useMutation(getEasybizCoreReportingApiRunDatasetMutationOptions(options), queryClient);
     }
     /**
- * Run a dataset and return its rows as a CSV download.
+ * Run a dataset and return its rows as a CSV (default) or XLSX download.
  * @summary Export Dataset
  */
 export const easybizCoreReportingApiExportDataset = (
     key: string,
     datasetRunIn: DatasetRunIn,
+    params?: EasybizCoreReportingApiExportDatasetParams,
  options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
 ) => {
 
@@ -599,7 +601,8 @@ export const easybizCoreReportingApiExportDataset = (
       return customFetch<void>(
       {url: `/api/core/reporting/datasets/${key}/export`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: datasetRunIn, signal
+      data: datasetRunIn,
+        params, signal
     },
       options);
     }
@@ -624,9 +627,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>, EasybizCoreReportingApiExportDatasetMutationVariables> = (props) => {
-          const {key,data} = props ?? {};
+          const {key,data,params} = props ?? {};
 
-          return  easybizCoreReportingApiExportDataset(key,data,requestOptions)
+          return  easybizCoreReportingApiExportDataset(key,data,params,requestOptions)
         }
 
 
@@ -639,10 +642,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EasybizCoreReportingApiExportDatasetMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreReportingApiExportDataset>>>
     export type EasybizCoreReportingApiExportDatasetMutationBody = DatasetRunIn
     export type EasybizCoreReportingApiExportDatasetMutationError = unknown
-    export type EasybizCoreReportingApiExportDatasetMutationVariables = {key: string;data: DatasetRunIn}
+    export type EasybizCoreReportingApiExportDatasetMutationVariables = {key: string;data: DatasetRunIn;params?: EasybizCoreReportingApiExportDatasetParams}
 
     /**
- * Run a dataset and return its rows as a CSV download.
+ * Run a dataset and return its rows as a CSV (default) or XLSX download.
  * @summary Export Dataset
  */
 export const useEasybizCoreReportingApiExportDataset = <TError = unknown,
