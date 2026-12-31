@@ -85,6 +85,7 @@ import type {
   EasybizCoreApiCoreRoutesDeleteRoleParams,
   EasybizCoreApiCoreRoutesGetSettingsParams,
   EasybizCoreApiCoreRoutesListAuditParams,
+  EasybizCoreApiCoreRoutesListPartiesParams,
   EasybizCoreApiCoreRoutesPutSettingsParams,
   EasybizCoreApiCoreRoutesRemoveDataParams,
   EasybizCoreApiToolsRoutesListToolsParams,
@@ -157,6 +158,9 @@ import type {
   HrPolicyOut,
   HrPolicyPatch,
   IssuedKeyOut,
+  ItemIn,
+  ItemOut,
+  ItemPatch,
   KindsCatalogOut,
   LeaveBalanceOut,
   LeaveRequestIn,
@@ -186,6 +190,11 @@ import type {
   OrgUnitPatch,
   OvertimeDayOut,
   OvertimeDecisionIn,
+  PartyBankAccountIn,
+  PartyBankAccountOut,
+  PartyIn,
+  PartyOut,
+  PartyPatch,
   PasswordForgotIn,
   PasswordResetIn,
   PayDetailsOut,
@@ -4413,6 +4422,519 @@ export const useEasybizCoreApiCoreRoutesSetOrgUnitMembers = <TError = unknown,
         TContext
       > => {
       return useMutation(getEasybizCoreApiCoreRoutesSetOrgUnitMembersMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Parties
+ */
+export const easybizCoreApiCoreRoutesListParties = (
+    params?: EasybizCoreApiCoreRoutesListPartiesParams,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PartyOut[]>(
+      {url: `/api/core/parties`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesListPartiesQueryKey = (params?: EasybizCoreApiCoreRoutesListPartiesParams,) => {
+    return [
+    `/api/core/parties`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesListPartiesQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError = unknown>(params?: EasybizCoreApiCoreRoutesListPartiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesListPartiesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>> = ({ signal }) => easybizCoreApiCoreRoutesListParties(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesListPartiesQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>>
+export type EasybizCoreApiCoreRoutesListPartiesQueryError = unknown
+
+
+/** @summary List Parties */
+export function useEasybizCoreApiCoreRoutesListParties<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError = unknown>(
+ params: undefined |  EasybizCoreApiCoreRoutesListPartiesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Parties */
+export function useEasybizCoreApiCoreRoutesListParties<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError = unknown>(
+ params?: EasybizCoreApiCoreRoutesListPartiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Parties */
+export function useEasybizCoreApiCoreRoutesListParties<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError = unknown>(
+ params?: EasybizCoreApiCoreRoutesListPartiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Parties */
+export function useEasybizCoreApiCoreRoutesListParties<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError = unknown>(
+ params?: EasybizCoreApiCoreRoutesListPartiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListParties>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesListPartiesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Party
+ */
+export const easybizCoreApiCoreRoutesCreateParty = (
+    partyIn: PartyIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PartyOut>(
+      {url: `/api/core/parties`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: partyIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesCreatePartyMutationKey = () => ['easybizCoreApiCoreRoutesCreateParty'] as const;
+
+export const getEasybizCoreApiCoreRoutesCreatePartyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>, TError,EasybizCoreApiCoreRoutesCreatePartyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>, TError,EasybizCoreApiCoreRoutesCreatePartyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesCreatePartyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>, EasybizCoreApiCoreRoutesCreatePartyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesCreateParty(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesCreatePartyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>>
+    export type EasybizCoreApiCoreRoutesCreatePartyMutationBody = PartyIn
+    export type EasybizCoreApiCoreRoutesCreatePartyMutationError = unknown
+    export type EasybizCoreApiCoreRoutesCreatePartyMutationVariables = {data: PartyIn}
+
+    /** @summary Create Party */
+export const useEasybizCoreApiCoreRoutesCreateParty = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>, TError,EasybizCoreApiCoreRoutesCreatePartyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateParty>>,
+        TError,
+        EasybizCoreApiCoreRoutesCreatePartyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesCreatePartyMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Party
+ */
+export const easybizCoreApiCoreRoutesUpdateParty = (
+    partyId: string,
+    partyPatch: PartyPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PartyOut>(
+      {url: `/api/core/parties/${partyId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: partyPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesUpdatePartyMutationKey = () => ['easybizCoreApiCoreRoutesUpdateParty'] as const;
+
+export const getEasybizCoreApiCoreRoutesUpdatePartyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>, TError,EasybizCoreApiCoreRoutesUpdatePartyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>, TError,EasybizCoreApiCoreRoutesUpdatePartyMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesUpdatePartyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>, EasybizCoreApiCoreRoutesUpdatePartyMutationVariables> = (props) => {
+          const {partyId,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesUpdateParty(partyId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesUpdatePartyMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>>
+    export type EasybizCoreApiCoreRoutesUpdatePartyMutationBody = PartyPatch
+    export type EasybizCoreApiCoreRoutesUpdatePartyMutationError = unknown
+    export type EasybizCoreApiCoreRoutesUpdatePartyMutationVariables = {partyId: string;data: PartyPatch}
+
+    /** @summary Update Party */
+export const useEasybizCoreApiCoreRoutesUpdateParty = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>, TError,EasybizCoreApiCoreRoutesUpdatePartyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateParty>>,
+        TError,
+        EasybizCoreApiCoreRoutesUpdatePartyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesUpdatePartyMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Add Party Bank
+ */
+export const easybizCoreApiCoreRoutesAddPartyBank = (
+    partyId: string,
+    partyBankAccountIn: PartyBankAccountIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<PartyBankAccountOut>(
+      {url: `/api/core/parties/${partyId}/bank-accounts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: partyBankAccountIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesAddPartyBankMutationKey = () => ['easybizCoreApiCoreRoutesAddPartyBank'] as const;
+
+export const getEasybizCoreApiCoreRoutesAddPartyBankMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>, TError,EasybizCoreApiCoreRoutesAddPartyBankMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>, TError,EasybizCoreApiCoreRoutesAddPartyBankMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesAddPartyBankMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>, EasybizCoreApiCoreRoutesAddPartyBankMutationVariables> = (props) => {
+          const {partyId,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesAddPartyBank(partyId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesAddPartyBankMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>>
+    export type EasybizCoreApiCoreRoutesAddPartyBankMutationBody = PartyBankAccountIn
+    export type EasybizCoreApiCoreRoutesAddPartyBankMutationError = unknown
+    export type EasybizCoreApiCoreRoutesAddPartyBankMutationVariables = {partyId: string;data: PartyBankAccountIn}
+
+    /** @summary Add Party Bank */
+export const useEasybizCoreApiCoreRoutesAddPartyBank = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>, TError,EasybizCoreApiCoreRoutesAddPartyBankMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesAddPartyBank>>,
+        TError,
+        EasybizCoreApiCoreRoutesAddPartyBankMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesAddPartyBankMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List Items
+ */
+export const easybizCoreApiCoreRoutesListItems = (
+
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ItemOut[]>(
+      {url: `/api/core/items`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesListItemsQueryKey = () => {
+    return [
+    `/api/core/items`
+    ] as const;
+    }
+
+
+export const getEasybizCoreApiCoreRoutesListItemsQueryOptions = <TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEasybizCoreApiCoreRoutesListItemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>> = ({ signal }) => easybizCoreApiCoreRoutesListItems(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EasybizCoreApiCoreRoutesListItemsQueryResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>>
+export type EasybizCoreApiCoreRoutesListItemsQueryError = unknown
+
+
+/** @summary List Items */
+export function useEasybizCoreApiCoreRoutesListItems<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Items */
+export function useEasybizCoreApiCoreRoutesListItems<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>,
+          TError,
+          Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Items */
+export function useEasybizCoreApiCoreRoutesListItems<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List Items */
+export function useEasybizCoreApiCoreRoutesListItems<TData = Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesListItems>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEasybizCoreApiCoreRoutesListItemsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Create Item
+ */
+export const easybizCoreApiCoreRoutesCreateItem = (
+    itemIn: ItemIn,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ItemOut>(
+      {url: `/api/core/items`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: itemIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesCreateItemMutationKey = () => ['easybizCoreApiCoreRoutesCreateItem'] as const;
+
+export const getEasybizCoreApiCoreRoutesCreateItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>, TError,EasybizCoreApiCoreRoutesCreateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>, TError,EasybizCoreApiCoreRoutesCreateItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesCreateItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>, EasybizCoreApiCoreRoutesCreateItemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesCreateItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesCreateItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>>
+    export type EasybizCoreApiCoreRoutesCreateItemMutationBody = ItemIn
+    export type EasybizCoreApiCoreRoutesCreateItemMutationError = unknown
+    export type EasybizCoreApiCoreRoutesCreateItemMutationVariables = {data: ItemIn}
+
+    /** @summary Create Item */
+export const useEasybizCoreApiCoreRoutesCreateItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>, TError,EasybizCoreApiCoreRoutesCreateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesCreateItem>>,
+        TError,
+        EasybizCoreApiCoreRoutesCreateItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesCreateItemMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update Item
+ */
+export const easybizCoreApiCoreRoutesUpdateItem = (
+    itemId: string,
+    itemPatch: ItemPatch,
+ options?: SecondParameter<typeof customFetch>,signal?: AbortSignal
+) => {
+
+
+      return customFetch<ItemOut>(
+      {url: `/api/core/items/${itemId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: itemPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getEasybizCoreApiCoreRoutesUpdateItemMutationKey = () => ['easybizCoreApiCoreRoutesUpdateItem'] as const;
+
+export const getEasybizCoreApiCoreRoutesUpdateItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>, TError,EasybizCoreApiCoreRoutesUpdateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>, TError,EasybizCoreApiCoreRoutesUpdateItemMutationVariables, TContext> => {
+
+const mutationKey = getEasybizCoreApiCoreRoutesUpdateItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>, EasybizCoreApiCoreRoutesUpdateItemMutationVariables> = (props) => {
+          const {itemId,data} = props ?? {};
+
+          return  easybizCoreApiCoreRoutesUpdateItem(itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EasybizCoreApiCoreRoutesUpdateItemMutationResult = NonNullable<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>>
+    export type EasybizCoreApiCoreRoutesUpdateItemMutationBody = ItemPatch
+    export type EasybizCoreApiCoreRoutesUpdateItemMutationError = unknown
+    export type EasybizCoreApiCoreRoutesUpdateItemMutationVariables = {itemId: string;data: ItemPatch}
+
+    /** @summary Update Item */
+export const useEasybizCoreApiCoreRoutesUpdateItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>, TError,EasybizCoreApiCoreRoutesUpdateItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof easybizCoreApiCoreRoutesUpdateItem>>,
+        TError,
+        EasybizCoreApiCoreRoutesUpdateItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEasybizCoreApiCoreRoutesUpdateItemMutationOptions(options), queryClient);
     }
     /**
  * The caller's own notifications, newest first (keyset-paginated).

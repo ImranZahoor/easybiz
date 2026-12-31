@@ -70,6 +70,12 @@ import { Punches as AttendancePunches } from '../routes/attendance/Punches'
 import { Regularizations as AttendanceRegularizations } from '../routes/attendance/Regularizations'
 import { Overtime as AttendanceOvertime } from '../routes/attendance/Overtime'
 import { OvertimeEligibility as AttendanceOvertimeEligibility } from '../routes/attendance/OvertimeEligibility'
+import { Parties } from '../routes/parties/Parties'
+import { Items } from '../routes/items/Items'
+import { ChartOfAccounts } from '../routes/accounting/ChartOfAccounts'
+import { Journals as AccountingJournals } from '../routes/accounting/Journals'
+import { Periods as AccountingPeriods } from '../routes/accounting/Periods'
+import { TrialBalance as AccountingTrialBalance } from '../routes/accounting/TrialBalance'
 import { Settings } from '../routes/settings/Settings'
 import { MyTime } from '../routes/timesheets/MyTime'
 import { Projects } from '../routes/timesheets/Projects'
@@ -171,6 +177,12 @@ export const appChildRoutes: RouteObject[] = [
   { path: 'attendance/regularizations', element: <AttendanceRegularizations />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/overtime', element: <AttendanceOvertime />, errorElement: <ErrorBoundary /> },
   { path: 'attendance/overtime-eligibility', element: <AttendanceOvertimeEligibility />, errorElement: <ErrorBoundary /> },
+  { path: 'parties', element: <Parties />, errorElement: <ErrorBoundary /> },
+  { path: 'items', element: <Items />, errorElement: <ErrorBoundary /> },
+  { path: 'accounting/chart', element: <ChartOfAccounts />, errorElement: <ErrorBoundary /> },
+  { path: 'accounting/journals', element: <AccountingJournals />, errorElement: <ErrorBoundary /> },
+  { path: 'accounting/periods', element: <AccountingPeriods />, errorElement: <ErrorBoundary /> },
+  { path: 'accounting/trial-balance', element: <AccountingTrialBalance />, errorElement: <ErrorBoundary /> },
   { path: '*', element: <NotFound />, errorElement: <ErrorBoundary /> },
 ]
 

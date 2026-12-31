@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, EmptyState, Kbd, NavDrawer, NotificationPanel, Sidebar, SidePanel, SidePanelSlotContext, TopBar } from '@easybiz/ui'
-import { useEasybizCoreApiCoreRoutesContext } from '@easybiz/api-client'
+import { useEasybizCoreApiCoreRoutesContext, type MenuItemOut } from '@easybiz/api-client'
 import { useAuth } from '../auth/AuthContext'
 import { COMPANY_GROUP_LABEL, HR_SETTINGS_GROUP_LABEL, menuShortcuts, menuToNav } from './menuToNav'
 import { CommandMenu } from './CommandMenu'
@@ -43,7 +43,7 @@ function activeKeyFor(pathname: string, routes: string[]): string | undefined {
  * only renders its children once `status === 'authed'`.
  */
 export function AppLayout() {
-  const { me, logout } = useAuth()
+  const { me, logout, hasPermission } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const breakpoint = useBreakpoint()
@@ -63,7 +63,15 @@ export function AppLayout() {
   const { data: context } = useEasybizCoreApiCoreRoutesContext({ query: { throwOnError: false } })
   const tenant = context ? { name: context.tenant.name, domain: `${context.tenant.slug}.easybiz.com` } : undefined
 
-  const menu = useMemo(() => me?.menu ?? [], [me])
+  // Parties + items are core shared masters with no manifest menu, so inject them client-side,
+  // permission-gated, alongside the server-sent menu. The server still authorizes every API call.
+  const menu = useMemo(() => {
+    const base = me?.menu ?? []
+    const extra: MenuItemOut[] = []
+    if (hasPermission('core.party.read')) extra.push({ module: 'core', label: 'Parties', route: '/parties' })
+    if (hasPermission('core.item.read')) extra.push({ module: 'core', label: 'Items', route: '/items' })
+    return [...base, ...extra]
+  }, [me, hasPermission])
   // Each count feeds a nav badge and is fetched only when its nav item is present — the menu is
   // permission-filtered server-side, so an item's presence already implies the caller may read it.
   const hasReviewQueue = useMemo(() => menu.some((item) => item.route === REVIEW_QUEUE_ROUTE), [menu])
