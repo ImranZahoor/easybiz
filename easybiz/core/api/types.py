@@ -306,3 +306,71 @@ class ToolDetailOut(Schema):
     tier: str
     perm: str | None
     input_schema: dict | None
+
+
+class PartyBankAccountIn(Schema):
+    title: str
+    bank: str = ""
+    number: str = ""
+    iban: str = ""
+
+
+class PartyBankAccountOut(Schema):
+    id: str
+    title: str
+    bank: str
+    number: str
+    iban: str
+
+    @classmethod
+    def of(cls, b) -> "PartyBankAccountOut":
+        return cls(id=str(b.id), title=b.title, bank=b.bank, number=b.number, iban=b.iban)
+
+
+class PartyIn(Schema):
+    code: str
+    name: str
+    is_customer: bool = False
+    is_supplier: bool = False
+    email: str = ""
+    phone: str = ""
+    address: str = ""
+    tax_status: str = ""
+    tax_number: str = ""
+    currency: str = "PKR"
+
+
+class PartyPatch(Schema):
+    name: str | None = None
+    is_customer: bool | None = None
+    is_supplier: bool | None = None
+    email: str | None = None
+    phone: str | None = None
+    address: str | None = None
+    tax_status: str | None = None
+    tax_number: str | None = None
+    currency: str | None = None
+    is_active: bool | None = None
+
+
+class PartyOut(Schema):
+    id: str
+    code: str
+    name: str
+    is_customer: bool
+    is_supplier: bool
+    email: str
+    phone: str
+    address: str
+    tax_status: str
+    tax_number: str
+    currency: str
+    is_active: bool
+    bank_accounts: list[PartyBankAccountOut]
+
+    @classmethod
+    def of(cls, p) -> "PartyOut":
+        return cls(id=str(p.id), code=p.code, name=p.name, is_customer=p.is_customer, is_supplier=p.is_supplier,
+                   email=p.email, phone=p.phone, address=p.address, tax_status=p.tax_status, tax_number=p.tax_number,
+                   currency=p.currency, is_active=p.is_active,
+                   bank_accounts=[PartyBankAccountOut.of(b) for b in p.bank_accounts.all()])

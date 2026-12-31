@@ -12,6 +12,11 @@ from ninja.responses import Status
 from easybiz.core.api.refs import label_users
 from easybiz.core.api.security import authenticated, perm
 from easybiz.core.api.types import (
+    PartyBankAccountIn,
+    PartyBankAccountOut,
+    PartyIn,
+    PartyOut,
+    PartyPatch,
     ApiKeyCreatedOut,
     ApiKeyIn,
     ApiKeyOut,
@@ -620,3 +625,31 @@ def delete_org_unit(request, unit_id: UUID):
 def set_org_unit_members(request, unit_id: UUID, data: OrgMembersIn):
     org.set_members(unit_id, data.user_ids, actor_id=request.auth.id)
     return _unit_out(unit_id)
+
+
+@router.get("/parties", auth=perm("core.party.read"), response=list[PartyOut])
+def list_parties(request, role: str | None = None):
+    from easybiz.core.parties import service as parties
+    return [PartyOut.of(p) for p in parties.list_parties(role)]
+
+
+@router.post("/parties", auth=perm("core.party.manage"), response={201: PartyOut})
+def create_party(request, data: PartyIn):
+    from easybiz.core.parties import service as parties
+    p = parties.create_party(data.code, data.name, is_customer=data.is_customer, is_supplier=data.is_supplier,
+                             email=data.email, phone=data.phone, address=data.address, tax_status=data.tax_status,
+                             tax_number=data.tax_number, currency=data.currency, actor_id=request.auth.id)
+    return Status(201, PartyOut.of(p))
+
+
+@router.patch("/parties/{party_id}", auth=perm("core.party.manage"), response=PartyOut)
+def update_party(request, party_id: UUID, data: PartyPatch):
+    from easybiz.core.parties import service as parties
+    return PartyOut.of(parties.update_party(party_id, data.dict(exclude_unset=True), actor_id=request.auth.id))
+
+
+@router.post("/parties/{party_id}/bank-accounts", auth=perm("core.party.manage"), response={201: PartyBankAccountOut})
+def add_party_bank(request, party_id: UUID, data: PartyBankAccountIn):
+    from easybiz.core.parties import service as parties
+    b = parties.add_bank_account(party_id, data.title, data.bank, data.number, data.iban, actor_id=request.auth.id)
+    return Status(201, PartyBankAccountOut.of(b))

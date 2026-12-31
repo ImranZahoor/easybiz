@@ -49,6 +49,7 @@ TENANT_APPS = [
     "easybiz.core.idempotency",
     "easybiz.core.settings",
     "easybiz.core.org",
+    "easybiz.core.parties",
     "easybiz.core.files",
     "easybiz.core.notifications",
     "easybiz.core.reporting",
