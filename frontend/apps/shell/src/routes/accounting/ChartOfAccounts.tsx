@@ -11,6 +11,13 @@ import { useAccounts, useCompanies, useCreateAccount, useCreateCompany, useUpdat
 const ACCOUNT_TYPES = ['asset', 'liability', 'equity', 'income', 'expense']
 const CONTROL_TYPES = ['none', 'receivable', 'payable', 'bank', 'cash', 'tax']
 
+const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
+const toOptions = (values: string[]) => values.map((value) => ({ value, label: titleCase(value) }))
+// Reference columns offer every valid value (readable labels), not just those in the loaded rows.
+const ACCOUNT_TYPE_OPTIONS = toOptions(ACCOUNT_TYPES)
+const CONTROL_TYPE_OPTIONS = toOptions(CONTROL_TYPES)
+const STATUS_OPTIONS = [{ value: 'Active', label: 'Active' }, { value: 'Inactive', label: 'Inactive' }]
+
 type Panel = { mode: 'add' } | { mode: 'edit'; account: AccountOut } | { mode: 'company' } | null
 
 /** Chart of accounts: pick (or create) a company, then manage its accounts. Control accounts post
@@ -96,9 +103,12 @@ export function ChartOfAccounts() {
   const columns = useMemo<DataGridColumn<AccountOut>[]>(() => [
     { id: 'code', header: 'Code', mono: true, filter: 'text', filterValue: (a) => a.code, cell: (a) => <span className="font-semibold text-ink">{a.code}</span> },
     { id: 'name', header: 'Name', filter: 'text', filterValue: (a) => a.name, cell: (a) => a.name },
-    { id: 'type', header: 'Type', filter: 'select', filterValue: (a) => a.type, cell: (a) => a.type },
-    { id: 'control', header: 'Control', cell: (a) => (a.control_type === 'none' ? '—' : a.control_type) },
-    { id: 'status', header: 'Status', filter: 'select', filterValue: (a) => (a.is_active ? 'Active' : 'Inactive'), cell: (a) => <StatusChip status={a.is_active ? 'active' : 'inactive'} /> },
+    { id: 'type', header: 'Type', filter: 'select', filterOptions: ACCOUNT_TYPE_OPTIONS,
+      filterValue: (a) => a.type, cell: (a) => titleCase(a.type) },
+    { id: 'control', header: 'Control', filter: 'select', filterOptions: CONTROL_TYPE_OPTIONS,
+      filterValue: (a) => a.control_type, cell: (a) => (a.control_type === 'none' ? '—' : titleCase(a.control_type)) },
+    { id: 'status', header: 'Status', filter: 'select', filterOptions: STATUS_OPTIONS,
+      filterValue: (a) => (a.is_active ? 'Active' : 'Inactive'), cell: (a) => <StatusChip status={a.is_active ? 'active' : 'inactive'} /> },
   ], [])
 
   const companyOptions = companies.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))
@@ -136,10 +146,10 @@ export function ChartOfAccounts() {
             </Field>
             <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Type">
-              <Select aria-label="Type" options={ACCOUNT_TYPES.map((t) => ({ value: t, label: t }))} value={type} onValueChange={setType} disabled={isEdit} />
+              <Select aria-label="Type" options={ACCOUNT_TYPE_OPTIONS} value={type} onValueChange={setType} disabled={isEdit} />
             </Field>
             <Field label="Control" help="non-none accounts post only from their subledger">
-              <Select aria-label="Control" options={CONTROL_TYPES.map((t) => ({ value: t, label: t }))} value={controlType} onValueChange={setControlType} />
+              <Select aria-label="Control" options={CONTROL_TYPE_OPTIONS} value={controlType} onValueChange={setControlType} />
             </Field>
             {isEdit && <Checkbox label="Active" checked={isActive} onCheckedChange={(c) => setIsActive(c === true)} />}
           </div>

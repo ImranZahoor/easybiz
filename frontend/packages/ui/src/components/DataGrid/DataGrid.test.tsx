@@ -397,6 +397,27 @@ describe('DataGrid', () => {
       expect(screen.queryByText('Gamma')).not.toBeInTheDocument()
     })
 
+    it('offers fixed filterOptions (with labels) even for values absent from the rows', async () => {
+      const user = userEvent.setup()
+      const cols: DataGridColumn<FRow>[] = [
+        fColumns[0]!,
+        {
+          id: 'status', header: 'Status', cell: (r) => r.status, filter: 'select',
+          filterValue: (r) => r.status,
+          filterOptions: [
+            { value: 'open', label: 'Open' },
+            { value: 'closed', label: 'Closed' },
+            { value: 'archived', label: 'Archived' },  // not present in fRows
+          ],
+        },
+      ]
+      render(<DataGrid columns={cols} rows={fRows} rowKey={(r) => r.id} />)
+      await user.click(screen.getByRole('button', { name: 'Filter Status' }))
+      await user.click(screen.getByRole('combobox', { name: 'Filter Status' }))
+      expect(screen.getByRole('option', { name: 'Archived' })).toBeInTheDocument()  // the full set
+      expect(screen.getByRole('option', { name: 'Open' })).toBeInTheDocument()
+    })
+
     it('marks the funnel active when a filter is set and clears it via reset', async () => {
       const user = userEvent.setup()
       render(<DataGrid columns={fColumns} rows={fRows} rowKey={(r) => r.id} />)

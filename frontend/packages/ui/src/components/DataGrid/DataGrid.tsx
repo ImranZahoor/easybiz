@@ -55,6 +55,10 @@ export interface DataGridColumn<T> {
    * loaded rows client-side (via `filterValue`); `dateRange` is controlled by the screen (`range`
    * + `onRangeChange`) so it can drive a server-side query. */
   filter?: 'text' | 'select' | 'dateRange'
+  /** `select` filter: fix the dropdown's choices to this full set (with readable labels) instead of
+   * deriving them from the loaded rows — use for enum/reference columns so every valid value is
+   * offerable even when the current data doesn't contain it. Values must match `filterValue`. */
+  filterOptions?: { value: string; label: string }[]
   /** `dateRange` filter: the current {start,end} ISO range the screen owns. */
   range?: { start: string; end: string }
   /** `dateRange` filter: called with the chosen ISO start/end. */
@@ -305,7 +309,8 @@ export function DataGrid<T>({
               <span className="text-label font-bold uppercase text-muted">{column.header}</span>
             )}
             {(column.filter === 'text' || column.filter === 'select') && (
-              <ColumnFilterControl kind={column.filter} label={column.header} column={tsColumn} />
+              <ColumnFilterControl kind={column.filter} label={column.header} column={tsColumn}
+                fixedOptions={column.filterOptions} />
             )}
             {column.filter === 'dateRange' && column.range && column.onRangeChange && (
               <DateRangeFilterControl label={column.header} range={column.range} onChange={column.onRangeChange} />
@@ -832,22 +837,25 @@ interface ColumnFilterControlProps<T> {
   kind: 'text' | 'select'
   label: string
   column: Column<T, unknown>
+  /** Fixed enum/reference choices; when omitted, select options are faceted from the loaded rows. */
+  fixedOptions?: { value: string; label: string }[]
 }
 
 /** Header funnel → Popover filter control for a single column; active (accent) when a filter is set. */
-function ColumnFilterControl<T>({ kind, label, column }: ColumnFilterControlProps<T>) {
+function ColumnFilterControl<T>({ kind, label, column, fixedOptions }: ColumnFilterControlProps<T>) {
   const raw = column.getFilterValue()
   const current = typeof raw === 'string' ? raw : ''
   const isActive = current !== ''
 
   const options = useMemo<SelectOption[]>(() => {
     if (kind !== 'select') return []
+    if (fixedOptions) return [{ value: SELECT_ALL_VALUE, label: 'All' }, ...fixedOptions]
     const values = Array.from(column.getFacetedUniqueValues().keys())
       .map((value) => String(value))
       .filter((value) => value !== '')
       .sort((a, b) => a.localeCompare(b))
     return [{ value: SELECT_ALL_VALUE, label: 'All' }, ...values.map((value) => ({ value, label: value }))]
-  }, [kind, column])
+  }, [kind, column, fixedOptions])
 
   return (
     <Popover
